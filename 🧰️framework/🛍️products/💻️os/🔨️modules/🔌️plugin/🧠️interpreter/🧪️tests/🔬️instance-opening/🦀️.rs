@@ -1,4 +1,5 @@
 use semio_plugin_interpreter::*;
+use semio_plugin_interpreter_instance::*;
 use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller,StepContext};
 use semio_framework_test_fixtures::fixture_text;
 use semio_framework_value::{RetainedCloneGrant,ValueError};

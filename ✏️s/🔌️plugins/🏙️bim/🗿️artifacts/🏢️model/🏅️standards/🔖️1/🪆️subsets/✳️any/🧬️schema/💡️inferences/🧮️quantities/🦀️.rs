@@ -235,7 +235,7 @@ pub fn group_volumes(solid: &ElementSolid) -> Vec<f64> {
     volumes
 }
 
-/// 🧊️ The area of the upward faces (normal `z > 0`) of one layer of a solid.
+/// 🧊️ The true (sloped) area of the upward faces (normal `z > 0`) of one layer of a solid.
 pub fn upward_area(solid: &ElementSolid, layer: u32) -> f64 {
     let vertex = |index: u32| {
         let at = 3 * index as usize;
@@ -248,10 +248,10 @@ pub fn upward_area(solid: &ElementSolid, layer: u32) -> f64 {
         .filter(|(_, group)| solid.groups[**group as usize].layer == layer)
         .map(|(triangle, _)| {
             let [a, b, c] = [vertex(solid.indices[3 * triangle]), vertex(solid.indices[3 * triangle + 1]), vertex(solid.indices[3 * triangle + 2])];
-            let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - a[0], c[1] - a[1]]);
-            (u[0] * v[1] - u[1] * v[0]) / 2.0
+            let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+            let normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            if normal[2] > 0.0 { (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt() / 2.0 } else { 0.0 }
         })
-        .filter(|area| *area > 0.0)
         .sum()
 }
 

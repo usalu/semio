@@ -73,9 +73,10 @@ pub struct Inputs<'a> {
 //#endregion 🔖️Values
 
 //#region 🔖️Members
-/// 📐️ The short side of the rectangle that has `area` and `perimeter`: `(perimeter - sqrt(perimeter^2 - 16 area)) / 4`, the half perimeter when the room is rounder than any rectangle.
+/// 📐️ The short side of the rectangle that has `area` and `perimeter`: `(perimeter - sqrt(perimeter^2 - 16 area)) / 4`, the half perimeter when the room is rounder than any rectangle; a discriminant within the rounding noise of zero (a square) is zero, as the square root of noise would otherwise be the error.
 pub fn equivalent_width(area: f64, perimeter: f64) -> f64 {
-    let discriminant = (perimeter * perimeter - 16.0 * area).max(0.0);
+    let raw = perimeter * perimeter - 16.0 * area;
+    let discriminant = if raw <= 64.0 * f64::EPSILON * perimeter * perimeter { 0.0 } else { raw };
     ((perimeter - discriminant.sqrt()) / 4.0).max(0.0)
 }
 

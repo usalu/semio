@@ -20,7 +20,7 @@
         "id": "site-1",
         "patch": {
           "memberId": null,
-          "elementId": "alt",
+          "elementId": "shell-pass",
           "detailCategory": null,
           "detailType": null,
           "locationX": null,

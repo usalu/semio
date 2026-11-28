@@ -62,13 +62,51 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Supply": {
+            "en": "Supply air",
+            "de": "Zuluft"
+          },
+          "Return": {
+            "en": "Return air",
+            "de": "Abluft"
+          },
+          "Exhaust": {
+            "en": "Exhaust air",
+            "de": "Fortluft"
+          },
+          "DomesticWater": {
+            "en": "Domestic water",
+            "de": "Trinkwasser"
+          },
+          "Waste": {
+            "en": "Waste water",
+            "de": "Abwasser"
+          },
+          "Gas": {
+            "en": "Gas",
+            "de": "Gas"
+          },
+          "Power": {
+            "en": "Power",
+            "de": "Strom"
+          },
+          "Data": {
+            "en": "Data",
+            "de": "Daten"
+          },
+          "Lighting": {
+            "en": "Lighting circuit",
+            "de": "Beleuchtungskreis"
+          }
         }
       }
     },
     "shape": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/MepShape",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Section",
@@ -88,7 +126,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point3"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Path",

@@ -52,11 +52,11 @@ pub fn result_animation_tick_step<T: FemPlaybackTransport>(payload: &ResultAnima
     let current = T::current(cfg);
     let settings = T::animation(&current);
     if !settings.playing {
-        return Ok(clock.map_or_else(FemPlaybackStep::default, |clock| resting_step::<T>(&window_id, &current, clock.parked_into(&settings))));
+        return Ok(clock.map_or_else(FemPlaybackStep::default, |clock| resting_step::<T>(&window_id, clock.parked_into(&settings))));
     }
     let (next, running) = clock.unwrap_or_else(|| FemPlaybackClock::from_settings(&settings)).advanced(&settings, ANIMATION_TICK_SECONDS);
     if !running {
-        return Ok(resting_step::<T>(&window_id, &current, FemResultsAnimation { playing: false, ..next.parked_into(&settings) }));
+        return Ok(resting_step::<T>(&window_id, FemResultsAnimation { playing: false, ..next.parked_into(&settings) }));
     }
     Ok(FemPlaybackStep { emit: Emit { effects: vec![rearm_effect::<T>(&window_id)], ui_scope: T::dirty_scope(), ..Default::default() }, window_transient: vec![addressed_to::<T::Owner>(&window_id, Some(next))] })
 }

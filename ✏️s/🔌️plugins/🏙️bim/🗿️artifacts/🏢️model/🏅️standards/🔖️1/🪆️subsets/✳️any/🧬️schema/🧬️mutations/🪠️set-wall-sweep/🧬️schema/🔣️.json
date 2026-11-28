@@ -62,13 +62,23 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Left": {
+            "en": "Left",
+            "de": "Links"
+          },
+          "Right": {
+            "en": "Right",
+            "de": "Rechts"
+          }
         }
       }
     },
     "profile": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Profile",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Profile",
@@ -85,7 +95,7 @@
     "height": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Height above the base (m)",
@@ -105,7 +115,7 @@
     "inset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Inset into the wall (m)",

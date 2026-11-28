@@ -8,10 +8,11 @@ use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 
 //#region 🔖️DocumentHelpers
-pub fn resolve_reorder_target(document: &DrawingSnapshot, target_row_id: &str, drop_position: &str) -> Result<(Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>, usize), Fault> {
+pub fn resolve_reorder_target(document: &DrawingSnapshot, target_id: &str, drop_position: &str) -> Result<(Option<semio_framework_value::paged::PagedUtf8<{usize::MAX}>>, usize), Fault> {
     if !matches!(drop_position, "before" | "after" | "inside") { return Err(Fault::from("Unknown layer drop position")); }
-    if target_row_id == "drawing-play-layers" || target_row_id == "drawing-play-layers.empty" { return Ok((None, document.layers.len())); }
-    let selected = semio_s_artifact_draw_drawing_model::selected_drawing_layers(document, &[target_row_id.into()]);
+    let target_id = target_id.rsplit(semio_plugin::TREE_WINDOW_PATH_SEPARATOR).next().unwrap_or(target_id);
+    if target_id == "drawing-play-layers" || target_id == "drawing-play-layers.empty" { return Ok((None, document.layers.len())); }
+    let selected = semio_s_artifact_draw_drawing_model::selected_drawing_layers(document, &[target_id.into()]);
     let layer = selected.first().ok_or_else(|| Fault::from("Drop target no longer exists"))?;
     let id = semio_s_artifact_draw_drawing_model::layer_id(layer);
     if semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, id) { return Err(Fault::from("Unlock the destination before moving layers")); }
@@ -27,7 +28,7 @@ pub fn resolve_reorder_target(document: &DrawingSnapshot, target_row_id: &str, d
 #[dsl(keyword = "move-layer")]
 pub struct MoveLayer {
     pub layer_id: String,
-    pub target_row_id: String,
+    pub target_id: String,
     pub drop_position: String,
 }
 
@@ -35,7 +36,7 @@ pub fn plan(document: &DrawingSnapshot, payload: &MoveLayer) -> Result<DrawingMu
 
     let source = find_drawing_layer_location(document, &payload.layer_id).ok_or_else(|| Fault::from("Layer no longer exists"))?;
     if semio_s_artifact_draw_drawing_model::drawing_layer_is_locked(document, &payload.layer_id) { return Err(Fault::from("Unlock the layer before moving it")); }
-    let (parent_id, mut index) = resolve_reorder_target(document, &payload.target_row_id, &payload.drop_position)?;
+    let (parent_id, mut index) = resolve_reorder_target(document, &payload.target_id, &payload.drop_position)?;
     let mut ancestor = parent_id.clone();
     while let Some(id) = ancestor {
         if id.eq_str(&payload.layer_id) { return Err(Fault::from("A group cannot contain itself")); }

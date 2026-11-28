@@ -272,6 +272,7 @@ where
         use semio_framework_value::RetirementDemand;
         let birth = |capacity_bytes| RetirementDemand { capacity_bytes, depth: 2, ..Default::default() };
         let structural = RetirementDemand { depth: 1, ..Default::default() };
+        let root = || { let admission = semio_framework_value::factory::ArcRootRetirement::<P>::admission_demand(); RetirementDemand { depth: admission.depth + 1, ..admission } };
         Ok(match phase {
             ArtifactStoreCursorDisposerPhase::ReturnedReads if store_owners.snapshot_read_leases.has_returned() => store_owners.snapshot_read_leases.returned_admission_demands::<P>(|_| birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes())).map_err(SnapshotReadLeaseRefusal::into_value_error)?,
             ArtifactStoreCursorDisposerPhase::Displaced if !store_owners.maintenance_retirements_terminal_is_empty() => store_owners.maintenance_retirements_demands(body)?,
@@ -284,16 +285,16 @@ where
                 _ => size_of::<ArtifactStorePendingReportRetirement>(),
             }),
             ArtifactStoreCursorDisposerPhase::PrefixSnapshots => match self.prefix_ring.last() {
-                Some(entry) if Arc::strong_count(&entry.snapshot) == 1 => birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()),
+                Some(entry) if Arc::strong_count(&entry.snapshot) == 1 => root(),
                 _ => structural,
             },
             ArtifactStoreCursorDisposerPhase::TailSnapshot => match self.tail_undo_cache.as_ref() {
-                Some((_, snapshot)) if Arc::strong_count(snapshot) == 1 => birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()),
+                Some((_, snapshot)) if Arc::strong_count(snapshot) == 1 => root(),
                 _ => structural,
             },
             ArtifactStoreCursorDisposerPhase::CurrentSnapshot if !self.current_detached => {
                 if std::ptr::eq(self.current.as_ref(), store_log.envelope.vcs.genesis.facts().snapshot()) { birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()) }
-                else { birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()) }
+                else { root() }
             }
             ArtifactStoreCursorDisposerPhase::Backbone if !store_wire.original_outbox.terminal_is_empty()=>ArtifactStoreBackboneRetirement::original_outbox_birth_demands(),
             ArtifactStoreCursorDisposerPhase::Backbone if store_wire.member_inbox.capacity() != 0 || store_wire.backbone.is_some() => birth(ArtifactStoreBackboneRetirement::constructor_capacity_bytes()),

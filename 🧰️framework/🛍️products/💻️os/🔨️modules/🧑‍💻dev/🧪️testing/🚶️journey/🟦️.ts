@@ -1,4 +1,6 @@
 import { launchBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+import { parseLabelReferenceV1, resolveLabelV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts";
+import { productLabelCataloguesV1 } from "../🏷️catalogues/🟦️.ts";
 import { strict as assert } from "node:assert";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -11,7 +13,7 @@ type Control = { id: string; kind: string; rect: Rect; windowId?: string; presse
 type PhysicalInput = { seq: number; type: string; trusted: boolean; target: string; key?: string; point?: Point };
 type Action = { seq: number; action: string; controller?: string; outcome?: string };
 type State = { ready: string | null; error: string | null; controls: Control[]; surfaces: string[]; fullscreen: boolean; generation: number; selected: string[]; example: string | null; role: string | null };
-type Step = { name: string; operation: string; key?: string; value?: string; children?: string[]; modifiers?: string[]; labels?: Record<"en" | "de", string[]>; delta?: Point; settleMs?: number };
+type Step = { name: string; operation: string; key?: string; value?: string; children?: string[]; modifiers?: string[]; labelKeys?: string[]; delta?: Point; settleMs?: number };
 type Definition = { schemaVersion: number; physicalInputTypes: string[]; viewport: { width: number; height: number; deviceScaleFactor: number }; geometryControls: string[]; sceneKind: string; command: { id: string; panel: string; children: string[] }; steps: Step[] };
 type Detail = Record<string, unknown>;
 type Side = { before: State; after: State; actions: Action[]; inputs: PhysicalInput[]; detail: Detail; error: string | null; screenshot: string; observed: boolean };
@@ -42,12 +44,12 @@ export function parseShellInteractionJourney(value: unknown): Definition {
   assert(keys(d.geometryControls) && key(d.sceneKind) && key(d.command.id) && key(d.command.panel) && keys(d.command.children));
   for (const s of d.steps) {
     assert(/^[a-z][a-z0-9-]{0,127}$/.test(s.name) && operations.has(s.operation));
-    assert(Object.keys(s).every(k => ["name", "operation", "key", "value", "children", "modifiers", "labels", "delta", "settleMs"].includes(k)));
+    assert(Object.keys(s).every(k => ["name", "operation", "key", "value", "children", "modifiers", "labelKeys", "delta", "settleMs"].includes(k)));
     if (s.key !== undefined) assert(key(s.key));
     if (s.value !== undefined) assert(key(s.value));
     if (s.children !== undefined) assert(keys(s.children));
     if (s.modifiers !== undefined) assert(Array.isArray(s.modifiers) && s.modifiers.length > 0 && s.modifiers.length <= 4 && new Set(s.modifiers).size === s.modifiers.length && s.modifiers.every(k => ["Alt", "Shift", "Control", "Meta"].includes(k)));
-    if (s.labels !== undefined) assert(Object.keys(s.labels).length === 2 && keys(s.labels.en) && keys(s.labels.de));
+    if (s.labelKeys !== undefined) { assert(keys(s.labelKeys)); for (const reference of s.labelKeys) parseLabelReferenceV1(reference); }
     if (["click", "close-panel", "disclose", "disclose-open", "disclose-close", "select-open", "select-activate", "settings-close", "pane", "action-scroll", "cap", "chord", "popup-dismiss"].includes(s.operation)) assert(s.key && [...s.key].length <= 512);
     if (["disclose", "disclose-open", "disclose-close", "pane", "action-scroll"].includes(s.operation)) assert(s.children?.length && new Set(s.children).size === s.children.length);
     if (["select-open", "select-activate", "action-scroll", "scene-drag", "scene-click"].includes(s.operation)) assert(s.value);
@@ -68,6 +70,9 @@ function bodyUnion(rows: Map<string, Rect>): Rect {
   const r = [...rows.values()]; const x = Math.min(...r.map(r => r[0])); const y = Math.min(...r.map(r => r[1]));
   return [x, y, Math.max(...r.map(r => r[0] + r[2])) - x, Math.max(...r.map(r => r[1] + r[3])) - y];
 }
+
+/** 🏷️ The shell journey reads every expected label from the UI catalogue of the product it drives. */
+const SHELL_LABELS = productLabelCataloguesV1(process.cwd(), { ui: { kind: "ui-chrome" } });
 
 class Driver {
   private restore?: Map<string, Rect>;
@@ -268,7 +273,7 @@ class Driver {
     if (step.operation === "boot") return { booted: true };
     if (step.operation === "click") return this.click(step.key!);
     if (step.operation === "close-panel") { if (!(await this.observe()).surfaces.includes("panel:" + step.key)) return { alreadyClosed: true, physicalOutcome: true }; const d = await this.click(step.key!); await this.wait(s => !s.surfaces.includes("panel:" + step.key), "Panel stayed open"); return { ...d, physicalOutcome: true }; }
-    if (step.operation.startsWith("disclose")) { const has = (s: State, k: string): boolean => s.controls.some(c => match(c.id, k)); const before = await this.observe(); const closing = step.operation === "disclose-close"; if (step.operation === "disclose-open") assert(step.children!.every(k => !has(before, k)), "Closed disclosure exposes child hits"); await this.click(step.key!); await this.wait(s => step.children!.every(k => has(s, k) !== closing), "Disclosure failed child publication"); if (step.labels) for (const label of step.labels[this.locale]) await this.page.getByRole("treeitem", { name: label, exact: true }).first().waitFor({ state: "attached" }); return { children: step.children, visible: !closing, physicalOutcome: true }; }
+    if (step.operation.startsWith("disclose")) { const has = (s: State, k: string): boolean => s.controls.some(c => match(c.id, k)); const before = await this.observe(); const closing = step.operation === "disclose-close"; if (step.operation === "disclose-open") assert(step.children!.every(k => !has(before, k)), "Closed disclosure exposes child hits"); await this.click(step.key!); await this.wait(s => step.children!.every(k => has(s, k) !== closing), "Disclosure failed child publication"); if (step.labelKeys) for (const label of step.labelKeys.map(reference => resolveLabelV1(SHELL_LABELS, reference, this.locale))) await this.page.getByRole("treeitem", { name: label, exact: true }).first().waitFor({ state: "attached" }); return { children: step.children, visible: !closing, physicalOutcome: true }; }
     if (step.operation === "settings-close") { await this.click(step.key!); await this.wait(s => !s.surfaces.some(s => s.startsWith("panel:framework.settings.") || this.definition.steps.some(t => t.operation === "disclose" && s === "panel:" + t.key)), "Settings panel remained visible"); return { physicalOutcome: true }; }
     if (step.operation === "select-open" || step.operation === "select-activate") return this.select(step, step.operation === "select-activate");
     if (step.operation === "pane") return this.pane(step);

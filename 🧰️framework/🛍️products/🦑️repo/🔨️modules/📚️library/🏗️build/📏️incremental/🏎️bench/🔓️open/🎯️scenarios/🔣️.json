@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "dag-editor-first-open",
+      "title": {
+        "en": "Cold first open of the shipped dag editor actor on the owned interpreter",
+        "de": "Kalte erste Öffnung des ausgelieferten dag-Editor-Akteurs auf dem eigenen Interpreter"
+      },
+      "plugin": "dag",
+      "manifest": "🌎️hub/🧩️compositions/🕸️dag/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "dist": ".cache/first-open/dag/semio_dag_component.wasm",
+      "app": "s.dag.dag@1/*#editor",
+      "fuelCap": 300000000,
+      "quantum": 20000000,
+      "minimumFuel": 20000000
+    }
+  ]
+}

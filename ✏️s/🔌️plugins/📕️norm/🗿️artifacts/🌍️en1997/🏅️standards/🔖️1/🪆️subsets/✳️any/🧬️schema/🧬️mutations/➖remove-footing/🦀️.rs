@@ -29,11 +29,11 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for RemoveFooting where 
         crate::remove_footing::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({
-        crate::remove_footing::inverse::inverse(self, base)?
-    
-    })
-}
+        Ok(match crate::remove_footing::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
+    }
 }
 
 //#region 🪢️Mounts

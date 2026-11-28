@@ -9,7 +9,7 @@ fn every_mutation() -> Vec<En1998Mutation> {
 
 #[semio_framework_async_macros::async_test]
 async fn every_variant_has_diff_and_inverse() {
-    let base = En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let base = semio_s_artifact_norm_en1998_mutations_demo::demo_mutation_base();
     for mutation in every_mutation() {
         let _ = mutation.diff(&base);
         let _ = mutation.inverse(&base).expect("valid retained mutation inverse fixture");

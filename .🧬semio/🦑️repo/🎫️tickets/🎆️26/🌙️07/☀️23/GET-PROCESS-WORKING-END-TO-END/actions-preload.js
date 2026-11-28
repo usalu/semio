@@ -41,7 +41,7 @@
       return label;
     },
     steps() {
-      const m = document.body.innerText.match(/(\d+)\/(\d+) Steps · ([\d.]+) m³/);
+      const m = document.body.innerText.match(/(\d+)\/(\d+) Steps · ([\d.]+(?:e-?\d+)?) m³/);
       return m ? { k: +m[1], n: +m[2], vol: +m[3] } : null;
     },
     async until(fn, ms = 20000, what = "condition") {
@@ -55,7 +55,9 @@
     ok(cond, msg) { if (!cond) throw new Error("ASSERT " + msg); return msg; },
     json: (v) => JSON.stringify(v),
     async actions() { if (!this.find("Add Step…")) { this.click("Actions"); await this.until(() => this.find("Add Step…"), 20000, "actions panel"); } },
-    async form(label) { await this.actions(); this.click(label); await this.wait(700); },
+    async panel(name) { const b = () => document.querySelector('button[aria-label="' + name + '"][data-slot=panel-tab-button]'); if (b().getAttribute("aria-pressed") !== "true") { b().click(); await this.until(() => b().getAttribute("aria-pressed") === "true", 10000, name + " panel"); } await this.wait(1200); },
+    formOpen(label) { const head = label.replace("…", "").trim().toUpperCase(); return !!this.find("Execute") && document.body.innerText.includes(head + "\n"); },
+    async form(label) { await this.actions(); if (this.formOpen(label)) return; this.click(label); await this.until(() => this.formOpen(label), 8000, "form " + label); await this.wait(300); },
     async pick(option) {
       const boxes = [...document.querySelectorAll("[role=combobox]")].filter((b) => b.getAttribute("aria-label") !== "Example");
       const box = boxes[boxes.length - 1];
@@ -83,5 +85,12 @@
       mi.click(); await this.wait(600);
     },
     ready: () => document.querySelectorAll("canvas").length >= 1 && !/Loading document/.test(document.body.innerText) && !!document.querySelector("[role=combobox]"),
+  });
+
+  Object.assign(window.__h, {
+    rowStart(prefix) { return [...document.querySelectorAll("[data-slot=tree-label]")].find((e) => e.innerText.trim().split("\n")[0].trim().startsWith(prefix)); },
+    rowLabels: () => [...document.querySelectorAll("[data-slot=tree-label]")].map((e) => e.innerText.trim().split("\n")[0].trim().replace(/ pending$/, "")),
+    async stepsRows(names, ms = 120000) { return this.until(() => { const l = this.rowLabels(); return names.every((n) => l.includes(n)) && !l.includes("__none__") ? l : null; }, ms, "rows " + names.join(",")); },
+    ptr(el) { el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return JSON.stringify([r.x + Math.min(40, r.width / 2), r.y + r.height / 2]); },
   });
 }

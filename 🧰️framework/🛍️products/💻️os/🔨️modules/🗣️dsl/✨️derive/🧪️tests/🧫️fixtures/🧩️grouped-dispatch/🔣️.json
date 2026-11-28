@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "contract": "semio.dsl.mutations-grouped-dispatch/v1",
+  "cases": [
+    {
+      "name": "two-interleaved-owners",
+      "snapshot": "DeckSnapshot",
+      "diff": "DeckDiff",
+      "groups": [
+        { "variant": "Decks", "type": "decks::DecksMutation", "leaves": ["InsertDeck", "RemoveDeck", "ChangeDeckSpan"] },
+        { "variant": "Tapers", "type": "tapers::TapersMutation", "leaves": ["InsertTaper", "RemoveTaper"] }
+      ],
+      "expected": {
+        "coldArms": 2,
+        "mutationMethods": ["descriptor", "timestamp", "conflict_target", "may_emit_foreign_steps", "foreign_step_source", "inverse_rows", "input_schema", "payload_value", "retire_cold"],
+        "semanticMethods": ["semantics", "label", "target"],
+        "tables": ["DESCRIPTORS", "INPUT_SCHEMAS", "INPUT_SCHEMA_DOCUMENTS", "COMPILED_INPUTS"],
+        "conversions": 2,
+        "leafNamesAbsent": ["InsertDeck", "RemoveTaper", "ChangeDeckSpan"]
+      }
+    },
+    {
+      "name": "single-group-with-reference",
+      "snapshot": "BridgeSnapshot",
+      "diff": "BridgeDiff",
+      "reference": "BridgeWire",
+      "referenceDiff": "BridgeWireDiff",
+      "groups": [
+        { "variant": "Girders", "type": "girders::GirdersMutation", "leaves": ["InsertGirder", "RemoveGirder"] }
+      ],
+      "expected": {
+        "coldArms": 1,
+        "mutationMethods": ["descriptor", "timestamp", "conflict_target", "may_emit_foreign_steps", "foreign_step_source", "inverse_rows", "input_schema", "payload_value", "retire_cold"],
+        "semanticMethods": ["semantics", "label", "target"],
+        "tables": ["DESCRIPTORS", "INPUT_SCHEMAS", "INPUT_SCHEMA_DOCUMENTS", "COMPILED_INPUTS"],
+        "conversions": 1,
+        "leafNamesAbsent": ["InsertGirder", "RemoveGirder"]
+      }
+    }
+  ]
+}

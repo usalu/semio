@@ -1,7 +1,7 @@
 //! 🔁️ Mutations expansion of the dsl derive expansion: the mutations attribute parser, the derive mutations expansion, the mutations expansion with its payload law test and the relative path helper. See [`super`].
 
 use quote::quote;
-use super::{Data, DeriveInput, Fields, MutationAggregateSourceAuthority, Path, TokenStream, Type, mutation_aggregate_source_authority, mutation_authority_canonical, mutation_authority_relative, mutation_authority_workspace_token, parse_macro_input, to_kebab};
+use super::{Data, DeriveInput, Fields, MutationAggregateSourceAuthority, Path, TokenStream, Type, mutation_aggregate_source_authority, mutation_group_source_authority, mutation_authority_canonical, mutation_authority_relative, mutation_authority_workspace_token, parse_macro_input, to_kebab};
 
 //#region 🔖️Mutations
 /// 🗣️ `#[mutations(snapshot = ..., diff = ..., schema = "..." [, reference = ..., reference_diff = ..., retire_cold = path])]` container
@@ -17,6 +17,8 @@ pub struct MutationsAttrs {
     pub(super) schema: Option<String>,
     retire_cold: Option<syn::Path>,
     retained: Option<()>,
+    pub(super) group: Option<()>,
+    pub(super) grouped: Option<()>,
 }
 
 // 🚫️async: E1 pure accessor consumed by external-trait/E3 proc-macro entry points — see R9
@@ -49,10 +51,19 @@ pub struct MutationsAttrs {
                         } else if meta.path.is_ident("retained") {
                 if out.retained.is_some() { return Err(meta.error("duplicate mutations retained")); }
                 out.retained = Some(());
-} else { return Err(meta.error("unsupported mutations attribute")); }
+} else if meta.path.is_ident("group") {
+                if out.group.is_some() { return Err(meta.error("duplicate mutations group")); }
+                out.group = Some(());
+            } else if meta.path.is_ident("grouped") {
+                if out.grouped.is_some() { return Err(meta.error("duplicate mutations grouped")); }
+                out.grouped = Some(());
+            } else { return Err(meta.error("unsupported mutations attribute")); }
             Ok(())
         })?;
         }
+    if out.group.is_some() && out.grouped.is_some() {
+        return Err(syn::Error::new_spanned(input, "mutations group and grouped are exclusive"));
+    }
     if out.reference.is_some() != out.reference_diff.is_some() {
         return Err(syn::Error::new_spanned(input, "mutations reference and reference_diff must be supplied together"));
 }
@@ -69,7 +80,11 @@ pub fn expand_derive_mutations(input: TokenStream) -> TokenStream {
         Ok(path) => path,
         Err(error) => return syn::Error::new_spanned(&input, error.to_string()).to_compile_error().into(),
     };
-    let authority = match mutation_aggregate_source_authority(&source, &compiler_cwd) {
+    let group = match parse_mutations_attrs(&input) {
+        Ok(attrs) => attrs.group.is_some(),
+        Err(error) => return error.to_compile_error().into(),
+    };
+    let authority = match if group { mutation_group_source_authority(&source, &compiler_cwd) } else { mutation_aggregate_source_authority(&source, &compiler_cwd) } {
         Ok(authority) => authority,
         Err(error) => return super::source_authority::mutation_authority_refusal(&input, format!("Mutations source authority failed: {error}")),
     };
@@ -95,6 +110,10 @@ pub fn expand_mutations(input: &DeriveInput, authority: &MutationAggregateSource
         return Err(syn::Error::new_spanned(input, "Mutations does not permit conditional aggregate metadata"));
     }
     let attrs = parse_mutations_attrs(input)?;
+    if attrs.grouped.is_some() {
+        return expand_grouped_mutations(input, authority, attrs);
+    }
+    let group = attrs.group.is_some();
     let reference = attrs.reference.zip(attrs.reference_diff);
     let retained = attrs.retained.is_some();
 let retire_cold = attrs.retire_cold.map(|retire| quote! {
@@ -264,7 +283,31 @@ let mut timestamp_arms = Vec::new();
             }
         }
     };
-    let payload_law = mutation_payload_law_test(name, &snapshot_ty, reference_ty, authority, &input.generics);
+    let payload_law = if group { quote! {} } else { mutation_payload_law_test(name, &snapshot_ty, reference_ty, authority, &input.generics) };
+    let group_helpers = group.then(|| quote! {
+        impl #impl_generics #aggregate_ty #where_clause {
+            #[doc(hidden)]
+            pub const SEMANTIC_KINDS: &'static [::semio_os_command::SemanticDescriptor] = &[#(#kind_consts),*];
+            #[doc(hidden)]
+            pub fn has_kind(kind: &str) -> bool {
+                Self::SEMANTIC_KINDS.iter().any(|descriptor| descriptor.kind == kind)
+            }
+            #[doc(hidden)]
+            pub fn inverse_admitted(&self, base: &#reference_ty) -> Result<Vec<Self>, ::semio_framework_value::ValueError> {
+                match self { #(#inverse_arms),* }
+            }
+        }
+    });
+    let register = (!group).then(|| quote! {
+        /// 🪪️ Registers the validated leaf roster during owner startup.
+        pub fn #register_fn_ident #impl_generics (
+            state_class: ::semio_framework_schema_state::StateClass,
+        ) -> ::core::result::Result<(), ::semio_os_command::MutationDescriptorError> #where_clause {
+            let _ = <#aggregate_ty as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
+            let descriptors = [#(#register_calls),*];
+            ::semio_os_command::register_mutation_descriptors(descriptors)
+        }
+    });
     let eager_check = input.generics.params.is_empty().then(|| quote! {
         const _: () = { let _ = <#name as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS; };
     });
@@ -353,12 +396,172 @@ impl #impl_generics ::protocol::Mutation<#snapshot_ty> for #aggregate_ty #where_
             }
         }
 
+        #register
+        #group_helpers
+
+        #payload_law
+    })
+}
+
+/// 🧩️ Expands a root aggregate whose variants each wrap one `#[mutations(group)]` enum: every trait method forwards to its group, so the root's code is bounded by the group count, never by the leaf count. Row-aligned tables concatenate the groups' own tables in declaration order, and the union roster is validated once at the root.
+fn expand_grouped_mutations(input: &DeriveInput, authority: &MutationAggregateSourceAuthority, attrs: MutationsAttrs) -> syn::Result<proc_macro2::TokenStream> {
+    let name = &input.ident;
+    let Data::Enum(data) = &input.data else {
+        return Err(syn::Error::new_spanned(input, "#[derive(Mutations)] only supports enums"));
+    };
+    if !input.generics.params.is_empty() || (attrs.retained.is_some() || attrs.retire_cold.is_some()) {
+        return Err(syn::Error::new_spanned(input, "grouped Mutations requires a non-generic aggregate without retained dispatch or cold retirement"));
+    }
+    if authority.domain_operations.is_some() || !authority.component_roots.is_empty() {
+        return Err(syn::Error::new_spanned(input, "grouped Mutations requires a flat mutation collection"));
+    }
+    let (Some(snapshot_ty), Some(diff_ty), Some(schema)) = (attrs.snapshot, attrs.diff, attrs.schema) else {
+        return Err(syn::Error::new_spanned(input, "#[derive(Mutations)] requires #[mutations(snapshot = YourSnapshot, diff = YourDiff, schema = \"your.doc.schema\")]"));
+    };
+    let reference = attrs.reference.zip(attrs.reference_diff);
+    let (reference_ty, reference_diff_ty) = reference.as_ref().map(|(snapshot, diff)| (snapshot, diff)).unwrap_or((&snapshot_ty, &diff_ty));
+    let map_error = |error: String| syn::Error::new_spanned(input, error);
+    let mutation_root = mutation_authority_relative(&authority.workspace_root, &authority.mutation_root).map_err(map_error)?;
+    let dependencies = [authority.taxonomy_path.clone()].iter().map(|path| crate::compiler_resources::include_path_v1(&authority.source_path, path)).collect::<Result<Vec<_>, _>>().map_err(map_error)?;
+    let mut groups = Vec::new();
+    for variant in &data.variants {
+        let Fields::Unnamed(unnamed) = &variant.fields else {
+            return Err(syn::Error::new_spanned(variant, "grouped Mutations requires every variant to wrap exactly one group enum"));
+        };
+        if unnamed.unnamed.len() != 1 || variant.attrs.iter().chain(unnamed.unnamed[0].attrs.iter()).any(|attr| attr.path().is_ident("cfg") || attr.path().is_ident("cfg_attr")) {
+            return Err(syn::Error::new_spanned(variant, "grouped Mutations requires every variant to wrap exactly one unconditional group enum"));
+        }
+        let ty = &unnamed.unnamed[0].ty;
+        if !matches!(ty, Type::Path(path) if path.qself.is_none()) {
+            return Err(syn::Error::new_spanned(ty, "grouped Mutations requires a direct group type path"));
+        }
+        groups.push((&variant.ident, ty));
+    }
+    if groups.is_empty() {
+        return Err(syn::Error::new_spanned(input, "grouped Mutations requires at least one group"));
+    }
+    let mutation = quote! { ::protocol::Mutation<#snapshot_ty> };
+    let cold = quote! { ::semio_os_command::ColdMutation<#reference_ty> };
+    let semantic = quote! { ::semio_os_command::SemanticMutation<#snapshot_ty> };
+    let arms = |call: &dyn Fn(&syn::Type) -> proc_macro2::TokenStream| groups.iter().map(|(variant, ty)| { let call = call(ty); quote! { Self::#variant(group) => #call } }).collect::<Vec<_>>();
+    let forward = |method: proc_macro2::TokenStream, trait_path: &proc_macro2::TokenStream, args: proc_macro2::TokenStream| {
+        let arms = arms(&|ty| quote! { <#ty as #trait_path>::#method(group #args) });
+        quote! { match self { #(#arms),* } }
+    };
+    let conversions = groups.iter().map(|(variant, ty)| quote! {
+        impl ::core::convert::From<#ty> for #name {
+            fn from(group: #ty) -> Self { Self::#variant(group) }
+        }
+    });
+    let concat = |table: proc_macro2::TokenStream, element: proc_macro2::TokenStream, fill: proc_macro2::TokenStream| {
+        let parts = groups.iter().map(|(_, ty)| quote! { <#ty as #mutation>::#table }).collect::<Vec<_>>();
+        quote! {{
+            const LEN: usize = 0 #(+ #parts.len())*;
+            const ALL: [#element; LEN] = ::semio_os_command::concat_const_slices::<#element, LEN>(&[#(#parts),*], #fill);
+            &ALL
+        }}
+    };
+    let descriptors = concat(quote! { DESCRIPTORS }, quote! { ::protocol::MutationLeafDescriptor }, { let (_, ty) = groups[0]; quote! { <#ty as #mutation>::DESCRIPTORS[0] } });
+    let input_schemas = concat(quote! { INPUT_SCHEMAS }, quote! { &'static str }, quote! { "" });
+    let input_schema_documents = concat(quote! { INPUT_SCHEMA_DOCUMENTS }, quote! { &'static [&'static str] }, quote! { &[] });
+    let compiled_inputs = concat(quote! { COMPILED_INPUTS }, quote! { ::core::option::Option<::protocol::CompiledMutationInputDefinitions> }, quote! { ::core::option::Option::None });
+    let kind_parts = groups.iter().map(|(_, ty)| quote! { <#ty>::SEMANTIC_KINDS }).collect::<Vec<_>>();
+    let first_group = groups[0].1;
+    let owner_layout = quote! { ::protocol::MutationOwnerLayout::Flat };
+    let diff_arms = arms(&|ty| quote! { <#ty as #cold>::diff(group, base) });
+    let foreign_cold_arms = arms(&|ty| quote! { <#ty as #cold>::foreign_step_source(group, base, index) });
+    let inverse_arms = groups.iter().map(|(variant, _)| quote! { Self::#variant(group) => group.inverse_admitted(base).map(|rows| rows.into_iter().map(Self::#variant).collect()) });
+    let descriptor_arms = arms(&|ty| quote! { <#ty as #mutation>::descriptor(group) });
+    let timestamp = forward(quote! { timestamp }, &mutation, quote! {});
+    let conflict_target = forward(quote! { conflict_target }, &mutation, quote! {});
+    let may_emit = forward(quote! { may_emit_foreign_steps }, &mutation, quote! {});
+    let foreign = forward(quote! { foreign_step_source }, &mutation, quote! { , base, index });
+    let inverse_rows = forward(quote! { inverse_rows }, &mutation, quote! {});
+    let input_schema = forward(quote! { input_schema }, &mutation, quote! {});
+    let payload_value = forward(quote! { payload_value }, &mutation, quote! {});
+    let retire = forward(quote! { retire_cold }, &mutation, quote! {});
+    let semantics = forward(quote! { semantics }, &semantic, quote! {});
+    let label = forward(quote! { label }, &semantic, quote! {});
+    let target = forward(quote! { target }, &semantic, quote! {});
+    let with_payload_arms = groups.iter().map(|(variant, ty)| quote! { Self::#variant(group) => <#ty as #mutation>::with_payload_value(group, value).map(Self::#variant) });
+    let from_payload_arms = groups.iter().map(|(variant, ty)| quote! { if <#ty>::has_kind(kind) { return <#ty as #mutation>::from_payload_value(kind, value).map(Self::#variant); } });
+    let register_fn_ident = syn::Ident::new(&format!("register_{}_descriptors", to_kebab(&name.to_string()).replace('-', "_")), name.span());
+    let payload_law = mutation_payload_law_test(name, &snapshot_ty, reference_ty, authority, &input.generics);
+    Ok(quote! {
+        #(const _: &str = ::core::include_str!(#dependencies);)*
+        const _: () = { let _ = <#name as #mutation>::DESCRIPTORS; };
+        #(#conversions)*
+
+        impl #cold for #name {
+            type ReferenceDiff = #reference_diff_ty;
+            fn diff(&self, base: &#reference_ty) -> ::semio_os_command::MutationOutcome<Self::ReferenceDiff> {
+                match self { #(#diff_arms),* }
+            }
+            fn inverse(&self, base: &#reference_ty) -> Result<Vec<Self>, ::semio_framework_value::ValueError> {
+                let outcome = <Self as #cold>::diff(self, base);
+                if !outcome.admit_inverse::<#reference_ty>(|| {
+                    Ok(<Self as #cold>::foreign_step_source(self, base, 0)?.is_some())
+                })? { return Ok(Vec::new()); }
+                match self { #(#inverse_arms),* }
+            }
+            fn foreign_step_source<'a>(&'a self, base: &'a #reference_ty, index: usize) -> Result<Option<::semio_os_command::ForeignStepSource<'a>>, ::semio_framework_value::ValueError> {
+                match self { #(#foreign_cold_arms),* }
+            }
+        }
+
+        impl #mutation for #name {
+            type Diff = #diff_ty;
+            const DESCRIPTORS: &'static [::protocol::MutationLeafDescriptor] = {
+                const ROSTER: &'static [::protocol::MutationLeafDescriptor] = #descriptors;
+                match ::protocol::validate_mutation_leaf_descriptor_roster_uniqueness(#mutation_root, ROSTER, #owner_layout) {
+                    Ok(()) => {},
+                    Err(_) => panic!("Mutations requires a unique direct leaf descriptor roster across its groups"),
+                }
+                ROSTER
+            };
+            fn descriptor(&self) -> &'static ::protocol::MutationLeafDescriptor {
+                match self { #(#descriptor_arms),* }
+            }
+            fn timestamp(&self) -> Option<::protocol::HybridLogicalTimestamp> { #timestamp }
+            fn conflict_target(&self) -> Vec<String> { #conflict_target }
+            fn may_emit_foreign_steps(&self) -> bool { #may_emit }
+            fn foreign_step_source<'a>(&'a self, base: &'a #snapshot_ty, index: usize) -> Result<Option<::protocol::ForeignStepSource<'a>>, ::semio_framework_value::ValueError> { #foreign }
+            fn inverse_rows(&self) -> usize { #inverse_rows }
+            const INPUT_SCHEMAS: &'static [&'static str] = #input_schemas;
+            const INPUT_SCHEMA_DOCUMENTS: &'static [&'static [&'static str]] = #input_schema_documents;
+            const COMPILED_INPUTS: &'static [Option<::protocol::CompiledMutationInputDefinitions>] = #compiled_inputs;
+            fn input_schema(&self) -> ::core::option::Option<&'static str> { #input_schema }
+            fn payload_value(&self) -> ::semio_framework_value::DslValue { #payload_value }
+            fn with_payload_value(&self, value: ::semio_framework_value::DslValue) -> ::core::result::Result<Self, ::semio_framework_value::ValueError> {
+                match self { #(#with_payload_arms),* }
+            }
+            fn from_payload_value(kind: &str, value: ::semio_framework_value::DslValue) -> ::core::result::Result<Self, ::semio_framework_value::ValueError> {
+                #(#from_payload_arms)*
+                ::core::result::Result::Err(::semio_framework_value::ValueError::new(::semio_framework_value::ValueRefusalKind::InvalidValue, ::std::format!("{kind} is no leaf kind of {}", ::core::stringify!(#name))))
+            }
+            fn retire_cold(self) { #retire }
+        }
+
+        impl #semantic for #name {
+            fn kinds() -> &'static [::semio_os_command::SemanticDescriptor] {
+                const LEN: usize = 0 #(+ #kind_parts.len())*;
+                const ALL: [::semio_os_command::SemanticDescriptor; LEN] = ::semio_os_command::concat_const_slices::<::semio_os_command::SemanticDescriptor, LEN>(&[#(#kind_parts),*], <#first_group>::SEMANTIC_KINDS[0]);
+                &ALL
+            }
+            fn semantics(&self) -> &'static ::semio_os_command::SemanticDescriptor { #semantics }
+            fn label(&self) -> ::semio_ui_locale::LocalizedLabel { #label }
+            fn target(&self) -> Vec<String> { #target }
+        }
+
         /// 🪪️ Registers the validated leaf roster during owner startup.
-        pub fn #register_fn_ident #impl_generics (
-            state_class: ::semio_framework_schema_state::StateClass,
-        ) -> ::core::result::Result<(), ::semio_os_command::MutationDescriptorError> #where_clause {
-            let _ = <#aggregate_ty as ::protocol::Mutation<#snapshot_ty>>::DESCRIPTORS;
-            let descriptors = [#(#register_calls),*];
+        pub fn #register_fn_ident(state_class: ::semio_framework_schema_state::StateClass) -> ::core::result::Result<(), ::semio_os_command::MutationDescriptorError> {
+            let descriptors = <#name as #mutation>::DESCRIPTORS.iter().zip(<#name as #semantic>::kinds()).map(|(leaf, semantics)| ::semio_os_command::MutationDescriptor::new(
+                ::protocol::SchemaId(format!("{}#{}", #schema, semantics.kind)),
+                ::protocol::SchemaVersion(1),
+                state_class,
+                *leaf,
+                *semantics,
+            )).collect::<::core::result::Result<::std::vec::Vec<_>, _>>()?;
             ::semio_os_command::register_mutation_descriptors(descriptors)
         }
 

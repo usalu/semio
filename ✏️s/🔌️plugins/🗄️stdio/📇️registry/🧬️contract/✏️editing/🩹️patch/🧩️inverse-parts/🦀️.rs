@@ -119,7 +119,7 @@ pub(super) struct InversePlanner {
 
 impl InversePlanner {
     fn limit() -> SnapshotEditError {
-        SnapshotEditError::new("snapshot-edit.inverse-limit", "", "the exact inverse exceeds its bounded number of parts")
+        SnapshotEditError::new("stdio.snapshot-edit.inverse-limit", "", "the exact inverse exceeds its bounded number of parts")
     }
 
     pub(super) fn push(&mut self, part: SnapshotPatch) -> Result<(), SnapshotEditError> {
@@ -133,7 +133,7 @@ impl InversePlanner {
     /// 📏️ The room a splice part at `path`/`offset`/`remove` leaves for its value (counting a `continued` marker).
     fn room(&self, path: &str, offset: usize, remove: usize) -> Result<usize, SnapshotEditError> {
         let envelope = SnapshotPatch::Splice { path: path.into(), offset: offset as u64, remove: remove as u64, value: DslValue::Null, continued: true };
-        let bytes = envelope.encode_op().map_err(|error| SnapshotEditError::new("snapshot-edit.patch-limit", path, error.to_string()))?.len() - 4;
+        let bytes = envelope.encode_op().map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.patch-limit", path, error.to_string()))?.len() - 4;
         self.budget.checked_sub(bytes).ok_or_else(Self::limit)
     }
 
@@ -168,7 +168,7 @@ impl InversePlanner {
                 let units = Units::of(&value).ok_or_else(Self::limit)?;
                 self.append(&decode_pointer(&path)?, offset as usize, remove as usize, units)
             }
-            SnapshotPatch::Remove { .. } | SnapshotPatch::Move { .. } | SnapshotPatch::Rename { .. } => Err(SnapshotEditError::new("snapshot-edit.patch-limit", "", "a pointer-only inverse exceeds the patch budget")),
+            SnapshotPatch::Remove { .. } | SnapshotPatch::Move { .. } | SnapshotPatch::Rename { .. } => Err(SnapshotEditError::new("stdio.snapshot-edit.patch-limit", "", "a pointer-only inverse exceeds the patch budget")),
         }
     }
 
@@ -195,7 +195,7 @@ impl InversePlanner {
             }
             (Some(current), Some(units)) if same_kind => self.append(&[], 0, current.len(), units),
             _ => {
-                let envelope = SnapshotPatch::Set { path: String::new(), value: DslValue::Null }.encode_op().map_err(|error| SnapshotEditError::new("snapshot-edit.patch-limit", "", error.to_string()))?.len() - 4;
+                let envelope = SnapshotPatch::Set { path: String::new(), value: DslValue::Null }.encode_op().map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.patch-limit", "", error.to_string()))?.len() - 4;
                 let (stand_in, placed) = shell(value, self.budget.checked_sub(envelope).ok_or_else(Self::limit)?);
                 self.push(SnapshotPatch::Set { path: String::new(), value: stand_in })?;
                 self.fill(&[], value, &placed)
@@ -287,7 +287,7 @@ impl InversePlanner {
                 }
             };
             if next == first && remove == 0 {
-                return Err(SnapshotEditError::new("snapshot-edit.patch-limit", text.as_str(), "a unit of the inverse cannot be split within the patch budget"));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.patch-limit", text.as_str(), "a unit of the inverse cannot be split within the patch budget"));
             }
             self.push(SnapshotPatch::Splice { path: text.clone(), offset: start as u64, remove: remove as u64, value, continued: true })?;
             start += next - first;

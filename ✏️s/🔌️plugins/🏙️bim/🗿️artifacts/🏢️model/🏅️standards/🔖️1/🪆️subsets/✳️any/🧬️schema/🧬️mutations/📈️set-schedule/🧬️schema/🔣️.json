@@ -51,7 +51,65 @@
           "de": "Kategorie"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "options": {
+          "Wall": {
+            "en": "Wall",
+            "de": "Wand"
+          },
+          "CurtainWall": {
+            "en": "Curtain wall",
+            "de": "Vorhangfassade"
+          },
+          "Slab": {
+            "en": "Slab",
+            "de": "Decke"
+          },
+          "Roof": {
+            "en": "Roof",
+            "de": "Dach"
+          },
+          "Column": {
+            "en": "Column",
+            "de": "Stütze"
+          },
+          "Beam": {
+            "en": "Beam",
+            "de": "Träger"
+          },
+          "Window": {
+            "en": "Window",
+            "de": "Fenster"
+          },
+          "Door": {
+            "en": "Door",
+            "de": "Tür"
+          },
+          "Void": {
+            "en": "Void",
+            "de": "Aussparung"
+          },
+          "Stair": {
+            "en": "Stair",
+            "de": "Treppe"
+          },
+          "Railing": {
+            "en": "Railing",
+            "de": "Geländer"
+          },
+          "Space": {
+            "en": "Space",
+            "de": "Raum"
+          },
+          "Finish": {
+            "en": "Finish",
+            "de": "Oberfläche"
+          },
+          "Material": {
+            "en": "Material",
+            "de": "Material"
+          }
+        }
       }
     },
     "columns": {
@@ -60,7 +118,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ScheduleColumn"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Columns",
@@ -76,7 +134,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ScheduleSort"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Sort",
@@ -92,7 +150,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ScheduleFilter"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Filter",
@@ -108,7 +166,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ScheduleGroup"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Grouping",
@@ -137,7 +195,6 @@
         "type": "string"
       },
       "x-semio-ui": {
-        "widget": "list",
         "role": "value",
         "label": {
           "en": "Storeys",
@@ -153,7 +210,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Phase"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Phases",

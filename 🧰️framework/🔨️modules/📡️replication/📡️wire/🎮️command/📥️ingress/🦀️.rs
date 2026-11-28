@@ -172,6 +172,7 @@ pub enum CommandBatchProgress {
 #[derive(Clone, Copy)]
 enum CursorShape {
     Page,
+    Pending,
     Terminal,
     Fault,
 }

@@ -106,15 +106,14 @@ impl SubspaceIterationJob {
             return Ok(NumericalRun::Yield);
         }
         let boundary=self.state.work.stage==SubspaceStage::ReserveIteration&&self.state.work.reserve==0&&self.state.retiring_work.is_none();
-        if boundary&&!self.state.converged&&(self.state.iteration>=self.state.max_iter||(self.state.iteration>0&&self.state.final_theta.len()<self.state.p&&self.state.m<self.state.n)){
-            if self.state.m==self.state.n{return Ok(NumericalRun::Fault)}
+        if boundary&&!self.state.converged&&self.state.iteration>=self.state.max_iter&&self.state.m<subspace_column_ceiling(self.state.n,self.state.p){
             let copy=2*size_of::<semio_s_fem_algebra::PagedMatD>()+size_of::<PagedList<f64,SPARSE_INDEX_SPACE>>()+size_of::<SubspaceWork>();let grant=context.retained_grant();
             if grant.maximum_items==0||grant.maximum_copy_bytes<copy||grant.maximum_depth==0{return Ok(NumericalRun::Yield)}
             let mut displaced=SubspaceWork::empty();
             displaced.candidate_x=std::mem::replace(&mut self.state.x,semio_s_fem_algebra::PagedMatD::empty());
             displaced.theta=std::mem::replace(&mut self.state.final_theta,PagedList::empty());
             self.state.retiring_work=Some(displaced);
-            self.state.m=self.state.m.saturating_mul(2).min(self.state.n);
+            self.state.m=self.state.m.saturating_mul(2).min(subspace_column_ceiling(self.state.n,self.state.p));
             self.state.iteration=0;self.state.initialization_cursor=0;
             context.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})?;
             return Ok(NumericalRun::Yield);
@@ -245,8 +244,8 @@ impl SubspaceIterationJob {
                 Ok(())
             }
             SubspaceStage::PublishIteration => self.publish_iteration(context),
-            SubspaceStage::NormInverseInitialize=>{self.state.advance_inverse_norm_initialize();Ok(())},
-            SubspaceStage::NormInverseAccumulate=>{self.state.advance_inverse_norm_accumulate();Ok(())},
+            SubspaceStage::NormInverseInitialize=>self.state.advance_inverse_norm_initialize(),
+            SubspaceStage::NormInverseAccumulate=>self.state.advance_inverse_norm_accumulate(),
             SubspaceStage::NormRightRows=>self.state.advance_right_norm(),
             SubspaceStage::ShiftOperatorColumnRow=>{self.state.advance_shift_operator();Ok(())},
             SubspaceStage::CertifyNonPositive=>self.state.advance_non_positive_certificate(),
@@ -370,7 +369,7 @@ pub fn subspace_iteration(k_factor: &LdltFactor, b: &Csr, n: usize, p: usize, ma
         }
     }
     while !state.converged {
-        if state.iteration >= state.max_iter || state.iteration > 0 && state.final_theta.len() < state.p && state.m < state.n {
+        if state.iteration >= state.max_iter {
             assert!(state.m < state.n, "subspace mathematical convergence exhausted");
             state.m = state.m.saturating_mul(2).min(state.n);
             state.iteration = 0;

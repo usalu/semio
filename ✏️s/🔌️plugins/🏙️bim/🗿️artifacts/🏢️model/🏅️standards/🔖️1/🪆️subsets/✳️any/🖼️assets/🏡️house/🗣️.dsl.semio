@@ -1291,7 +1291,7 @@ space-conditions={
 views={
   v-3d={ building=bldg-1 name="3D view" kind=perspective depth=100 scale=100 detail=medium
   camera {
-    target-height=3.95 azimuth=0.7853981633974483 pitch=0.5 distance=32.14
+    target-height=3.9499999999999997 azimuth=0.7853981633974483 pitch=0.5 distance=32.14
     target {
       x=5 y=1.4000000000000004
     }
@@ -2401,17 +2401,7 @@ properties={
   }
   w-g-south={
     Pset_WallCommon={
-      FireRating={
-        Text={
-          value="REI 60"
-        }
-      }
       IsExternal={
-        Boolean={
-          value=true
-        }
-      }
-      LoadBearing={
         Boolean={
           value=true
         }

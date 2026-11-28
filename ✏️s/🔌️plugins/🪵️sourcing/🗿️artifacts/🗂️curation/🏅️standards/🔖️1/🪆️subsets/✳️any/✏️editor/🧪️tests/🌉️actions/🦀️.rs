@@ -250,20 +250,39 @@ async fn sourcing_curation_io_declares_the_catalog_out_port_alongside_the_implic
     assert_eq!(catalog_out.media_type.form, MediaForm::Type);
 }
 
-#[semio_framework_async_macros::async_test]
-async fn sourcing_curation_io_and_catalog_export_round_trip() {
-    let mut app = new_app().await;
-    let media = context::export_media(&mut app, "catalog:out").await;
+async fn catalog_out_json(app: &mut crate::editor_unit_tests::context::SourcingTestApp) -> serde_json::Value {
+    let media = context::export_media(app, "catalog:out").await;
     assert_eq!(media.media_type.class, MediaClass::Kit);
     assert_eq!(media.media_type.form, MediaForm::Type);
     match media.payload {
         MediaPayload::Structured { schema, json } => {
             assert_eq!(schema, "kit.catalog");
-            let fragment: serde_json::Value = serde_json::from_str(&json).unwrap();
-            assert_eq!(fragment["objectKinds"].as_array().unwrap().len(), app.snapshot().expect("snapshot").stock_extra.len());
+            serde_json::from_str(&json).unwrap()
         }
         MediaPayload::Binary { .. } | MediaPayload::Intrinsic { .. } => panic!("expected a Structured payload"),
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn sourcing_curation_io_and_catalog_export_round_trip() {
+    let mut app = new_app().await;
+    let empty = catalog_out_json(&mut app).await;
+    assert!(empty["objectKinds"].as_array().unwrap().is_empty() && empty["curated"].as_array().unwrap().is_empty(), "nothing curated, nothing exported");
+    let oracle: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔌️catalog-out/🔣️.json")).expect("catalog-out oracle fixture");
+    for row in oracle["curated"].as_array().unwrap() {
+        let object_id = row["objectId"].as_str().unwrap().to_string();
+        dispatch(&mut app, SourcingCurationCommand::CurationSetCount(curation_set_count::CurationSetCount { object_id, delta: None, value: Some(row["count"].as_f64().unwrap()) })).await;
+    }
+    let exported = catalog_out_json(&mut app).await;
+    let expected = &oracle["expected"];
+    let ids: Vec<&str> = exported["objectKinds"].as_array().unwrap().iter().map(|row| row["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, expected["objectKindIds"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>(), "the port carries the curated kinds the commands built");
+    assert_eq!(exported["curated"], expected["curated"], "the port carries the curated counts the commands built");
+    let snapshot = app.snapshot().expect("snapshot");
+    assert_eq!(snapshot.curated.iter().map(|item| u64::from(item.count)).sum::<u64>(), expected["totalCount"].as_u64().unwrap(), "the port agrees with the document");
+    dispatch(&mut app, SourcingCurationCommand::CurationRemove(curation_remove::CurationRemove { object_id: "beam-steel-ipe200".into() })).await;
+    let removed = catalog_out_json(&mut app).await;
+    assert_eq!(removed["curated"].as_array().unwrap().len(), 2, "removing a curated kind drops it from the port");
 }
 
 /// 🗄️ deliberately absent — it is `ForbiddenFromUi`, dispatched only through the host configuration
@@ -323,5 +342,37 @@ fn a_rows_pick_dirties_every_window_that_reads_the_rows_selection() {
     let Some(UiDirtyScope::Partial { window_bodies, .. }) = interaction_declared_refresh_scope(InteractionVerb::Select, &["rows"], &by_domain, &panels) else { panic!("a rows pick answers a partial scope") };
     for window in &definition.window_kinds {
         assert!(window_bodies.contains(&window.body_key), "window body {} reads the rows selection but a rows pick would not repaint it", window.body_key);
+    }
+}
+
+/// 🪢️ The Grid offers the rectangle (`select`) and the lasso (`selectLasso`) selection utility, each named in English and German, so a lasso drag reaches `interactionSelect` with method `lasso`.
+#[test]
+fn the_grid_declares_the_rectangle_and_the_lasso_selection_utility_in_both_languages() {
+    use semio_ui_locale::{Locale, Terminology};
+    let definition = crate::editor::sourcing::create_sourcing_curation_app();
+    let grid = definition.window_kinds.iter().find(|window| window.id == grid::SOURCING_CURATION_WINDOW_GRID).expect("grid window kind");
+    assert_eq!(serde_json::to_value(&grid.utilities).unwrap(), serde_json::json!(["select", "selectLasso"]));
+    let label = |id: &str, locale| definition.utilities.iter().find(|utility| utility.id == id).unwrap_or_else(|| panic!("utility {id}")).label.resolve(Terminology::Native, locale).to_string();
+    assert_eq!((label("select", Locale::En), label("select", Locale::De)), ("Select".to_string(), "Auswählen".to_string()));
+    assert_eq!((label("selectLasso", Locale::En), label("selectLasso", Locale::De)), ("Lasso Select".to_string(), "Lasso-Auswahl".to_string()));
+    for other in [pool::SOURCING_CURATION_WINDOW_POOL, curated::SOURCING_CURATION_WINDOW_CURATED, preview::SOURCING_CURATION_WINDOW_PREVIEW] {
+        assert!(definition.window_kinds.iter().find(|window| window.id == other).unwrap().utilities.is_empty(), "{other} owns no drag utility");
+    }
+}
+
+/// ⏳️ Operation controls reach exactly the window that started the operation, a windowless operation lands in the Pool, and progress repaints every window body.
+#[test]
+fn operation_controls_are_offered_in_the_window_that_started_the_operation() {
+    use semio_plugin::ArtifactOperationProgress;
+    use semio_plugin::plugin_app_close_prelude::UiDirtyScope;
+    let operation = |id: u64, window: Option<&str>| ArtifactOperationProgress { tool_id: "stockFromCatalogue".into(), actor: "dev".into(), app_instance_id: 1, window_id: window.map(Into::into), operation_id: id, generation: 1, label: semio_ui_locale::LocalizedLabel::native("Stock From Catalogue", "Bestand aus Katalog"), completed_units: 3, cancelling: false };
+    let operations = [operation(1, Some("pool-1")), operation(2, Some("grid-1")), operation(3, None)];
+    let ids = |window: Option<&str>, body: &str| crate::editor::sourcing::operations_for_window(&operations, window, body).iter().map(|operation| operation.operation_id).collect::<Vec<_>>();
+    assert_eq!(ids(Some("pool-1"), pool::SOURCING_CURATION_BODY_POOL), [1, 3]);
+    assert_eq!(ids(Some("grid-1"), grid::SOURCING_CURATION_BODY_GRID), [2]);
+    assert_eq!(ids(Some("curated-1"), curated::SOURCING_CURATION_BODY_CURATED), Vec::<u64>::new());
+    let Some(UiDirtyScope::Partial { window_bodies, .. }) = Some(<EditorApp<crate::editor::sourcing::SourcingCurationApp> as semio_plugin::ArtifactApp>::operation_progress_scope()) else { panic!("progress dirties window bodies") };
+    for body in [pool::SOURCING_CURATION_BODY_POOL, curated::SOURCING_CURATION_BODY_CURATED, preview::SOURCING_CURATION_BODY_PREVIEW, grid::SOURCING_CURATION_BODY_GRID] {
+        assert!(window_bodies.iter().any(|candidate| candidate == body), "{body} repaints on progress");
     }
 }

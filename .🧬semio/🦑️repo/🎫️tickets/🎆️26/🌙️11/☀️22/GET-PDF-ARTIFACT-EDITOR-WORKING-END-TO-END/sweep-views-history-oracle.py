@@ -39,6 +39,11 @@ for check in sys.argv[2:]:
         name, _, expected = value.partition(":")
         if facts["info"].get("/" + name) != expected:
             failures.append(f"info {name} {facts['info'].get('/' + name)!r} != {expected!r}")
+    elif key == "crop":
+        page, _, box = value.partition(":")
+        pdf_box = [round(float(v)) for v in py.pages[int(page)].cropbox]
+        if pdf_box != [int(v) for v in box.split(",")]:
+            failures.append(f"cropbox (pypdf, PDF user space) {pdf_box} != {box}")
     elif key in ("pagehas", "pagelacks"):
         page, _, expected = value.partition(":")
         present = expected in mu[int(page)].get_text() and expected in py.pages[int(page)].extract_text()

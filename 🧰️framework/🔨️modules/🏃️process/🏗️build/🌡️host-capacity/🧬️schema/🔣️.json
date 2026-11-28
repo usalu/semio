@@ -1082,6 +1082,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "wantedMegabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
         "holder": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,32}$"

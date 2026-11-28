@@ -26,7 +26,7 @@ pub const EDIT_RULES: EditRules = EditRules {
 };
 
 fn refusal(path: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.schema-invalid", path, message)
+    SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message)
 }
 
 fn pointer_path(event: &SnapshotEditEvent) -> Option<&str> {
@@ -47,7 +47,7 @@ fn image_of(path: &str) -> Option<(usize, Vec<&str>)> {
 fn patched_image(tree: &DslValue, row: usize, event: &SnapshotEditEvent, path: &str) -> Result<GifImage, SnapshotEditError> {
     let DslValue::Object(entries) = tree else { return Err(refusal(path, "the document is not a record")) };
     let DslValue::Array(rows) = &entries.iter().find(|(key, _)| key.as_str() == "images").ok_or_else(|| refusal(path, "the document has no images"))?.1 else { return Err(refusal(path, "images is not a list")) };
-    let current = rows.get(row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("images has no row {row}")))?;
+    let current = rows.get(row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("images has no row {row}")))?;
     GifImage::from_value(edited_subtree(current, &format!("/images/{row}"), event)?).map_err(|error| refusal(path, error.to_string()))
 }
 
@@ -68,7 +68,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &GifSnapshot) -> Result<Opti
         return Ok(None);
     }
     let image = patched_image(&snapshot.to_value(), row, event, path)?;
-    let base = snapshot.images.get(row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("images has no row {row}")))?;
+    let base = snapshot.images.get(row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("images has no row {row}")))?;
     if *base == image {
         return Ok(Some(Vec::new()));
     }

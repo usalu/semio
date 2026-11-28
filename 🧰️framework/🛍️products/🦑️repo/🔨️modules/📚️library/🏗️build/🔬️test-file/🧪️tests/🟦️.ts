@@ -3,7 +3,9 @@ import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join,relative,resolve,sep} from "node:path";
+import {dirname,join,posix as unix,relative,resolve,sep} from "node:path";
+import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {testFileChildEnvironmentV1} from "../🏃️run/🟦️.ts";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {discoverProcessTestFilesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -19,6 +21,7 @@ import storageSchema from "../../../🗂️workspaces/🦀️cargo/🛠️prepar
 import {isAbsolute} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {runTestFileCliV1} from "../⌨️command/🟦️.ts";
+import {readTestFileVitestOwnersV1,testFileVitestDeclarationsV1,testFileVitestSelectsV1} from "../🧪️vitest/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle","🐍️.py"),root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions,validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
@@ -54,7 +57,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
 });
 
 test("every text exists in both languages with exactly its placeholders, differs between them unless language-neutral, is used by the code and every key the code names exists",()=>{
- const neutral=["run.start"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
+ const neutral=["run.start"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
  expect(TEST_FILE_TEXTS_V1.id).toBe("test-file");
  for(const [key,leaf] of Object.entries(texts.messages)){
   const names=placeholdersV1(leaf.en),values=Object.fromEntries(names.map(name=>[name,"v"+name]));
@@ -353,3 +356,84 @@ test("identical envelope: a file run by test-file and by the suite runner under 
   if(saved.expect===undefined)delete process.env.SEMIO_TEST_ENVELOPE_EXPECT;else process.env.SEMIO_TEST_ENVELOPE_EXPECT=saved.expect;
  }
 },300000);
+
+test("a test child never sees the machine state directory the runner needs: an overlay run declares it for the tool layer, but private test roots must not be redirected onto the live state",()=>{
+ const name=MACHINE_STATE_PROTOCOL_V1.environment;
+ expect(policy.childScrub).toEqual([name]);
+ const child=testFileChildEnvironmentV1({[name]:"/live/.cache",SEMIO_LANGUAGE:"en",PATH:"/bin"});
+ expect(child).toEqual({SEMIO_LANGUAGE:"en",PATH:"/bin"});
+ expect(testFileChildEnvironmentV1({PATH:"/bin"})).toEqual({PATH:"/bin"});
+});
+
+test("the policy declares how a project names its Vitest configs, and the project schema admits exactly that declaration",()=>{
+ const check=validator("Policy"),copy=JSON.parse(JSON.stringify(policy));
+ expect(policy.vitest).toMatchObject({id:"vitest",projectFile:"📋️project.json",declaration:"vitestConfigs"});
+ delete copy.vitest;expect(check(copy)).toBe(false);
+ copy.vitest={...policy.vitest,projectLocations:[]};expect(check(copy)).toBe(false);
+ const projectSchema=JSON.parse(readFileSync(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json"),"utf8")),validate=ajv.compile(projectSchema.properties.metadata.properties.semio.properties.vitestConfigs);
+ expect(validate((["{projectRoot}/🎚️config/🟦️.ts","{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"])),JSON.stringify(validate.errors?.[0])).toBe(true);
+ for(const bad of [[],["🎚️config/🟦️.ts"],["{projectRoot}/🎚️config/*.ts"],["{projectRoot}/🎚️config/🟦️.json"],"{projectRoot}/🟦️.ts"])expect(validate(bad),JSON.stringify(bad)).toBe(false);
+ expect(policy.vitest.projectLocations).toContain(".");
+ expect(()=>readTestFilePolicyV1({...policy,vitest:{...policy.vitest,projectFile:"a/b.json"}})).toThrow();
+});
+
+test("a Vitest selection includes exactly the files Python's glob selects for the same patterns, including patterns that climb out of the config root",()=>{
+ const include=["a/*/🟦️.ts","b/**/x.ts","../../c/*.ts","e/🟦️.tsx","🛍️layout/🟦️.ts"],files=["a/m/🟦️.ts","a/m/n/🟦️.ts","a/🟦️.ts","b/x.ts","b/p/q/x.ts","b/p/y.ts","../../c/k.ts","../../c/k/j.ts","e/🟦️.tsx","e/🟦️.ts","🛍️layout/🟦️.ts","🛍️layout/z/🟦️.ts"],theirs=python(["glob-selection"],{include,files}) as boolean[];
+ const mine=files.map(file=>testFileVitestSelectsV1({root:"w/r",include,exclude:[]},unix.normalize(unix.join("w/r",file))));
+ expect(mine).toEqual(theirs);
+ expect(theirs.filter(Boolean).length).toBeGreaterThan(5);
+ expect(testFileVitestSelectsV1({root:"w/r",include:["./🟦️.ts","b/**"],exclude:["b/skip/**"]},"w/r/🟦️.ts")).toBe(true);
+ expect(testFileVitestSelectsV1({root:"w/r",include:["b/**"],exclude:["b/skip/**"]},"w/r/b/skip/x.ts")).toBe(false);
+ expect(testFileVitestSelectsV1({root:"w/r",include:["**"],exclude:[]},"w/r")).toBe(false);
+});
+
+test("a file is owned by the Vitest config a project above it declares and that includes it: read from the project file alone, loaded once per config, refused when the declaration cannot be honoured",async()=>{
+ const base=mkdtempSync(join(tmpdir(),"test-file-vitest-"));
+ try{
+  const put=(file:string,text:string)=>{mkdirSync(dirname(join(base,file)),{recursive:true});writeFileSync(join(base,file),text);},package_="mod/📦️packages/🟦️typescript",config="../../🧪️tests/🎚️config/🟦️.ts";
+  put(package_+"/📋️project.json",JSON.stringify({name:"@t/mod",metadata:{semio:{vitestConfigs:["{projectRoot}/"+config]}}}));
+  put("mod/🧪️tests/🎚️config/🟦️.ts","");put("mod/a/🧪️tests/🟦️.ts","");put("mod/b/🟦️.ts","");put("other/🧪️tests/🟦️.ts","");put("other/📋️project.json",JSON.stringify({name:"@t/other"}));
+  const loads:string[]=[],load=async(checkout:string,project:string,name:string)=>{loads.push(checkout===base?project+"|"+name:"wrong checkout");return {root:package_,include:["../../a/🧪️tests/🟦️.ts","../../a/**/🟨️.ts"],exclude:[]};};
+  const owners=await readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts","mod/b/🟦️.ts","other/🧪️tests/🟦️.ts","mod/a/🧪️tests/🟦️.ts".replace("a/","c/")],policy as never,load);
+  expect(Object.fromEntries(owners)).toEqual({"mod/a/🧪️tests/🟦️.ts":{root:package_,config}});
+  expect(loads).toEqual([package_+"|"+config]);
+  expect(testFileVitestDeclarationsV1(base,"mod/a/🧪️tests/🟦️.ts",policy as never).map(row=>row.project)).toEqual([package_]);
+  expect(testFileVitestDeclarationsV1(base,"other/🧪️tests/🟦️.ts",policy as never)).toEqual([]);
+  const fail=async(run:()=>Promise<unknown>)=>{try{await run();return undefined;}catch(error){return String((error as {key?:string}).key).replace(/^test-file\./u,"");}};
+  expect(await fail(()=>readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts"],policy as never,async()=>{throw Error("boom\nsecond");}))).toBe("vitest.config-invalid");
+  put(package_+"/📋️project.json",JSON.stringify({name:"@t/mod",metadata:{semio:{vitestConfigs:["{projectRoot}/🎚️absent/🟦️.ts"]}}}));
+  expect(await fail(()=>readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts"],policy as never,load))).toBe("vitest.config-missing");
+  put(package_+"/📋️project.json","{");
+  expect(await fail(()=>readTestFileVitestOwnersV1(base,["mod/a/🧪️tests/🟦️.ts"],policy as never,load))).toBe("vitest.project-invalid");
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
+test("a file a declared Vitest config includes routes to vitest with that config, a suite table still outranks it, and every other file keeps its route",()=>{
+ const tables=readTestFileTablesV1(root),panel="✏️s/🧪️tests/🏘️plugin-composition/🗺️gismap-inference-panel/🟦️.tsx",owner={root:"✏️s/🧪️tests/🏘️plugin-composition",config:"🎚️renderer-contract/🟦️.ts"},owners=new Map([[panel,owner],[policy.tables[0]!.root+"/🧪️tests/🟦️.ts",owner]]);
+ const [route]=routeTestFilesV1(root,[panel],tables,undefined,"darwin",()=>"",owners);
+ expect(route).toEqual({file:panel,mode:"vitest",table:null,suite:"vitest",owner:"test-file",typecheck:"none",budgetMs:policy.vitest.budgetMs,python:false,launcher:null,runsOnHost:true,vitestRoot:owner.root,vitestConfig:owner.config});
+ expect(validateTestFileDocumentV1("Plan",{version:1,files:[route]})).toEqual([]);
+ expect(renderTestFilePlanV1({version:1,files:[route!]},"en")).toContain("vitest vitest, typecheck none");
+ expect(renderTestFilePlanV1({version:1,files:[route!]},"de")).toContain("Vitest-Konfiguration "+owner.root+"/"+owner.config);
+ expect(routeTestFilesV1(root,[panel],tables,undefined,"darwin",()=>"")[0]).toMatchObject({mode:"plain",suite:"plain"});
+ const tabled=policy.tables[0]!.root+"/🔬️test-file/🧪️tests/🟦️.ts";
+ expect(routeTestFilesV1(root,[tabled],tables,undefined,"darwin",()=>"",new Map([[tabled,owner]]))[0]).toMatchObject({mode:"suite",table:"build"});
+});
+
+test("the project's own declaration routes the gismap composition files that its renderer config includes to Vitest and leaves the Bun laws plain, as the project's test target runs them",async()=>{
+ const base="✏️s/🧪️tests/🏘️plugin-composition",files=[base+"/🗺️gismap-inference-panel/🟦️.tsx",base+"/🗺️gismap-mounted-probe/🟦️.ts",base+"/🛍️layout-canvas-catalogue/🟦️.ts",base+"/🗺️gismap-shell-history-route/🟦️.ts","✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🟦️typescript/🧪️tests/🪶️sqlite/🟦️.ts"];
+ const owners=await readTestFileVitestOwnersV1(root,files,policy as never);
+ expect(files.map(file=>owners.get(file)?.config)).toEqual(["🎚️renderer-contract/🟦️.ts","🎚️renderer-contract/🟦️.ts","🎚️renderer-contract/🟦️.ts",undefined,undefined]);
+ expect(owners.get(files[0]!)?.root).toBe(base);
+ const lines:string[]=[],code=await runTestFileCliV1(root,["--dry-run","--json",...files],{...process.env,SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{notice:()=>{}});
+ expect(code).toBe(0);
+ const plan=JSON.parse(lines[0]!) as {files:{file:string;mode:string;vitestConfig?:string}[]};
+ expect(validateTestFileDocumentV1("Plan",plan)).toEqual([]);
+ expect(plan.files.map(row=>row.mode)).toEqual(["vitest","vitest","vitest","plain","plain"]);
+});
+
+test("every component test of the OS renderer is owned by the DOM Vitest config the OS package declares, so `repo test-file` runs it in a DOM instead of plain bun",async()=>{
+ const elements="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements",files=[elements+"/🛠️ShellHelpers/🧪️tests/🧩️component/🟦️.ts",elements+"/🔎️ShellSearch/🧪️tests/🧩️component/🟦️.tsx"];
+ const owners=await readTestFileVitestOwnersV1(root,files,policy as never);
+ for(const file of files)expect(owners.get(file)).toEqual({root:"🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript",config:"../../🧪️tests/🧩️dom-components/🎚️config/🟦️.ts"});
+});

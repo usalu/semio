@@ -32,7 +32,10 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeUpliftPermStab
         crate::change_uplift_perm_stabilizing::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_uplift_perm_stabilizing::inverse::inverse(self, base)
+        Ok(match crate::change_uplift_perm_stabilizing::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
     }
 }
 

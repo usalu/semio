@@ -1,5 +1,5 @@
 {
   "mutation": "changeJointBuildingId",
   "id": "joint-1",
-  "newBuildingId": "x"
+  "newBuildingId": "bldg-office-2"
 }

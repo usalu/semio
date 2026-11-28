@@ -12,6 +12,8 @@ import { Button, ContextMenuController, Icon, Input, interactionMergeFromModifie
 import { type ActionDescriptor, type ComponentSceneHostProps } from "@semio-tech/framework";
 import { openSurfaceContextMenu, useShellContextMenuFallback, type SurfaceContextMenuResult, useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { parseSceneJsonField, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { usePeerMarksV1 } from "../👥️peer-marks/🟦️.tsx";
+import { createCoalescingActionDispatcher } from "../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 // #endregion 🔌️Adapters
 
 //#region 🔖️TableHost
@@ -270,6 +272,11 @@ function renderTableCell(cell: TableCellRecord, id: string, columnLabel: string 
 }
 //#endregion Helpers
 
+/** 🐁️ The `interactionHover` wire shape of a domain-bound table row: one id and one granularity on the pointer channel, an empty list clears the domain's hover. */
+export function tableHoverActionArgs(domainId: string, granularity: string, id: string | null) {
+  return { domainId, channel: "pointer", targets: JSON.stringify(id === null ? [] : [{ granularity, id }]) };
+}
+
 //#region Component
 export function TableHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
   const scene = node.table;
@@ -340,6 +347,19 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
     [columns, getRowId, node.surfaceId, onAction],
   );
 
+  const peerMarks = usePeerMarksV1(scene?.domainId, shellScope?.i18n.language);
+  const hoverDomainId = scene?.domainId;
+  const hoverGranularityId = scene?.domainGranularityId;
+  const hoverWindowId = windowInstanceId ?? node.surfaceId;
+  const publishedHoverRef = useRef<string | null>(null);
+  const publishHover = useMemo(() => hoverDomainId && hoverGranularityId
+    ? createCoalescingActionDispatcher<string | null>((id) => {
+      publishedHoverRef.current = id;
+      return onAction({ controllerId: node.controllerId, action: "interactionHover", args: { surfaceId: node.surfaceId, windowId: hoverWindowId, ...tableHoverActionArgs(hoverDomainId, hoverGranularityId, id) } });
+    })
+    : undefined, [hoverDomainId, hoverGranularityId, hoverWindowId, node.controllerId, node.surfaceId, onAction]);
+  useEffect(() => () => { if (publishedHoverRef.current !== null) publishHover?.(null); }, [publishHover]);
+
   if (!scene) return <div className="semio-table-empty">{emptySceneLabel}</div>;
 
   const rowDragMime = scene.rowDragMime;
@@ -378,6 +398,7 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
         data={rows}
         getRowId={getRowId}
         selectedRows={selectedRows}
+        rowPeerMarks={peerMarks}
         sortColumn={sort?.columnId}
         sortDirection={sort?.direction}
         onSort={(columnId, direction) =>
@@ -401,6 +422,8 @@ export function TableHost({ node, onAction, requestContextMenu }: ComponentScene
                   : {}
             : undefined
         }
+        onRowMouseEnter={publishHover ? (row) => publishHover(getRowId(row)) : undefined}
+        onRowMouseLeave={publishHover ? () => publishHover(null) : undefined}
         onRowClick={(row, _index, event) =>
           scene.domainId && scene.domainGranularityId
             ? onAction({

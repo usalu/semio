@@ -67,6 +67,11 @@ impl actor_bindings::semio::framework::pure::Host for DescribeHostState {
     fn trace_span(&mut self, name: String) {
         eprintln!("[describe:trace] {name}");
     }
+
+    fn report_fault(&mut self, fault: Vec<u8>) -> wasmtime::Result<()> {
+        let fault = semio_framework_diagnostic::decode_fault_bytes(&fault);
+        Err(wasmtime::Error::msg(format!("{}: {}", fault.code.0, fault.message)))
+    }
 }
 
 /// 🎟️ `pure`'s `async func` operation doors (`operation-begin` … `operation-finish`). `bindgen!` places every WIT
@@ -557,7 +562,7 @@ async fn describe_model_component(wasm_path: &Path, out_dir: &Path, prepare_acto
     let descriptor: PackageDescriptor = semio_framework_value::FromValue::from_value(decoded).map_err(|error| DescribeError(format!("decoding describe() output as a PackageDescriptor: {error}")))?;
 
     let final_value = semio_framework_value::ToValue::to_value(&descriptor);
-    let final_json = semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::from_dsl_value(&final_value));
+    let final_json = CanonicalDescriptorValue::catalog_json(&final_value);
     let final_bytes = descriptor_pack(&CanonicalDescriptorValue::new(final_value));
 
     if descriptor.manifest.plugin_id == ASSEMBLY_FAILED_PLUGIN_ID {
@@ -574,7 +579,7 @@ async fn describe_model_component(wasm_path: &Path, out_dir: &Path, prepare_acto
             return Err(DescribeError(format!("refusing to write the descriptor of {}: none of its {} declared artifact kinds is owned by an app of the bundle, so no hub can create or open its documents ({})", wasm_path.display(), pairs.len(), faults.join("; "))));
         }
     }
-    write_descriptor_pair_atomic(out_dir, &final_bytes, format!("{final_json}\n").as_bytes())?;
+    write_descriptor_pair_atomic(out_dir, &final_bytes, final_json.as_bytes())?;
     if prepare_actor {
         write_prepared_actor(&mut compiled, component_sha256, out_dir)?;
     }

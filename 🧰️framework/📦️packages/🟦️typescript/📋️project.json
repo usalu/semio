@@ -28,6 +28,14 @@
       }
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts",
+        "{projectRoot}/../../🧪️tests/🧩️dom-components/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "window-utility-check": {
       "executor": "repo:script",

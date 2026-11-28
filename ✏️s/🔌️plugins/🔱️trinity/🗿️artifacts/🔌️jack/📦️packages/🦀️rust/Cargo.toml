@@ -9,6 +9,10 @@ description = "Trinity Jack artifact"
 [package.metadata.semio]
 role = "artifact"
 
+[package.metadata.semio.preparation]
+script = "📜️script.ts"
+command = ["graph-generate"]
+
 [features]
 testkit = ["semio-s-artifact-trinity-jack-model/testkit", "semio-s-artifact-trinity-jack-graph-manifest-tests/testkit", "semio-s-artifact-trinity-jack-window-config/testkit", "semio-s-artifact-trinity-jack-inferences/testkit", "semio-s-artifact-trinity-jack-language-service/testkit", "semio-s-artifact-trinity-jack-schema/testkit", "semio-s-artifact-trinity-jack-executor/testkit", "semio-s-artifact-trinity-jack-results-window/testkit", "semio-s-artifact-trinity-jack-transient/testkit", "semio-s-artifact-trinity-jack-jack/testkit"]
 [lints]

@@ -177,7 +177,7 @@ fn every_stdio_kind_is_opened_by_exactly_one_package() {
 /// 🧬️ LAW: every stdio package's assembly publishes its editors' document schemas, so a shipped editor's snapshot-edit
 /// route resolves its contract — `plugin()` alone, no test-side registration. Measured before (S18 served matrix, native
 /// probe 2026-09-28): `.artifact(…)` declarations kept their schemas plugin-local, `s.stdio.json` stayed unregistered and
-/// every json `set-node` was refused `snapshot-edit.schema-unregistered`. The JSON oracle is serde_json.
+/// every json `set-node` was refused `stdio.snapshot-edit.schema-unregistered`. The JSON oracle is serde_json.
 #[semio_framework_async_macros::async_test]
 async fn the_shipped_assembly_publishes_every_editor_document_schema_and_a_json_node_edit_lands() {
     use semio_framework_value::DslValue;
@@ -210,7 +210,7 @@ const PROBE_PACKAGE: &str = "SEMIO_STDIO_RUNTIME_PROBE_PACKAGE";
 /// every artifact kind it opens — each schema, inference descriptor, document codec, composer, format and subset validator
 /// the kind's owner declares is live in that process. Measured before (LB2 native probe, 2026-09-29): `stdio-image`'s
 /// `plugin()` alone registered none of png/jpg/bmp/svg's schemas, and the bmp, wav, epw, binary, ifc, gif and semio roots
-/// declared no runtime at all — 28 shipped editors refused every snapshot edit `snapshot-edit.schema-unregistered`.
+/// declared no runtime at all — 28 shipped editors refused every snapshot edit `stdio.snapshot-edit.schema-unregistered`.
 #[test]
 fn every_package_hosts_the_runtime_of_every_kind_it_opens_in_its_own_process() {
     let binary = std::env::current_exe().expect("the test binary");
@@ -283,7 +283,7 @@ const CONTRACT_PROBE_PACKAGE: &str = "SEMIO_STDIO_CONTRACT_PROBE_PACKAGE";
 /// snapshot contract compiles: each `$ref` it makes resolves against a schema document registered in that process. Measured
 /// before (LB2 scratch, 2026-09-29): las/dwg/ifc refs named absent `$defs`, and semio brep/object/kit `$ref` shared documents
 /// (`base/geometry.json`, `base/child.json` → `framework/schema/artifact-reference/child/schema.json`, `brep/inference.json`) that no guest registered — every
-/// snapshot edit on those kinds was refused `snapshot-edit.invalid-schema-contract`.
+/// snapshot edit on those kinds was refused `stdio.snapshot-edit.invalid-schema-contract`.
 #[test]
 fn every_registered_snapshot_contract_resolves_in_each_package_process() {
     let binary = std::env::current_exe().expect("the test binary");

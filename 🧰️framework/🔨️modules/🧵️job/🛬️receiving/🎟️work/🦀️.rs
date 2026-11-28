@@ -61,7 +61,7 @@ impl<T:semio_framework_value_retained_clone::retirement::RetireOwned> semio_fram
 pub enum OriginalReceivingOperation<'operation,T=()>{
  Receive(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,semio_framework_value_retained_clone::RetainedCloneGrant)->Result<T,ValueError>),
  ReceiveWithWork(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
- Recover(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>,semio_framework_value_retained_clone::RetainedCloneGrant)->Result<T,ValueError>),
- RecoverValue(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>,semio_framework_value_retained_clone::RetainedCloneGrant)->Result<T,ValueError>),
+ Recover(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
+ RecoverValue(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
 }
 impl<T> OriginalReceivingOperation<'_,T>{pub fn is_typed(&self)->bool{matches!(self,Self::RecoverValue(_))}pub fn is_retirement(&self)->bool{matches!(self,Self::Recover(_)|Self::RecoverValue(_))}}

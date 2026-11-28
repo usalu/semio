@@ -1,0 +1,159 @@
+{
+  "$schema": "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json",
+  "version": 1,
+  "app": "forms",
+  "mount": {
+    "phases": [
+      {
+        "id": "navigate",
+        "budgetMs": 15000
+      },
+      {
+        "id": "shell",
+        "budgetMs": 25000
+      },
+      {
+        "id": "settle",
+        "budgetMs": 2500
+      },
+      {
+        "id": "introduction",
+        "budgetMs": 4500
+      },
+      {
+        "id": "landmarks",
+        "budgetMs": 8000
+      }
+    ],
+    "landmarks": [
+      {
+        "role": "textbox",
+        "id": "forms-try.name.input.textbox"
+      },
+      {
+        "role": "button",
+        "id": "forms-try.next",
+        "name": "forms:next"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "next-requires-name",
+      "description": {
+        "en": "Answering the name question enables Next, named Next in each language.",
+        "de": "Das Beantworten der Namensfrage aktiviert Weiter, in jeder Sprache als Weiter benannt."
+      },
+      "budgetMs": 8000,
+      "steps": [
+        {
+          "do": "fill",
+          "target": {
+            "role": "textbox",
+            "id": "forms-try.name.input.textbox"
+          },
+          "text": {
+            "en": "Browser Column",
+            "de": "Browser Column"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "textbox",
+            "id": "forms-try.name.input.textbox"
+          },
+          "state": {
+            "value": "Browser Column"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "button",
+            "id": "forms-try.next",
+            "name": "forms:next"
+          },
+          "state": {
+            "disabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "submit-response",
+      "description": {
+        "en": "A filled form is submitted, the saved message appears, and a new response can be started.",
+        "de": "Ein ausgefülltes Formular wird abgesendet, die Gespeichert-Meldung erscheint und eine neue Antwort kann begonnen werden."
+      },
+      "budgetMs": 8000,
+      "steps": [
+        {
+          "do": "fill",
+          "target": {
+            "role": "textbox",
+            "id": "forms-try.name.input.textbox"
+          },
+          "text": {
+            "en": "Browser Column",
+            "de": "Browser Column"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "textbox",
+            "id": "forms-try.name.input.textbox"
+          },
+          "state": {
+            "value": "Browser Column"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "forms-try.next",
+            "name": "forms:next"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "forms-try.submit",
+            "name": "forms:submit"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "status",
+            "id": "forms-try.submitted"
+          },
+          "state": {
+            "text": "forms:submitted"
+          }
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "id": "forms-try.respond-again",
+            "name": "forms:respond_again"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "textbox",
+            "id": "forms-try.name.input.textbox"
+          },
+          "state": {
+            "visible": true
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=this.HDR.map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync openSections(){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(s.getAttribute('aria-expanded')==='false'){s.click();n++;await h.wait(700)}}return n},\nasync install(label){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';for(let i=0;i<4&&!h.find(label);i++){await this.openSections();await h.wait(500)}if(!h.find(label))throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,40)));h.find(label).click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync expandCat(){await this.openSections()},\nasync arm(machine,cap){const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await this.expandCat();const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=e.innerText.trim().split('\\n')[0].trim();return t===lab||t.startsWith(lab+' needs')});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();return h.steps()},\nasync doc(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');const d=await window.__m.doc();return h.json(d)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "I-obj-1 Load Model opens the request for OBJ",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b,30000,'request');return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.obj"
+   ]
+  }
+ },
+ {
+  "name": "I-obj-2 valid OBJ imported: stock replaces the document, 0 steps, volume 0.006 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01),'timeout waiting for valid OBJ: '+h.json(d));window.__ref=d;return h.json({d,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "I-obj-3 Load Model request for a garbage OBJ",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.obj"
+   ]
+  }
+ },
+ {
+  "name": "I-obj-4 garbage OBJ is refused with a notice and the document is unchanged",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no refusal notice: '+h.json(h.notices()));await h.wait(1500);const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__ref),'document changed '+h.json(d)+' vs '+h.json(window.__ref));return h.json({n,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "I-stl-1 Load Model opens the request for STL",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b,30000,'request');return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.stl"
+   ]
+  }
+ },
+ {
+  "name": "I-stl-2 valid STL imported: stock replaces the document, 0 steps, volume 0.01 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.01)/0.01<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.01)/0.01<0.01),'timeout waiting for valid STL: '+h.json(d));window.__ref=d;return h.json({d,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "I-stl-3 Load Model request for a garbage STL",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.stl"
+   ]
+  }
+ },
+ {
+  "name": "I-stl-4 garbage STL is refused with a notice and the document is unchanged",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no refusal notice: '+h.json(h.notices()));await h.wait(1500);const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__ref),'document changed '+h.json(d)+' vs '+h.json(window.__ref));return h.json({n,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "I-txt valid TXT via Load Model… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.txt"
+   ]
+  }
+ },
+ {
+  "name": "I-txt valid TXT via Load Model…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-txt garbage TXT via Load Model… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.txt"
+   ]
+  }
+ },
+ {
+  "name": "I-txt garbage TXT via Load Model…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-txt valid TXT via Import Document… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Import Document\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.txt"
+   ]
+  }
+ },
+ {
+  "name": "I-txt valid TXT via Import Document…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-txt garbage TXT via Import Document… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Import Document\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.txt"
+   ]
+  }
+ },
+ {
+  "name": "I-txt garbage TXT via Import Document…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-json valid JSON via Load Model… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.json"
+   ]
+  }
+ },
+ {
+  "name": "I-json valid JSON via Load Model…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-json garbage JSON via Load Model… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.json"
+   ]
+  }
+ },
+ {
+  "name": "I-json garbage JSON via Load Model…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-json valid JSON via Import Document… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Import Document\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.json"
+   ]
+  }
+ },
+ {
+  "name": "I-json valid JSON via Import Document…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-json garbage JSON via Import Document… request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click(\"Import Document\\u2026\");await h.until(()=>window.__fileReq.length>b,30000,'request');return 'r'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.json"
+   ]
+  }
+ },
+ {
+  "name": "I-json garbage JSON via Import Document…: result is either an import or a refusal notice, never silent",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ }
+]

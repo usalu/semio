@@ -7,7 +7,7 @@ import { CAMERA_SYNC_DEBOUNCE_MS } from "../../../📐️Canvas2dHost/🟢️sha
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { suggestionMenuOwnsWindow, suggestionPopupOwnsWindow } from "../../../🎣️suggestion-submenu/🟦️.ts";
 import { mergeWorldViewportCamera, worldCameraSetCameraDispatchArgs } from "../../🔭️scene-schema/🟦️.ts";
-import { WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dMarkerInteractionTarget } from "../../🔗️instance-selection/🟦️.ts";
+import { WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dMarkerInteractionTarget, world3dMarqueeMethod } from "../../🔗️instance-selection/🟦️.ts";
 import { gumballConfigForTransformMode, WORLD_GUMBALL_IDLE, type WorldGumballGesture } from "../../🧮️gumball-math/🟦️.ts";
 import { MARQUEE_DRAG_THRESHOLD_PX, paneSuffixFromSurfaceId, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { type World3dRelocateSession } from "../../🗂️catalogue-drop/🟦️.tsx";
@@ -62,7 +62,7 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
   const suggestionMenuTitleLabel = useLabel("ui.surfaceContextMenu.placementSuggestions");
   const gridFactor = lod.gridFactor ?? interaction.gridFactor ?? DEFAULT_LOD_GRID_FACTOR;
   const marqueeDown = marqueePath.length > 0;
-  const method = selection.method ?? "rectangle";
+  const method = world3dMarqueeMethod(interaction.activeUtility, selection.method);
   const marqueeStart = marqueePath[0];
   const marqueeEnd = marqueePath[marqueePath.length - 1];
   const marqueeDragActive = marqueeDown && marqueePath.length > 1 && marqueeStart != null && marqueeEnd != null && Math.hypot(marqueeEnd.x - marqueeStart.x, marqueeEnd.y - marqueeStart.y) > MARQUEE_DRAG_THRESHOLD_PX;

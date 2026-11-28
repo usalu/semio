@@ -443,7 +443,7 @@
         "operation": "removeValue",
         "path": "/title"
       },
-      "code": "snapshot-edit.schema-invalid"
+      "code": "stdio.snapshot-edit.schema-invalid"
     },
     {
       "id": "unknown-field",
@@ -452,7 +452,7 @@
         "path": "/unknown",
         "value": true
       },
-      "code": "snapshot-edit.schema-invalid"
+      "code": "stdio.snapshot-edit.schema-invalid"
     },
     {
       "id": "fractional-integer",
@@ -461,7 +461,7 @@
         "path": "/count",
         "value": 2.5
       },
-      "code": "snapshot-edit.schema-invalid"
+      "code": "stdio.snapshot-edit.schema-invalid"
     },
     {
       "id": "malformed-pointer",
@@ -470,7 +470,7 @@
         "path": "title",
         "value": "x"
       },
-      "code": "snapshot-edit.invalid-pointer"
+      "code": "stdio.snapshot-edit.invalid-pointer"
     },
     {
       "id": "bad-escape",
@@ -479,7 +479,7 @@
         "path": "/labels/a~2b",
         "value": "x"
       },
-      "code": "snapshot-edit.invalid-pointer"
+      "code": "stdio.snapshot-edit.invalid-pointer"
     },
     {
       "id": "out-of-bounds",
@@ -487,7 +487,7 @@
         "operation": "removeValue",
         "path": "/items/9"
       },
-      "code": "snapshot-edit.index-out-of-bounds"
+      "code": "stdio.snapshot-edit.index-out-of-bounds"
     },
     {
       "id": "move-descendant",
@@ -496,7 +496,7 @@
         "from": "/items",
         "path": "/items/0/child"
       },
-      "code": "snapshot-edit.descendant-move"
+      "code": "stdio.snapshot-edit.descendant-move"
     },
     {
       "id": "insert-existing",
@@ -505,7 +505,7 @@
         "path": "/labels/z",
         "value": "duplicate"
       },
-      "code": "snapshot-edit.key-exists"
+      "code": "stdio.snapshot-edit.key-exists"
     }
   ],
   "sourceRoundTrip": {
@@ -543,22 +543,22 @@
     {
       "id": "malformed-json-source",
       "source": "not json",
-      "code": "snapshot-edit.invalid-source"
+      "code": "stdio.snapshot-edit.invalid-source"
     },
     {
       "id": "duplicate-source-member",
       "source": "{\"title\":\"a\",\"title\":\"b\"}",
-      "code": "snapshot-edit.ambiguous-object"
+      "code": "stdio.snapshot-edit.ambiguous-object"
     },
     {
       "id": "escaped-duplicate-source-member",
       "source": "{\"title\":\"a\",\"\\u0074itle\":\"b\"}",
-      "code": "snapshot-edit.ambiguous-object"
+      "code": "stdio.snapshot-edit.ambiguous-object"
     },
     {
       "id": "nested-duplicate-source-member",
       "source": "{\"labels\":{\"same\":1,\"same\":2}}",
-      "code": "snapshot-edit.ambiguous-object"
+      "code": "stdio.snapshot-edit.ambiguous-object"
     }
   ],
   "wideIntegerSource": "{\"unsigned\":18446744073709551615,\"signed\":-9223372036854775808}",
@@ -573,7 +573,7 @@
       "path": "/count",
       "value": 255
     },
-    "errorCode": "snapshot-edit.constraint-invalid",
+    "errorCode": "stdio.snapshot-edit.constraint-invalid",
     "errorPath": "$.count",
     "input": {
       "schema": {

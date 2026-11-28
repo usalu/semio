@@ -13,7 +13,20 @@
       "const": "deleteOptionGroup"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Option group",
+          "de": "Variantengruppe"
+        },
+        "ref": {
+          "kind": "option-group"
+        },
+        "group": "target",
+        "order": 10
+      }
     }
   }
 }

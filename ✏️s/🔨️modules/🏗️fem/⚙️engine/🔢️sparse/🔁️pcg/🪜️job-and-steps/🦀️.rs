@@ -23,6 +23,17 @@ pub enum PcgStage {
     IterationPrecondition,
     IterationDirection,
     Complete,
+    InitialPreconditionBackward,
+    IterationPreconditionBackward,
+}
+
+/// 🧮️ How the residual is preconditioned: the diagonal, or one symmetric Gauss-Seidel sweep pair over the matrix rows (no extra storage,
+/// two bounded row sweeps per iteration, and about a third of the iterations on elasticity matrices).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PcgPreconditioner {
+    #[default]
+    Jacobi,
+    SymmetricGaussSeidel,
 }
 
 /// 📚️ The displacement and working scalars are stored in bounded pages.
@@ -74,6 +85,7 @@ pub(super) struct PcgCheckpoint {
     pub(super) tol_rel: f64,
     pub(super) max_iter: usize,
     pub(super) batch_units: usize,
+    pub(super) preconditioner: PcgPreconditioner,
     pub(super) stage: PcgStage,
     pub(super) diag: PcgVector,
     pub(super) r: PcgVector,
@@ -185,7 +197,7 @@ impl PcgCheckpoint {
             self.rz_old.to_bits(), self.rz_new.to_bits(), self.dot_accum.to_bits(), self.alpha.to_bits(),
             self.beta.to_bits(), self.iteration as u64, self.cursor as u64, self.row_cursor as u64,
             self.entry_cursor as u64, self.row_sum.to_bits(), self.converged as u64, self.coarse_published as u64,
-            self.preview_due as u64, 0,
+            self.preview_due as u64, self.preconditioner as u64,
         ]
     }
 
@@ -363,6 +375,7 @@ impl PcgCheckpoint {
                 tol_rel,
                 max_iter,
                 batch_units,
+                preconditioner: PcgPreconditioner::Jacobi,
                 stage: PcgStage::InitializeDiagonal,
                 diag: PcgVector::from_values(std::iter::repeat_n(0.0, n)),
                 r: PcgVector::from_values(std::iter::repeat_n(0.0, n)),
@@ -481,14 +494,121 @@ impl PcgCheckpoint {
             } else if self.max_iter == 0 {
                 self.finish(false);
             } else {
-                self.cursor = 0;
-                self.rz_new = 0.0;
-                self.stage = PcgStage::InitialPrecondition;
+                self.begin_precondition(PcgStage::InitialPrecondition);
             }
         }
     }
 
+    /// 🧭️ Starts one preconditioner application: the residual dot product restarts and a Gauss-Seidel forward sweep begins at the first row.
+    pub(super) fn begin_precondition(&mut self, stage: PcgStage) {
+        self.cursor = 0;
+        self.rz_new = 0.0;
+        if self.preconditioner == PcgPreconditioner::SymmetricGaussSeidel {
+            self.row_sum = 0.0;
+            self.entry_cursor = self.a.indptr(0).unwrap_or(0) as usize;
+        }
+        self.stage = stage;
+    }
+
+    fn finish_precondition(&mut self, initial: bool) {
+        self.cursor = 0;
+        if initial {
+            self.rz_old = self.rz_new;
+            self.iteration = 1;
+            self.reset_spmv(PcgStage::IterationSpmv);
+        } else {
+            self.beta = self.rz_new / self.rz_old;
+            self.stage = PcgStage::IterationDirection;
+        }
+    }
+
+    /// ➡️ Forward sweep `(D + L) y = r`: `z` holds `y`, and `ap` remembers where each row's diagonal or upper part starts for the backward sweep.
+    pub(super) fn step_forward(&mut self, units: &mut usize, maximum_units: usize, initial: bool) {
+        let n = self.a.n;
+        while self.cursor < n && *units < maximum_units {
+            let row = self.cursor;
+            let end = self.a.indptr(row + 1).expect("PCG forward row end") as usize;
+            let mut finished = self.entry_cursor >= end;
+            if !finished {
+                let columns = self.a.indices.contiguous_at(self.entry_cursor).expect("PCG forward column run");
+                let values = self.a.vals.contiguous_at(self.entry_cursor).expect("PCG forward value run");
+                let take = columns.len().min(values.len()).min(end - self.entry_cursor).min(maximum_units - *units);
+                let mut sum = self.row_sum;
+                let mut used = 0;
+                for (column, value) in columns[..take].iter().zip(&values[..take]) {
+                    if *column as usize >= row {
+                        finished = true;
+                        break;
+                    }
+                    sum += value * self.z.get(*column as usize);
+                    used += 1;
+                }
+                self.row_sum = sum;
+                self.entry_cursor += used;
+                *units += used.max(1);
+                finished |= self.entry_cursor == end;
+            }
+            if finished {
+                let d = self.diag.get(row);
+                let value = self.r.get(row) - self.row_sum;
+                self.z.set(row, if d.abs() > 1e-300 { value / d } else { value });
+                self.ap.set(row, self.entry_cursor as f64);
+                self.row_sum = 0.0;
+                self.cursor += 1;
+                self.entry_cursor = self.a.indptr(self.cursor.min(n)).expect("PCG forward next row") as usize;
+                *units += 1;
+            }
+        }
+        if self.cursor == n {
+            self.cursor = 0;
+            self.row_sum = 0.0;
+            self.entry_cursor = if n == 0 { 0 } else { self.ap.get(n - 1) as usize };
+            self.stage = if initial { PcgStage::InitialPreconditionBackward } else { PcgStage::IterationPreconditionBackward };
+        }
+    }
+
+    /// ⬅️ Backward sweep `(D + U) z = D y`: `z_i = y_i - (sum over j > i of a_ij z_j) / a_ii`, rows visited from the last to the first.
+    pub(super) fn step_backward(&mut self, units: &mut usize, maximum_units: usize, initial: bool) {
+        let n = self.a.n;
+        while self.cursor < n && *units < maximum_units {
+            let row = n - 1 - self.cursor;
+            let end = self.a.indptr(row + 1).expect("PCG backward row end") as usize;
+            if self.entry_cursor < end {
+                let columns = self.a.indices.contiguous_at(self.entry_cursor).expect("PCG backward column run");
+                let values = self.a.vals.contiguous_at(self.entry_cursor).expect("PCG backward value run");
+                let take = columns.len().min(values.len()).min(end - self.entry_cursor).min(maximum_units - *units);
+                let mut sum = self.row_sum;
+                for (column, value) in columns[..take].iter().zip(&values[..take]) {
+                    if *column as usize > row {
+                        sum += value * self.z.get(*column as usize);
+                    }
+                }
+                self.row_sum = sum;
+                self.entry_cursor += take;
+                *units += take;
+            } else {
+                let d = self.diag.get(row);
+                let value = self.z.get(row) - if d.abs() > 1e-300 { self.row_sum / d } else { self.row_sum };
+                self.z.set(row, value);
+                if initial {
+                    self.p.set(row, value);
+                }
+                self.rz_new += self.r.get(row) * value;
+                self.row_sum = 0.0;
+                self.cursor += 1;
+                self.entry_cursor = if self.cursor < n { self.ap.get(n - 1 - self.cursor) as usize } else { 0 };
+                *units += 1;
+            }
+        }
+        if self.cursor == n {
+            self.finish_precondition(initial);
+        }
+    }
+
     pub(super) fn step_precondition(&mut self, units: &mut usize, maximum_units: usize, initial: bool) {
+        if self.preconditioner == PcgPreconditioner::SymmetricGaussSeidel {
+            return self.step_forward(units, maximum_units, initial);
+        }
         while self.cursor < self.a.n && *units < maximum_units {
             let i = self.cursor;
             let d = self.diag.get(i);
@@ -502,15 +622,7 @@ impl PcgCheckpoint {
             *units += 1;
         }
         if self.cursor == self.a.n {
-            self.cursor = 0;
-            if initial {
-                self.rz_old = self.rz_new;
-                self.iteration = 1;
-                self.reset_spmv(PcgStage::IterationSpmv);
-            } else {
-                self.beta = self.rz_new / self.rz_old;
-                self.stage = PcgStage::IterationDirection;
-            }
+            self.finish_precondition(initial);
         }
     }
 
@@ -534,9 +646,7 @@ impl PcgCheckpoint {
                     self.coarse_published = true;
                     self.preview_due = true;
                 }
-                self.cursor = 0;
-                self.rz_new = 0.0;
-                self.stage = PcgStage::IterationPrecondition;
+                self.begin_precondition(PcgStage::IterationPrecondition);
             }
             self.checkpoint_due = true;
         }
@@ -572,6 +682,8 @@ impl PcgCheckpoint {
             PcgStage::IterationUpdate => self.step_update(&mut units, maximum_units),
             PcgStage::IterationPrecondition => self.step_precondition(&mut units, maximum_units, false),
             PcgStage::IterationDirection => self.step_direction(&mut units, maximum_units),
+            PcgStage::InitialPreconditionBackward => self.step_backward(&mut units, maximum_units, true),
+            PcgStage::IterationPreconditionBackward => self.step_backward(&mut units, maximum_units, false),
             PcgStage::Complete => {}
         }
         units

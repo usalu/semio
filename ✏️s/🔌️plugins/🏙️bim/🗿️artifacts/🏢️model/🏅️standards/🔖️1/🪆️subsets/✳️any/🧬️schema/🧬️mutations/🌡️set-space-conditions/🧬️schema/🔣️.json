@@ -43,11 +43,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Occupancy type",
+              "de": "Nutzungsart"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "text",
         "role": "value",
         "label": {
           "en": "Occupancy type",
@@ -72,11 +79,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Occupancy (persons/m²)",
+              "de": "Belegung (Personen/m²)"
+            },
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Occupancy (persons/m²)",
@@ -101,11 +117,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Heating set point (°C)",
+              "de": "Heizsollwert (°C)"
+            },
+            "step": 0.5,
+            "precision": 1
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Heating set point (°C)",
@@ -130,11 +155,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Cooling set point (°C)",
+              "de": "Kühlsollwert (°C)"
+            },
+            "step": 0.5,
+            "precision": 1
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Cooling set point (°C)",
@@ -159,11 +193,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Ventilation (L/s·m²)",
+              "de": "Lüftung (L/s·m²)"
+            },
+            "step": 0.1,
+            "precision": 2
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Ventilation (L/s·m²)",
@@ -188,11 +231,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Lighting (W/m²)",
+              "de": "Beleuchtung (W/m²)"
+            },
+            "step": 0.1,
+            "precision": 2
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Lighting (W/m²)",
@@ -217,11 +269,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Equipment (W/m²)",
+              "de": "Geräte (W/m²)"
+            },
+            "step": 0.1,
+            "precision": 2
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Equipment (W/m²)",
@@ -246,11 +307,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Schedule profile",
+              "de": "Nutzungsprofil"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "text",
         "role": "value",
         "label": {
           "en": "Schedule profile",

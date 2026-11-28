@@ -21,7 +21,7 @@ fn block_on_drawing_windows<F: std::future::Future>(future: F) -> F::Output {
 fn drawing_canvas_window_ownership_runtime_isolates_reloads_and_restores_exact_instances() {
     std::thread::Builder::new()
         .name("drawing-canvas-window-ownership-law".into())
-        .stack_size(8 * 1024 * 1024)
+        .stack_size(64 * 1024 * 1024)
         .spawn(|| block_on_drawing_windows(async {
             use semio_s_artifact_draw_drawing_editor_commands::{engagement_input, set_camera};
             use semio_s_artifact_draw_drawing::editor_manifest::create_drawing_app;
@@ -29,7 +29,7 @@ fn drawing_canvas_window_ownership_runtime_isolates_reloads_and_restores_exact_i
             use semio_plugin::{artifact_app_laws, ActionMeta, App, EditorApp, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance, WindowConfigOwner};
 
             async fn dispatch(app: &mut VcsArtifactApp<EditorApp<DrawingPlayApp>>, command: DrawingCommand, view: &ViewModel, cx: &mut semio_plugin::StepContext<'_>) -> Result<(usize, usize), String> {
-                let meta = ActionMeta { instance_id: 91, view_state: Some(view.clone().into()), ..artifact_app_laws::meta("drawing-window-ownership") };
+                let meta = ActionMeta { instance_id: 91, view_state: Some(view.clone().into()), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
                 semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
                 let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
                 Ok((
@@ -167,7 +167,7 @@ async fn config_inverse_sums_to_the_negative_diff() {
 fn set_mutation_wire_is_the_flat_tagged_record() {
     use semio_framework_value::{FromValue, ToValue};
     let mutation = DrawingCanvasWindowConfigMutation::Set(DrawingCanvasWindowConfigSet { viewport: store::Viewport2d { x: 1.5, y: -2.0, zoom: 3.0 }, framed: true });
-    let expected: semio_framework_value::DslValue = serde_json::json!({ "kind": "set", "viewport": { "x": 1.5, "y": -2.0, "zoom": 3.0 }, "framed": true }).into();
+    let expected: semio_framework_value::DslValue = semio_plugin::dsl_value!({ "kind": "set", "viewport": { "x": 1.5, "y": -2.0, "zoom": 3.0 }, "framed": true });
     assert_eq!(mutation.to_value(), expected);
     assert_eq!(DrawingCanvasWindowConfigMutation::from_value(expected).expect("flat tagged set decodes"), mutation);
 }

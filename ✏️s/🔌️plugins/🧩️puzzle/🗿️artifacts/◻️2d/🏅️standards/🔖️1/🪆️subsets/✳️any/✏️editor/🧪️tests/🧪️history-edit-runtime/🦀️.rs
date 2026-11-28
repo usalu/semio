@@ -634,7 +634,7 @@ fn a_long_remote_history_change_replays_over_turns_pauses_and_resumes_on_the_boa
     let waiting = block_on(remote.history_snapshot()).expect("history").reprojection.expect("the remote history change waits for its replay");
     assert!(waiting.total > 0 && waiting.done < waiting.total && !waiting.paused && waiting.kind == semio_framework::kernel::HistoryReprojectionKind::Remote && waiting.fault.is_none(), "{waiting:?}");
     assert_eq!(fixture_of(&remote), before, "the replica shows the history before the change");
-    let meta = ActionMeta { view_state: Some(std::sync::Arc::new(focused_view())), ..semio_plugin::artifact_app_laws::meta("remote") };
+    let meta = ActionMeta { view_state: Some(std::sync::Arc::new(focused_view())), ..semio_plugin::artifact_app_laws::meta(store::LOCAL_ACTOR_ID) };
     let cancelled = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut remote.0, "historyEditCancelReplay", Some(semio_framework_value::ToValue::to_value(&json!({}))), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), remote.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).expect("cancel");
     assert!(cancelled.output.get("rejected").is_none(), "{:?}", cancelled.output);
     assert!(remote.time_travel_ledger().reprojection_paused(), "cancel pauses the remote replay");

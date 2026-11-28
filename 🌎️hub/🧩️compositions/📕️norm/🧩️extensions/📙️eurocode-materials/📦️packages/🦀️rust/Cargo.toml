@@ -24,6 +24,12 @@ name = "compliance_gate"
 path = "../../🧪️tests/🚦️compliance-gate/🦀️.rs"
 
 [dependencies]
+semio-hub-norm-eurocode-materials-en1995-editor = { workspace = true }
+semio-hub-norm-eurocode-materials-en1995-viewer = { workspace = true }
+semio-hub-norm-eurocode-materials-en1996-editor = { workspace = true }
+semio-hub-norm-eurocode-materials-en1996-viewer = { workspace = true }
+semio-hub-norm-eurocode-materials-en1999-editor = { workspace = true }
+semio-hub-norm-eurocode-materials-en1999-viewer = { workspace = true }
 semio-s-artifact-norm-en1995-viewer = { workspace = true }
 semio-s-artifact-norm-en1995-model = { workspace = true }
 semio-s-artifact-norm-en1995-editor = { workspace = true }

@@ -11,7 +11,11 @@ pub trait OperationHostStore:Send+'static{
  fn operation_now_ms(&mut self)->i64;
  fn operation_clock_us(&mut self,clock_binding:u64)->Option<u64>;
  fn operation_trace_span(&mut self,name:String);
+ /// 🩹️ `pure.report-fault`: ends the guest's call with the typed fault it reported.
+ fn operation_report_fault(&mut self,fault:Vec<u8>)->wasm::Result<()>{report_guest_fault(&fault)}
 }
+/// 🩹️ The trap that ends a guest call with the fault it reported through `pure.report-fault`.
+pub fn report_guest_fault(fault:&[u8])->wasm::Result<()>{Err(wasm::Error::new(semio_plugin_guest_contract::GuestFaultTrap::decode(fault)))}
 /// 🚨️ Preserves the original refusal domain without formatting native diagnostic storage.
 #[derive(Debug)]
 pub enum ReceiveError { Refused(ValueError), Runtime(wasm::Error) }
@@ -47,6 +51,7 @@ pub fn register<T:OperationHostStore>(linker:&mut Linker<T>)->wasm::Result<()>{
   interface.func_wrap("actor-execution-clock-us",|_store:wasm::StoreContextMut<'_,T>,(_binding,):(u64,)|Ok((None::<u64>,)))?;
   interface.func_wrap("now-ms",|mut store:wasm::StoreContextMut<'_,T>,():()|Ok((store.data_mut().operation_now_ms(),)))?;
   interface.func_wrap("trace-span",|mut store:wasm::StoreContextMut<'_,T>,(name,):(String,)|{store.data_mut().operation_trace_span(name);Ok(())})?;
+  interface.func_wrap("report-fault",|mut store:wasm::StoreContextMut<'_,T>,(fault,):(Vec<u8>,)|store.data_mut().operation_report_fault(fault))?;
   interface.func_wrap_concurrent("operation-begin",|accessor,():()|Box::pin(async move{Ok((match request(accessor,OperationRequest::Begin).await{OperationReply::Begin(value)=>value,_=>Err(4)},))}))?;
   interface.func_wrap_concurrent("operation-progress",|accessor,(completed,total,owned):(u64,u64,u64)|Box::pin(async move{Ok((match request(accessor,OperationRequest::Progress{completed,total,owned}).await{OperationReply::Code(value)=>value,_=>4},))}))?;
   interface.func_wrap_concurrent("operation-allocation",|accessor,(bytes,owned,next,maximum):(u64,u64,u64,u64)|Box::pin(async move{Ok((match request(accessor,OperationRequest::Allocation{bytes,owned,next,maximum}).await{OperationReply::Code(value)=>value,_=>4},))}))?;

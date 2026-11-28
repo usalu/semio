@@ -1,4 +1,5 @@
 use semio_plugin_interpreter::*;
+use semio_plugin_interpreter_instance::*;
 use semio_plugin_interpreter::testkit::*;
 use std::sync::Arc;
 use semio_framework_test_fixtures::fixture_text;
@@ -296,4 +297,55 @@ fn component_limits_reject_oversize_before_section_allocation() {
     let bytes = b"\0asm\x0d\0\x01\0";
     let limits = ComponentLimits { maximum_bytes: 7, maximum_nesting: 0, maximum_core_modules: 0 };
     assert!(matches!(ComponentArtifact::parse_with_limits(bytes, limits), Err(CoreError::Validation(_))));
+}
+
+static DOUBLE_RELEASE_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../🧫️fixtures/🧯️double-release.json"));
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DoubleReleaseFixture {
+    cases: Vec<DoubleReleaseCase>,
+}
+
+#[derive(serde::Deserialize)]
+struct DoubleReleaseCase {
+    name: String,
+    calls: Vec<String>,
+    outcome: String,
+}
+
+fn double_release_module() -> Vec<u8> {
+    let retire = [0, 0x20, 0, 0x2d, 0, 0, 0x41, 0xde, 0x01, 0x46, 0x04, 0x40, 0x00, 0x0b, 0x20, 0, 0x41, 0xde, 0x01, 0x3a, 0, 0, 0x0b];
+    let mut code = vec![2];
+    for _ in 0..2 {
+        leb(retire.len() as u32, &mut code);
+        code.extend(retire);
+    }
+    let mut exports = vec![2, 7];
+    exports.extend(b"dealloc");
+    exports.extend([0, 0, 5]);
+    exports.extend(b"close");
+    exports.extend([0, 1]);
+    module(&[(1, function_type(&[0x7f], &[])), (3, vec![2, 0, 0]), (5, vec![1, 0, 1]), (7, exports), (10, code)])
+}
+
+#[test]
+fn releasing_one_retired_buffer_twice_traps_in_the_interpreter_and_in_wasmtime() {
+    let fixture: DoubleReleaseFixture = serde_json::from_str(*DOUBLE_RELEASE_JSON).expect("double release fixture matches its language-neutral schema");
+    let bytes = double_release_module();
+    let module = Arc::new(CoreModule::parse(&bytes).expect("parse double release module"));
+    let engine = wasmtime::Engine::default();
+    let oracle_module = wasmtime::Module::new(&engine, &bytes).expect("Wasmtime accepts the double release module");
+    for case in fixture.cases {
+        let mut owned = CoreInstance::instantiate(Arc::clone(&module)).expect("instantiate owned double release module");
+        let owned_trapped = case.calls.iter().any(|call| {
+            owned.begin_export(call, vec![Value::I32(16)]).expect("begin owned release");
+            matches!(drive(&mut owned, 1), Err(CoreError::Trap(_)))
+        });
+        let mut store = wasmtime::Store::new(&engine, ());
+        let instance = wasmtime::Instance::new(&mut store, &oracle_module, &[]).expect("instantiate Wasmtime double release module");
+        let oracle_trapped = case.calls.iter().any(|call| instance.get_typed_func::<i32, ()>(&mut store, call).expect("Wasmtime release export").call(&mut store, 16).is_err());
+        assert_eq!(owned_trapped, oracle_trapped, "the interpreter and Wasmtime disagree on {}", case.name);
+        assert_eq!(owned_trapped, case.outcome == "trap", "{} has another outcome than its fixture", case.name);
+    }
 }

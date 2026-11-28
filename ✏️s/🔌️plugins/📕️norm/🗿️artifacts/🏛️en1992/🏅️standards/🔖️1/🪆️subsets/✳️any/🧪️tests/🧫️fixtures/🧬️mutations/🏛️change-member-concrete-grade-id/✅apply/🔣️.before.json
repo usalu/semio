@@ -9,6 +9,11 @@
       "id": "c35",
       "name": "C35/45",
       "fCk": 35000000.0
+    },
+    {
+      "id": "c35-alt",
+      "name": "C35/45",
+      "fCk": 35000000.0
     }
   ],
   "reinforcementGrades": [

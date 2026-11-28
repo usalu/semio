@@ -6,7 +6,7 @@ import { groupUtilityNodesByCategory, UTILITY_CATEGORIES, UtilityTree } from "..
 
 //#region ShellHelpers
 /** 🔢️ `generation` is the window's utility register generation this picker rendered — stamped as `expectedGeneration` on its `setActiveUtility` press (`🎯️input-ledger` L3); absent, the press is an unconditional write (a legacy call site). */
-export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, generation }: { readonly activeUtilityId: string | undefined; readonly windowId: string; readonly onAction: (action: ActionDescriptor) => void; readonly generation?: number }) {
+export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, generation, declaredUtilityIds }: { readonly activeUtilityId: string | undefined; readonly windowId: string; readonly onAction: (action: ActionDescriptor) => void; readonly generation?: number; readonly declaredUtilityIds?: readonly string[] }) {
   const methodLabel = useLabel("ui.selection.method");
   const modeLabel = useLabel("ui.selection.mode");
   const rectangleLabel = useLabel("ui.selection.rectangle");
@@ -29,7 +29,7 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
     onAction({
       controllerId: "window",
       action: SET_ACTIVE_UTILITY_ACTION_ID,
-      args: { windowId, utilityId: method === "lasso" ? "selectLasso" : "selectMarquee", ...(generation === undefined ? {} : { expectedGeneration: generation }) },
+      args: { windowId, utilityId: selectionMethodUtilityId(method, declaredUtilityIds), ...(generation === undefined ? {} : { expectedGeneration: generation }) },
     });
   };
 
@@ -80,6 +80,17 @@ export function SelectionUtilityOptions({ activeUtilityId, windowId, onAction, g
   );
 }
 
+/** 🔲️ The utility id that arms a selection `method` in a window: the lasso utility, or the first declared rectangle utility (`select` before `selectMarquee`), so a window that declares only `select` is not asked to arm an id it never declared. */
+export function selectionMethodUtilityId(method: "rectangle" | "lasso", declaredUtilityIds: readonly string[] | undefined): string {
+  if (method === "lasso") return "selectLasso";
+  return declaredUtilityIds?.find((id) => id === "select") ?? declaredUtilityIds?.find((id) => id === "selectMarquee") ?? "selectMarquee";
+}
+
+/** 🧺️ Every utility id in a node tree, leaves and groups alike. */
+export function utilityNodeTreeIds(nodes: readonly UtilityNode[]): string[] {
+  return nodes.flatMap((node) => (node.kind === "collection" ? [node.id, ...utilityNodeTreeIds(node.children)] : [node.id]));
+}
+
 /** 🎓️ Whether a utility node tree has a node (leaf or group) with the given id anywhere in it — used
  * to decide if this window's utility bar is the one an introduction step's `Utility` anchor targets. */
 export function utilityNodeTreeContainsId(nodes: readonly UtilityNode[], targetId: string): boolean {
@@ -108,6 +119,6 @@ export function utilityBarNode(utilities: readonly UtilityNode[] | undefined, wi
       grouped.push(node);
     }
   }
-  return <UtilityTree id={`ui.utilities.${windowId}`} utilities={grouped} onAction={onAction} direction="up" revealUtilityId={revealUtilityId} utilityOptions={utilityOptions} renderSelectionOptions={({ activeUtilityId, windowId: selectionWindowId, generation }) => <SelectionUtilityOptions activeUtilityId={activeUtilityId} windowId={selectionWindowId} onAction={onAction} generation={generation} />} />;
+  return <UtilityTree id={`ui.utilities.${windowId}`} utilities={grouped} onAction={onAction} direction="up" revealUtilityId={revealUtilityId} utilityOptions={utilityOptions} renderSelectionOptions={({ activeUtilityId, windowId: selectionWindowId, generation }) => <SelectionUtilityOptions activeUtilityId={activeUtilityId} windowId={selectionWindowId} onAction={onAction} generation={generation} declaredUtilityIds={utilityNodeTreeIds(grouped)} />} />;
 }
 //#endregion ShellHelpers

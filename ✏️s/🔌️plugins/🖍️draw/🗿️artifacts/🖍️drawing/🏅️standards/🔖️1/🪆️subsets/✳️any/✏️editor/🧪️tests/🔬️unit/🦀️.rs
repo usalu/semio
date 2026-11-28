@@ -1,4 +1,4 @@
-//! 🔬️ Drawing editor unit laws of the shared unit context: gestures, canvas and panels, utilities and windows.
+//! 🔬️ Drawing editor unit laws of the shared unit context: gestures, canvas and panels, utilities, windows, selection and commands.
 
 #[path = "🧬️prelude/🦀️.rs"]
 pub mod prelude;
@@ -19,3 +19,7 @@ mod canvas_laws;
 mod utility_laws;
 #[path = "🪟️window-laws/🦀️.rs"]
 mod window_laws;
+#[path = "🎛️selection-laws/🦀️.rs"]
+mod selection_laws;
+#[path = "⌨️command-laws/🦀️.rs"]
+mod command_laws;

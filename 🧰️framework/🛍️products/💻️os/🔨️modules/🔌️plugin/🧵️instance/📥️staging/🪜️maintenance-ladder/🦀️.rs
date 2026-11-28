@@ -18,12 +18,6 @@ use semio_plugin_instance_ladders::{DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMEN
 
 fn empty_demand()->semio_framework_value::RetirementDemand{Default::default()}
 
-fn debug_archive_wait(diagnostic:impl FnOnce()->String){
-    thread_local!{static WAITS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)}}
-    let waits=WAITS.with(|waits|{waits.set(waits.get()+1);waits.get()});
-    if waits%512==1{eprintln!("[DEBUG] archive/replacement wait reading={waits} {}",diagnostic())}
-}
-
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
     /// 🎡️ Visits units in fair order and spends the grant on the first one that releases something. An empty or unfunded
     /// unit never consumes the call; a blocked or input-starved unit is remembered and reported only when nothing else moved.
@@ -76,7 +70,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
                     Ok((step,true))
                 })?
             };
-            let step=match(unit,step){(MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24),PluginLifecycleStep::Progress(progress))if progress==empty=>{debug_archive_wait(||self.ladder_ref().document_load_diagnostic(grant));archive_waited=true;PluginLifecycleStep::AwaitingInput{reason:"funded archive or replacement phase awaits its original host, worker or replacement owner"}},(_,step)=>step};
+            let step=match(unit,step){(MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24),PluginLifecycleStep::Progress(progress))if progress==empty=>{archive_waited=true;PluginLifecycleStep::AwaitingInput{reason:"funded archive or replacement phase awaits its original host, worker or replacement owner"}},(_,step)=>step};
             match step{PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)if progress!=empty=>{self.maintenance.archive_wait.clear();return Ok(PluginLifecycleStep::Progress(progress))},step@PluginLifecycleStep::AwaitingInput{..}=>awaiting=awaiting.or(Some(step)),step@PluginLifecycleStep::Blocked{..}=>blocked=blocked.or(Some(step)),PluginLifecycleStep::Progress(_)|PluginLifecycleStep::Complete(_)=>{}}
         }
         if archive_waited {

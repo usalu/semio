@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/framework/schema/persistence.json",
+  "title": "PersistedRecord",
+  "description": "The one declaration of a record kept on disk as a set of files beside each other: from it the writer and the reader of the record are generated, so neither side can drift from the other.",
+  "definitions": {
+    "Declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "folder", "key", "index", "format", "parts"],
+      "description": "A persisted record: the files of one record live in `folder` below the directory the caller names, each `<key><suffix>`. The parts are written in their declared order and removed in the reverse order, so a reader that sees the `index` part always finds every part declared before it.",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
+        "title": {"$ref": "#/definitions/Text"},
+        "folder": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "key": {"type": "string", "minLength": 2, "description": "Anchored regular expression (Unicode) every record key matches."},
+        "index": {"type": "string", "pattern": "^[a-z][A-Za-z0-9]*$", "description": "The required part whose files enumerate the records of the folder."},
+        "format": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["part", "field", "version", "fingerprint"],
+          "description": "The format identity of the record: the writer puts `{<field>: <version>}` into the part `part`; the reader reads a record as current only when that part says `version`. `fingerprint` is the SHA-256 of the canonical JSON of every definition the versioned parts reach (descriptions left out); a change of any of them without a new version and fingerprint fails the round-trip law.",
+          "properties": {
+            "part": {"type": "string", "pattern": "^[a-z][A-Za-z0-9]*$"},
+            "field": {"type": "string", "pattern": "^[a-z][A-Za-z0-9]*$"},
+            "version": {"type": "integer", "minimum": 1},
+            "fingerprint": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
+        },
+        "parts": {"type": "array", "minItems": 2, "maxItems": 16, "items": {"$ref": "#/definitions/Part"}}
+      }
+    },
+    "Part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "suffix", "definition", "presence", "versioned"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][A-Za-z0-9]*$"},
+        "suffix": {"type": "string", "pattern": "^\\.[a-z][a-z0-9]*$"},
+        "definition": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$", "description": "The definition of the same schema every value of the part matches."},
+        "presence": {"enum": ["required", "optional"], "description": "A required part must be there and valid for the record to be current; an optional part that is missing or invalid is left out of what the reader returns."},
+        "versioned": {"type": "boolean", "description": "Whether a change of the part's definition must raise the format version (its definitions count into the fingerprint). An optional part that a reader may drop safely needs no version."}
+      }
+    },
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "declaration": "The persisted record declaration {definition} is invalid: {detail}",
+          "layout": "The persisted record declaration {definition} is inconsistent: {detail}",
+          "refused": "The {record} record {key} was not written: its part {part} does not match the definition {definition}",
+          "key": "The {record} record key {key} does not match {pattern}",
+          "stale": "The generated codec {path} differs from what its declaration {definition} generates; regenerate it with: {command}",
+          "fingerprint": "The definitions of the versioned parts of the {record} record changed: raise format.version and record the fingerprint {fingerprint}"
+        },
+        "de": {
+          "declaration": "Die Deklaration des gespeicherten Datensatzes {definition} ist ungültig: {detail}",
+          "layout": "Die Deklaration des gespeicherten Datensatzes {definition} ist widersprüchlich: {detail}",
+          "refused": "Der Datensatz {record} {key} wurde nicht geschrieben: sein Teil {part} entspricht nicht der Definition {definition}",
+          "key": "Der Schlüssel {key} des Datensatzes {record} entspricht nicht {pattern}",
+          "stale": "Der erzeugte Codec {path} weicht von dem ab, was seine Deklaration {definition} erzeugt; neu erzeugen mit: {command}",
+          "fingerprint": "Die Definitionen der versionierten Teile des Datensatzes {record} haben sich geändert: format.version erhöhen und den Fingerabdruck {fingerprint} eintragen"
+        }
+      }
+    }
+  }
+}

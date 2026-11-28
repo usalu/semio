@@ -284,6 +284,21 @@
       ],
       "stressHistory": "",
       "consequence": "Low"
+    },
+    {
+      "id": "fatigue-detail-2",
+      "memberId": "member-b1",
+      "category": 90,
+      "method": "SafeLife",
+      "spectrum": [
+        {
+          "id": "fb-1",
+          "deltaSigma": 95000000.0,
+          "cycles": 2000000.0
+        }
+      ],
+      "stressHistory": "",
+      "consequence": "Low"
     }
   ],
   "fireExposures": [

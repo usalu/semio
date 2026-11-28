@@ -8,10 +8,18 @@ use semio_s_artifact_norm_en1996_mut_units::change_unit_fb;
 use semio_s_artifact_norm_en1996_mut_design_cases::{change_case_entry_id, change_case_label_de, change_case_label_en, insert_case, remove_case, change_case_number, change_case_text};
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
+/// 🎲️ The one document every demo case applies to.
+fn demo_mutation_base() -> En1996Snapshot {
+    En1996Snapshot::compliant_clay_wall()
+}
+
+/// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 fn every_mutation() -> Vec<En1996Mutation> {
-    let wall = En1996Snapshot::compliant_clay_wall().walls[0].clone();
-    let wall_id = wall.id.clone();
-    let case = En1996Snapshot::compliant_clay_wall().cases[0].clone();
+    let base = demo_mutation_base();
+    let wall = semio_s_artifact_norm_en1996_model::MasonryWall { id: "wall-new".into(), ..base.walls[0].clone() };
+    let wall_id = base.walls[0].id.clone();
+    let case = semio_s_artifact_norm_en1996_model::CaseRow { id: "case-new".into(), ..base.cases[0].clone() };
+    let case_id = base.cases[0].id.clone();
     vec![
         En1996Mutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::En }),
         En1996Mutation::InsertWall(insert_wall::InsertWall { index: 1, wall }),
@@ -20,14 +28,15 @@ fn every_mutation() -> Vec<En1996Mutation> {
         En1996Mutation::ChangeWallHeight(change_wall_height::ChangeWallHeight { id: wall_id.clone(), new_height_m: 2.5 }),
         En1996Mutation::ChangeUnitFb(change_unit_fb::ChangeUnitFb { id: wall_id.clone(), new_f_b_pa: 28e6 }),
         En1996Mutation::ChangeMortarClass(change_mortar_class::ChangeMortarClass { id: wall_id.clone(), new_mortar_class: MortarClass::M20 }),
-        En1996Mutation::ChangeSupportSides(change_support_sides::ChangeSupportSides { id: wall_id.clone(), new_support_sides: 4 }),        En1996Mutation::InsertCase(insert_case::InsertCase { index: 0, case: case.clone() }),
-        En1996Mutation::RemoveCase(remove_case::RemoveCase { id: "case-1".into() }),
-        En1996Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case.id.clone(), key: "la_m".into(), value: Some(3.0) }),
-        En1996Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case.id.clone(), key: "la_m".into(), value: None }),
-        En1996Mutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: case.id.clone(), key: "support".into(), value: Some("simple".into()) }),
-        En1996Mutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: case.id.clone(), new_value: "Arching".into() }),
-        En1996Mutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: case.id.clone(), new_value: "Gewölbewirkung".into() }),
-        En1996Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: case.id.clone(), new_value: "M-32".into() }),
+        En1996Mutation::ChangeSupportSides(change_support_sides::ChangeSupportSides { id: wall_id.clone(), new_support_sides: 4 }),
+        En1996Mutation::InsertCase(insert_case::InsertCase { index: 0, case: case.clone() }),
+        En1996Mutation::RemoveCase(remove_case::RemoveCase { id: case_id.clone() }),
+        En1996Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case_id.clone(), key: "la_m".into(), value: Some(3.0) }),
+        En1996Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: case_id.clone(), key: "la_m".into(), value: None }),
+        En1996Mutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: case_id.clone(), key: "support".into(), value: Some("simple".into()) }),
+        En1996Mutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: case_id.clone(), new_value: "Arching".into() }),
+        En1996Mutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: case_id.clone(), new_value: "Gewölbewirkung".into() }),
+        En1996Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: case_id.clone(), new_value: "M-32".into() }),
     ]
 }
 
@@ -41,4 +50,10 @@ async fn every_variant_op_text_round_trips() {
     for mutation in every_mutation() {
         semio_os_store_test_support::assert_op_line_round_trip(&mutation);
     }
+}
+
+#[test]
+fn every_demo_case_resolves_its_ids_and_is_accepted() {
+    let failures = semio_os_store_test_support::mutation_demo_case_failures(&demo_mutation_base(), every_mutation());
+    assert!(failures.is_empty(), "{} demo case breach(es): {failures:#?}", failures.len());
 }

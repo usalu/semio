@@ -789,6 +789,100 @@
       "admitted": [
         2
       ]
+    },
+    {
+      "name": "a heavy waiter never starts beside a running heavy unit, a light waiter does",
+      "state": {
+        "budgetBytes": 17179869184,
+        "frozen": false,
+        "nowMs": 0,
+        "running": [
+          {
+            "predictedBytes": 3221225472,
+            "expectedEndMs": null,
+            "heavy": true
+          }
+        ]
+      },
+      "waiters": [
+        {
+          "predictedBytes": 3221225472,
+          "expectedWallMs": null,
+          "remainingMs": 0,
+          "arrival": 0,
+          "heavy": true
+        },
+        {
+          "predictedBytes": 3221225472,
+          "expectedWallMs": null,
+          "remainingMs": 0,
+          "arrival": 1
+        }
+      ],
+      "admitted": [
+        1
+      ]
+    },
+{
+      "name": "two heavy waiters with nothing running start one at a time",
+      "state": {
+        "budgetBytes": 17179869184,
+        "frozen": false,
+        "nowMs": 0,
+        "running": []
+      },
+      "waiters": [
+        {
+          "predictedBytes": 3221225472,
+          "expectedWallMs": null,
+          "remainingMs": 0,
+          "arrival": 0,
+          "heavy": true
+        },
+        {
+          "predictedBytes": 3221225472,
+          "expectedWallMs": null,
+          "remainingMs": 0,
+          "arrival": 1,
+          "heavy": true
+        },
+        {
+          "predictedBytes": 3221225472,
+          "expectedWallMs": null,
+          "remainingMs": 0,
+          "arrival": 2
+        }
+      ],
+      "admitted": [
+        0,
+        2
+      ]
+    },
+{
+      "name": "a heavy waiter starts beside light running units",
+      "state": {
+        "budgetBytes": 17179869184,
+        "frozen": false,
+        "nowMs": 0,
+        "running": [
+          {
+            "predictedBytes": 3221225472,
+            "expectedEndMs": null
+          }
+        ]
+      },
+      "waiters": [
+        {
+          "predictedBytes": 3221225472,
+          "expectedWallMs": null,
+          "remainingMs": 0,
+          "arrival": 0,
+          "heavy": true
+        }
+      ],
+      "admitted": [
+        0
+      ]
     }
   ],
   "freeze": [

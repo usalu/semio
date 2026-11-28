@@ -14,7 +14,7 @@ import { gumballHandleRaycast, gumballRaycastOwnedAtClientPoint, gumballRayFromN
 import { gumballApplyHandleVisualMaterial, UnifiedGumball, type UnifiedGumballProps } from "@semio-tech/ui/elements/Scene/gumball";
 import { type GumballVec3, GUMBALL_PLANE_HANDLES, DEFAULT_GUMBALL_CONFIG, resolveGumballConfig, gumballHandleAllowedByPlane, gumballHandleGroupEnabled, gumballHandleEnabled, gumballConfigVisible, gumballHandleKindToTransformMode, gumballPoseFromObject3D, applyGumballPose, gumballRayAxisParameter, gumballEyeFromPivot, gumballAxisDragPlaneNormal, gumballProjectRayOntoAxis, gumballRayPlanePoint, gumballAxisRotateAngle, gumballAxisScaleFactor, gumballSnapScalar, GUMBALL_DEFAULT_SHIFT_ROTATION_SNAP, GUMBALL_DEFAULT_SHIFT_SCALE_SNAP, gumballEffectiveSnapValue, gumballResolveDragSnaps, type GumballPose, type GumballHandleKind, type GumballPlaneId, type GumballConfig } from "@semio-tech/ui/elements/Scene/gumball-model";
 import { Scene, SceneSkeleton } from "@semio-tech/ui/elements/Scene";
-import { type SortDirection, type TableColumn, type HierarchicalRowData, type DragDropConfig, type TableProps, Table, type TableSkeletonProps, TableSkeleton } from "@semio-tech/ui/elements/Table";
+import { type SortDirection, type TableColumn, type HierarchicalRowData, type DragDropConfig, type TableProps, type TablePeerMark, Table, type TableSkeletonProps, TableSkeleton } from "@semio-tech/ui/elements/Table";
 import { type HistoryColumnAuthor, type HistoryColumn, type HistoryTableProps, HistoryTable } from "@semio-tech/ui/elements/HistoryTable";
 import { VIRTUAL_FILE_SYSTEM_DEMO_DESCRIPTOR_KINDS, VIRTUAL_FILE_SYSTEM_DEMO_FILE_NODE_KINDS, VIRTUAL_FILE_SYSTEM_DEMO_SCHEMA, getVirtualFileSystemOrderedRowIds, normalizeVirtualFileSystemSelectedRowIds, getVirtualFileSystemNextSelectionState, resolveVirtualFileSystemFileNodeKind, resolveVirtualFileSystemDescriptorKind, resolveVirtualFileSystemDescriptorBinding, buildVirtualFileSystemDescriptorValues, formatVirtualFileSystemTime, renderVirtualFileSystemDescriptorCell, buildVirtualFileSystemDescriptorColumns, resolveVirtualFileSystemSchemaIcon, virtualFileSystemKindIcon, isVirtualFileSystemRemoteIcon, buildVirtualFileSystemSceneRows, buildVirtualFileSystemVisibleRows, VirtualFileSystem, type DescriptorKind, type FileNodeDescriptor, type FileNodeKind, type FileNodeDescriptorValue, type VirtualFileSystemSchema, type FileNode, type VirtualFileSystemNode, type VirtualFileSystemRow, type VirtualFileSystemProps } from "@semio-tech/ui/elements/VirtualFileSystem";
 import { Canvas, HorizontalWindows, VerticalWindows, App, Ui, type AppModeDescriptor, type AppProps, type UiAppDescriptor, type UiProps } from "@semio-tech/ui/elements/Canvas";
@@ -113,7 +113,7 @@ export {
   type GumballHandleVisualState,
   type UnifiedGumballProps,
 };
-export { type SortDirection, type TableColumn, type HierarchicalRowData, type DragDropConfig, type TableProps, Table, type TableSkeletonProps, TableSkeleton };
+export { type SortDirection, type TableColumn, type HierarchicalRowData, type DragDropConfig, type TableProps, type TablePeerMark, Table, type TableSkeletonProps, TableSkeleton };
 export { type HistoryColumnAuthor, type HistoryColumn, type HistoryTableProps, HistoryTable };
 export {
   VIRTUAL_FILE_SYSTEM_DEMO_DESCRIPTOR_KINDS,

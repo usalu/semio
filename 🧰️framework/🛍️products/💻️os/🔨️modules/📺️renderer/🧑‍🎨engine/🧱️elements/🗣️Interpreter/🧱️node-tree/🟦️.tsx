@@ -184,7 +184,7 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
   });
   const activatableControl = activateBinding ? undefined : controlRecords.find((child) => !child.disabled && (child.bindings ?? []).some((b) => b.trigger === "activate") && treeRowStandsForControl(child, props.label));
   const hover = hoverPreviewHandlers(context, record);
-  const content = contentRecords.length ? <>{renderTreeItemControls(store, contentRecords, { ...context, domScope: domId })}</> : undefined;
+  const content = contentRecords.length ? <>{renderTreeItemControls(store, contentRecords, { ...context, domScope: domId, windowPath: windowPath ?? context.windowPath })}</> : undefined;
   const granularity = typeof props.granularity === "string" && props.granularity.length > 0 ? props.granularity : undefined;
   if (granularity && walk?.pick) walk.pickTargets?.set(domId, { key: record.key, granularity });
   const pickClick = !activateBinding && granularity && walk?.pick ? (event: ReactMouseEvent, activation: TreeDataActivationContext) => dispatchTreePick(context, walk, record.key, granularity, event, activation) : undefined;
@@ -299,7 +299,7 @@ function TreeView({ store, record, context, detached = false }: { readonly store
         className={ownsScroll ? "min-h-0 min-w-0" : "min-h-0 min-w-0 flex-1 overflow-auto"}
         presentation={(record.component as Extract<Component, { type: "tree" }>).presentation}
         sections={sections.length > 0 ? sections : [treeStatusSection(store, record)]}
-        selectionMode="single"
+        selectionMode={walked.walk.pick ? "multiple" : "single"}
         showLines
         dragAndDropController={dragController}
         sortableSections={false}
@@ -352,7 +352,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const rowRange = component.rowLabel ? `${component.rowLabel}: ${rows.length > 0 ? leading + 1 : 0}–${leading + rows.length} / ${total}` : range;
   const columnRange = `${component.columnLabel ? `${component.columnLabel}: ` : ""}${component.columns.length > 0 ? columnLeading + 1 : 0}–${columnLeading + component.columns.length} / ${columnTotal}`;
   useTreeWindowObserver(rootRef, windows, revision, store, (memory) => {
-    const learned = memory.get(record.key)?.capacity ?? null;
+    const learned = memory.get(treeWindowPathOf(context.windowPath, record.key) ?? record.key)?.capacity ?? null;
     if (learned !== null) setServableRows((current) => (current === learned ? current : learned));
   });
   useEffect(() => {
@@ -392,7 +392,10 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const moveCell = (row: number, column: number) => {
     focusCellRef.current = { row, column };
     const scroller = scrollRef.current;
-    if (scroller) scroller.scrollLeft = tableWindowScrollLeftForColumnV1(column, TABLE_COLUMN_WINDOW_WIDTH_PX, scroller.scrollLeft, scroller.clientWidth);
+    if (scroller) {
+      scroller.scrollLeft = tableWindowScrollLeftForColumnV1(column, TABLE_COLUMN_WINDOW_WIDTH_PX, scroller.scrollLeft, scroller.clientWidth);
+      scroller.scrollTop = tableWindowScrollTopForRowV1(row, rowPx, scroller.scrollTop, scroller.clientHeight - rowPx);
+    }
     const cell = rootRef.current?.querySelector<HTMLElement>(`[data-table-row-index="${row}"] [data-table-column-index="${column}"]`);
     const target = cell?.querySelector<HTMLElement>("input, textarea, select, button, [contenteditable='true'], [tabindex]") ?? cell;
     if (target) {
@@ -403,6 +406,14 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
   const onRowKeyDown = (event: import("../../⚛️react-port/🟦️.ts").KeyboardEvent<HTMLDivElement>, row: UiNodeRecord, index: number) => {
     if (event.target !== event.currentTarget) {
       const cell = (event.target as HTMLElement).closest<HTMLElement>("[data-table-column-index]");
+      if (cell && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        const nextRow = tableWindowNextRowV1(event.key, index, total, 1);
+        if (nextRow !== null && nextRow !== index) {
+          event.preventDefault();
+          moveCell(nextRow, Number(cell.getAttribute("data-table-column-index")));
+        }
+        return;
+      }
       if (cell && (event.ctrlKey || event.metaKey)) {
         const current = Number(cell.getAttribute("data-table-column-index"));
         const next = tableWindowNextColumnV1(event.key, current, columnTotal);
@@ -457,7 +468,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
     >
       <div ref={scrollRef} role="rowgroup" data-slot="table-window-scroll" data-table-viewport-cap={viewportCapRows ?? undefined} className="min-h-0 min-w-0 flex-1 overflow-auto" style={{ scrollPaddingTop: rowPx, maxHeight: viewportCapRows === null ? undefined : (viewportCapRows + 1) * rowPx }}>
         <div
-          {...(treeWindowDomAttributes(columnWindow, component.columns.length, `${record.key}.columns`) ?? {})}
+          {...(treeWindowDomAttributes(columnWindow, component.columns.length, `${record.key}.columns`, treeWindowPathOf(context.windowPath, `${record.key}.columns`)) ?? {})}
           data-tree-window-axis={columnWindow ? "column" : undefined}
           className="min-w-0"
           style={{ width: columnWindow ? columnTotal * TABLE_COLUMN_WINDOW_WIDTH_PX : undefined }}
@@ -479,7 +490,7 @@ function TableView({ store, record, context }: { readonly store: UiDocumentStore
             ) : null}
             {columnTrailing > 0 ? <div aria-hidden="true" data-table-column-spacer="trailing" /> : null}
           </div>
-          <div {...(treeWindowDomAttributes(window, rows.length, record.key) ?? {})} className="min-w-0">
+          <div {...(treeWindowDomAttributes(window, rows.length, record.key, treeWindowPathOf(context.windowPath, record.key)) ?? {})} className="min-w-0">
             {leading > 0 ? <div aria-hidden="true" data-tree-window-spacer="leading" style={{ height: leading * rowPx }} /> : null}
             {rows.map((row, position) => {
               const index = leading + position;

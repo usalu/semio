@@ -187,6 +187,19 @@ describe("ShellSearch React parity oracle", () => {
     expect(screen.queryByRole("dialog", { name: fixture.locales.en.searchTitle })).toBeNull();
   });
 
+  it("names a palette row exactly by its label and publishes the declared description only as its accessible description, in English and German", async () => {
+    const declared = { en: { label: "Stock From Catalogue", description: "Adds every object kind to the stock." }, de: { label: "Bestand aus Katalog", description: "Fügt dem Bestand alle Objektarten hinzu." } } as const;
+    for (const language of ["en", "de"] as const) {
+      const { label, description } = declared[language];
+      const view = renderReact(<UISearch items={[{ id: "window-action.stockFromCatalogue", label, description, onSelect: () => {} }]} open onOpenChange={() => {}} />);
+      const row = screen.getByRole("option", { name: label, exact: true });
+      expect(row.getAttribute("aria-description")).toBe(description);
+      expect(row.getAttribute("aria-label")).toBe(label);
+      expect(screen.getByText(description).getAttribute("aria-hidden")).toBe("true");
+      view.unmount();
+    }
+  });
+
   it("publishes the no-result state and the authored Find input", async () => {
     render(<SearchHarness onSelect={vi.fn()} />);
     const search = document.getElementById(fixture.controls.searchInputId) as HTMLInputElement;

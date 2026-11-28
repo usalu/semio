@@ -62,13 +62,31 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Name": {
+            "en": "Name",
+            "de": "Name"
+          },
+          "Type": {
+            "en": "Type",
+            "de": "Typ"
+          },
+          "Number": {
+            "en": "Number",
+            "de": "Nummer"
+          },
+          "Size": {
+            "en": "Size",
+            "de": "Größe"
+          }
         }
       }
     },
     "offset": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Offset",

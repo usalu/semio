@@ -32,14 +32,17 @@
     "base_offset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Base offset (m)",
           "de": "Fußversatz (m)"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     }
   }

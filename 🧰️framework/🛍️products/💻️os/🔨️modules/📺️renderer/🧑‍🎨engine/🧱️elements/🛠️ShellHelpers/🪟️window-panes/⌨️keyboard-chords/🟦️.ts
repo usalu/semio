@@ -31,12 +31,24 @@ export function cleanInterpreterFieldYieldsHistory(event: KeyboardEventLike & { 
   return field.hasAttribute("data-ui-node-id") && field.getAttribute("data-draft-dirty") !== "true";
 }
 
+/** 🌳️ Keys that remove the selected row: a focused tree row (or a button inside one) does not own them, so they reach the app's Delete binding. */
+const ROW_REMOVAL_KEYS: ReadonlySet<string> = new Set(["Delete", "Backspace"]);
+const ROW_WIDGET_SELECTOR = 'button,[role="button"],[role="treeitem"],[role="tree"],[role="gridcell"]';
+const VALUE_WIDGET_SELECTOR = '[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="listbox"],[role="slider"],[role="spinbutton"],[role="menu"],[role="menuitem"]';
+
+/** 🌳️ True when a tree row, or a plain button inside one, has the focus: the row-level widgets never consume {@link ROW_REMOVAL_KEYS}. */
+function treeRowYieldsRemovalKey(event: KeyboardEventLike, target: Element): boolean {
+  if (!ROW_REMOVAL_KEYS.has(event.key) || target.closest('[role="tree"],[role="treeitem"]') === null) return false;
+  return target.closest(VALUE_WIDGET_SELECTOR) === null && target.closest(ROW_WIDGET_SELECTOR) !== null;
+}
+
 /** 🎹️ Focused widgets own ordinary keys; text editors also retain modified editing chords. */
 export function controlOwnsKeyboardEvent(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
   if (event.isComposing) return true;
   if (cleanInterpreterFieldYieldsHistory(event)) return false;
   if (isEditableEventTarget(event.target)) return true;
   if (event.ctrlKey || event.metaKey || event.altKey || !(event.target instanceof Element)) return false;
+  if (treeRowYieldsRemovalKey(event, event.target)) return false;
   return event.target.closest('button,a[href],summary,audio[controls],video[controls],[role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"],[role="tab"],[role="tree"],[role="treeitem"],[role="gridcell"]') !== null;
 }
 
@@ -83,7 +95,7 @@ export function chordUsesCanonicalKeyTokens(chord: string): boolean {
   return chordKeyTokenIsCanonical(key);
 }
 
-/** ⌨️ True when a keydown event matches one `+`-joined chord (e.g. `"mod+shift+z"`), where `mod` accepts either ctrl or meta. */
+/** ⌨️ True when a keydown event matches one `+`-joined chord (e.g. `"mod+shift+z"`), where `mod` accepts either ctrl or meta. The Space key reports `event.key === " "`, which a `+`-joined chord cannot spell, so the chord names it `space`. */
 export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: string): boolean {
   const parts = chord.split("+").map((part) => part.trim());
   const key = parts[parts.length - 1] ?? "";
@@ -99,7 +111,7 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
   }
   if (needsShift !== event.shiftKey) return false;
   if (needsAlt !== event.altKey) return false;
-  return event.key.toLowerCase() === key.toLowerCase();
+  return (event.key === " " ? "space" : event.key.toLowerCase()) === key.toLowerCase();
 }
 
 export type KeybindingIntent = { readonly kind: "fire" } | { readonly kind: "open"; readonly actionId: string } | { readonly kind: "execute"; readonly actionId: string; readonly args: Record<string, unknown> };

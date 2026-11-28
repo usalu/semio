@@ -20,7 +20,7 @@ fn unit(symbol: &str) -> Option<(char, f64)> {
     UNITS.iter().find(|(name, _, _)| *name == symbol).map(|(_, dimension, factor)| (*dimension, *factor))
 }
 
-/// 🔢️ A typed quantity converted into `target` (the unit symbol of the bound field); a bare number is taken as already in `target` (so is a number followed by the dimensionless unit symbol `1`), a unit of another dimension or an unknown unit is `None`.
+/// 🔢️ A typed quantity converted into `target` (the unit symbol of the bound field); a bare number is taken as already in `target` (so is a number followed by the symbol of `target` itself, whatever it is, e.g. `400 m³/h`, or by the dimensionless unit symbol `1`), a unit of another dimension or an unknown unit is `None`.
 pub fn parse_quantity_entry(text: &str, target: &str) -> Option<f64> {
     let text = text.trim();
     let text = if target == "1" { text.strip_suffix('1').filter(|number| number.ends_with(char::is_whitespace)).map_or(text, str::trim_end) } else { text };
@@ -28,7 +28,7 @@ pub fn parse_quantity_entry(text: &str, target: &str) -> Option<f64> {
     let (number, symbol) = text.split_at(split);
     let value = parse_entry(number)?;
     let symbol = symbol.trim();
-    if symbol.is_empty() {
+    if symbol.is_empty() || symbol == target {
         return Some(value);
     }
     let (from_dimension, from) = unit(symbol)?;

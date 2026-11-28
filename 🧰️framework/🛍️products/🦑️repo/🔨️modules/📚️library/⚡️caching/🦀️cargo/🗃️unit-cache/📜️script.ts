@@ -20,6 +20,7 @@ import {manifestCoversV1,manifestDeclarationV1,manifestFilesV1,manifestIdV1,mani
 import {fleetClientV1} from "./🛰️fleet/🟦️.ts";
 import {recordSeedSlotV1} from "./🛰️fleet/🌱️seed/🟦️.ts";
 import {laneMessageV1} from "./🚪️launch/🟦️.ts";
+import {processStatesV1,stallLimitsV1,superviseStallV1,type ProcessRowV1,type StallLimitsV1} from "./🧯️stall/🟦️.ts";
 import {buildRunKeyV1,markBuildScriptIdentityV1} from "./🏗️buildscript/🔑️run-key/🟦️.ts";
 import {canonicalOutDirectoryArgumentsV1,canonicalSourceArgumentsV1,linkRootArgumentsV1,remappedNameV1,rustSourceRemapArgumentsV1,remappedV1,remapsOfV1} from "./🧭️remap/🟦️.ts";
 import {pathSensitiveV1} from "./🧭️remap/🔍️embedding/🟦️.ts";
@@ -48,7 +49,7 @@ export function readSettingsV1(environment:Environment):Settings|undefined{
  return Object.freeze({root:resolve(root),lane,laneRoot,inner:Object.freeze(inner),slots:Number(environment.SEMIO_UNIT_CACHE_SLOTS??0),lightSlots:Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS??0),focus:new Set((environment.SEMIO_UNIT_CACHE_FOCUS??"").split(",").filter(Boolean)),stamps:laneRoot?join(laneRoot,policy.layout.stamps):lanePathsV1(resolve(root),lane).stamps});
 }
 
-type Outcome=Readonly<{status:number;stdout:string;stderr:string;peakRssBytes?:number;served?:true}>;
+type Outcome=Readonly<{status:number;stdout:string;stderr:string;peakRssBytes?:number;served?:true;stalled?:Readonly<{pid:number;tree:readonly ProcessRowV1[];ancestors:readonly ProcessRowV1[]}>}>;
 /** 📜️ Keeps existing response references and unrepresentable arguments in place while shortening a Windows compiler invocation. */
 function compilerArgumentsV1(inner:readonly string[],args:readonly string[]):Readonly<{args:readonly string[];close:()=>void}>{
  if(process.platform!=="win32"||[...inner,...args].reduce((n,arg)=>n+2*arg.length+3,0)<32767)return{args,close:()=>{}};
@@ -57,19 +58,30 @@ function compilerArgumentsV1(inner:readonly string[],args:readonly string[]):Rea
  const flush=()=>{if(!pending.length)return;const file=join(directory,String(files.length)+".rsp");files.push(file);writeFileSync(file,pending.join("\n")+"\n",{flag:"wx"});result.push("@"+file);pending.length=0;};
  try{for(const arg of args){if(arg===""||arg.startsWith("@")||/[\r\n]/u.test(arg)){flush();result.push(arg);}else pending.push(arg);}flush();return{args:result,close};}catch(error){close();throw error;}
 }
-function run(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean):Promise<Outcome>{
+/** 🧯️ Runs the compiler under the stall watchdog (see `🧯️stall` and the `stall` policy): a compiler whose process tree makes no CPU progress for the policy window is killed and the compilation fails with the policy's exit status, never silently and never retried. The failure names the process states of the tree and its ancestors in English and German on stderr and is a `stall` event of the lane log. */
+async function run(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean):Promise<Outcome>{
+ const limits=stallLimitsV1(environment),outcome=await runOnce(inner,args,environment,capture,limits);
+ if(outcome.stalled===undefined)return outcome;
+ const crate=args[args.indexOf("--crate-name")+1]??"-",parameters={crate,pid:outcome.stalled.pid,seconds:Math.round((limits?.idleMilliseconds??0)/1000),tree:processStatesV1(outcome.stalled.tree),ancestors:processStatesV1(outcome.stalled.ancestors)};
+ process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("compilerStalled",parameters,language)).join(" / ")+"\n");
+ try{if(environment.SEMIO_UNIT_CACHE_ROOT)emitUnitEventV1(resolve(environment.SEMIO_UNIT_CACHE_ROOT),{lane:environment.SEMIO_UNIT_CACHE_LANE??"d",kind:"stall",crate,key:null,milliseconds:limits?.idleMilliseconds??0,waitedMs:0,reason:parameters.tree});}catch{}
+ return{...outcome,status:policy.stall.exitStatus};
+}
+function runOnce(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean,limits:StallLimitsV1|undefined):Promise<Outcome>{
  const jobs=jobserverPlanV1(environment),message=jobserverClosedMessageV1(jobs);
  if(message)process.stderr.write(message+"\n");
  const prepared=compilerArgumentsV1(inner,args);let child:Bun.Subprocess<"inherit","pipe"|"inherit","pipe"|"inherit">;
  try{child=Bun.spawn([inner[0]!,...inner.slice(1),...prepared.args],{windowsHide:true,env:jobserverChildEnvironmentV1(environment,jobs),stdio:jobserverBunStdioV1(jobs.descriptors,capture)}) as typeof child;}catch(error){prepared.close();jobs.release?.();return Promise.reject(error);}
  for(const signal of["SIGINT","SIGTERM"] as const)process.once(signal,()=>child.kill(signal));
+ let stalled:NonNullable<Outcome["stalled"]>|undefined;const stop=limits===undefined?()=>{}:superviseStallV1(child.pid,limits,(tree,ancestors)=>{stalled={pid:child.pid,tree,ancestors};});
  const out:Buffer[]=[],err:Buffer[]=[];
  const pump=async(stream:unknown,chunks:Buffer[],sink:NodeJS.WriteStream):Promise<void>=>{if(!(stream instanceof ReadableStream))return;for await(const chunk of stream as AsyncIterable<Uint8Array>){const buffer=Buffer.from(chunk);chunks.push(buffer);sink.write(buffer);}};
  return Promise.all([child.exited,pump(child.stdout,out,process.stdout),pump(child.stderr,err,process.stderr)]).then(async([code])=>{
   const signal=child.signalCode,peak=child.resourceUsage()?.maxRSS;
-  if(signal==="SIGTERM"||signal==="SIGKILL")await reportWardenCancelV1(child.pid);
-  return{status:signal?128+({SIGINT:2,SIGTERM:15,SIGKILL:9} as Record<string,number>)[signal]!:code,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8"),...(peak!==undefined&&peak>0?{peakRssBytes:peak}:{})};
- }).finally(()=>{prepared.close();jobs.release?.();});
+  stop();
+  if(stalled===undefined&&(signal==="SIGTERM"||signal==="SIGKILL"))await reportWardenCancelV1(child.pid);
+  return{...stalled===undefined?{}:{stalled},status:signal?128+({SIGINT:2,SIGTERM:15,SIGKILL:9} as Record<string,number>)[signal]!:code,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8"),...(peak!==undefined&&peak>0?{peakRssBytes:peak}:{})};
+ }).finally(()=>{stop();prepared.close();jobs.release?.();});
 }
 
 /** 🧯️ Tells where the build log is read when the host warden killed the compiler of this unit (its cancel record names the pid): the bilingual line with the typed reason, for a unit over its ceiling the unit, its peak and its ceiling and that it must be carved. The build owner ends the build with the same record, see `HostWardenCancelledErrorV1`. */
@@ -392,6 +404,7 @@ export async function manageV1(args:readonly string[]):Promise<unknown>{
  if(command==="fleet-upload"){const idle=rest.includes("--once")?0:undefined;return await drainUploadsV1(root,process.env,{...idle===undefined?{}:{idleMilliseconds:idle},...rest.includes("--takeover")?{takeover:true}:{}});}
  const capacity=Number(value("--capacity")??0);if(!Number.isSafeInteger(capacity)||capacity<1)throw Error("--capacity <bytes> required");
  if(command==="plan")return planGcV1(measureGcV1(root,capacity,Date.now()));
+ if(command==="gc")try{const image=await import("./🧵️lane/🏊️pool/🧩️image/🟦️.ts");await image.reclaimLeakedLaneImagesV1(root,await image.laneImagePortsV1(root),Date.now());}catch{}
  if(command==="gc"&&!rest.includes("--single-flight"))return collectGarbageV1(root,capacity);
  if(command==="fill"){const volume=measureVolumeV1(root,capacity);return{...fillRatesV1(readFillSamplesV1(root),Date.now()),freeBytes:volume.freeBytes,volumeBytes:volume.volumeBytes};}
  if(command==="gc"){

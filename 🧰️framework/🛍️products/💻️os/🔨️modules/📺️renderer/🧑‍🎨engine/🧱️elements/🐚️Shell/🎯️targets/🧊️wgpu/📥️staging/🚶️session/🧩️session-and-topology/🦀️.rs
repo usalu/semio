@@ -31,7 +31,7 @@ impl<'ctx> SessionCtx<'ctx> {
                             task.cancel();
                         }
                     }
-                    changed |= self.opening.begin_import_transfer(picked, &self.docs);
+                    changed |= self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale());
                 }
                 Ok(ShellIoCompletion::MediaFrames { controller_id, frames }) => {
                     if let Some(pending) = self.settle.shell_io_pending.pop_front() {

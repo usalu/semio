@@ -3,7 +3,7 @@
  * @see ../../🏛️service/🌐️host/🟨️.mjs
  * @see ../💓️keepalive/🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
-import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {createServer,type Socket} from "node:net";
 import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
@@ -19,15 +19,15 @@ import {HERE} from "../🟦️.ts";
 const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","qs-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const REPLY={t:"plan-reply",revision:"r",plan:{tasks:[]},progress:[],cacheHits:false};
-const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean}={})=>{
+const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean;pid?:number}={})=>{
  const dir=join(base,name);mkdirSync(dir,{recursive:true});
  const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
- mkdirSync(runtime.directory,{recursive:true});writeFileSync(runtime.key,Buffer.alloc(32,7));
+ mkdirSync(runtime.directory,{recursive:true});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7));
  const root=join(base,"w-"+name);mkdirSync(root,{recursive:true});
  let plans=0,hellos=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
   sockets.add(socket);
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{
-   if(frame.t==="hello"){hellos++;if(options.answerHello?.(hellos)!==false)socket.write(encodeFrameV1({t:"welcome",v:1,features:["plan","host-status"],service:{pid:process.pid}}));}
+   if(frame.t==="hello"){hellos++;if(options.answerHello?.(hellos)!==false)socket.write(encodeFrameV1({t:"welcome",v:1,features:["plan","host-status"],service:{pid:options.pid??process.pid}}));}
    if(frame.t==="plan"){plans++;behave({n:plans,socket,id:frame.id},{hello:hellos});}
   }});
   socket.on("data",chunk=>decoder.push(chunk));socket.on("error",()=>undefined);
@@ -35,7 +35,8 @@ const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},
  await new Promise<void>(resolve=>server.listen(runtime.endpoint,resolve));
  const close=async()=>{for(const socket of sockets)socket.destroy();await new Promise<void>(resolve=>server.close(()=>resolve()));};
  const ask=(extra:Record<string,unknown>={})=>requestPlanV1({root,implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run","x"],tool:"nx",...extra} as never);
- return {ask,close,runtime,implementation,root,counts:()=>({plans,hellos})};
+ const stopListening=()=>new Promise<void>(resolve=>server.close(()=>resolve()));
+ return {ask,close,stopListening,runtime,implementation,root,counts:()=>({plans,hellos})};
 };
 const progress=(socket:Socket,id:number)=>socket.write(encodeFrameV1({t:"progress",id,phase:"load",done:0,total:1,message:{en:"Loading",de:"Lade"}}));
 
@@ -127,3 +128,56 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
   release();await asked.catch(()=>undefined);
  }finally{release();await service.stop("test");}
 },20000);
+
+const successor=async(env:Record<string,string>,implementation:string)=>{
+ const runtime=hostEndpointsV1(implementation,env);mkdirSync(runtime.directory,{recursive:true});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7));
+ let plans=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
+  sockets.add(socket);
+  const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{
+   if(frame.t==="hello")socket.write(encodeFrameV1({t:"welcome",v:1,features:["plan","host-status"],service:{pid:process.pid}}));
+   if(frame.t==="plan"){plans++;socket.write(encodeFrameV1({...REPLY,id:frame.id}));}
+  }});
+  socket.on("data",chunk=>decoder.push(chunk));socket.on("error",()=>undefined);
+ });
+ await new Promise<void>(resolve=>server.listen(runtime.endpoint,resolve));
+ return{plans:()=>plans,close:async()=>{for(const socket of sockets)socket.destroy();await new Promise<void>(resolve=>server.close(()=>resolve()));}};
+};
+
+test("hold, then a second silence, then the service is gone, then follow: the client holds while the process lives and answers nothing, sees the process gone at the next silence and follows the successor with the plan kept",async()=>{
+ const doomed=Bun.spawn(["sleep","30"]);let starved=true,old!:Awaited<ReturnType<typeof fixture>>;
+ old=await fixture("gone",({socket,id})=>progress(socket,id),{answerHello:count=>count===1||!starved,pid:doomed.pid});
+ const next=await successor({...process.env,XDG_RUNTIME_DIR:join(base,"gone"),TMPDIR:join(base,"gone"),LOCALAPPDATA:join(base,"gone")} as Record<string,string>,"b".repeat(64));
+ const texts:string[]=[];
+ try{
+  const asked=old.ask({silenceMilliseconds:150,quietHoldMilliseconds:30000,identify:()=>"b".repeat(64),spawnService:async()=>undefined,probe:(input:any)=>probeServiceV1({...input,milliseconds:80}),onProgress:(frame:any)=>{if(frame.phase==="alive"||frame.phase==="start")texts.push(frame.message.en);}});
+  for(let wait=0;wait<100&&!texts.some(text=>text.includes("answers nothing"));wait++)await Bun.sleep(30);
+  expect(texts.some(text=>text.includes("answers nothing")),"the first silence is held").toBe(true);
+  doomed.kill();await doomed.exited;await old.stopListening();
+  const answer=await asked;
+  expect(answer.reply.t).toBe("plan-reply");expect(next.plans()).toBe(1);
+  expect(texts.some(text=>text.includes("follows the successor"))).toBe(true);
+ }finally{doomed.kill();await old.close();await next.close();}
+},40000);
+
+test("when no successor can be followed the final verdict names the branch that decided, in both languages, with the pid and the counts",async()=>{
+ const doomed=Bun.spawn(["sleep","30"]);
+ const f=await fixture("verdict",({socket,id})=>progress(socket,id),{answerHello:count=>count===1,pid:doomed.pid});
+ try{
+  setTimeout(()=>{doomed.kill();void f.stopListening();},500);
+  const error:any=await f.ask({silenceMilliseconds:150,attempts:1,quietHoldMilliseconds:30000,probe:(input:any)=>probeServiceV1({...input,milliseconds:80})}).then(()=>undefined,reason=>reason);
+  expect(["silent","down"]).toContain(error.reason);
+  expect(error.message).toContain("Decided by: a fresh connection was not answered and the service process is gone");
+  expect(error.message).toContain("Entschieden durch: eine frische Verbindung blieb unbeantwortet");
+  expect(error.message).toContain("service pid "+doomed.pid);expect(error.message).toContain("process gone");
+  expect((error.planSilence??error.afterSilence).decision).toMatchObject({branch:"probe-dead",probe:"dead",servicePid:doomed.pid,pidAlive:false});
+ }finally{doomed.kill();await f.close();}
+},30000);
+
+test("a client that was itself stalled does not count its own sleep as the silence of the service: data that arrives after a long event loop pause is read before the silence is judged",async()=>{
+ const f=await fixture("stall",({socket,id,n})=>{progress(socket,id);setTimeout(()=>socket.write(encodeFrameV1({...REPLY,id})),n===1?400:0);});
+ try{
+  const sleeper=setInterval(()=>{const until=Date.now()+260;while(Date.now()<until);},100);
+  const answer=await f.ask({silenceMilliseconds:200,attempts:1,probe:async()=>"answered"}).finally(()=>clearInterval(sleeper));
+  expect(answer.reply.t).toBe("plan-reply");expect(f.counts().plans).toBe(1);
+ }finally{await f.close();}
+},30000);

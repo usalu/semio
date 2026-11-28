@@ -13,6 +13,7 @@ import {
   presenceColorCss,
   type PresencePeerInput
 } from "@semio-tech/framework/replication";
+import { peerMarksByTargetV1 } from "../👥️peer-marks/🟦️.ts";
 import {
   artifactPresenceRosterV1,
   localPresenceActorV1,
@@ -40,6 +41,7 @@ export type CanvasPresenceSurfaceV1 = {
   readonly objectWorldPositions?: Readonly<Record<string, readonly [number, number, number]>>;
   readonly selectedIds?: readonly string[];
   readonly domain?: string;
+  readonly domainWideMarks?: boolean;
 };
 
 /** 🪪️ Binds every host publication and peer overlay to its actual live document owner. */
@@ -85,8 +87,17 @@ export function CanvasPresenceOverlayV1(props: CanvasPresenceSurfaceV1): ReactEl
     [roster, props.windowId, props.space, props.mySurface, myActor, props.localColor],
   );
   const scenePath = props.scenePath ?? "scene";
+  const domainMarks = useMemo(() => {
+    if (props.domain === undefined) return [];
+    if (props.domainWideMarks === true) return Object.entries(peerMarksByTargetV1(roster, myActor, props.domain, props.locale)).flatMap(([id, marks], index) => marks.map((mark) => ({ id, index, mark })));
+    return Object.entries(spec.marks[props.domain] ?? {}).flatMap(([id, marks], index) => marks.map((mark) => {
+      const name = mark.label;
+      const kind = mark.selected ? ("selection" as const) : ("hover" as const);
+      return { id, index, mark: { actor: mark.actor, label: name, kind, color: presenceColorCss(mark.color), slot: mark.color ?? 0, description: mark.selected ? labels.selection(name) : labels.hover(name) } };
+    }));
+  }, [roster, spec, myActor, props.domain, props.domainWideMarks, props.locale, labels]);
   if (!myActor) return null;
-  if (spec.artifactPeers.length === 0 && Object.keys(spec.marks).length === 0) return null;
+  if (spec.artifactPeers.length === 0 && domainMarks.length === 0) return null;
 
   const localCanvas = props.localCanvas;
   const localSize = props.localSizePx;
@@ -207,55 +218,34 @@ export function CanvasPresenceOverlayV1(props: CanvasPresenceSurfaceV1): ReactEl
         }
         return nodes;
       })}
-      {props.domain &&
-        Object.entries(spec.marks[props.domain] ?? {}).flatMap(([id, marks], index) =>
-          marks.map((mark) => {
-            const world = props.objectWorldPositions?.[id];
-            const projected =
-              world && props.localOrbit && localSize ? orbitPointToScreen(props.localOrbit, localSize, world) : null;
-            if (props.localOrbit && !projected) return null;
-            return (
-              <div
-                key={`mark-${mark.actor}-${id}`}
-                data-ui-path={peerOverlayPath(scenePath, "Marks", index, `${props.domain}:${id}`)}
-                data-peer-actor={mark.actor}
-                data-peer-color={mark.color ?? 0}
-                data-peer-marks=""
-                data-peer-mark={mark.selected ? "selection" : "hover"}
-                data-testid={mark.selected ? "peer-selection" : "peer-hover"}
-                data-peer-selection-id={mark.selected ? id : undefined}
-                aria-label={mark.selected ? labels.selection(mark.label) : labels.hover(mark.label)}
-                style={
-                  projected
-                    ? {
-                        position: "absolute",
-                        left: projected[0],
-                        top: projected[1],
-                        transform: "translate(-50%, -50%)",
-                        width: 18,
-                        height: 18,
-                        borderRadius: 4,
-                        border: `2px solid ${presenceColorCss(mark.color)}`,
-                        boxSizing: "border-box",
-                        background: "transparent",
-                      }
-                    : {
-                        position: "absolute",
-                        right: 8,
-                        top: 8 + index * 18,
-                        fontSize: 10,
-                        padding: "1px 6px",
-                        borderRadius: 999,
-                        background: presenceColorCss(mark.color),
-                        color: "white",
-                      }
-                }
-              >
-                {projected ? null : mark.label.slice(0, 2).toUpperCase()}
-              </div>
-            );
-          }),
-        )}
+      {domainMarks.map(({ id, index, mark }, position) => {
+        const world = props.objectWorldPositions?.[id];
+        const projected = world && props.localOrbit && localSize ? orbitPointToScreen(props.localOrbit, localSize, world) : null;
+        const selected = mark.kind === "selection";
+        return (
+          <div
+            key={`mark-${mark.kind}-${mark.actor}-${id}`}
+            role="note"
+            data-ui-path={peerOverlayPath(scenePath, "Marks", index, `${props.domain}:${id}`)}
+            data-peer-actor={mark.actor}
+            data-peer-marks=""
+            data-peer-color={mark.slot}
+            data-peer-mark={mark.kind}
+            data-peer-placement={projected ? "object" : "chip"}
+            data-testid={selected ? "peer-selection" : "peer-hover"}
+            data-peer-selection-id={selected ? id : undefined}
+            aria-label={mark.description}
+            title={mark.description}
+            style={
+              projected
+                ? { position: "absolute", left: projected[0], top: projected[1], transform: "translate(-50%, -50%)", width: 18, height: 18, borderRadius: 4, border: `2px ${selected ? "solid" : "dashed"} ${mark.color}`, boxSizing: "border-box", background: "transparent" }
+                : { position: "absolute", right: 8, top: 8 + position * 18, fontSize: 10, padding: "1px 6px", borderRadius: 999, background: mark.color, color: "white", outline: selected ? undefined : "1px dashed white", opacity: selected ? 1 : "var(--peer-mark-hover-opacity, 0.7)" }
+            }
+          >
+            {projected ? null : mark.label.slice(0, 2).toUpperCase()}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -1,0 +1,71 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "identity": {
+  "salt": "semio-repo-machine-v1",
+  "tagLength": 12,
+  "socketMaximumBytes": 96,
+  "socketPrefix": "m-",
+  "directoryName": "semio-repo",
+  "shortDirectoryPrefix": "sr"
+ },
+ "budget": {
+  "totalBytes": 1073741824,
+  "daemonBaseBytes": 100663296,
+  "thinClientBytes": 12582912,
+  "worktreeFloorBytes": 67108864,
+  "readReserveBytes": 268435456,
+  "idleEvictMilliseconds": 600000,
+  "maximumClients": 64,
+  "maximumWorktrees": 8
+ },
+ "drain": {
+  "milliseconds": 300000
+ },
+ "agent": {
+  "pattern": "^[A-Za-z0-9._-]{1,64}$",
+  "refused": [
+   "",
+   "anonymous",
+   "unknown",
+   "default"
+  ]
+ },
+ "texts": {
+  "anonymousAgent": {
+   "en": "The request names no agent (or an anonymous one); every request of the machine daemon is attributed to an agent.",
+   "de": "Die Anfrage nennt keinen Agenten (oder einen anonymen); jede Anfrage des Maschinen-Dienstes wird einem Agenten zugeordnet."
+  },
+  "tooManyClients": {
+   "en": "The machine daemon serves {maximum} clients at most; {clients} are connected.",
+   "de": "Der Maschinen-Dienst bedient höchstens {maximum} Clients; {clients} sind verbunden."
+  },
+  "readTooLarge": {
+   "en": "The read {read} declares {need} but at most {available} fit beside the daemon and its clients.",
+   "de": "Das Lesen {read} deklariert {need}, neben dem Dienst und seinen Clients passen aber höchstens {available}."
+  },
+  "readDeferred": {
+   "en": "The read {read} waits: {need} do not fit beside the running reads yet.",
+   "de": "Das Lesen {read} wartet: {need} passen neben den laufenden Lesevorgängen noch nicht."
+  },
+  "evicted": {
+   "en": "The warm state of {worktree} is released ({reason}).",
+   "de": "Der warme Zustand von {worktree} wird freigegeben ({reason})."
+  },
+  "reasonIdle": {
+   "en": "idle for longer than the limit",
+   "de": "länger als die Grenze unbenutzt"
+  },
+  "reasonPressure": {
+   "en": "the memory budget is exceeded",
+   "de": "das Speicherbudget ist überschritten"
+  },
+  "summary": {
+   "en": "{clients} clients, {worktrees} warm worktrees, {used} of {budget} used.",
+   "de": "{clients} Clients, {worktrees} warme Arbeitsbäume, {used} von {budget} belegt."
+  }
+ }
+}

@@ -133,6 +133,34 @@
         },
         "kind": "Static",
         "dictionaryPropertyId": "prop.height"
+      },
+      {
+        "id": "prop.width",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "Height"
+          },
+          "shortName": null,
+          "alternatives": []
+        },
+        "dataType": "decimal",
+        "unit": {
+          "symbol": "mm",
+          "dimension": {
+            "length": 1,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          },
+          "siFactor": 0.001
+        },
+        "cardinality": {
+          "min": 1,
+          "max": 1
+        },
+        "kind": "Static",
+        "dictionaryPropertyId": "prop.height"
       }
     ],
     "accessories": {},

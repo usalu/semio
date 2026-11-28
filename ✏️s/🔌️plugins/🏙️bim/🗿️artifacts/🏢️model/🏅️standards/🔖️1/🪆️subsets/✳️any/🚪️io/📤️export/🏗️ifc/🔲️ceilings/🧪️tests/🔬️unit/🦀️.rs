@@ -29,7 +29,7 @@ fn a_level_ceiling_is_a_ceiling_covering_extruded_by_the_sum_of_its_layers() {
     let (_, args) = rows(&document, "IFCCOVERING").into_iter().next().expect("a covering");
     assert_eq!(args[8].as_enum(), Some("CEILING"));
     assert!(target(&document, args, 6).is_some(), "the covering carries a body");
-    assert!(rows(&document, "IFCEXTRUSIONAREASOLID").iter().any(|(_, solid)| (real(solid, 3) - 0.05).abs() < 1e-9), "the extrusion is as deep as the layers are thick");
+    assert!(rows(&document, "IFCEXTRUDEDAREASOLID").iter().any(|(_, solid)| (real(solid, 3) - 0.05).abs() < 1e-9), "the extrusion is as deep as the layers are thick");
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn a_sloped_ceiling_is_written_from_its_inferred_solid() {
     let document = document(&with_ceiling(square(4.0), Some(Slope { direction: 0.0, angle: 0.1 })));
     let (_, args) = rows(&document, "IFCCOVERING").into_iter().next().expect("a covering");
     assert!(target(&document, args, 6).is_some());
-    assert_eq!(rows(&document, "IFCEXTRUSIONAREASOLID").iter().filter(|(_, solid)| (real(solid, 3) - 0.05).abs() < 1e-9).count(), 0, "a faceted brep, not an extrusion");
+    assert_eq!(rows(&document, "IFCEXTRUDEDAREASOLID").iter().filter(|(_, solid)| (real(solid, 3) - 0.05).abs() < 1e-9).count(), 0, "a faceted brep, not an extrusion");
 }
 
 #[test]
@@ -67,8 +67,9 @@ fn a_ceiling_without_a_boundary_is_skipped_and_the_export_is_deterministic() {
 fn a_hole_makes_the_profile_one_with_voids_and_the_net_area_drops_it() {
     let mut model = with_ceiling(square(4.0), None);
     model.ceilings.get_mut("c-1").expect("the ceiling").holes = vec![vec![vertex(1.0, 1.0), vertex(1.0, 2.0), vertex(2.0, 2.0), vertex(2.0, 1.0)]];
+    let whole = count(&document(&with_ceiling(square(4.0), None)), "IFCARBITRARYPROFILEDEFWITHVOIDS");
     let document = document(&model);
-    assert_eq!(count(&document, "IFCARBITRARYPROFILEDEFWITHVOIDS"), 1);
+    assert_eq!(count(&document, "IFCARBITRARYPROFILEDEFWITHVOIDS"), whole + 1);
     let net = quantity(&document, "c-1", "Qto_CoveringBaseQuantities", "NetArea").expect("a net area");
     let gross = quantity(&document, "c-1", "Qto_CoveringBaseQuantities", "GrossArea").expect("a gross area");
     assert!((gross - 16.0).abs() < 1e-6 && (net - 15.0).abs() < 1e-6, "gross {gross}, net {net}");

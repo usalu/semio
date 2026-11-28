@@ -191,7 +191,7 @@
     {
       "name": "--all",
       "value": "none",
-      "operations": ["affected", "watch", "dependencies", "leases", "session"],
+      "operations": ["affected", "watch", "dependencies", "leases", "session", "limits"],
       "description": { "en": "Select every project (affected, watch), every dependency owner (dependencies) or every lease directory with registered processes (leases).", "de": "Wählt jedes Projekt (affected, watch), jeden Abhängigkeits-Eigentümer (dependencies) oder jedes Lease-Verzeichnis mit registrierten Prozessen (leases)." }
     },
     {
@@ -227,7 +227,7 @@
     {
       "name": "--json",
       "value": "none",
-      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "typecheck", "land"],
+      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "typecheck", "land", "limits"],
       "description": { "en": "Print lists as JSON instead of one entry per line.", "de": "Gibt Listen als JSON statt eines Eintrags je Zeile aus." }
     },
     {
@@ -728,7 +728,7 @@
     {
       "name": "--strict",
       "value": "none",
-      "operations": ["doctor", "bench"],
+      "operations": ["doctor", "bench", "limits"],
       "description": { "en": "doctor, bench latency: exit with status 1 for warnings as well as errors.", "de": "doctor, bench latency: beendet sich mit Status 1 auch bei Warnungen, nicht nur bei Fehlern." }
     },
     {
@@ -1088,7 +1088,7 @@
     {
       "name": "land",
       "requires": "none",
-      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | rollback <id> | status [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | rollback <id> | status [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
       "summary": { "en": "Land a staged changeset only once it holds: check it against a scratch overlay of the live tree, then apply all files atomically under the area locks, in the landing slot, with a rollback point and the landings entry.", "de": "Landet einen vorbereiteten Änderungssatz erst, wenn er hält: prüft ihn gegen ein Scratch-Overlay des Live-Baums und wendet dann alle Dateien atomar unter den Bereichssperren im Landefenster an, mit Rücksetzpunkt und Eintrag in den Landungen." },
       "dryRun": true,
       "progress": true,
@@ -1108,6 +1108,10 @@
           "description": { "en": "Run every gate and apply nothing.", "de": "Führt jeden Prüfschritt aus und wendet nichts an." }
         },
         {
+          "command": "repo land verify path/to/live/file.ts",
+          "description": { "en": "Run every gate over files that are already live (no stage, nothing applied); a failing declared test fails the gate and names the failing tests.", "de": "Führt jeden Prüfschritt über Dateien aus, die bereits live sind (keine Vorbereitung, nichts wird angewendet); ein fehlschlagender deklarierter Test lässt die Prüfung scheitern und nennt die fehlschlagenden Tests." }
+        },
+        {
           "command": "repo land rollback <id>",
           "description": { "en": "Restore the files of an earlier landing when none of them changed since.", "de": "Stellt die Dateien einer früheren Landung wieder her, wenn sich seither keine geändert hat." }
         }
@@ -1120,6 +1124,32 @@
         {
           "en": "The apply writes and syncs every new content to a hidden temporary file beside its target first, then takes landing.lock.<area> for every area in alphabetical order, renames the files (new files first, every imported file before its importer, deletions last) while landing.generation.<area> is odd, and releases the locks at once. A reader that needs one consistent view reads the generation before and after and retries unless both reads are equal and even; every other reader sees only whole old or whole new files and never an import of a missing file. The rollback point (repo land rollback <id>) and the append to landings.md are written for every landing. Exit code 0 landed, checked or rolled back, 1 a gate failed, 2 refused (stale base, locks busy or stale, usage, cancelled), 3 queued.",
           "de": "Beim Anwenden wird jeder neue Inhalt zuerst in eine versteckte temporäre Datei neben dem Ziel geschrieben und synchronisiert, dann wird landing.lock.<Bereich> für jeden Bereich in alphabetischer Reihenfolge genommen, die Dateien werden umbenannt (neue Dateien zuerst, jede importierte Datei vor ihrem Importeur, Löschungen zuletzt), während landing.generation.<Bereich> ungerade ist, und die Sperren werden sofort freigegeben. Ein Leser, der eine konsistente Sicht braucht, liest die Generation davor und danach und wiederholt, außer beide Werte sind gleich und gerade; jeder andere Leser sieht nur ganze alte oder ganze neue Dateien und nie einen Import einer fehlenden Datei. Der Rücksetzpunkt (repo land rollback <Kennung>) und der Anhang an landings.md entstehen bei jeder Landung. Exit-Code 0 gelandet, geprüft oder zurückgesetzt, 1 ein Prüfschritt fehlgeschlagen, 2 abgelehnt (veraltete Basis, Sperren belegt oder veraltet, Aufruf, abgebrochen), 3 eingereiht."
+        }
+      ]
+    },
+    {
+      "name": "limits",
+      "requires": "none",
+      "synopsis": "limits [--all | <path>...] [--strict] [--json]",
+      "summary": { "en": "Warn at 85 % of the 4,000-line source limit and of the 1,536 MB compile-unit memory ceiling (from recorded peaks), so splits are planned before a unit is refused.", "de": "Warnt bei 85 % der Quellgrenze von 4000 Zeilen und der Speicher-Obergrenze von 1536 MB je Kompilationseinheit (aus aufgezeichneten Spitzenwerten), damit Aufteilungen geplant werden, bevor eine Einheit abgelehnt wird." },
+      "dryRun": false,
+      "progress": false,
+      "cancellable": false,
+      "flags": ["--all", "--strict", "--json"],
+      "examples": [
+        {
+          "command": "repo limits path/to/changed/file.rs",
+          "description": { "en": "Check the named files or folders: lines against the limit, and the owning compile unit against its recorded memory peak.", "de": "Prüft die genannten Dateien oder Ordner: Zeilen gegen die Grenze und die zugehörige Kompilationseinheit gegen ihren aufgezeichneten Speicher-Spitzenwert." }
+        },
+        {
+          "command": "repo limits --all --strict",
+          "description": { "en": "Look at every source of the checkout and exit with status 1 for anything near as well as over.", "de": "Prüft jede Quelle des Checkouts und endet mit Status 1 bei allem, was nahe oder darüber liegt." }
+        }
+      ],
+      "notes": [
+        {
+          "en": "A source file counts its lines (every line feed, plus an unterminated last line); declaration files, generated and build folders are skipped. The memory peak of a compile unit is the highest value recorded by the host wardens of all machines (fleet store, at most 7 days old); a unit without a recorded peak is never guessed. The same check runs as the limits gate of repo land check for every written source file and only warns. Exit code: 0 nothing over (near is a warning), 1 something over or, with --strict, near, 2 usage.",
+          "de": "Eine Quelldatei zählt ihre Zeilen (jeden Zeilenumbruch, plus eine unterminierte letzte Zeile); Deklarationsdateien, generierte und Build-Ordner werden übersprungen. Der Speicher-Spitzenwert einer Kompilationseinheit ist der höchste von den Host-Wächtern aller Rechner aufgezeichnete Wert (Flottenspeicher, höchstens 7 Tage alt); eine Einheit ohne aufgezeichneten Spitzenwert wird nie geschätzt. Dieselbe Prüfung läuft als Limits-Prüfschritt von repo land check für jede geschriebene Quelldatei und warnt nur. Exit-Code: 0 nichts darüber (nahe ist eine Warnung), 1 etwas darüber oder, mit --strict, nahe, 2 Aufruf."
         }
       ]
     },
@@ -1826,7 +1856,7 @@
     {
       "name": "fleet",
       "requires": "none",
-      "synopsis": "fleet status|hostname",
+      "synopsis": "fleet status|hostname|broken",
       "summary": {
         "en": "Show one picture of the shared workspace: who runs what (phase, progress, age, priority, code freshness), the queues with waiting-time estimates, memory admitted against really used, the Bazel servers, storage against its budgets, the sealed implementation and the last graph generation.",
         "de": "Zeigt ein Gesamtbild des gemeinsamen Arbeitsbereichs: wer was ausführt (Phase, Fortschritt, Alter, Priorität, Aktualität des Codes), die Warteschlangen mit Wartezeitschätzungen, zugesagter gegen tatsächlich genutzten Speicher, die Bazel-Server, den Speicher auf dem Datenträger gegen seine Budgets, die versiegelte Implementierung und die letzte Graph-Generation."
@@ -1849,6 +1879,14 @@
           "summary": {
             "en": "Give this Mac or Linux machine its semantic host name semio-<origin>, derived from the origin id in .cache/f/machine.json: prints the plan and the exact sudo command, asks on the terminal and runs it only after a yes (no --yes; refused without a terminal; nothing to do when the name is already right).",
             "de": "Gibt diesem Mac oder Linux-Rechner seinen semantischen Rechnernamen semio-<origin>, abgeleitet aus der Origin-ID in .cache/f/machine.json: gibt den Plan und den genauen sudo-Befehl aus, fragt im Terminal und führt ihn erst nach einem Ja aus (kein --yes; ohne Terminal abgelehnt; nichts zu tun, wenn der Name schon stimmt)."
+          }
+        },
+        {
+          "name": "broken",
+          "synopsis": "fleet broken sweep [--once|--watch] [--full]",
+          "summary": {
+            "en": "Sweep the workspace for broken units: one low-priority `cargo check --tests` (compiler jobs capped by the memory cap and the per-unit ceiling) and `repo typecheck` (importers included) on a consistent source snapshot, only for the crates and TypeScript files changed in the replica journal and their dependents; the ready units are shared over the idle machines of the fleet (a unit nobody took within minutes is taken here); published per unit with status, first error and last editor; `repo fleet status --section broken` shows the fleet's board. --watch keeps sweeping until cancelled.",
+            "de": "Prüft den Arbeitsbereich auf kaputte Einheiten: ein `cargo check --tests` mit niedrigster Priorität (Compiler-Jobs durch Speicherdeckel und Obergrenze je Einheit begrenzt) und `repo typecheck` (Importeure eingeschlossen) auf einer konsistenten Quelltext-Momentaufnahme, nur für die im Replika-Journal geänderten Crates und TypeScript-Dateien und ihre Abhängigen; die bereiten Einheiten werden auf die untätigen Rechner der Flotte verteilt (eine Einheit, die binnen Minuten niemand nahm, wird hier genommen); je Einheit mit Status, erstem Fehler und letztem Bearbeiter veröffentlicht; `repo fleet status --section broken` zeigt die Tafel der Flotte. --watch prüft bis zum Abbruch weiter."
           }
         }
       ],

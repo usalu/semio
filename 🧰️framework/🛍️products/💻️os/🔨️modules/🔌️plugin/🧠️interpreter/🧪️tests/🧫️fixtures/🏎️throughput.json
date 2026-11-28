@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "description": "A call, if/else, loop, br_if, load and store mix, the shape of compiled Rust. Any engine runs moduleHex export 'work' with 'argument' and answers 'expected'; the interpreter must sustain minimumFuelPerSecond (one fuel unit per guest instruction) on this host class.",
+  "moduleHex": "0061736d0100000001060160017f017f0303020000050301000107080104776f726b00000a5a022501027f02400340200120004e0d012002200110016a2102200141016a21010c000b0b20020b3201017f2000410171047f200041ff01714102742000360200200041036c05200041ff017141027428020020006a0b20006a0b",
+  "export": "work",
+  "argument": 300000,
+  "expected": 1855713824,
+  "minimumFuelPerSecond": 1000000
+}

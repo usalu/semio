@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-host-poll-events"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "product"
+id = "os-plugin-host-poll-events"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-kernel = { path = "../../../../../../../../../🔨️modules/🎠️kernel/📦️packages/🦀️rust" }
+semio-framework-kernel-identity = { path = "../../../../../../../../../🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust" }
+semio-framework-actor = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-trace = { workspace = true }
+serde_json = { workspace = true }

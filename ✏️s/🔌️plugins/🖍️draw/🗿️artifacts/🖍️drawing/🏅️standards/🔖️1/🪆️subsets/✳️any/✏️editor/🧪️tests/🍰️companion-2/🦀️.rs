@@ -1,6 +1,7 @@
 //! 🍰️ Companion test crate of `semio-s-artifact-draw-drawing-editor`: the unit laws of the drawing editor commands, clipboard, completion, argument bridge and gesture operation owner outside the shared unit context. The test files stay at their taxonomy nodes and are mounted here in the module nest the parent used.
 
 #![cfg(test)]
+#![recursion_limit = "256"]
 
 use semio_framework_value_testing_allocator as _;
 
@@ -42,3 +43,5 @@ pub mod path_job {
 
 #[path = "../../🎮️commands/📤️export-document/🧵️export/🧪️tests/🔬️unit/🦀️.rs"]
 mod export_work_tests;
+#[path = "../🔬️unit-2/🦀️.rs"]
+pub mod unit_tests_2;

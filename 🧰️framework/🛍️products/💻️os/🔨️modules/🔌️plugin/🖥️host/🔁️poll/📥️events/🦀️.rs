@@ -14,7 +14,7 @@ use semio_framework_kernel_identity::OwnedCorePollLimits;
 pub struct PollJsonSource<'a>{pub events:&'a[Event],pub limits:&'a OwnedCorePollLimits}
 
 #[derive(Clone, Copy)]
-pub(super) enum PollPage<'a> {
+pub enum PollPage<'a> {
     Empty,
     Command(&'a CommandPageCursor, &'a [u8]),
     Cold(&'a ColdDocumentPairPage),
@@ -33,12 +33,12 @@ impl PollPage<'_> {
         }
     }
 
-    pub(super) fn node(&self, path: &[usize]) -> Result<JsonWriteNode<'_>, ValueError> {
+    pub fn node(&self, path: &[usize]) -> Result<JsonWriteNode<'_>, ValueError> {
         if matches!(self, Self::Command(..)) && path.is_empty() { return Ok(JsonWriteNode::Array(2)); }
         Ok(self.at(path)?.view())
     }
 
-    pub(super) fn key(&self, path: &[usize], index: usize) -> Result<&str, ValueError> {
+    pub fn key(&self, path: &[usize], index: usize) -> Result<&str, ValueError> {
         self.at(path)?.field(index).map(|(key, _)| key).ok_or_else(absent)
     }
 }
@@ -121,4 +121,4 @@ fn at<'a>(mut node:Node<'a>,path:&[usize])->Result<Node<'a>,ValueError>{for inde
 fn validate(node:Node<'_>)->Result<(),ValueError>{if match node{Node::Open(v)=>!v.is_valid(),Node::Close(v)=>!v.is_valid(),Node::Lifetime(v)=>!v.is_valid(),Node::Receipt(v)=>!v.is_valid(),Node::Patch(v)=>!v.is_valid(),_=>false}{Err(ValueError::literal(ValueRefusalKind::InvalidValue,"borrowed Event has invalid lifecycle authority"))}else{Ok(())}}
 impl JsonWriteSource for PollJsonSource<'_>{fn node_at_path(&self,path:&[usize])->Result<JsonWriteNode<'_>,ValueError>{Ok(at(Node::Poll(self),path)?.view())}fn object_key_at_path(&self,path:&[usize],index:usize)->Result<&str,ValueError>{at(Node::Poll(self),path)?.field(index).map(|(key,_)|key).ok_or_else(absent)}}
 
-pub(super) fn limits_node<'a>(limits:&'a OwnedCorePollLimits,path:&[usize])->Result<JsonWriteNode<'a>,ValueError>{Ok(at(Node::Limits(limits),path)?.view())}
+pub fn limits_node<'a>(limits:&'a OwnedCorePollLimits,path:&[usize])->Result<JsonWriteNode<'a>,ValueError>{Ok(at(Node::Limits(limits),path)?.view())}

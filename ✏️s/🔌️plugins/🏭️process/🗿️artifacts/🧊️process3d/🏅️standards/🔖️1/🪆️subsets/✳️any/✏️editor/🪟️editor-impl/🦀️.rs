@@ -4,6 +4,7 @@ use super::*;
 use semio_framework_2d_compute::EngineHandles;
 use semio_s_artifact_process_process3d_kit::Process3dDispatchCtx;
 use semio_s_artifact_process_process3d_kit::Process3dInteractionSnapshot;
+use semio_s_artifact_process_process3d_kit::PROCESS3D_GRANULARITY_OBJECT;
 
 /// 📤️ The export formats the manifest's `exportModel` select declares and the exporter implements.
 pub const PROCESS3D_EXPORT_FORMATS: &[&str] = &["step", "obj", "stl", "glb"];
@@ -401,8 +402,37 @@ impl ArtifactEditor for Process3dPlayApp {
         _engines: &EngineHandles,
     ) -> Result<Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation>, Fault> {
         let selection = interaction.selection(PROCESS3D_INTERACTION_DOMAIN);
-        let mut ctx = Process3dDispatchCtx { interaction: Process3dInteractionSnapshot { ids: selection.ids.clone() }, view_state: view_state.cloned() };
+        let mut ctx = Process3dDispatchCtx { interaction: Process3dInteractionSnapshot { ids: selection.ids.clone() }, view_state };
         command.dispatch(doc, cfg, &mut ctx)
+    }
+
+    /// 📋️ Process steps travel as `process.3d.clipboard.v1` fragments of the computation procedure media type.
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(step::clipboard::media_type())
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_framework::kernel::ClipboardFragment, semio_framework::kernel::ClipboardError> {
+        step::clipboard::copy_fragment(doc.snapshot, &interaction.selection(PROCESS3D_INTERACTION_DOMAIN).ids)
+    }
+
+    /// 🕹️ The `"geometry"` domain stays `Flat` (no parent/child structure) but enumerates its entities for `selectAll`: the stock, every step and every workshop machine at the object granularity, in the order the document tree lists them. Faces are canvas picks, never document entities.
+    fn interaction_topology(doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        let snapshot = doc.snapshot;
+        let ids = std::iter::once(snapshot.stock_id.clone()).chain(snapshot.step_payloads.iter().map(|step| step.id.clone())).chain(snapshot.workshop.machines.iter().map(|machine| format!("machine:{}", machine.id)));
+        let ordered = ids.map(|id| semio_plugin::TopologyNode { id, granularity: PROCESS3D_GRANULARITY_OBJECT.into(), parent: None }).collect();
+        Ok(semio_plugin::InteractionTopology { domains: std::iter::once((PROCESS3D_INTERACTION_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })).collect() })
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Process3dMutation> {
+        Self::cut_emit(doc, cfg, interaction).artifact_mutations
+    }
+
+    fn cut_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation> {
+        step::clipboard::cut_emit(doc.snapshot, cfg.snapshot, &interaction.selection(PROCESS3D_INTERACTION_DOMAIN).ids)
+    }
+
+    fn paste_emit(doc: &ArtifactView<'_, Process3dSnapshot>, cfg: &ConfigView<'_, Process3dConfig>, fragment: &semio_framework::kernel::ClipboardFragment, _placement: &semio_framework::kernel::PastePlacement) -> Result<Emit<Process3dMutation, Process3dConfigMutation, Self::DraftMutation>, semio_framework::kernel::ClipboardError> {
+        step::clipboard::paste_emit(doc.snapshot, cfg.snapshot, fragment)
     }
 
     /// 🧮️ process3d exposes no genuinely settings-like sticky defaults — every `Process3dConfig` field

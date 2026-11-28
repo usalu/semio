@@ -185,7 +185,8 @@ const validatePlanAcceptance=validatorV1("Accepted"),validatePlanProgress=valida
 
 function planSilenceNoticeV1(diagnostic,language){
  const selected=language==="de"?"de":"en",text=(key,fields)=>renderTextV1(key,fields,[selected])[selected];
- return [text("host-silent",{seconds:diagnostic.limitMilliseconds/1000}),text("host-silent-"+diagnostic.stage),...(diagnostic.lastProgress===undefined?[]:[text("host-silent-progress",{phase:diagnostic.lastProgress})])].join(" ");
+ const decision=diagnostic.decision,counts=diagnostic.counts??{};
+ return [text("host-silent",{seconds:diagnostic.limitMilliseconds/1000}),text("host-silent-"+diagnostic.stage),...(diagnostic.lastProgress===undefined?[]:[text("host-silent-progress",{phase:diagnostic.lastProgress})]),...(decision===undefined?[]:[text("host-silent-decided",{branch:text("host-silent-branch-"+decision.branch),pid:decision.servicePid??"?",alive:text("host-silent-alive-"+(decision.pidAlive?"yes":"no")),quiet:Math.round(decision.quietMilliseconds/1000),generation:String(decision.implementation??"?").slice(0,12),reattached:counts.reattached??0,followed:counts.followed??0})])].join(" ");
 }
 
 /** 🔇 Reports the last confirmed evidence for a silent plan on this connection. */
@@ -211,20 +212,26 @@ function exchange({socket,runtime,implementation,frame,agent,workspace,languages
   let finished=false,welcome,accepted=false,jobProgressed=false,lastProgress,heardAt=Date.now(),quietSince,probing=false,watch;
   const heard=()=>{heardAt=Date.now();quietSince=undefined;};
   const end=(settle,value,retain=false)=>{if(finished)return;finished=true;clearInterval(watch);signal?.removeEventListener("abort",abort);if(retain)retainForRetry(socket,runtime.endpoint,silenceMilliseconds);else socket.destroy();settle(value);};
-  const silent=()=>end(reject,silentErrorV1({stage:welcome===undefined?"before-welcome":accepted?"after-acceptance":"before-acceptance",limitMilliseconds:silenceMilliseconds,lastProgress},lastProgress!==undefined),jobProgressed&&retainForRetry!==undefined);
-  if(silenceMilliseconds>0){watch=setInterval(()=>{
-   if(finished||probing||Date.now()-heardAt<silenceMilliseconds)return;
-   quietSince??=heardAt;
-   const held=Date.now()-quietSince;
-   if(welcome===undefined||held>=quietHoldMilliseconds){silent();return;}
-   probing=true;
-   void Promise.resolve().then(()=>probe({runtime,implementation,agent,workspace,servicePid:welcome?.service?.pid})).catch(()=>"dead").then(verdict=>{
-    probing=false;if(finished)return;
-    if(verdict!=="starved"){silent();return;}
-    heardAt=Date.now();
-    onProgress({phase:"alive",done:0,total:0,message:renderBothV1("host-service-quiet",{seconds:Math.round(held/1000),held:Math.round(held/1000),limit:Math.round(quietHoldMilliseconds/1000)})});
-   });
-  },Math.max(10,Math.min(5000,Math.floor(silenceMilliseconds/4))));watch.unref?.();}
+  const pidLives=pid=>{if(!Number.isSafeInteger(pid)||pid<=0)return false;try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}};
+  const silent=(branch,verdict)=>end(reject,silentErrorV1({stage:welcome===undefined?"before-welcome":accepted?"after-acceptance":"before-acceptance",limitMilliseconds:silenceMilliseconds,lastProgress,decision:{branch,probe:verdict??null,servicePid:welcome?.service?.pid,pidAlive:pidLives(welcome?.service?.pid),implementation:implementation,quietMilliseconds:Date.now()-(quietSince??heardAt)}},lastProgress!==undefined),jobProgressed&&retainForRetry!==undefined);
+  if(silenceMilliseconds>0){
+   const tick=Math.max(10,Math.min(5000,Math.floor(silenceMilliseconds/4)));let lastTick=Date.now();
+   watch=setInterval(()=>{
+    const now=Date.now(),lag=now-lastTick-tick;lastTick=now;
+    if(lag>tick){heardAt=Math.min(now,heardAt+lag);return;}
+    if(finished||probing||now-heardAt<silenceMilliseconds)return;
+    quietSince??=heardAt;
+    const held=now-quietSince;
+    if(welcome===undefined){silent("before-welcome");return;}
+    if(held>=quietHoldMilliseconds){silent("hold-expired");return;}
+    probing=true;
+    void Promise.resolve().then(()=>probe({runtime,implementation,agent,workspace,servicePid:welcome?.service?.pid})).catch(()=>"dead").then(verdict=>{
+     probing=false;if(finished)return;
+     if(verdict!=="starved"){silent(verdict==="answered"?"probe-answered":"probe-dead",verdict);return;}
+     heardAt=Date.now();
+     onProgress({phase:"alive",done:0,total:0,message:renderBothV1("host-service-quiet",{seconds:Math.round(held/1000),held:Math.round(held/1000),limit:Math.round(quietHoldMilliseconds/1000)})});
+    });
+   },tick);watch.unref?.();}
   const abort=()=>{try{socket.write(encodeFrameV1({t:"cancel",id:frame.id}));}catch{}end(reject,signal.reason??new Error("aborted"));};
   let token;
   try{token=mintCapabilityV1(readFileSync(runtime.key),[{k:"scope",v:["query"]},{k:"notAfter",v:Date.now()+HOST_POLICY_V1.capabilityLifetimeMilliseconds},{k:"worktree",v:workspace},{k:"agent",v:agent}]);}catch(error){end(reject,Object.assign(new HostUnavailableErrorV1("key"),{missing:error?.code==="ENOENT"}));return;}
@@ -311,7 +318,7 @@ export async function requestPlanV1(options){
    let started;
    try{started=await connectHostV1({implementation,...identify===undefined?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,...ignorePids?{ignorePids}:{}});}
    catch(error){
-    if(!(error instanceof HostUnavailableErrorV1&&error.reason==="lost"&&spawnService!==undefined&&lostRestarts<lostStarts.maximum))throw error;
+    if(!(error instanceof HostUnavailableErrorV1&&error.reason==="lost"&&spawnService!==undefined&&lostRestarts<lostStarts.maximum)){if(last?.planSilence!==undefined&&error instanceof HostUnavailableErrorV1&&error.afterSilence===undefined){error.message+="\nBefore that / Davor: "+last.message;error.afterSilence=last.planSilence;}throw error;}
     last=error;lostRestarts++;attempt--;
     onProgress({phase:"start",done:0,total:0,message:{en:"The graph service ended while it started ("+error.message.replace(/^Host graph service unavailable \(lost\): /u,"").split("\n")[0].slice(0,300)+"); starting it again, "+lostRestarts+" of "+lostStarts.maximum,de:"Der Graphdienst endete beim Start ("+error.message.replace(/^Host graph service unavailable \(lost\): /u,"").split("\n")[0].slice(0,300)+"); er wird erneut gestartet, "+lostRestarts+" von "+lostStarts.maximum}});
     await sleep(lostStarts.milliseconds*lostRestarts,signal);
@@ -351,7 +358,7 @@ export async function requestPlanV1(options){
     }
    }
   }
-  throw last;
+  throw last?.reason==="silent"&&last.planSilence!==undefined?silentErrorV1({...last.planSilence,counts:{reattached,followed}},last.progressed):last;
  }finally{releasePrevious();}
 }
 

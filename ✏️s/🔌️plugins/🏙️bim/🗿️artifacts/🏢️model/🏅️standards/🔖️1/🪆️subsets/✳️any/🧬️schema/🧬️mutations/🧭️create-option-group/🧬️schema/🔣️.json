@@ -14,10 +14,30 @@
       "const": "createOptionGroup"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Option group id",
+          "de": "Variantengruppen-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
     },
     "option_group": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/OptionGroup"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/OptionGroup",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Option group",
+          "de": "Variantengruppe"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

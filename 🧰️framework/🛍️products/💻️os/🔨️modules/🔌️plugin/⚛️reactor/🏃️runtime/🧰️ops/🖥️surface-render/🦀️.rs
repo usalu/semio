@@ -299,9 +299,10 @@ pub async fn plugin_refresh_ui<PA: PluginApp>(runtime: &PluginRuntime<PA>, insta
         #[value(skip_serializing_if = "Vec::is_empty")]
         requested_effects: Vec<Effect>,
     }
-    let request: RefreshRequest = serde_json::from_str(request_json).map_err(|error|plugin_internal_fault(error.to_string()))?;
+    let mut request: RefreshRequest = serde_json::from_str(request_json).map_err(|error|plugin_internal_fault(error.to_string()))?;
     with_instances_turn_mut(runtime, |list| {
         let mut instance = find_instance(list, instance_id)?;
+        let outcome = (|| -> Result<Option<String>, semio_framework_job::OriginalTurnFailure> {
         instance.surface_contexts.update_view(&request.view_state);instance.surface_contexts.retire_displaced_step(cx)?;
         let polled = {
             let instance = &mut *instance;
@@ -310,15 +311,15 @@ pub async fn plugin_refresh_ui<PA: PluginApp>(runtime: &PluginRuntime<PA>, insta
         if polled.is_none() { instance.cell.pending_effects.retain() } else { instance.cell.pending_effects.publish() }
         let mut response = RefreshResponse { requested_effects: polled.unwrap_or_default(), ..RefreshResponse::default() };
         for entry in &request.windows {
-            let window_view_state = request.view_state.for_window_instance(&entry.key).ok_or_else(|| plugin_internal_fault(format!("unknown render window instance {}", entry.key)))?;
-            let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&window_view_state,cx))? else{return Ok(None)};
+            let window_view_state = request.view_state.scope_window_instance(&entry.key).ok_or_else(|| plugin_internal_fault(format!("unknown render window instance {}", entry.key)))?;
+            let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&*window_view_state,cx))? else{return Ok(None)};
             let node=instance.app.original_render_tree_source(cx)?.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"ready window source has no original tree"))?;
             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));
             response.windows.push(SectionResponse { key: entry.key.clone(), hash, value });
         }
-        let panel_view_state = request.view_state.for_panel();
+        let panel_view_state = request.view_state.scope_panel();
         for entry in &request.panels {
-            let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&panel_view_state,cx))? else{return Ok(None)};
+            let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&*panel_view_state,cx))? else{return Ok(None)};
             let node=instance.app.original_render_tree_source(cx)?.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"ready panel source has no original tree"))?;
             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));
             response.panels.push(SectionResponse { key: entry.key.clone(), hash, value });
@@ -341,6 +342,10 @@ pub async fn plugin_refresh_ui<PA: PluginApp>(runtime: &PluginRuntime<PA>, insta
         }
         let _ = &request.labels;
         Ok(Some(serde_json::to_string(&response).map_err(|error|plugin_internal_fault(error.to_string()))?))
+        })();
+        let emptied = ViewModel::new(request.view_state.locale, request.view_state.terminology);
+        instance.surface_contexts.displace_view(std::mem::replace(&mut request.view_state, emptied));
+        outcome
     })
     .await
 }

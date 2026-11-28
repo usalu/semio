@@ -47,7 +47,7 @@ fn instances_insert_at_their_position_and_remove_by_id() {
 #[test]
 fn the_preamble_is_refused_and_an_unchanged_edit_publishes_nothing() {
     let refused = SnapshotEditEvent::SetValue { path: "/edmPreamble".into(), value: DslValue::Null };
-    assert_eq!(EDIT_RULES.resolve::<Ifc2x3Snapshot, Ifc2x3Mutation>(&base(), &refused).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<Ifc2x3Snapshot, Ifc2x3Mutation>(&base(), &refused).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
     let header = base().document.header.to_value();
     assert!(resolve(SnapshotEditEvent::SetValue { path: "/document/header".into(), value: header }).is_empty());
 }
@@ -59,5 +59,5 @@ fn changing_an_instance_id_keeps_its_position_and_refuses_an_id_in_use() {
     assert!(matches!(rows.as_slice(), [Ifc2x3Mutation::UpsertInstance(upsert_instance::UpsertInstance { index: Some(1), .. }), Ifc2x3Mutation::RemoveInstance(remove_instance::RemoveInstance { id: 2 })]));
     assert_eq!(replay(&rows).document.instances.iter().map(|instance| instance.id).collect::<Vec<_>>(), vec![1, 77, 3]);
     let taken = SnapshotEditEvent::SetValue { path: "/document/instances/1/id".into(), value: DslValue::uint(3) };
-    assert_eq!(special(&taken, &base()).unwrap_err().code, "snapshot-edit.schema-invalid");
+    assert_eq!(special(&taken, &base()).unwrap_err().code, "stdio.snapshot-edit.schema-invalid");
 }

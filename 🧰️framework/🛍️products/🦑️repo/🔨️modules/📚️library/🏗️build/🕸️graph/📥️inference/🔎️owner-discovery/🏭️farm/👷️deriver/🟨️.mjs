@@ -1,7 +1,7 @@
-/** 👷️ The deriver of an owner discovery child: answers `owner-facts` requests with the admission facts of one owner and the rows its discovery observed, exactly what the parent would have observed itself; any refusal (another registry, another admission format, an owner failure) is the child's failure and the parent discovers the owner itself.
+/** 👷️ The deriver of an owner discovery child: answers `owner-facts` requests with the admission facts of one owner and the rows its discovery observed (the discovery runs inside one observation round, as in the parent), exactly what the parent would have observed itself; any refusal (another registry, another admission format, an owner failure) is the child's failure and the parent discovers the owner itself.
  * @see ../🟨️.mjs */
 export async function openDeriverV1(workspaceRoot){
- const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
+ const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1,withObservationRoundV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();
  const refuse=(code,message)=>Object.assign(new Error(message),{code});
  let held,epoch,caches;
@@ -17,7 +17,7 @@ export async function openDeriverV1(workspaceRoot){
   if(request.epoch!==epoch){epoch=request.epoch;caches={native:new Map(),closures:new Map()};}
   const {registry,owners}=registryOf(request.registryDigest),owner=owners.get(request.owner);
   if(owner===undefined)throw refuse("OWNER_FARM_OWNER","The owner is unknown to the child: "+request.owner);
-  const {value,observations}=await captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request.inputs),undefined,false);
+  const {value,observations}=await withObservationRoundV1(()=>captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request.inputs),undefined,false));
   return {fact:{facts:value,rows:observations},parts:[]};
  };
 }

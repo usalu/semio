@@ -1,0 +1,40 @@
+{
+  "project": "@fixture/gen-rs",
+  "root": "fixture/gen/rust",
+  "contracts": {
+    "fixture-graph-catalog": {
+      "ownership": "owned",
+      "ownerPath": "fixture/gen/rust",
+      "target": "@fixture/gen-rs:graph-generate",
+      "previewTarget": "@fixture/gen-rs:preview-generated",
+      "checkTarget": "@fixture/gen-rs:graph-wire-check"
+    },
+    "foreign": {
+      "ownership": "owned",
+      "ownerPath": "fixture/other/rust",
+      "target": "@fixture/other-rs:generate"
+    }
+  },
+  "generated": ["{workspaceRoot}/fixture/gen/rust/📜️script.ts", "{workspaceRoot}/Cargo.lock"],
+  "declared": [
+    "default",
+    "^default",
+    "nativeTestSources",
+    "^nativeTestSources",
+    "{workspaceRoot}/fixture/gen/**/*manifest.json",
+    "{projectRoot}/📜️script.ts"
+  ],
+  "broadGroups": ["default", "^default", "nativeSources", "^nativeSources", "nativeTestSources", "^nativeTestSources"],
+  "expectedGeneratorTargets": ["graph-generate", "graph-wire-check", "preview-generated"],
+  "expectedInputs": [
+    "{workspaceRoot}/fixture/gen/rust/📜️script.ts",
+    "{workspaceRoot}/Cargo.lock",
+    "{workspaceRoot}/fixture/gen/**/*manifest.json",
+    "{projectRoot}/📜️script.ts"
+  ],
+  "cycle": {
+    "producer": "@fixture/plugin:wasm",
+    "producerConsumesGenerator": true,
+    "groupsReachingProducerOutput": ["nativeTestSources", "^nativeTestSources", "nativeSources", "^nativeSources", "default", "^default"]
+  }
+}

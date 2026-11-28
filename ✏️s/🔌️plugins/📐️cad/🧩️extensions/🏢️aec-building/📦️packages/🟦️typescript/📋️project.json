@@ -4,6 +4,13 @@
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "{workspaceRoot}/✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧪️tests/🎚️config/🟦️.ts"]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "test": {
       "executor": "repo:script",

@@ -16,7 +16,7 @@ impl Fem3dNumericalChild {
     /// 🧷 Mounts the assembly build.
     pub(super) fn step_mount_assembly(&mut self, operation: semio_framework_job::Operation) -> Result<bool, Fem3dNumericalFailure> {
         let model = self.model.take().ok_or_else(|| b"fem3d.numerical-model-owner".to_vec())?;
-        self.assembly_build = Some(AssemblyJobConstruction::new_mounted(model, operation, 1));
+        self.assembly_build = Some(AssemblyJobConstruction::new_mounted_symmetric(model, operation));
         self.stage = Fem3dNumericalStage::PrepareAssembly;
         Ok(self.stage == Fem3dNumericalStage::Complete)
     }

@@ -401,8 +401,7 @@ pub(super) fn set_field_data(snapshot: &PdfSnapshot, name: &str, aspect: &str, v
 }
 
 pub(super) fn set_annotation_style(snapshot: &PdfSnapshot, page: usize, object_id: &str, aspect: &str, value: &str, red: f64, green: f64, blue: f64, flags: f64) -> Result<Vec<PdfMutation>, Fault> {
-    let index = object_id.rsplit_once(":a").and_then(|(_, raw)| raw.parse::<usize>().ok()).ok_or_else(|| fault(format!("pdf annotation '{object_id}' is not addressable")))?;
-    let mut annotation = snapshot.pages.get(page).and_then(|item| item.annotations.get(index)).cloned().ok_or_else(|| fault(format!("pdf annotation '{object_id}' is gone")))?;
+    let (index, mut annotation) = annotation_at(snapshot, page, object_id)?;
     match aspect {
         "color" => annotation.color = if value == "clear" { Vec::new() } else { vec![red, green, blue] },
         "flags" => annotation.flags = flags.max(0.0).round() as u32,
@@ -414,6 +413,17 @@ pub(super) fn set_annotation_style(snapshot: &PdfSnapshot, page: usize, object_i
     Ok(vec![PdfMutation::SetAnnotation(SetAnnotation { index: page, at: index, annotation })])
 }
 
+/// 🎞️ The `/Di` value of a page transition: the angle number ISO 32000-1 defines (0, 90, 180, 270, 315) or the name `None`.
+fn transition_direction(direction: &str) -> Result<PdfObject, Fault> {
+    match direction.trim() {
+        "None" => Ok(PdfObject::Name("None".into())),
+        angle => match angle.parse::<i64>() {
+            Ok(value) if matches!(value, 0 | 90 | 180 | 270 | 315) => Ok(PdfObject::Int(value)),
+            _ => Err(fault(format!("a transition direction is 0, 90, 180, 270, 315 or None, not '{direction}'"))),
+        },
+    }
+}
+
 pub(super) fn set_page_transition(snapshot: &PdfSnapshot, page: usize, style: &str, direction: &str, duration: f64) -> Result<Vec<PdfMutation>, Fault> {
     require_page(snapshot, page)?;
     let mut next = snapshot.pages[page].clone();
@@ -423,7 +433,7 @@ pub(super) fn set_page_transition(snapshot: &PdfSnapshot, page: usize, style: &s
     } else {
         let mut entries = vec![PdfDictEntry::new("S", PdfObject::Name(style.to_string()))];
         if !direction.is_empty() {
-            entries.push(PdfDictEntry::new("Di", PdfObject::Name(direction.to_string())));
+            entries.push(PdfDictEntry::new("Di", transition_direction(direction)?));
         }
         Some(entries)
     };
@@ -443,8 +453,7 @@ pub(super) fn set_named_object(key: &str, value: &str, missing: &str, remove: im
 }
 
 pub(super) fn set_annotation_appearance(snapshot: &PdfSnapshot, page: usize, object_id: &str, form: &str) -> Result<Vec<PdfMutation>, Fault> {
-    let index = object_id.rsplit_once(":a").and_then(|(_, raw)| raw.parse::<usize>().ok()).ok_or_else(|| fault(format!("pdf annotation '{object_id}' is not addressable")))?;
-    let mut annotation = snapshot.pages.get(page).and_then(|item| item.annotations.get(index)).cloned().ok_or_else(|| fault(format!("pdf annotation '{object_id}' is gone")))?;
+    let (index, mut annotation) = annotation_at(snapshot, page, object_id)?;
     annotation.appearance = if form.is_empty() { None } else { Some(PdfAppearance { normal: PdfAppearanceEntry::Single { form: form.to_string() }, rollover: None, down: None }) };
     Ok(vec![PdfMutation::SetAnnotation(SetAnnotation { index: page, at: index, annotation })])
 }

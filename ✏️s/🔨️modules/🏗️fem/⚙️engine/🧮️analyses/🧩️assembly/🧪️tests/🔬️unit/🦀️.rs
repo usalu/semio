@@ -128,7 +128,7 @@ fn assembly_physical_empty_build(matrix: Option<Csr>) -> AssemblyCsrBuild {
     let mut csr = CsrTripletBuild::new(0, PagedList::default());
     csr.stage = CsrTripletBuildStage::Complete;
     csr.matrix = matrix;
-    AssemblyCsrBuild { assembly: None, csr }
+    AssemblyCsrBuild { assembly: None, csr, expansion: None, row_hint: std::cell::Cell::new(0) }
 }
 
 /// 🪶 Clearing an inline assembly record has no physical backing release of its own.
@@ -404,6 +404,7 @@ fn assembly_triplet_pages_build_final_csr_without_contiguous_arrays() {
             resume_target: 0,
             merge_scan_partition: 0,
             merge_candidate: None,
+            symmetric: false,
         },
         close_lane: 0,
         desk: NumericalOutcomeDesk::default(),
@@ -869,4 +870,74 @@ fn assembly_order_pages_admit_exact_grants_and_retire_every_original_backing() {
     }
     assert!(closed, "paged order releases all original backing");
     assert!(job.plan.mounted_node_slots.terminal_is_empty() && job.plan.node_dofs.terminal_is_empty() && job.plan.dof_map.order.terminal_is_empty() && job.plan.dof_map.slots.terminal_is_empty() && job.plan.inv_perm.terminal_is_empty() && job.plan.free_new.terminal_is_empty() && job.plan.compact_of_new.terminal_is_empty());
+}
+
+/// 🔺️ Drives one assembly through the funded CSR build (and, when symmetric, the funded free expansion) and hands back its free matrix.
+fn free_matrix_of(model: &Arc<AnalysisModel>, symmetric: bool, operation: Operation) -> (Csr, AssemblyCsrBuild, usize) {
+    let mut construction = if symmetric { AssemblyJobConstruction::new_owned_symmetric(model.clone(), operation) } else { AssemblyJobConstruction::new_owned(model.clone(), operation, 1) };
+    while !construction.step_one().expect("assembly construction") {}
+    let mut job = construction.take_complete().expect("assembly job");
+    let mut original = OriginalNumericalFixture::new(operation);
+    for _ in 0..1_000_000 {
+        match original.step_seen(&mut job, TEST_GRANT, 128, u64::MAX) {
+            Seen::Complete(_) => break,
+            Seen::Cancelled | Seen::Fault(_) => panic!("assembly fixture must complete"),
+            _ => {}
+        }
+    }
+    original.turn(TEST_GRANT, 128, u64::MAX, |cx| { job.retire_outcome(cx); Ok(()) }).unwrap();
+    original.finish();
+    let retained_triplets = job.state.merged_full.len() + job.state.merged_free.len();
+    let mut build = AssemblyCsrBuild::new_free(job).unwrap_or_else(|_| panic!("completed assembly enters the free CSR build"));
+    let mut complete = false;
+    for _ in 0..1_000_000 {
+        let demand = build.next_demands().expect("CSR build demand");
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: 0, maximum_depth: demand.depth };
+        if build.step_one_funded(grant).expect("funded CSR build").0 {
+            complete = true;
+            break;
+        }
+    }
+    assert!(complete, "the free CSR build reaches its terminal witness");
+    let demand = build.take_demands().expect("free matrix output demand");
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: demand.depth };
+    let (matrix, _) = build.take_complete(grant).expect("funded free matrix output");
+    (matrix, build, retained_triplets)
+}
+
+fn beam_chain_with_rollers(element_count: usize) -> Arc<AnalysisModel> {
+    Arc::new(AnalysisModel {
+        nodes: (0..=element_count).map(|index| Node { id: format!("n{index}"), pos: [index as f64 * 1.5, 0.0, 0.0] }).collect(),
+        elements: (0..element_count).map(|index| BeamEb2 { id: format!("e{index}"), start: format!("n{index}"), end: format!("n{}", index + 1), e: 210e9, area: 0.02 + 0.001 * index as f64, iy: 8e-6, density: 7_850.0 }.into()).collect(),
+        supports: vec![Support { node_id: "n0".into(), fixed: vec![Dof::Tx, Dof::Ty, Dof::Rz] }, Support { node_id: format!("n{}", element_count / 2), fixed: vec![Dof::Ty] }],
+    })
+}
+
+/// 🔺️ LAW: the symmetric assembly (upper triangle only, one partition, no free list) expands to the same free matrix as the full assembly:
+/// identical pattern, entries equal to the last bit, and about half the retained triplets.
+#[test]
+fn symmetric_assembly_expands_to_the_free_matrix_of_the_full_assembly() {
+    let model = beam_chain_with_rollers(12);
+    let operation = test_operation(311);
+    let (reference, _, reference_triplets) = free_matrix_of(&model, false, operation);
+    let (symmetric, build, symmetric_triplets) = free_matrix_of(&model, true, operation);
+    assert_eq!(reference.n, symmetric.n);
+    assert_eq!(reference.indptr.iter().collect::<Vec<_>>(), symmetric.indptr.iter().collect::<Vec<_>>());
+    assert_eq!(reference.indices.iter().collect::<Vec<_>>(), symmetric.indices.iter().collect::<Vec<_>>());
+    let worst = reference.vals.iter().zip(symmetric.vals.iter()).map(|(left, right)| (left - right).abs() / left.abs().max(right.abs()).max(1.0)).fold(0.0_f64, f64::max);
+    assert!(worst <= 1e-14, "symmetric free matrix differs by {worst}");
+    assert!(symmetric_triplets * 5 <= reference_triplets * 3, "{symmetric_triplets} upper triplets against {reference_triplets} full and free triplets");
+    let dense = symmetric.mul_vec(&VecD::from_vec((0..symmetric.n).map(|index| 1.0 + index as f64).collect()));
+    let expected = reference.mul_vec(&VecD::from_vec((0..reference.n).map(|index| 1.0 + index as f64).collect()));
+    for index in 0..symmetric.n {
+        assert!((dense.get(index) - expected.get(index)).abs() <= 1e-9 * expected.get(index).abs().max(1.0));
+    }
+    let mut full_row_sums = vec![0.0; build.visual_full_order().unwrap()];
+    let displacement = |column: usize| build.visual_compact_index(column).map_or(0.0, |index| 0.25 + index as f64);
+    let mut index = 0;
+    while let Some((row, column, value)) = build.visual_full_entry(index) {
+        full_row_sums[row] += value * displacement(column);
+        index += 1;
+    }
+    assert!(full_row_sums.iter().any(|sum| *sum != 0.0));
 }

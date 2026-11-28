@@ -2,30 +2,52 @@
 
 
 use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, PluginLifecycleStep};
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+
+/// 🪙️ Runs one operation inside the allocation effect of a funded original retirement pump turn.
+fn run_retirement_effect<R>(grant: semio_framework_value::retained_clone::RetainedCloneGrant, operation: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> R) -> R {
+    semio_framework_job::OriginalRetirementPump::new()
+        .turn(1 << 16, u64::MAX, semio_framework_job::logical_now_us, grant)
+        .and_then(|mut turn| turn.with_effect(operation))
+        .expect("the retirement effect has a finite original Source turn")
+        .map(|(output, _)| output)
+        .expect("the retirement effect is funded")
+}
+
+/// 🧹️ One bounded close step of a completed-record owner through its funded retirement effect.
+fn close_retained_owner(owner: &mut dyn store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecord<TestSnapshot, TestMutation>, context: &str) -> store::RetainedCloneStep {
+    match run_retirement_effect(store::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 64 }, |effect| owner.close_step(effect)) {
+        semio_framework_value::RetainedWorkPoll::Complete(outcome) => outcome.result.unwrap_or_else(|_| panic!("{context}")),
+        semio_framework_value::RetainedWorkPoll::Pending { .. } => panic!("{context}: pending"),
+    }
+}
 #[semio_framework_async_macros::async_test]
 async fn reactor_native_lifecycle_retains_exact_close_until_ack() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
     use semio_framework::kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleReceipt as Receipt, Event};
     let fixture: Value = serde_json::from_str(include_str!("../../⚛️reactor/🚪️lifetime/🧪️tests/🧫️fixtures/🧵️production.json")).unwrap();
     let instance = fixture["open"]["instance_id"].as_u64().unwrap() as u32;
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
-    let captured = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "native-fixture".into())]).await.lifecycle_receipt.expect("Captured receipt");
+    let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "native-fixture".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
     let Receipt::Captured { lifetime, request_sequence } = captured else { panic!("open must emit Captured") };
     assert_eq!(request_sequence, 8);
     assert!(!runtime.guest_lifetimes.borrow().get(instance).unwrap().cell.is_live());
     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, instance).await.expect("admitted actor"), "native-fixture");
     let early = Event::InstanceClose(ActorInstanceCloseRequest { lifetime, request_sequence: 9 });
-    assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(early), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
+    assert!(reactor_native_lifecycle_is_refused(&runtime, early, &mut host).await);
     assert!(semio_plugin_reactor_lifecycle::life_instance_registry::instance_lifetime::plugin_capture_instance_close(&runtime, instance).is_ok());
-    reactor_native_lifecycle_ack(&runtime, captured).await;
+    reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
     assert!(runtime.guest_lifetimes.borrow().get(instance).unwrap().cell.is_live());
-    reactor_native_lifecycle_finish(&runtime, lifetime, 9).await;
+    reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
+    host.retire_host().expect("paid native host retirement");
 }
 
 /// 🎟️ The native kernel adopts a marked picker in FIFO order and drives cancellation on its original Source.
 #[semio_framework_async_macros::async_test]
 async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
     use semio_framework::kernel::{
         ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt,
         CommandIngressStatus, OriginalActorTurnWork, OriginalMediaControlEvent, OriginalMediaWireControl,
@@ -36,6 +58,8 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
     use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 
     async fn poll(runtime: &PluginRuntime<TestRuntimeApps>, mut event: Option<Event>, cx: &mut semio_framework_job::StepContext<'_>) -> TurnResult {
+        semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(cx).expect("the picker turn renews its host turn");
+        if cx.original_source_epoch().is_none() { cx.bind_original_source_epoch(1).expect("the picker turn binds its actor epoch"); }
         let retained = RetainedTurnInput {
             operation: cx.operation().0,
             generation: cx.generation().0,
@@ -63,8 +87,12 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
     let runtime = PluginRuntime::<TestRuntimeApps>::new(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy()).unwrap();
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
     let mut scope = semio_plugin_testing_caller::OriginalFixtureScope::admit();
-    let captured = poll(&runtime, Some(reactor_native_lifecycle_open(instance, open_sequence, "native-picker".into())), scope.cx())
-        .await.lifecycle_receipt.expect("captured picker instance");
+    let mut opened = poll(&runtime, Some(reactor_native_lifecycle_open(instance, open_sequence, "native-picker".into())), scope.cx()).await;
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+        if opened.lifecycle_receipt.is_some() { break; }
+        opened = poll(&runtime, None, scope.cx()).await;
+    }
+    let captured = opened.lifecycle_receipt.expect("captured picker instance");
     let Receipt::Captured { lifetime, .. } = captured else { panic!("picker app must capture its lifetime") };
     poll(&runtime, Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: captured })), scope.cx()).await;
 
@@ -158,45 +186,50 @@ async fn reactor_native_picker_adopts_in_fifo_order_and_retires_on_cancel() {
 
 #[semio_framework_async_macros::async_test]
 async fn reactor_native_lifecycle_rejects_foreign_and_colliding_owners() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
     use semio_framework::kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, Event};
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
-    assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(reactor_native_lifecycle_open(7, 8, "a".repeat(semio_plugin_reactor_lifecycle::life_instance_registry::PLUGIN_RUNTIME_ACTOR_BYTES + 1))), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
+    assert!(reactor_native_lifecycle_is_refused(&runtime, reactor_native_lifecycle_open(7, 8, "a".repeat(semio_plugin_reactor_lifecycle::life_instance_registry::PLUGIN_RUNTIME_ACTOR_BYTES + 1)), &mut host).await);
     assert!(runtime.guest_lifetimes.borrow().get(7).is_none());
     assert!(semio_plugin_reactor_lifecycle::life_instance_registry::instance_lifetime::plugin_capture_instance_close(&runtime, 7).is_err());
-    let captured = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(7, 8, "native-fixture".into())]).await.lifecycle_receipt.unwrap();
+    let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(7, 8, "native-fixture".into())], &mut host).await.lifecycle_receipt.unwrap();
     let Receipt::Captured { lifetime, .. } = captured else { panic!("real captured owner") };
-    assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(reactor_native_lifecycle_open(1031, 8, "collision".into())), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
+    assert!(reactor_native_lifecycle_is_refused(&runtime, reactor_native_lifecycle_open(1031, 8, "collision".into()), &mut host).await);
     assert_eq!(runtime.guest_lifetimes.borrow().get(7).unwrap().cell.lifetime(), lifetime);
-    reactor_native_lifecycle_ack(&runtime, captured).await;
+    reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
     for foreign in [
         ActorInstanceLifetime { activation_generation: 42, ..lifetime },
         ActorInstanceLifetime { guest_lifetime: lifetime.guest_lifetime + 1, ..lifetime },
     ] {
-        assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(Event::InstanceClose(ActorInstanceCloseRequest { lifetime: foreign, request_sequence: 9 })), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
+        assert!(reactor_native_lifecycle_is_refused(&runtime, Event::InstanceClose(ActorInstanceCloseRequest { lifetime: foreign, request_sequence: 9 }), &mut host).await);
         assert!(semio_plugin_reactor_lifecycle::life_instance_registry::instance_lifetime::plugin_capture_instance_close(&runtime, 7).is_ok());
         assert!(runtime.guest_lifetimes.borrow().get(7).unwrap().cell.is_live());
     }
     let wrong = Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: Receipt::Retired { lifetime, request_sequence: 9, close_generation: 1 } });
-    assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(wrong), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
-    reactor_native_lifecycle_finish(&runtime, lifetime, 9).await;
-    let reopened = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(7, 10, "native-fixture".into())]).await.lifecycle_receipt.unwrap();
+    assert!(reactor_native_lifecycle_is_refused(&runtime, wrong, &mut host).await);
+    reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
+    let reopened = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(7, 10, "native-fixture".into())], &mut host).await.lifecycle_receipt.unwrap();
     let Receipt::Captured { lifetime: replacement, .. } = reopened else { panic!("new captured owner") };
     assert!(replacement.guest_lifetime > lifetime.guest_lifetime);
-    assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: captured })), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
-    reactor_native_lifecycle_ack(&runtime, reopened).await;
-    reactor_native_lifecycle_finish(&runtime, replacement, 11).await;
+    assert!(reactor_native_lifecycle_is_refused(&runtime, Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: captured }), &mut host).await);
+    reactor_native_lifecycle_ack(&runtime, reopened, &mut host).await;
+    reactor_native_lifecycle_finish(&runtime, replacement, 11, &mut host).await;
+    host.retire_host().expect("paid native host retirement");
 }
 
 #[semio_framework_async_macros::async_test]
 async fn reactor_native_lifecycle_output_failure_preserves_ack_and_owner() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
     use semio_framework::kernel::{ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, Event};
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
-    let captured = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(7, 8, "native-fixture".into())]).await.lifecycle_receipt.unwrap();
+    let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(7, 8, "native-fixture".into())], &mut host).await.lifecycle_receipt.unwrap();
     let Receipt::Captured { lifetime, .. } = captured else { panic!("real captured owner") };
     let ack = Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: captured });
-    let failed = crate::reactor_driver::poll_with_output_failure(&runtime, vec![ack], reactor_native_lifecycle_budget()).await;
+    let failed = reactor_native_lifecycle_poll_with_output_failure(&runtime, vec![ack], &mut host).await;
     assert!(failed.is_err());
     {
         let lifetimes = runtime.guest_lifetimes.borrow();
@@ -205,8 +238,9 @@ async fn reactor_native_lifecycle_output_failure_preserves_ack_and_owner() {
         assert!(!slot.cell.is_live());
         assert!(slot.cell.owner().is_some());
     }
-    reactor_native_lifecycle_ack(&runtime, captured).await;
-    reactor_native_lifecycle_finish(&runtime, lifetime, 9).await;
+    reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
+    reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
+    host.retire_host().expect("paid native host retirement");
 }
 
 /// 🧪️ `PATCHES`/`PENDING_PATCHES` are ONE process-wide authority per thread (the actor is a
@@ -223,16 +257,18 @@ async fn reactor_native_lifecycle_output_failure_preserves_ack_and_owner() {
 /// IS the turn that stages this patch — which is exactly what makes it the turn under test.
 #[semio_framework_async_macros::async_test]
 async fn reactor_output_fault_returns_real_patch_and_preserves_other_lifecycle_ack() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
     use semio_framework::kernel::{ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, Event};
     for late_clock in [false, true] {
         let (instance_a, instance_b) = if late_clock { (17u32, 18u32) } else { (7u32, 8u32) };
         let surface = format!("{instance_a}:output-fault-window");
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
-        let captured_a = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(instance_a, 8, "native-fixture".into())]).await.lifecycle_receipt.unwrap();
+        let captured_a = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance_a, 8, "native-fixture".into())], &mut host).await.lifecycle_receipt.unwrap();
         let Receipt::Captured { lifetime: a, .. } = captured_a else { unreachable!() };
-        reactor_native_lifecycle_ack(&runtime, captured_a).await;
-        let captured_b = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(instance_b, 8, "native-fixture".into())]).await.lifecycle_receipt.unwrap();
+        reactor_native_lifecycle_ack(&runtime, captured_a, &mut host).await;
+        let captured_b = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance_b, 8, "native-fixture".into())], &mut host).await.lifecycle_receipt.unwrap();
         let Receipt::Captured { lifetime: b, .. } = captured_b else { unreachable!() };
         crate::reactor_driver::queue_external_patch(UiPatch {
             surface: semio_ui_contract::SurfaceId::try_from(surface.as_str()).unwrap(),
@@ -244,14 +280,14 @@ async fn reactor_output_fault_returns_real_patch_and_preserves_other_lifecycle_a
             "late_clock={late_clock}: this law depends on the atomic same-call publication"
         );
         let event = Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt: captured_b });
-        let (failed, provisional) = crate::reactor_driver::poll_with_patch_output_fault(&runtime, vec![event.clone()], reactor_native_lifecycle_budget(), late_clock).await;
+        let (failed, provisional) = reactor_native_lifecycle_poll_with_patch_output_fault(&runtime, vec![event.clone()], late_clock, &mut host).await;
         let failure = failed.expect_err("injected real output failure");
         if late_clock { assert_eq!(failure.code.0, "plugin.reactor-turn-deadline"); assert!(failure.retryable); }
         let provisional = provisional.expect("the real pending patch was staged");
         assert!(!crate::reactor_driver::patch_receipt_is_issued(provisional));
         assert_eq!(runtime.guest_lifetimes.borrow().get(instance_b).unwrap().cell.retained_receipt(), Some(captured_b));
         assert!(!runtime.guest_lifetimes.borrow().get(instance_b).unwrap().cell.is_live());
-        let emitted = reactor_native_lifecycle_poll(&runtime, vec![event]).await;
+        let emitted = reactor_native_lifecycle_poll(&runtime, vec![event], &mut host).await;
         let issued = emitted.ui_patch_receipt.unwrap();
         assert_eq!(issued.lifetime, a);
         assert!(issued.patch_sequence > provisional.patch_sequence);
@@ -260,41 +296,47 @@ async fn reactor_output_fault_returns_real_patch_and_preserves_other_lifecycle_a
         assert!(runtime.guest_lifetimes.borrow().get(instance_b).unwrap().cell.is_live());
         let foreign = ActorUiPatchReceipt { lifetime: ActorInstanceLifetime { guest_lifetime: a.guest_lifetime + 1, ..a }, ..issued };
         for receipt in [provisional, foreign] {
-            reactor_native_lifecycle_poll(&runtime, vec![Event::PatchAck { receipt, surface: surface.clone().into(), revision: 2 }]).await;
+            reactor_native_lifecycle_poll(&runtime, vec![Event::PatchAck { receipt, surface: surface.clone().into(), revision: 2 }], &mut host).await;
             assert!(crate::reactor_driver::patch_receipt_is_issued(issued));
         }
-        reactor_native_lifecycle_poll(&runtime, vec![Event::PatchAck { receipt: issued, surface: surface.clone().into(), revision: 2 }]).await;
+        reactor_native_lifecycle_poll(&runtime, vec![Event::PatchAck { receipt: issued, surface: surface.clone().into(), revision: 2 }], &mut host).await;
         assert!(!crate::reactor_driver::patch_receipt_is_issued(issued));
         drop(emitted);
-        reactor_native_lifecycle_finish(&runtime, b, 9).await;
-        reactor_native_lifecycle_finish(&runtime, a, 9).await;
+        reactor_native_lifecycle_finish(&runtime, b, 9, &mut host).await;
+        reactor_native_lifecycle_finish(&runtime, a, 9, &mut host).await;
     }
+    host.retire_host().expect("paid native host retirement");
 }
 
 
 /// 🪪️ Native opening admits an explicit actor and refuses missing or empty authority.
 #[semio_framework_async_macros::async_test]
 async fn reactor_native_open_preserves_the_neutral_actor_authority() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;
     let fixture: Value = serde_json::from_str(include_str!("../../../🏪️store/🧪️tests/🧫️fixtures/🧫️actor-genesis/🔣️.json")).expect("neutral actor/genesis fixture");
     let actor = fixture["actors"]["opened"].as_str().expect("opened actor");
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.expect("production declarations"));
     assert!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.is_err(), "a missing admitted actor never invents authority");
-    assert!(semio_plugin_reactor_turn::poll_kernel(&runtime, &mut Some(reactor_native_lifecycle_open(23, 1, String::new())), &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await.is_err());
+    assert!(reactor_native_lifecycle_is_refused(&runtime, reactor_native_lifecycle_open(23, 1, String::new()), &mut host).await);
     assert!(runtime.guest_lifetimes.borrow().get(23).is_none(), "empty actor admission owns no instance");
-    let captured = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(23, 2, actor.into())]).await.lifecycle_receipt.expect("native open receipt");
+    let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(23, 2, actor.into())], &mut host).await.lifecycle_receipt.expect("native open receipt");
     let ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = captured else { panic!("opened native lifetime") };
-    reactor_native_lifecycle_ack(&runtime, captured).await;
+    reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("admitted native actor"), actor);
     let document = semio_plugin_runtime_ops::ops_document::plugin_document_pack(&runtime, 23).await.expect("native stored document");
-    semio_plugin_testing_laws::artifact_app_laws::plugin_load_document(&runtime, 23, &document, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("native bounded document reload");
+    semio_plugin_testing_laws::artifact_app_laws::plugin_load_document(&runtime, 23, &document, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("native bounded document reload");
     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("native actor after reload"), actor);
-    reactor_native_lifecycle_finish(&runtime, lifetime, 3).await;
-    let reopened = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(23, 4, actor.into())]).await.lifecycle_receipt.expect("native reopen receipt");
+    reactor_native_lifecycle_finish(&runtime, lifetime, 3, &mut host).await;
+    let reopened = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(23, 4, actor.into())], &mut host).await.lifecycle_receipt.expect("native reopen receipt");
     let ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = reopened else { panic!("reopened native lifetime") };
-    reactor_native_lifecycle_ack(&runtime, reopened).await;
+    reactor_native_lifecycle_ack(&runtime, reopened, &mut host).await;
     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("reopened native actor"), fixture["actors"]["reopened"].as_str().expect("reopened actor"));
-    reactor_native_lifecycle_finish(&runtime, lifetime, 5).await;
+    reactor_native_lifecycle_finish(&runtime, lifetime, 5, &mut host).await;
+    let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");
+    host.retire_host().expect("paid native host retirement");
 }
 
 // 🧮️ …and what one turn RETAINS. `🖥️host/🧪️tests/🔬️poll-turn-memory` measured 4 437 B of guest
@@ -325,24 +367,27 @@ const SETTLED_TURN_RETENTION_CEILING_BYTES: isize = 64;
 /// A measurement that fails must fail as one red test, not as a process abort.
 #[semio_framework_async_macros::async_test]
 async fn a_settled_reactor_turn_retains_nothing_the_guest_cannot_afford() {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
+    let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("native host caller admission");
     let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
     semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
-    let captured = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(4_001, 8, "turn-retention".into())]).await.lifecycle_receipt.expect("Captured receipt");
+    let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(4_001, 8, "turn-retention".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
     let semio_framework::kernel::ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = captured else { panic!("open must emit Captured") };
-    reactor_native_lifecycle_ack(&runtime, captured).await;
+    reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
     for _ in 0..32 {
-        reactor_native_lifecycle_poll(&runtime, Vec::new()).await;
+        reactor_native_lifecycle_poll(&runtime, Vec::new(), &mut host).await;
     }
     let settled = semio_framework_trace::retained_heap_bytes_on_this_thread();
     for _ in 0..SETTLED_TURNS {
-        reactor_native_lifecycle_poll(&runtime, Vec::new()).await;
+        reactor_native_lifecycle_poll(&runtime, Vec::new(), &mut host).await;
     }
     let after = semio_framework_trace::retained_heap_bytes_on_this_thread();
     let per_turn = (after - settled) / SETTLED_TURNS;
     eprintln!("settled reactor turn retention: settled={settled} after={after} per_turn={per_turn} B");
-    reactor_native_lifecycle_finish(&runtime, lifetime, 9).await;
+    reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
     drop(runtime);
     assert!(per_turn <= SETTLED_TURN_RETENTION_CEILING_BYTES, "a settled reactor turn retains {per_turn} B — {} B over {SETTLED_TURNS} turns; the guest's linear memory is fixed", after - settled);
+    host.retire_host().expect("paid native host retirement");
 }
 
 /// 📦️ The RAW effect an app mints in `reset_document_effect`: its own `encode_pack` bytes, a bare
@@ -598,6 +643,7 @@ async fn every_mounted_surface_renders_against_its_own_view_state_while_one_pick
     let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
     let mut app = VcsArtifactApp::with_registry(TestApp::<false>::default(), surface_routing_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity).await.expect("the reference snapshot births");
     semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy());
+    PluginApp::bind_instance_id(&mut app, 1).await;
     reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": domain, "merge": "replace", "method": "pick" }), node_key)), &mut identity, cx).await;
     assert_eq!(app.interaction_state().await.selection.get(domain).map(|selection| selection.ids.clone()), Some(vec![node_key.to_string()]), "the browser-shaped pick must be persisted before any surface renders");
     drop(PluginApp::take_pending_presence(&mut app).await);
@@ -669,4 +715,13 @@ async fn every_mounted_surface_renders_against_its_own_view_state_while_one_pick
     let hidden = fixture["pickedSurface"].as_str().expect("hidden surface");
     semio_plugin_runtime_ops::ops_surface_render::plugin_hide_surface(&runtime, 1, hidden).await.expect("surface hides");
     assert!(cell.pending_effects.is_armed(), "hiding a surface schedules retained work to reconcile");
+    cx.settle_receiving_scope().expect("the last render turn settles");
+    let mut instance = cell.host_instance().expect("the surface fixture instance is retired by its owner");
+    let mut retired = false;
+    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+        semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(cx).expect("the surface retirement turn renews its host turn");
+        if instance.surface_contexts.close_original_step(cx).expect("bounded surface projection retirement") { retired = true; break; }
+    }
+    assert!(retired && instance.surface_contexts.original_terminal_is_empty(), "every mounted surface projection retires within its turn bound");
+    semio_plugin_testing_laws::artifact_app_laws::close_registered_fixture_app(&mut instance.app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), cx).expect("original surface fixture paid terminal close");
 }

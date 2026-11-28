@@ -1,3 +1,4 @@
+import { refuseForeignLocalOutputRemovalV1 } from "../🏠️local-outputs/🟦️.ts";
 import { generatedOutputHasLiveLease } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { existsSync, rmSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -36,6 +37,7 @@ import {
 } from "../🛡️protection/🟦️.ts";
 
 export function cleanRemovePath(root: string, abs: string, dry: boolean, protectedPrefixes: readonly string[], allowWindowsIllegal = false, allowCargoIncremental = false): boolean {
+  if (refuseForeignLocalOutputRemovalV1(root, abs, "workspace-cleanup") !== undefined) return false;
   if(cleanIntersectsProtected(abs,cleanManagedStoragePrefixes(root)))return false;
   if (cleanIsNativeImagePath(abs) || (!allowCargoIncremental && cleanOpenTicketGeneratedOutputProtection(root, abs).length !== 0)) return false;
   if (allowCargoIncremental) {

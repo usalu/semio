@@ -1266,6 +1266,17 @@
    "scenario": "fleet-ready",
    "runs": 1,
    "warmup": 0
+  },
+  {
+   "id": "first-open-dag-editor",
+   "kind": "open",
+   "title": {
+    "en": "Cold first open of a shipped plugin actor on the owned interpreter",
+    "de": "Kalte erste Öffnung eines ausgelieferten Plugin-Akteurs auf dem eigenen Interpreter"
+   },
+   "scenario": "dag-editor-first-open",
+   "runs": 1,
+   "warmup": 0
   }
  ],
  "slos": [
@@ -4447,6 +4458,28 @@
     "absolute": 60000
    },
    "source": "user-goal"
+  },
+  {
+   "id": "first-open-dag-editor-fuel-rate-min",
+   "title": {
+    "en": "Guest fuel per second during the cold first open of the dag editor (speed floor)",
+    "de": "Gast-Treibstoff je Sekunde bei der kalten ersten Öffnung des dag-Editors (Geschwindigkeitsuntergrenze)"
+   },
+   "probe": "first-open-dag-editor",
+   "metric": "fuelPerSecond",
+   "statistic": "min",
+   "direction": "higher",
+   "goal": 20000000,
+   "gate": 8000000,
+   "tools": [
+    "neutral"
+   ],
+   "enforcement": "blocking",
+   "tolerance": {
+    "relative": 0.3,
+    "absolute": 0
+   },
+   "source": "speed-floor"
   }
  ]
 }

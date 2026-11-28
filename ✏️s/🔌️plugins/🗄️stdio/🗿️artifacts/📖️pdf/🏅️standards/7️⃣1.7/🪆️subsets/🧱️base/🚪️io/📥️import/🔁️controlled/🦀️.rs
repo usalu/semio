@@ -1,13 +1,14 @@
 //! 🔁️ Mounted PDF natural-file import over the original admitted source and step budgets.
 
 use super::original_custody::{self, GraphDigest, Stash, DIGEST_STEP_BYTES};
+use super::protected_open::{PdfOpenSecret, SECRET_REJECTED};
 use super::retained_graph::{admit_box, exact_position, ImportedGraphRetirement, PdfByteGraphEvent, PdfByteGraphReceipt, PdfFilePreparationCursor, PreparedPdfFile};
 use crate::standards::v1_7::subsets::base::modules::lexer::{CosGrant, CosStatus, PdfCosCursor};
 use crate::standards::v1_7::subsets::base::modules::lift::{ControlledDocumentLiftCursor, ControlledLiftEvent, DocumentLiftCursor};
 use crate::standards::v1_7::subsets::base::modules::xref::{XrefIndexStatus, XrefStreamError};
 use crate::standards::v1_7::subsets::base::schema::graph_source::GraphSource;
 use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfPage, PdfSnapshot, STDIO_PDF17_DOCUMENT_SCHEMA};
-use semio_framework_value::{ByteReadSource, ErasedSnapshotRetirement, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+use semio_framework_value::{ByteReadRange, ByteReadSource, ErasedSnapshotRetirement, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_plugin::{MediaError, NaturalFileDecodeCursor, NaturalFileDecodeOwner, NaturalFilePagedSource, NaturalFileDecodeProgress, NaturalFileDecodeStep, PluginLifecycleStep, StepContext, ToolExecutionContract, NATURAL_FILE_PORT};
 use std::mem::{size_of, take};
 use store::os_store::snapshot_read::{artifact_retirement_box_close_step, artifact_retirement_box_demands, settle_close_poll};
@@ -127,6 +128,7 @@ impl PdfNaturalSource {
 struct NaturalPdfDecoder {
     phase: Phase,
     source: PdfNaturalSource,
+    secret: Option<PdfOpenSecret>,
     preparing: Option<Box<PdfFilePreparationCursor>>,
     file: Option<PreparedPdfFile>,
     lifting: Option<Box<ControlledDocumentLiftCursor>>,
@@ -151,7 +153,7 @@ struct NaturalPdfDecoder {
 impl NaturalPdfDecoder {
     fn new(contract: ToolExecutionContract) -> Self {
         Self {
-            phase: Phase::AllocateFile, source: PdfNaturalSource::Contiguous(Vec::new()), preparing: None, file: None, lifting: None,
+            phase: Phase::AllocateFile, source: PdfNaturalSource::Contiguous(Vec::new()), secret: None, preparing: None, file: None, lifting: None,
             snapshot: None, partial_page: None, snapshot_retirement: None, trailer_retirement: None,
             graph_retirement: Default::default(), contract, progress: Default::default(), live_bytes: 0, next_release: 0, blocked: None, peak: (0, 0), demanded: 0, stall: 0, stall_at: None,
             stash: Stash::default(), digest: GraphDigest::default(),
@@ -164,6 +166,8 @@ impl NaturalPdfDecoder {
             Phase::AllocateFile => {
                 let bytes = size_of::<PdfFilePreparationCursor>();
                 if bytes > grant.allocation_bytes { return Ok(turn(Event::NeedsAllocation { bytes }, 0)); }
+                let source = self.source.reader().ok_or_else(|| failure("original PDF source was retired before admission"))?;
+                self.secret = Some(PdfOpenSecret::read(source).map_err(failure)?);
                 let preparing = PdfFilePreparationCursor::new(self.contract.max_decoded_items, self.contract.max_output_bytes);
                 self.preparing = Some(admit_box(preparing).ok_or_else(|| failure("unable to allocate PDF file preparation"))?);
                 self.phase = Phase::PrepareFile;
@@ -171,7 +175,10 @@ impl NaturalPdfDecoder {
             }
             Phase::PrepareFile => {
                 let source = self.source.reader().ok_or_else(|| failure("original PDF source was retired before preparation"))?;
-                let mut step = self.preparing.as_mut().expect("PDF file preparation").advance(source, grant, false);
+                let secret = self.secret.as_ref().expect("admitted PDF password frame");
+                let pdf = ByteReadRange::new(source, secret.offset, source.byte_len() - secret.offset)
+                    .ok_or_else(|| failure("protected PDF source range is no longer available"))?;
+                let mut step = self.preparing.as_mut().expect("PDF file preparation").advance_with_password(&pdf, grant, false, Some(secret.password()));
                 if matches!(step.event, Ok(Event::Complete)) {
                     self.phase = Phase::TransferFile;
                     step.event = Ok(Event::More);
@@ -189,7 +196,10 @@ impl NaturalPdfDecoder {
             }
             Phase::StashFile => {
                 let source = self.source.reader().ok_or_else(|| failure("original PDF source was retired before custody"))?;
-                if self.stash.advance(source) { self.phase = Phase::AllocateLift; }
+                let offset = self.secret.as_ref().expect("admitted PDF password frame").offset;
+                let pdf = ByteReadRange::new(source, offset, source.byte_len() - offset)
+                    .ok_or_else(|| failure("protected PDF source range is no longer available"))?;
+                if self.stash.advance(&pdf) { self.secret = None; self.phase = Phase::AllocateLift; }
                 Ok(turn(Event::More, 1))
             }
             Phase::AllocateLift => {
@@ -255,12 +265,14 @@ impl NaturalPdfDecoder {
         if !file.graph.objects.is_empty() { original_custody::retain(stash, digest); }
         snapshot.objects = file.graph.objects;
         snapshot.trailer = file.trailer;
+        snapshot.encryption = file.encryption;
         self.phase = Phase::Done;
         Ok(snapshot)
     }
 
     fn copy_body(&self) -> usize {
         match self.phase {
+            Phase::AllocateFile => size_of::<PdfOpenSecret>(),
             Phase::TransferFile => size_of::<PreparedPdfFile>(),
             Phase::TransferLift => size_of::<PdfSnapshot>(),
             Phase::Publish => size_of::<PreparedPdfFile>() + size_of::<PdfSnapshot>(),
@@ -372,6 +384,12 @@ impl NaturalPdfDecoder {
             return PdfByteGraphReceipt { event, work: step.work, allocated_bytes: step.allocated_bytes, released_bytes: step.released_bytes };
         }
         if let Some(file) = self.file.as_mut() {
+            if let Some(encryption) = file.encryption.as_ref() {
+                let bytes = encryption.user_password.capacity();
+                if bytes > grant.release_bytes { return turn(Event::NeedsRelease { bytes }, 0); }
+                file.encryption = None;
+                return release_turn(bytes);
+            }
             if file.trailer.capacity() != 0 {
                 self.trailer_retirement = Some(PdfCosCursor::retire_dictionary(take(&mut file.trailer)));
                 return turn(Event::More, 1);
@@ -462,6 +480,7 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
                     });
                 }
                 Ok(Event::NotPdf) => return Err(failure("input does not identify a PDF")),
+                Ok(Event::SecretRejected) => return Err(failure(SECRET_REJECTED)),
                 Err(error) => return Err(failure(&xref_message(error))),
                 _ => return Err(failure("unexpected PDF decoder continuation")),
             }
@@ -471,6 +490,7 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
     }
 
     fn begin_close(&mut self) {
+        self.secret = None;
         if let Some(owner) = self.preparing.as_mut() { owner.begin_close(); }
         if let Some(owner) = self.lifting.as_mut() { owner.begin_close(); }
         self.phase = Phase::Closing;

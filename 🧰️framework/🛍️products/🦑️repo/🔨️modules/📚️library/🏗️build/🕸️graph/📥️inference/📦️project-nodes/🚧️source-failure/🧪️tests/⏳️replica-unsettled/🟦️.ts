@@ -128,5 +128,5 @@ test("the owner observation boundary classifies a source failure of the owner an
  const waiting=await ask("a",fresh.raised,fresh),withheld=await ask("b",stable.raised,stable),unknown=Error("unknown failure");
  expect(waiting.replicaUnsettled).toBe(true);expect(staleImplementationOfV1(waiting)?.origin).toBe("error");
  expect(withheld.code).toBe("BUILD_SOURCE_UNPARSEABLE");expect(withheld.replicaUnsettled).toBeUndefined();expect(withheld.source).toBe(stable.importer);
- const named=await ask("c",unknown,stable);expect(named).toMatchObject({code:"BUILD_OWNER_FAILED",owners:["c"],cause:unknown});
+ const named=await ask("c",unknown,stable);expect(named).toMatchObject({code:"BUILD_OWNER_FAILED",owners:[{name:"c"}],cause:unknown});
 }),60_000);

@@ -25,6 +25,8 @@ impl RetireOwned for CapturedWindowMutationIssuer{
     type RetirementCursor=semio_framework_value::FactoryAuthority;
     fn retirement_seed(self)->Self::RetirementCursor{let factory:Arc<dyn semio_framework_value::FactoryRetirement>=self.source;semio_framework_value::FactoryAuthority::new(factory)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<semio_framework_value::FactoryAuthority>())}
+    fn retirement_cold_bytes(&self)->Option<usize>{(Arc::weak_count(&self.source)==0&&Arc::strong_count(&self.source)>1).then_some(0)}
+    fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}drop(self.source);Ok(0)}
     fn controlled_retirement_supported()->bool{true}
 }
 

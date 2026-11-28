@@ -30,5 +30,12 @@
     "position": "after",
     "accepted": true,
     "index": 2
+  },
+  {
+    "source": "a.a",
+    "target": "drawing-play-layers␟b.b",
+    "position": "before",
+    "accepted": true,
+    "index": 0
   }
 ]

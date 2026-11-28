@@ -302,9 +302,10 @@ async fn every_format_is_written_from_the_inference_exactly_like_its_serializer_
 
 #[semio_framework_async_macros::async_test]
 async fn the_job_reports_progress_in_bounded_steps_and_writes_the_same_file_for_every_format() {
-    let snapshot = demo();
-    let inferred = fresh(&snapshot);
+    let boxed = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::decode_model_snapshot_json(include_str!("../../../../../🧪️tests/🧫️fixtures/💡️inferences/🌡️energy-envelope/🏠️box/📸️snapshot/🔣️.json")).expect("the thermal box decodes");
     for &format in FORMATS {
+        let snapshot = if format == "gbxml" { boxed.clone() } else { demo() };
+        let inferred = fresh(&snapshot);
         let mut job = ExportJob::new(format.into(), None);
         let (output, stages) = finished(&mut job, &snapshot);
         assert_eq!(output, encode(format, &snapshot, &inferred).expect("the file"), "{format}: the stepped job writes the one-shot file");

@@ -9,7 +9,7 @@ impl Fem3dNumericalChild {
         self.request.mode.or(self.request.buckling).unwrap_or(0)
     }
 
-    /// 🚫 Whether the finished eigen solve holds no positive converged mode at the solved index, so the result carries no shape.
+    /// 🚫 Whether the finished and converged eigen solve holds no positive mode at the solved index, so the result carries no shape; an unconverged solve fails instead.
     pub(super) fn eigen_unavailable(&self) -> bool {
         let index = self.eigen_index();
         !self.subspace.as_ref().is_some_and(|subspace| matches!(subspace.spectrum(), SubspaceSpectrum::Positive { available } if index < available))
@@ -101,6 +101,9 @@ impl Fem3dNumericalChild {
     pub(super) fn step_subspace(&mut self, context: &mut StepContext<'_>) -> Result<bool, Fem3dNumericalFailure> {
         let end = child_end(self.subspace.as_mut().ok_or_else(|| b"fem3d.numerical-subspace".to_vec())?.step_plain(context))?;
         if self.observe_child_end(end)? {
+            if self.subspace.as_ref().is_some_and(|subspace| matches!(subspace.spectrum(), SubspaceSpectrum::Unresolved)) {
+                return Err((b"fem3d.numerical-eigen-did-not-converge".to_vec()).into());
+            }
             self.node_cursor = 0;
             self.scalar_axis = 0;
             self.stage = if self.eigen_unavailable() { Fem3dNumericalStage::PublishProgress } else { Fem3dNumericalStage::ReadModeScalar };

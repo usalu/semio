@@ -107,7 +107,7 @@ pub fn shared_brush_mesh_installs() -> u64 {
 pub fn derive_brush_mesh(url: &str, positions: &[f32], indices: &[u32]) -> Option<(Vec<f32>, Vec<u32>)> {
     let request = encode_brush_mesh_request(url, positions, indices)?;
     let digest = brush_mesh_digest(positions, indices);
-    let mut store = brush_mesh_store().try_lock().ok()?;
+    let mut store = brush_mesh_store().lock().ok()?;
     let handle = store.engines.derive(<Puzzle3dMeshDecodeEngine as semio_framework_2d_compute::Engine>::ENGINE_ID, &request).ok()?;
     let geometry = store.engines.read(&handle).ok()?;
     store.handles.insert(url.to_string(), handle.clone());
@@ -119,7 +119,7 @@ pub fn derive_brush_mesh(url: &str, positions: &[f32], indices: &[u32]) -> Optio
 /// 📖 Geometry this process already derived for one mesh id, or `None` once the LRU evicted it — a
 /// miss is a cache miss, never a correctness change: the client is asked for the bytes again.
 pub fn shared_brush_mesh(url: &str) -> Option<(Vec<f32>, Vec<u32>)> {
-    let store = brush_mesh_store().try_lock().ok()?;
+    let store = brush_mesh_store().lock().ok()?;
     let geometry = store.engines.read(store.handles.get(url)?).ok()?;
     decode_brush_mesh_geometry(&geometry)
 }
@@ -132,7 +132,7 @@ pub fn shared_brush_mesh(url: &str) -> Option<(Vec<f32>, Vec<u32>)> {
 /// identities, `encode_brush_mesh_request`'s note), so only the TRANSFER is content-addressed: the
 /// second id adopts the first id's derived page and the wire carries nothing but the announcement.
 pub fn adopt_brush_mesh_by_digest(url: &str, digest: &str) -> Option<(Vec<f32>, Vec<u32>)> {
-    let mut store = brush_mesh_store().try_lock().ok()?;
+    let mut store = brush_mesh_store().lock().ok()?;
     let handle = store.digests.get(digest)?.clone();
     let geometry = store.engines.read(&handle).ok()?;
     store.handles.insert(url.to_string(), handle);

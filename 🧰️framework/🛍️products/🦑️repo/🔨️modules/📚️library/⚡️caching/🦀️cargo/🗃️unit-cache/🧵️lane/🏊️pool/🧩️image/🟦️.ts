@@ -1,7 +1,7 @@
 import{execFile}from"node:child_process";
 import{existsSync,readdirSync,statfsSync}from"node:fs";
 import{dirname,join,sep}from"node:path";
-import{NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,readNativeImageShardLedgerV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import{NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{createNativeImageDetachPortV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
 import{growNativeImageShardPlannedV1,nativeImageGrowthPlanV1,nativeImageLaneSizingV1,shrinkNativeImageShardPlannedV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts";
 import{measureNativeImageCommitmentV1,nativeImageCommitmentDeclarableBytesV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
@@ -69,6 +69,18 @@ export async function retireIdleLaneImagesV1(root:string,ports:LaneImagePortsV1|
   finally{claim.release();}
  }
  return Object.freeze(retired);
+}
+
+/** 🧯️ Reclaims the lane images a cancelled or crashed birth leaked: a logged lane shard that is not mounted, whose lane nobody claims or holds, and a shard directory without any live ledger line are detached and removed (the logged ones are retired in the ledger). A mounted, claimed, held or reserved lane is never touched. Run it after `repairLaneImagesV1`, which mounts the shards of a reboot first. Returns the ids retired and removed. */
+export async function reclaimLeakedLaneImagesV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,world:LaneImageWorldV1=REAL_WORLD):Promise<Readonly<{retired:readonly string[];removed:readonly string[]}>>{
+ if(ports===undefined||!ports.rule.enabled)return Object.freeze({retired:Object.freeze([]),removed:Object.freeze([])});
+ const locks=join(root,layout.locks);
+ return reclaimLeakedNativeImageShardsV1({directory:ports.directory,now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock,pathOf:laneImagePathV1,mounted:world.mounted,guard:async shard=>{
+  if(UNIT_CACHE_POLICY_V1.pool.reserved.includes(shard.key))return undefined;
+  const claim=tryClaimV1(locks,"lane-"+shard.key);if(!claim)return undefined;
+  if(laneLiveV1(lanePathsV1(root,shard.key),nowMs)||ports.holders!==undefined&&await ports.holders(shard)>0){claim.release();return undefined;}
+  return()=>claim.release();
+ }});
 }
 
 /** 📐️ Re-creates a lane image the host clamps: a mounted image whose free bytes `statfs` reports (host free less the part of its declaration the host does not back) fall far below what it holds free inside, and whose declared capacity exceeds the capacity it is sized for from its need and what it holds, is retired whole when no build holds its lane (never a claimed or live lane, a busy mount stays), so the next acquisition births it at the right size and it is usable again whatever the host's free bytes. Returns the ids retired.

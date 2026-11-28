@@ -28,7 +28,8 @@
           "cache",
           "concurrency",
           "planning",
-          "fleet"
+          "fleet",
+          "open"
         ],
         "order": [
           "cli-help",
@@ -39,7 +40,8 @@
           "cache",
           "concurrency",
           "planning",
-          "fleet"
+          "fleet",
+          "open"
         ],
         "metrics": {
           "cli-help": {
@@ -142,6 +144,14 @@
               "wallMs"
             ],
             "memory": []
+          },
+          "open": {
+            "plain": [
+              "fuelPerSecond",
+              "fuelSpent",
+              "wallMs"
+            ],
+            "memory": []
           }
         },
         "units": {
@@ -172,7 +182,9 @@
           "capacityBreaches": "count",
           "reservedBytes": "bytes",
           "firstTaskMs": "ms",
-          "readyRatio": "ratio"
+          "readyRatio": "ratio",
+          "fuelPerSecond": "rate",
+          "fuelSpent": "count"
         },
         "statistics": [
           "min",
@@ -225,7 +237,8 @@
           "conc-harness",
           "provisional",
           "boot-fast",
-          "product-budget"
+          "product-budget",
+          "speed-floor"
         ],
         "reasons": [
           "no-samples",
@@ -421,7 +434,8 @@
         "cache",
         "concurrency",
         "planning",
-        "fleet"
+        "fleet",
+        "open"
       ]
     },
     "Lane": {
@@ -459,7 +473,9 @@
         "capacityBreaches",
         "reservedBytes",
         "firstTaskMs",
-        "readyRatio"
+        "readyRatio",
+        "fuelPerSecond",
+        "fuelSpent"
       ]
     },
     "Statistic": {
@@ -483,7 +499,8 @@
         "ms",
         "bytes",
         "ratio",
-        "count"
+        "count",
+        "rate"
       ]
     },
     "Enforcement": {
@@ -501,7 +518,8 @@
         "conc-harness",
         "provisional",
         "boot-fast",
-        "product-budget"
+        "product-budget",
+        "speed-floor"
       ]
     },
     "Language": {
@@ -1399,6 +1417,14 @@
         "readyRatio": {
           "type": "number",
           "minimum": 0
+        },
+        "fuelPerSecond": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fuelSpent": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1583,6 +1609,12 @@
           "$ref": "#/definitions/Stats"
         },
         "readyRatio": {
+          "$ref": "#/definitions/Stats"
+        },
+        "fuelPerSecond": {
+          "$ref": "#/definitions/Stats"
+        },
+        "fuelSpent": {
           "$ref": "#/definitions/Stats"
         }
       }

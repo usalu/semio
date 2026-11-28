@@ -12,12 +12,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { collectActivationArtifactsV1, activationFilesDigest } from "../../♻️activation/🔖️identity/🟦️.ts";
 import { createRequire } from "node:module";
 import picomatch from "picomatch";
-import { URL as OracleURL } from "whatwg-url";
 import { describe, expect, it } from "vitest";
 import { COMPONENT_SOURCE_SCAN_MAXIMUM_ENTRIES, GENERATED_COMPONENT_OWNER_FILES, UNWATCHED_COMPONENT_SOURCE_DIRECTORIES, buildComponentSourceStatIndex, componentSourceContentHash, newestComponentSourceMtime, readStagedSourceContentHash, readStagedSourceStatIndex, resolveBootSourceContentHashes, SOURCE_FRESHNESS_COMPONENT_CONCURRENCY, SOURCE_FRESHNESS_FILE_CONCURRENCY, mapBoundedV1, stagedModuleMtime, writeStagedSourceContentHash, writeStagedSourceFreshness } from "@semio-tech/framework-plugin/build/freshness";
 import { publishActivationReceipt, readActivationReceipt, nextActivationReceipt, healthyPreparedComponents, preparedComponentReportLines, preparedComponentVerdict, builtPluginModulesRootIn, stagedModuleReportLines, stagedModuleVerdict, type StagedModuleFacts, type StagedModuleVerdict } from "../../♻️activation/🟦️.ts";
 
 const suiteDir = dirname(fileURLToPath(import.meta.url));
+const { URL: OracleURL } = createRequire(import.meta.url)("whatwg-url") as { URL: typeof URL };
 const repoRoot = resolve(suiteDir, "../../../../../../..");
 const fixture = JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧫️fixtures/🔌️staging-root.json"), "utf8")) as {
   readonly root: {
@@ -121,7 +121,9 @@ describe("one plugin staging root", () => {
  * (`preparedComponentVerdict` → `healthyPreparedComponents`) the preparation pass and the activation
  * receipt both call, so there is no second, drifting notion of "prepared". */
 describe("healthy prepared set", () => {
-  const complete = (pluginId: string) => ({ pluginId, directoryPresent: true, descriptorPluginId: pluginId, bridgePresent: true, artifactMarkerPresent: true });
+  const complete = (pluginId: string) => ({ pluginId, directoryPresent: true, descriptorPluginId: pluginId, bridgePresent: true, artifactMarkerPresent: true, sourceVerdict: { kind: "current" } as const });
+  const stale = { kind: "stale", changedCount: 3, changed: [{ path: "🧰️framework/🔨️modules/🌱️value/🦀️.rs", recorded: "1".repeat(64), live: "2".repeat(64) }] } as const;
+  const english = { SEMIO_LANGUAGE: "en" };
 
   it.each([
     ["a complete staging directory is prepared", complete("space"), "prepared", undefined],
@@ -130,12 +132,21 @@ describe("healthy prepared set", () => {
     ["a descriptor naming another plugin is incomplete", { ...complete("block"), descriptorPluginId: "draw" }, "incomplete", "descriptor names draw"],
     ["a missing bridge is incomplete", { ...complete("block"), bridgePresent: false }, "incomplete", "no module bridge"],
     ["a missing Semio marker is incomplete", { ...complete("block"), artifactMarkerPresent: false }, "incomplete", "no .semio-artifact.json marker"],
+    ["a module built from older sources is stale", { ...complete("block"), sourceVerdict: stale }, "stale", "built from older sources: 3 file(s) changed since the build, first 🧰️framework/🔨️modules/🌱️value/🦀️.rs | aus älteren Quellen gebaut: 3 Datei(en) seit dem Build geändert, zuerst 🧰️framework/🔨️modules/🌱️value/🦀️.rs"],
+    ["a module without a receipt is unattested", { ...complete("block"), sourceVerdict: { kind: "unattested", reason: "receipt-missing" } as const }, "unattested", "no component receipt, so the module's sources are unknown | keine Komponentenquittung, daher sind die Quellen des Moduls unbekannt"],
+    ["facts read without a source verdict are unattested", { pluginId: "block", directoryPresent: true, descriptorPluginId: "block", bridgePresent: true, artifactMarkerPresent: true }, "unattested", "no component receipt, so the module's sources are unknown | keine Komponentenquittung, daher sind die Quellen des Moduls unbekannt"],
   ] as const)("%s", (_name, facts, kind, detail) => {
-    expect(preparedComponentVerdict(facts)).toEqual({ pluginId: facts.pluginId, kind, ...(detail === undefined ? {} : { detail }) });
+    expect(preparedComponentVerdict(facts, {})).toEqual({ pluginId: facts.pluginId, kind, ...(detail === undefined ? {} : { detail }) });
+  });
+
+  it("refuses a host whose own module is stale, naming the first changed source", () => {
+    const healthy = healthyPreparedComponents([{ ...complete("space"), sourceVerdict: stale }, complete("draw")].map((facts) => preparedComponentVerdict(facts, english)), "space");
+    expect(healthy.prepared).toEqual(["draw"]);
+    expect(healthy.refusal).toBe("Host component space is stale — built from older sources: 3 file(s) changed since the build, first 🧰️framework/🔨️modules/🌱️value/🦀️.rs");
   });
 
   it("excludes one red component and still boots the host", () => {
-    const verdicts = [complete("space"), complete("draw"), { pluginId: "block", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }].map(preparedComponentVerdict);
+    const verdicts = [complete("space"), complete("draw"), { pluginId: "block", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }].map((facts) => preparedComponentVerdict(facts, {}));
     const healthy = healthyPreparedComponents(verdicts, "space");
     expect(healthy.refusal).toBeUndefined();
     expect(healthy.prepared).toEqual(["space", "draw"]);
@@ -143,12 +154,12 @@ describe("healthy prepared set", () => {
   });
 
   it("refuses when the host's own component is the one that failed", () => {
-    const verdicts = [{ pluginId: "space", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }, complete("draw")].map(preparedComponentVerdict);
+    const verdicts = [{ pluginId: "space", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }, complete("draw")].map((facts) => preparedComponentVerdict(facts, {}));
     expect(healthyPreparedComponents(verdicts, "space").refusal).toBe("Host component space is unstaged — no staged module directory");
   });
 
   it("refuses when nothing prepared at all", () => {
-    const verdicts = [{ pluginId: "draw", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }].map(preparedComponentVerdict);
+    const verdicts = [{ pluginId: "draw", directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false }].map((facts) => preparedComponentVerdict(facts, {}));
     expect(healthyPreparedComponents(verdicts, "space").refusal).toBe("No component of 1 prepared");
   });
 });

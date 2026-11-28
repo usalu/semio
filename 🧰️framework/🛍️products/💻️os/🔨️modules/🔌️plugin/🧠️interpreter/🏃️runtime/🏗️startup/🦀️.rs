@@ -1,6 +1,7 @@
 //! 🌱️ One original caller opens resources, drives the actual start and reads its borrowed channel under unchanged VM receipts.
 use super::*;
-use semio_plugin_interpreter::{CoreInstanceOpening,CoreOriginalInvocationStatus,CoreInstance,ExportKind};
+use semio_plugin_interpreter::{CoreInstance,ExportKind};
+use semio_plugin_interpreter_instance::{CoreInstanceOpening,CoreOriginalInvocationStatus};
 use semio_framework_actor::{OriginalGuestExecutionBudget,OriginalGuestExecutionReceipt};
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};

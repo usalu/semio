@@ -5,7 +5,7 @@ import { Icon } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { appBreadcrumb, flattenPanelTabLeaves, resolveArtifactByAppId } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { commandAddressKey, commandCategoryLabel, commandKeybindingChords, detectCommandPlatform } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
-import { resolveAppLabel, resolveManifestLabel, resolvePanelTabLabel, ribbonParentLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { actionDescriptionText, resolveAppLabel, resolveManifestLabel, resolvePanelTabLabel, ribbonParentLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { type UISearchItem } from "../../../🔎️ShellSearch/🟦️.tsx";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
@@ -77,6 +77,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
         items.push({
           id: `window-action.${definition.id}`,
           label: argCarrying ? `${label}…` : label,
+          description: actionDescriptionText(definition, uiTerminology, uiLocale),
           category: ribbonParentLabel(category) ?? category,
           onSelect: () => {
             dispatch({ type: "SET_SEARCH_OPEN", value: false });

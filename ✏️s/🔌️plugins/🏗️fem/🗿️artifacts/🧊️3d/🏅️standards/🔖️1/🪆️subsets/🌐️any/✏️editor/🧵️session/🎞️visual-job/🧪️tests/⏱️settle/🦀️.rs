@@ -50,97 +50,139 @@ fn a_default_slab_and_the_demo_settle_within_an_interactive_turn_budget() {
     }
 }
 
-/// [DEBUG] 🔬️ Profiles the House solve: turns, wall time and peak heap per stage, real clock sliced like a host frame.
-#[test]
-fn zz_debug_house_profile() {
-    let text = include_str!("../../../../../🖼️assets/🏠️house/🗣️.dsl.semio");
-    let doc = Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(text).unwrap());
-    let sliced = std::env::var("PROFILE_SLICE").map(|value| value == "1").unwrap_or(true);
-    let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
-    let mut child = Fem3dNumericalChild::new();
-    let mut backing = Fem3dBackingCredit::new();
-    let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
-    let bank = semio_s_fem_receiving::testkit::numerical_stock();
-    static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-    let clock: fn() -> Option<u64> = if sliced { || Some(1000 + EPOCH.get_or_init(std::time::Instant::now).elapsed().as_micros() as u64) } else { || Some(1000) };
-    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, clock, 1 << 40, 1 << 40);
-    if sliced { caller.slice_each_turn(semio_framework_trace::INTERACTIVE_STEP_CEILING_US / 2); }
-    let mut stages: std::collections::BTreeMap<String, (usize, u128, u64)> = Default::default();
-    let mut heap_by_stage: std::collections::BTreeMap<String, isize> = Default::default();
-    let mut pcg_seen = None;
-    let started = std::time::Instant::now();
-    semio_framework_trace::reset_heap_peak_on_this_thread();
-    let base = semio_framework_trace::retained_heap_bytes_on_this_thread();
-    let (mut terminal, mut failure, mut turns, mut peak_live) = (false, None, 0usize, 0usize);
-    while turns < 20_000_000 && !terminal && failure.is_none() {
-        turns += 1;
-        let before = format!("{:?}", child.stage);
-        let tick = std::time::Instant::now();
-        let mut outcome = None;
-        let mut fuel_spent = 0u64;
-        caller.turn(TEST_GRANT, |cx| { let fuel = cx.fuel_remaining(); outcome = Some(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx)); fuel_spent = fuel - cx.fuel_remaining(); Ok(()) }).expect("turn");
-        if let Some(progress) = child.pcg.as_ref().map(PcgJob::visual_progress) { pcg_seen = Some(progress); }
-        let entry = stages.entry(before).or_insert((0, 0, 0));
-        entry.0 += 1;
-        entry.1 += tick.elapsed().as_micros();
-        entry.2 += fuel_spent;
-        let here = semio_framework_trace::retained_heap_bytes_on_this_thread() - base;
-        let slot = heap_by_stage.entry(format!("{:?}", child.stage)).or_insert(0);
-        *slot = (*slot).max(here);
-        peak_live = peak_live.max(backing.live_bytes);
-        match outcome.unwrap() { Ok(done) => terminal = done, Err(fault) => failure = Some(format!("{:?}: {fault:?}", child.stage)) }
-    }
-    let total = started.elapsed();
-    let peak = semio_framework_trace::peak_heap_bytes_on_this_thread() - base;
-    eprintln!("[DEBUG] house sliced={sliced} terminal={terminal} turns={turns} wall={total:?} peak_heap={peak} peak_backing_live={peak_live} failure={failure:?}");
-    let mut rows: Vec<_> = stages.iter().collect();
-    rows.sort_by_key(|(_, (_, micros, _))| std::cmp::Reverse(*micros));
-    eprintln!("[DEBUG] pcg last progress (iteration,max,residual,tol,converged)={pcg_seen:?} free_order_nodes={}", doc.nodes.len());
-    for (stage, bytes) in &heap_by_stage { if *bytes > 2_000_000 { eprintln!("[DEBUG] heap after stage {stage}: {bytes}"); } }
-    for (stage, (count, micros, fuel)) in rows { eprintln!("[DEBUG] stage {stage}: turns={count} us={micros} fuel={fuel}"); }
-    let closing = std::time::Instant::now();
-    let mut close_turns = 0usize;
-    for _ in 0..30_000_000 { close_turns += 1; if close_with(&mut caller, &mut child, TEST_GRANT).0 { break; } }
-    eprintln!("[DEBUG] full-solve close turns={close_turns} wall={:?}", closing.elapsed());
-    caller.retire(bank);
+/// ⏱️ What one measured drive of the production numerical child cost: its solve turns, close turns and peak retained heap.
+struct Measured {
+    terminal: bool,
+    solve_turns: usize,
+    close_turns: usize,
+    peak_heap: isize,
+    failure: Option<String>,
 }
 
-/// [DEBUG] 🔬️ Closes a House solve stopped at an env-chosen stage and reports the close turns per lane.
-#[test]
-fn zz_debug_house_close_profile() {
-    let text = include_str!("../../../../../🖼️assets/🏠️house/🗣️.dsl.semio");
-    let stop = std::env::var("STOP_STAGE").unwrap_or_default();
-    let doc = Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(text).unwrap());
+/// ⏱️ Drives the production numerical child over `doc` under a renewed per-turn fuel (the deterministic stand-in for a host frame) until it is terminal or `stop` holds, then closes it, measuring both phases.
+fn measure(doc: &Doc, mut stop: impl FnMut(&Fem3dNumericalChild, usize) -> bool) -> Measured {
     let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
     let mut child = Fem3dNumericalChild::new();
     let mut backing = Fem3dBackingCredit::new();
     let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
     let bank = semio_s_fem_receiving::testkit::numerical_stock();
     let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, || Some(1000), 1 << 40, 1 << 40);
-    let mut terminal = false;
-    let mut turns = 0usize;
-    while !terminal && format!("{:?}", child.stage) != stop && turns < 5_000_000 {
-        turns += 1;
+    caller.renew_each_turn(TURN_FUEL, 1 << 40);
+    semio_framework_trace::reset_heap_peak_on_this_thread();
+    let base = semio_framework_trace::retained_heap_bytes_on_this_thread();
+    let (mut terminal, mut failure, mut solve_turns) = (false, None, 0usize);
+    while !stop(&child, solve_turns) && !terminal && failure.is_none() {
+        solve_turns += 1;
         let mut outcome = None;
-        caller.turn(TEST_GRANT, |cx| { outcome = Some(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx)); Ok(()) }).expect("turn");
-        terminal = matches!(outcome.unwrap(), Ok(true));
+        caller.turn(TEST_GRANT, |cx| { outcome = Some(child.step(doc, &mut fields, &mut backing, freshness(19), operation, cx)); Ok(()) }).expect("original numerical turn");
+        match outcome.expect("the numerical turn ran") { Ok(done) => terminal = done, Err(fault) => failure = Some(format!("{:?}: {fault:?}", child.stage)) }
     }
-    let live_before = backing.live_bytes;
-    let heap_before = semio_framework_trace::retained_heap_bytes_on_this_thread();
-    let mut lanes: std::collections::BTreeMap<u8, (usize, u128)> = Default::default();
-    let started = std::time::Instant::now();
+    let peak_heap = semio_framework_trace::peak_heap_bytes_on_this_thread() - base;
     let mut close_turns = 0usize;
-    for _ in 0..20_000_000 {
-        close_turns += 1;
-        let lane = child.close_lane;
-        let tick = std::time::Instant::now();
-        let done = close_with(&mut caller, &mut child, TEST_GRANT).0;
-        let entry = lanes.entry(lane).or_insert((0, 0));
-        entry.0 += 1;
-        entry.1 += tick.elapsed().as_micros();
-        if done { break; }
-    }
-    eprintln!("[DEBUG] stop={stop:?} solve_turns={turns} terminal={terminal} backing_live_before_close={live_before} heap_before_close={heap_before} close_turns={close_turns} close_wall={:?}", started.elapsed());
-    for (lane, (count, micros)) in lanes { eprintln!("[DEBUG] close lane {lane}: turns={count} us={micros}"); }
+    while close_turns < 20_000_000 { close_turns += 1; if close_with(&mut caller, &mut child, TEST_GRANT).0 { break; } }
+    assert!(child.terminal_is_empty(), "the measured child closes to its exact terminal");
     caller.retire(bank);
+    Measured { terminal, solve_turns, close_turns, peak_heap, failure }
+}
+
+fn house() -> Doc {
+    Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl(include_str!("../../../../../🖼️assets/🏠️house/🗣️.dsl.semio")).expect("house parses"))
+}
+
+/// ⏱️ LAW: loading the House example solves within a bounded number of interactive turns, within a peak-memory budget, and retires every numerical owner within a bounded number of close turns (the close used to take millions of one-scalar turns).
+#[test]
+fn the_house_example_solves_within_a_turn_and_memory_budget() {
+    let measured = measure(&house(), |_, turns| turns > HOUSE_SOLVE_TURNS_MAXIMUM);
+    assert!(measured.failure.is_none() && measured.terminal, "the house did not settle within {HOUSE_SOLVE_TURNS_MAXIMUM} turns: {measured:?}", measured = (measured.terminal, measured.solve_turns, &measured.failure));
+    assert!(measured.solve_turns <= HOUSE_SOLVE_TURNS_MAXIMUM, "{} solve turns", measured.solve_turns);
+    assert!(measured.close_turns <= HOUSE_CLOSE_TURNS_MAXIMUM, "{} close turns", measured.close_turns);
+    assert!(measured.peak_heap <= HOUSE_PEAK_HEAP_BYTES_MAXIMUM, "{} peak heap bytes", measured.peak_heap);
+}
+
+/// 🔀️ LAW: switching House to Default while the House solve is mid-flight applies Default within a bounded number of turns: the superseded solve is dropped at its next step, its owners close within a bounded number of close turns and the replacement document settles, independent of how long the House solve would have run.
+#[test]
+fn switching_house_to_default_mid_solve_applies_default_within_a_bounded_number_of_turns() {
+    let demo = Doc::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("demo"));
+    let default = measure(&demo, |_, turns| turns > SWITCH_DEFAULT_SOLVE_TURNS_MAXIMUM);
+    assert!(default.failure.is_none() && default.terminal && default.solve_turns <= SWITCH_DEFAULT_SOLVE_TURNS_MAXIMUM, "default solve {}: {:?}", default.solve_turns, default.failure);
+    for (midpoint, extra) in [("SolidMesh", 20usize), ("PrepareAssembly", 20), ("BuildCsr", 20), ("Pcg", 40)] {
+        let mut seen = None;
+        let superseded = measure(&house(), |child, turns| { let here = format!("{:?}", child.stage); if here == midpoint && seen.is_none() { seen = Some(turns); } seen.is_some_and(|first| turns >= first + extra) || turns > HOUSE_SOLVE_TURNS_MAXIMUM });
+        assert!(!superseded.terminal && superseded.failure.is_none() && seen.is_some(), "the house is mid-solve in {midpoint}");
+        let turns_to_default = 1 + superseded.close_turns + default.solve_turns;
+        assert!(turns_to_default <= SWITCH_TURNS_MAXIMUM, "switching in {midpoint} needs {turns_to_default} turns to apply Default");
+    }
+}
+
+/// ⏱️ Turn and memory budgets of the House laws, measured on the constant clock so they are deterministic.
+const HOUSE_SOLVE_TURNS_MAXIMUM: usize = 6_000;
+const HOUSE_CLOSE_TURNS_MAXIMUM: usize = 1_000;
+const HOUSE_PEAK_HEAP_BYTES_MAXIMUM: isize = 128 << 20;
+const SWITCH_DEFAULT_SOLVE_TURNS_MAXIMUM: usize = 100;
+const SWITCH_TURNS_MAXIMUM: usize = 1_000;
+/// ⛽️ Fuel one interactive turn is issued, about what a release build spends in one 4 ms slice.
+const TURN_FUEL: u64 = 100_000;
+
+
+/// 🧮️ Drives the House through assembly, CSR build and the PCG solve, then hands back its free stiffness matrix, the PCG displacements and residuals
+/// (so `b = K x + r`), the PCG statistics and the peak retained heap of the whole drive.
+fn solved_house_system() -> (Csr, Vec<f64>, Vec<f64>, (usize, bool), isize) {
+    let doc = house();
+    let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
+    let mut child = Fem3dNumericalChild::new();
+    let mut backing = Fem3dBackingCredit::new();
+    let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
+    let bank = semio_s_fem_receiving::testkit::numerical_stock();
+    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, || Some(1000), 1 << 40, 1 << 40);
+    caller.renew_each_turn(TURN_FUEL, 1 << 40);
+    semio_framework_trace::reset_heap_peak_on_this_thread();
+    let base = semio_framework_trace::retained_heap_bytes_on_this_thread();
+    for _ in 0..HOUSE_SOLVE_TURNS_MAXIMUM {
+        if child.stage == Fem3dNumericalStage::ReserveReactionRows { break; }
+        let mut outcome = None;
+        caller.turn(TEST_GRANT, |cx| { outcome = Some(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx)); Ok(()) }).expect("original numerical turn");
+        assert!(outcome.expect("the numerical turn ran").is_ok(), "the house solve faulted in {:?}", child.stage);
+    }
+    assert_eq!(child.stage, Fem3dNumericalStage::ReserveReactionRows, "the house reaches the end of its PCG solve");
+    let peak = semio_framework_trace::peak_heap_bytes_on_this_thread() - base;
+    let pcg = child.pcg.as_mut().expect("the solved PCG job");
+    let order = pcg.solution().0.len();
+    let (displacement, residual): (Vec<f64>, Vec<f64>) = (0..order).map(|index| { let scalar = pcg.visual_scalar(index).expect("solved scalar"); (scalar.displacement, scalar.residual) }).unzip();
+    let progress = pcg.visual_progress();
+    let matrix = pcg.take_completed_matrix().expect("the converged stiffness matrix");
+    for _ in 0..20_000_000 { if close_with(&mut caller, &mut child, TEST_GRANT).0 { break; } }
+    caller.retire(bank);
+    (matrix, displacement, residual, (progress.0, progress.4), peak)
+}
+
+/// 🧮️ LAW: the House free system, assembled from the upper triangle and expanded to both triangles, is solved by PCG to the displacements a third-party sparse direct solver
+/// (SciPy `spsolve`) computes from the very same matrix and right-hand side. The vector in `🏠️house-scipy` is language-agnostic: matrix checksums, right-hand side norm and sampled displacements.
+/// Setting `FEM_DUMP_HOUSE_SYSTEM` to a path writes the system (CSR and `b = K x + r`) as JSON for `house-scipy-vector.py` to regenerate the vector.
+#[test]
+fn the_house_free_system_displacements_match_scipy_spsolve() {
+    let (matrix, displacement, residual, (iterations, converged), peak) = solved_house_system();
+    eprintln!("[DEBUG] house order {} entries {} iterations {iterations} converged {converged} peak heap {peak}", matrix.n, matrix.entries_len());
+    let (indptr, indices, values): (Vec<u32>, Vec<u32>, Vec<f64>) = (matrix.indptr.iter().copied().collect(), matrix.indices.iter().copied().collect(), matrix.vals.iter().copied().collect());
+    let rhs: Vec<f64> = (0..matrix.n).map(|row| (indptr[row] as usize..indptr[row + 1] as usize).map(|entry| values[entry] * displacement[indices[entry] as usize]).sum::<f64>() + residual[row]).collect();
+    if let Ok(path) = std::env::var("FEM_DUMP_HOUSE_SYSTEM") {
+        let list = |values: &mut dyn Iterator<Item = String>| values.collect::<Vec<_>>().join(",");
+        let json = format!("{{\"order\":{},\"indptr\":[{}],\"indices\":[{}],\"values\":[{}],\"rhs\":[{}],\"displacement\":[{}]}}", matrix.n, list(&mut matrix.indptr.iter().map(|value| value.to_string())), list(&mut matrix.indices.iter().map(|value| value.to_string())), list(&mut matrix.vals.iter().map(|value| format!("{value:e}"))), list(&mut rhs.iter().map(|value| format!("{value:e}"))), list(&mut displacement.iter().map(|value| format!("{value:e}"))));
+        std::fs::write(path, json).expect("house system dump");
+    }
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🏠️house-scipy/🔣️.json")).expect("SciPy house vector");
+    assert_eq!(matrix.n, fixture["order"].as_u64().unwrap() as usize);
+    assert_eq!(matrix.entries_len(), fixture["entries"].as_u64().unwrap() as usize, "the assembled stiffness pattern is the one SciPy solved");
+    let relative = |actual: f64, expected: f64| (actual - expected).abs() / expected.abs().max(1e-300);
+    assert!(relative(matrix.vals.iter().sum::<f64>(), fixture["valueSum"].as_f64().unwrap()) <= 1e-9, "stiffness value sum");
+    assert!(relative(matrix.vals.iter().map(|value| value.abs()).sum::<f64>(), fixture["absoluteValueSum"].as_f64().unwrap()) <= 1e-9, "stiffness absolute value sum");
+    assert!(relative(rhs.iter().map(|value| value * value).sum::<f64>().sqrt(), fixture["rhsNorm"].as_f64().unwrap()) <= 1e-6, "right-hand side norm");
+    let largest = displacement.iter().fold(0.0_f64, |largest, value| largest.max(value.abs()));
+    assert!(relative(largest, fixture["maximumDisplacement"].as_f64().unwrap()) <= 1e-5, "maximum displacement {largest}");
+    assert!(relative(displacement.iter().map(|value| value * value).sum::<f64>().sqrt(), fixture["displacementNorm"].as_f64().unwrap()) <= 1e-5, "displacement norm");
+    let tolerance = fixture["tolerance"].as_f64().unwrap() * largest;
+    for sample in fixture["samples"].as_array().unwrap() {
+        let index = sample["index"].as_u64().unwrap() as usize;
+        let expected = sample["displacement"].as_f64().unwrap();
+        assert!((displacement[index] - expected).abs() <= tolerance, "displacement {index}: {} against SciPy {expected}", displacement[index]);
+    }
 }

@@ -1,3 +1,4 @@
+import type { ShardReplyFault } from "../📨️messages/🟦️.ts";
 import { OriginalBootstrapOwner } from "../../🎟️retained-turn/🏛️bootstrap/🟦️.ts";
 import { OwnedResidentLedger } from "@semio-tech/value-ts/resident";
 import type { CreateShardWorker, HostEffectHandler } from "../🚨️quota/🟦️.ts";
@@ -30,7 +31,7 @@ export interface ShardClientOptions {
    * (kernel-side scheduler) is responsible for restoring every listed actor from its last checkpoint
    * on a freshly `rebuild()`-ed shard; this class only does the mechanical worker lifecycle. */
   readonly onShardLost?: (shardIndex: number, actorIds: readonly string[]) => void;
-  readonly onActorTrap?: (actorId: string, message: string) => void;
+  readonly onActorTrap?: (actorId: string, message: string, fault?: ShardReplyFault) => void;
   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).

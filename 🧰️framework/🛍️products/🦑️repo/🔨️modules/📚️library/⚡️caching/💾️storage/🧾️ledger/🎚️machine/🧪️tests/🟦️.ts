@@ -196,3 +196,14 @@ test("fixtures: a default total larger than what the volume leaves is derived fr
   if(row.expect.withinReserve){const freed=planMachineBudgetV1({totalBytes:row.totalBytes,hostFreeBytes:row.hostFreeBytes+plan.evictBytes,hostTotalBytes:row.hostTotalBytes,uses:row.uses.map(use=>({...use,usedBytes:use.usedBytes-(plan.stores.find(item=>item.id===use.id)?.evictBytes??0)}))});expect(freed.evictBytes,row.name+" converges within 5 % of the pressure (headroom differs per store)").toBeLessThanOrEqual(plan.pressureBytes*0.05);}
  }
 });
+
+test("fixtures: with little free space on the volume every store is capped below its declared budget and the quotas never add up to more than the budget derived from the free space",()=>{
+ const cases=fixtures.cases as Array<{name:string;totalBytes:number;hostTotalBytes:number;hostFreeBytes:number;uses:Array<{id:string;usedBytes:number;envelopeBytes:number|null;evictableBytes:number|null}>;expect:{pressure:boolean}}>;
+ for(const row of cases.filter(item=>item.expect.pressure)){
+  const plan=planMachineBudgetV1({totalBytes:row.totalBytes,hostFreeBytes:row.hostFreeBytes,hostTotalBytes:row.hostTotalBytes,uses:row.uses}),floors=declared.stores.reduce((sum,store)=>sum+store.floorBytes,0);
+  expect(plan.effectiveTotalBytes,row.name).toBeLessThan(row.totalBytes);
+  expect(plan.effectiveTotalBytes,row.name).toBeLessThanOrEqual(Math.max(floors,plan.hostBudgetBytes!));
+  expect(plan.stores.reduce((sum,store)=>sum+store.quotaBytes,0),row.name).toBeLessThanOrEqual(Math.max(floors,plan.effectiveTotalBytes)+declared.alignBytes);
+  expect(plan.evictBytes+plan.blockedBytes,row.name).toBeGreaterThan(0);
+ }
+});

@@ -111,6 +111,13 @@ impl<Mu: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreOperationRows
         if self.pending.is_some() {
             let child = RetainedCloneGrant { maximum_depth: grant.maximum_depth - 1, ..grant };
             let Some(factory) = self.factory.as_ref() else { return Err(ValueError::invariant("operation payload retains its factory").into()); };
+            if self.pending.as_ref().and_then(|row| factory.retirement_cold_bytes(row)).is_some_and(|bytes| bytes <= grant.maximum_release_bytes) {
+                let row = self.pending.take().expect("cold row quoted");
+                match factory.retirement_cold_release(row) {
+                    Ok(released_bytes) => return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Mu>(), released_bytes, ..empty })),
+                    Err(row) => *self.pending = Some(row),
+                }
+            }
             let (owner, progress) = semio_framework_value::RetirementPollExit::resume(semio_framework_value::factory_retire_owned(factory.as_ref(), &mut *self.pending, &mut effect.nested(child)))?;
             *self.active = Some(owner);
             admit_retained_clone_progress(child, progress, "operation row retirement birth")?;
@@ -254,6 +261,13 @@ impl<Mutation: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreDecoded
             let transfer = 2 * size_of::<Mutation>();
             let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - transfer, maximum_depth: grant.maximum_depth - 1, ..grant };
             let Some(factory) = self.mutation_factory.as_ref() else { return Err(ValueError::invariant("mutation_factory absent").into()); };
+            if self.pending_mutation.as_ref().and_then(|row| factory.retirement_cold_bytes(row)).is_some_and(|bytes| bytes <= grant.maximum_release_bytes) {
+                let row = self.pending_mutation.take().expect("cold row quoted");
+                match factory.retirement_cold_release(row) {
+                    Ok(released_bytes) => return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Mutation>(), released_bytes, ..empty })),
+                    Err(row) => *self.pending_mutation = Some(row),
+                }
+            }
             let (owner, mut progress) = semio_framework_value::RetirementPollExit::resume(semio_framework_value::factory_retire_owned(factory.as_ref(), &mut *self.pending_mutation, &mut effect.nested(child)))?;
             *self.active = Some(owner);
             let valid = progress.fits(child) && progress.retained_capacity_bytes == demand.capacity_bytes;
@@ -285,3 +299,7 @@ impl<Mutation: Send + 'static> ErasedSnapshotRetirement for ArtifactStoreDecoded
 impl<Mutation> Drop for ArtifactStoreDecodedEditRetirement<Mutation> {
     fn drop(&mut self) { assert!(std::thread::panicking() || (self.edit.is_none() && self.active.is_none() && self.pending_mutation.is_none() && self.mutation_factory.is_none() && self.closing_factory.is_none()), "decoded edit retirement retains its original pending payload until bounded terminal close"); }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod cold_operation_rows_tests;

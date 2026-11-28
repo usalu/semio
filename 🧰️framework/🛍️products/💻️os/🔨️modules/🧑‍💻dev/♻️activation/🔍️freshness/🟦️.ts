@@ -22,6 +22,7 @@ import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️proce
 const repoRoot = findWorkspaceRoot();
 
 import { resolveCatalogFilterPluginId } from "../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
+import { readComponentSourceVerdictV1 } from "../../../🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 
 
 
@@ -29,7 +30,9 @@ import { resolveCatalogFilterPluginId } from "../../../🔌️plugin/📦️pack
 /** 🩺️ Reads one component's staged module directory into the pure facts
  * {@link preparedComponentVerdict} decides on — the ONE disk reader the preparation pass and the
  * activation receipt share, so "prepared" means the same thing in both. A crate that never compiled
- * leaves no directory, and an unreadable descriptor is a fact here, never a thrown error. */
+ * leaves no directory, and an unreadable descriptor is a fact here, never a thrown error. The staged
+ * receipt's source list is re-hashed against the live tree, so a module built from older sources is
+ * refused instead of served. */
 export function stagedComponentFacts(moduleRoot: string, pluginId: string): PreparedComponentFacts {
   const directory = join(moduleRoot, moduleDirectoryName(pluginId, runtimeCatalogBuildInventoryV1().moduleDirectories));
   if (!existsSync(directory)) return { pluginId, directoryPresent: false, bridgePresent: false, artifactMarkerPresent: false };
@@ -41,6 +44,7 @@ export function stagedComponentFacts(moduleRoot: string, pluginId: string): Prep
     descriptorPluginId,
     bridgePresent: existsSync(join(directory, MODULE_BRIDGE_FILE)),
     artifactMarkerPresent: existsSync(join(directory, ".semio-artifact.json")),
+    sourceVerdict: readComponentSourceVerdictV1(directory, repoRoot),
   };
 }
 

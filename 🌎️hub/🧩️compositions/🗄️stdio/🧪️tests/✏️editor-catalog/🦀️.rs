@@ -9,7 +9,7 @@ use semio_s_artifact_stdio_contract::editing::{SnapshotEditingEditor, SNAPSHOT_E
 use std::collections::BTreeSet;
 
 /// 🧩️ Assembles every stdio package once: assembly publishes the artifact document schemas an editor's snapshot edits
-/// resolve (`snapshot-edit.schema-unregistered` otherwise), exactly as a host that loaded the stdio packages has them.
+/// resolve (`stdio.snapshot-edit.schema-unregistered` otherwise), exactly as a host that loaded the stdio packages has them.
 
 /// 🔖️ Independent coordinate text of one dialect: `kind@standard/subset`.
 fn coordinate(dialect: &semio_framework::ArtifactDialect) -> String {

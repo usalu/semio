@@ -3,7 +3,7 @@
 use super::*;
 use crate::standards::v1_7::subsets::base::modules::{
     colour::{extra_entries, lift_ext_g_state}, content::{bounded_number, content_extent, FontTable, PdfFixedCodeWidth}, fonts::{controlled_simple_text, ControlledFontResources, FontCodec},
-    images::{ControlledImageBinding, ControlledImageResources}, lexer::{CosReceipt, CosStatus, grow_table, table_growth},
+    images::{ControlledImageBinding, ControlledImageResources}, lexer::{CosLimits, CosReceipt, CosStatus, grow_table, table_growth},
 };
 use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfOutputIntent, PdfBaseEncoding, PdfCharProc, PdfContent, PdfExtGState, PdfFont, PdfFontKind, PdfFontProgram, PdfFormXObject, PdfNamedProperties};
 use crate::standards::v1_7::subsets::base::io::text_string::decode_text_string;
@@ -15,6 +15,7 @@ use std::mem::{size_of, take};
 const MAX_DICTIONARY: usize = 32;
 const MAX_COPY: usize = 128;
 const MAX_ROLE_OWNERS: usize = 32;
+const MAX_AUTHORED_PAGE_NODES: usize = 4096;
 const MAX_ANNOTATIONS: usize = 4096;
 const MAX_PAGES: usize = 16_384;
 /// ♻️ The most one release unit credits: a sixteenth of the interactive component's 1 MiB per-turn release grant, so a unit still fits a turn that already released other backing.
@@ -59,7 +60,7 @@ enum Stage {
     ColdState { location: ResourceLocation, index: usize, resume: Resume },
     ColdResource { location: ResourceLocation, category: Category, index: usize, resume: Resume },
     InfoValue { index: usize, field: InfoField, target: ObjRef },
-    Page(usize), PageGroup { owner: ObjRef, resume: usize }, Inherit(usize), Ancestor { owner: ObjRef, depth: usize },
+    Page(usize), PageGroup { owner: ObjRef, resume: usize }, PageTransition { owner: ObjRef, resume: usize }, Inherit(usize), Ancestor { owner: ObjRef, depth: usize },
     AnnotationArray(AnnotationArray, usize, usize), Annotation(AnnotationArray, usize, usize, ObjRef),
     RoleStart, RoleArray { owner: Option<ObjRef>, index: usize, count: usize }, Rename(usize),
     RoleStream { stream: ObjRef, next: RoleNext }, Program, Mirror(usize), Publish,
@@ -278,7 +279,7 @@ impl ControlledDocumentLiftCursor {
             Stage::OptionalContent => "optional-content", Stage::PageCapacity => "page-capacity", Stage::Prewalk | Stage::ClosePrewalk => "page-references",
             Stage::Walk | Stage::CloseWalk => "page-tree", Stage::Resources { .. } | Stage::Entries { .. } => "resources", Stage::Image { .. } => "image",
             Stage::State { .. } => "graphics-state", Stage::Font { .. } => "font", Stage::ColdFont { .. } => "reference-font", Stage::ColdGlyph { .. } => "type3-glyph",
-            Stage::ColdFinish { .. } => "font-codec", Stage::ColdForm { .. } => "form", Stage::ColdState { .. } => "direct-graphics-state", Stage::ColdResource { .. } => "resource", Stage::Rename(_) => "rename", Stage::Page(_) | Stage::PageGroup { .. } | Stage::Inherit(_) | Stage::Ancestor { .. } => "page",
+            Stage::ColdFinish { .. } => "font-codec", Stage::ColdForm { .. } => "form", Stage::ColdState { .. } => "direct-graphics-state", Stage::ColdResource { .. } => "resource", Stage::Rename(_) => "rename", Stage::Page(_) | Stage::PageGroup { .. } | Stage::PageTransition { .. } | Stage::Inherit(_) | Stage::Ancestor { .. } => "page",
             Stage::AnnotationArray(..) | Stage::Annotation(..) => "annotation", Stage::RoleStart | Stage::RoleArray { .. } | Stage::RoleStream { .. } => "content-role",
             Stage::Program => "content", Stage::Mirror(_) => "content-role", Stage::Publish => "publish-page", Stage::Navigation(_) => "navigation",
             Stage::Ready => "ready", Stage::Deferred(_) => "deferred", Stage::Cancelled => "cancelled", Stage::Closing | Stage::Closed => "close",
@@ -384,7 +385,7 @@ impl ControlledDocumentLiftCursor {
             Stage::Page(index) => {
                 let leaf = self.leaf.expect("active PDF page leaf");
                 let mut turn = None;
-                source.inspect(leaf.reference, &mut |value| { turn = Some(self.page_entry(value, leaf.reference, index)); });
+                source.inspect(leaf.reference, &mut |value| { turn = Some(self.page_entry(value, leaf.reference, index, grant)); });
                 turn.unwrap_or_else(|| self.defer(Barrier::Page))
             }
             Stage::PageGroup { owner, resume } => {
@@ -394,6 +395,11 @@ impl ControlledDocumentLiftCursor {
                 self.page.as_mut().expect("active typed page").group = Some(group);
                 self.stage = Stage::Page(resume);
                 work(0, 0)
+            }
+            Stage::PageTransition { owner, resume } => {
+                let mut turn = None;
+                source.inspect(owner, &mut |value| { turn = Some(self.page_transition(value, resume, grant)); });
+                turn.unwrap_or_else(|| self.defer_detail(Barrier::Page, "Trans"))
             }
             Stage::AnnotationArray(array, index, resume) => self.annotation_array(source, array, index, resume, grant),
             Stage::Annotation(array, index, resume, owner) => {
@@ -520,6 +526,9 @@ impl ControlledDocumentLiftCursor {
 
     fn catalog_entry(&mut self, value: Option<&PdfObject>, grant: CosGrant, index: usize) -> ControlledLiftReceipt {
         let Some(dict) = small_dict(value) else { return self.defer(Barrier::Catalog); };
+        if index == 0 && (dict_get(dict, "Type").and_then(PdfObject::as_name) != Some("Catalog") || dict_get(dict, "Pages").and_then(PdfObject::as_ref).is_none()) {
+            return self.defer(Barrier::Catalog);
+        }
         let Some(entry) = dict.get(index) else {
             self.stage = Stage::Info(0);
             return work(0, 0);
@@ -650,7 +659,7 @@ impl ControlledDocumentLiftCursor {
             return work(0, 0);
         };
         let mut count = None;
-        source.inspect(root, &mut |value| { count = small_dict(value).and_then(|dict| match dict_get(dict, "Count") { Some(PdfObject::Int(n)) => usize::try_from(*n).ok(), _ => None }).filter(|count| *count <= MAX_PAGES); });
+        source.inspect(root, &mut |value| { count = small_dict(value).filter(|dict| dict_get(dict, "Type").and_then(PdfObject::as_name) == Some("Pages")).and_then(|dict| match dict_get(dict, "Count") { Some(PdfObject::Int(n)) => usize::try_from(*n).ok(), _ => None }).filter(|count| *count <= MAX_PAGES); });
         let Some(count) = count else { return self.defer(Barrier::PageTree); };
         let roles = count;
         let snapshot = self.snapshot.as_mut().expect("active PDF lift snapshot");
@@ -735,7 +744,7 @@ impl ControlledDocumentLiftCursor {
         turn
     }
 
-    fn page_entry(&mut self, value: Option<&PdfObject>, owner: ObjRef, index: usize) -> ControlledLiftReceipt {
+    fn page_entry(&mut self, value: Option<&PdfObject>, owner: ObjRef, index: usize, grant: CosGrant) -> ControlledLiftReceipt {
         let Some(dict) = small_dict(value) else { return self.defer(Barrier::Page); };
         let Some(entry) = dict.get(index) else { self.stage = Stage::Inherit(0); return work(0, 0); };
         if entry.key.len() > MAX_COPY || dict[..index].iter().any(|other| other.key == entry.key) { return self.defer(Barrier::Page); }
@@ -777,10 +786,44 @@ impl ControlledDocumentLiftCursor {
                     None => return self.defer_detail(Barrier::Page, "Group"),
                 },
             }
-            _ => return self.defer_detail(Barrier::Page, &entry.key),
+            "Trans" => {
+                if let Some(owner) = value.as_ref() {
+                    self.stage = Stage::PageTransition { owner, resume: index + 1 };
+                    return work(0, 0);
+                }
+                return self.page_transition(Some(value), index + 1, grant);
+            }
+            key if PAGE_ENTRY_KEYS.contains(&key) => return self.defer_detail(Barrier::Page, key),
+            _ => return self.page_extra(dict, entry, index + 1, grant),
         }
         self.stage = Stage::Page(index + 1);
         work(0, 0)
+    }
+
+    fn page_transition(&mut self, value: Option<&PdfObject>, resume: usize, grant: CosGrant) -> ControlledLiftReceipt {
+        let Some(PdfObject::Dict(entries)) = value else { return self.defer_detail(Barrier::Page, "Trans"); };
+        let mut remaining = MAX_AUTHORED_PAGE_NODES;
+        let Some(bytes) = authored_dictionary_bytes(entries, 0, &mut remaining) else { return self.defer_detail(Barrier::Page, "Trans"); };
+        if let Some(denied) = budget(grant, bytes, 0) { return denied; }
+        self.page.as_mut().expect("active typed page").transition = Some(entries.clone());
+        self.stage = Stage::Page(resume);
+        work(bytes, 0)
+    }
+
+    fn page_extra(&mut self, dict: &[PdfDictEntry], entry: &PdfDictEntry, resume: usize, grant: CosGrant) -> ControlledLiftReceipt {
+        let mut remaining = MAX_AUTHORED_PAGE_NODES;
+        let Some(value_bytes) = authored_value_bytes(&entry.value, 0, &mut remaining) else { return self.defer_detail(Barrier::Page, &entry.key); };
+        let extra = &mut self.page.as_mut().expect("active typed page").extra;
+        let count = if extra.capacity() == 0 { dict.iter().filter(|item| !PAGE_ENTRY_KEYS.contains(&item.key.as_str())).count() } else { 0 };
+        let element_bytes = entry.key.len() + value_bytes;
+        if let Some(denied) = budget(grant, count * size_of::<PdfDictEntry>() + element_bytes, 0) { return denied; }
+        if count != 0 && extra.try_reserve_exact(count).is_err() {
+            return ControlledLiftReceipt { event: Err("unable to allocate authored PDF page entries"), ..work(0, 0) };
+        }
+        let table_bytes = if count == 0 { 0 } else { extra.capacity() * size_of::<PdfDictEntry>() };
+        extra.push(entry.clone());
+        self.stage = Stage::Page(resume);
+        work(table_bytes + element_bytes, 0)
     }
 
     fn annotation_array(&mut self, source: &mut dyn ObjectSource, array: AnnotationArray, index: usize, resume: usize, grant: CosGrant) -> ControlledLiftReceipt {
@@ -2424,6 +2467,29 @@ fn direct_bytes(value: &PdfObject) -> usize {
         PdfObject::Array(items) => items.iter().map(direct_bytes).sum(),
         PdfObject::Dict(entries) | PdfObject::Stream { dict: entries, .. } => entries.iter().map(|entry| size_of::<PdfDictEntry>() + entry.key.len() + direct_bytes(&entry.value)).sum(),
         _ => 0,
+    }
+}
+
+fn authored_dictionary_bytes(entries: &[PdfDictEntry], depth: usize, remaining: &mut usize) -> Option<usize> {
+    entries.iter().try_fold(entries.len().checked_mul(size_of::<PdfDictEntry>())?, |bytes, entry| {
+        bytes.checked_add(entry.key.len())?.checked_add(authored_value_bytes(&entry.value, depth + 1, remaining)?)
+    })
+}
+
+/// 🧮️ Counts the owned backing of one bounded direct COS clone and leaves references in the retained graph.
+fn authored_value_bytes(value: &PdfObject, depth: usize, remaining: &mut usize) -> Option<usize> {
+    if depth > CosLimits::default().depth { return None; }
+    *remaining = remaining.checked_sub(1)?;
+    match value {
+        PdfObject::Text(value) | PdfObject::Name(value) => Some(value.len()),
+        PdfObject::Str(value) => Some(value.len()),
+        PdfObject::Real(value) => Some(value.coefficient.len()),
+        PdfObject::Dict(entries) => authored_dictionary_bytes(entries, depth, remaining),
+        PdfObject::Array(items) => items.iter().try_fold(items.len().checked_mul(size_of::<PdfObject>())?, |bytes, item| {
+            bytes.checked_add(authored_value_bytes(item, depth + 1, remaining)?)
+        }),
+        PdfObject::Stream { .. } => None,
+        _ => Some(0),
     }
 }
 

@@ -124,6 +124,12 @@
       "memberId": "unresolved fire member",
       "thetaA": 38.2,
       "durationS": 39.3
+    },
+    {
+      "id": "fire-1",
+      "memberId": "unresolved fire member",
+      "thetaA": 38.2,
+      "durationS": 39.3
     }
   ],
   "fatigueDetails": [

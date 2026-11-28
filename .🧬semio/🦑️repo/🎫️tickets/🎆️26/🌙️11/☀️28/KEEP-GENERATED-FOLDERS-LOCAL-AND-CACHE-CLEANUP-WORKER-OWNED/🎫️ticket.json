@@ -1,0 +1,90 @@
+{
+  "title": "Keep Generated Folders Local and Cache Cleanup Worker-Owned",
+  "emoji": "🧹",
+  "status": "closed",
+  "description": "Forensics of the 2026-11-28 deletion of all generated folders and runner scripts; keep generated and local-only paths unreplicated and undeletable by sync; make a designated local worker the sole cache cleaner under a logged bilingual policy; add liveness and deadline mechanisms so workers never get stuck. Tests with fixtures for each.",
+  "summary": "Cause found: the idle ticket-output sweep of the build-agent sidecar removed the staffage ticket's 🗑️generated at 2026-11-28 09:48:49 CET (log .cache/f/sidecars/build-agent.log); it ignored ticket status and live processes, and the runner scripts ended because their state folder vanished. Fixes: boundary local-only policy (replica never shares/applies/prunes 🗑️generated or .cache/f in either spelling, independent of .gitignore); the sweep is now the single local output worker (closed tickets only, no live process via ps/lsof, idle/big/pressure limits, audit JSONL, dry run, bilingual reasons); repo clean and other deleters are refused and logged; sweep deadline, abandonment of hung sweeps, cancellation. Tests with language-agnostic fixtures, Python oracles and a third-party gitignore reference added; removal fixtures updated.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY/REPO-MECHANISMS",
+  "sessions": [
+    "8143f641-e9b9-42fd-b53e-4f15f3294dc9"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-28 11:57:03",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Forensics of the 2026-11-28 deletion of all generated folders and runner scripts; keep generated and local-only paths unreplicated and undeletable by sync; make a designated local worker the sole cache cleaner under a logged bilingual policy; add liveness and deadline mechanisms so workers never get stuck. Tests with fixtures for each."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 12:16:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "Cause found: the idle ticket-output sweep of the build-agent sidecar removed the staffage ticket's 🗑️generated at 2026-11-28 09:48:49 CET (log .cache/f/sidecars/build-agent.log); it ignored ticket status and live processes, and the runner scripts ended because their state folder vanished. Fixes: boundary local-only policy (replica never shares/applies/prunes 🗑️generated or .cache/f in either spelling, independent of .gitignore); the sweep is now the single local output worker (closed tickets only, no live process via ps/lsof, idle/big/pressure limits, audit JSONL, dry run, bilingual reasons); repo clean and other deleters are refused and logged; sweep deadline, abandonment of hung sweeps, cancellation. Tests with language-agnostic fixtures, Python oracles and a third-party gitignore reference added; removal fixtures updated.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️local-only.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/KEEP-GENERATED-FOLDERS-LOCAL-AND-CACHE-CLEANUP-WORKER-OWNED/🔍️forensics.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/KEEP-GENERATED-FOLDERS-LOCAL-AND-CACHE-CLEANUP-WORKER-OWNED/🩺️liveness.md"
+        }
+      ]
+    }
+  ]
+}

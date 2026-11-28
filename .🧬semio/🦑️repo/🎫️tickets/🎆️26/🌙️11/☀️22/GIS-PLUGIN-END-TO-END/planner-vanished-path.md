@@ -1,0 +1,24 @@
+# A dependency path that vanishes under the read
+
+## What happened (`single-s-plugin-composition-1.log`, service log reference `0ef0cd12`, 01:53)
+An owner (`📋️forms` project.json) lstat'ed a Cargo.toml below `…/🧬️mutations/🔬️probe-a/…` that a peer had deleted a moment before. The owner boundary (`ownerBoundaryFailureV1`) turned the ENOENT into `BUILD_SOURCE_UNPARSEABLE` (the typed "this owner's source cannot be loaded" failure) and the service answered "unexpected failure". Three separate defects, each of which alone would have been survivable:
+
+1. **The facts were lost in transit.** A failure crosses two process boundaries on the way to the client: the discovery farm child to the slice worker (`refsFailureV1` sent only `source,sha256,message`) and the slice worker to the service (`errorMessageV1` carried only `code,root,entry`). `source`, the settle flag `replicaUnsettled`, `unresolvedImport` and the ENOENT cause (with its path) did not arrive. The service then saw `code=BUILD_SOURCE_UNPARSEABLE` without `source`, so `ownerSourceOfV1` did not match and it fell to `request-failed` ("unexpected failure (reference …)"). This is the direct cause of the message you saw.
+2. **A vanished path was not recorded as a changed path.** The inventory follow-up (`followedPathsV1`, which forgets the owners that read a moved path and observes them again) only knew a bare ENOENT/ENOTDIR with a path, found by walking `cause`; the withheld-source wrapper hides it, and after the transport the cause is gone.
+3. **The settle test looked at the wrong file.** `replicaUnsettledV1` asked whether the importer (an old project.json) was written recently; the thing that changed is the directory that lost the package, which was never consulted. A source older than the window was therefore withheld as a standing fault.
+
+## Fix
+- `🚧️source-failure`: the failure now carries `vanishedPath` (absolute, inside the workspace) when the underlying error is ENOENT/ENOTDIR; `replicaUnsettledV1` also reads the write time of the nearest directory that still exists above it (removing an entry writes its parent), with the unresolved-import settle window. A dependency a peer deleted a moment ago is a replica that has not settled (typed `stale`, retry later, no restart count).
+- `🧲️membership-follow` `followedPathsV1` accepts `vanishedPath` anywhere in the cause chain, so the settle rounds forget exactly the owners whose rows name that path (and importers whose rows name it) and observe them again, while the read goes on. This works also when the cause was lost in transit.
+- Transport: `errorMessageV1`/`errorOfMessageV1` (worker to service) carry `source`, `sha256`, `vanishedPath`, `replicaUnsettled`, `unresolvedImport`, `watched` (at most 16 paths); the farm reply (`refsFailureV1` and its reader) carries `vanishedPath`, `replicaUnsettled`, `unresolvedImport`.
+- Typed final refusal: a path that is still missing after the re-observes is `host-graph-dependency-missing` (en: "the dependency {dependency} of {source} is missing and stayed missing after the owner was read again (...)", de: "die Abhängigkeit … fehlt und fehlte auch nach erneutem Lesen …"), `unserved`, retry later; a young one is `host-graph-replica-unsettled`. Neither is an "unexpected failure".
+- Other races checked: ENOENT/ENOTDIR of a readFile, a realpath, an lstat and a path below a file are classified with `vanishedPath`; a readdir/scandir ENOENT is deliberately not a source failure (`DIRECTORY_CALLS`) and is followed as a moved member by the existing path (`followedPathsV1` on the raw error); both asserted.
+
+## Tests
+- `🚧️source-failure/🧪️tests/🪦️vanished-dependency` (4 pass): package deleted mid-read is unsettled and names the path (also when only `vanishedPath` survives); a path gone longer than the window is withheld with the dependency named; readdir/readFile/realpath/ENOTDIR races; the farm reply and the worker message carry the facts and the service refusal is `host-graph-dependency-missing` (or `-replica-unsettled` when flagged), both languages.
+- `🧪️tests/🕸️graph/🩹️repair-rounds` (31 pass): a dependency package deleted mid-read, failure without cause: only that owner is observed again (`[1,1,1,2,1,1]`), one retry line naming the path, the read seals quiet.
+- Still green: `🚧️source-failure` 3, `⏳️replica-unsettled` 6 of 7, `🛟️farm-isolation` 5, `🛟️owner-withheld` 4.
+- Not mine: `⏳️replica-unsettled` "in the real memoizer" expects `owners:["c"]` as strings; the owner failure now carries owner objects (`owners:[{name}]` as in the repair-rounds tests), so that assertion is stale from an earlier peer change.
+
+## Activation
+Needs a service generation started after the edit (worker transport and failure refusal are service-side; the owner boundary and the farm are loaded by the worker at spawn). Your running composition run (not touched) keeps the code it started with.

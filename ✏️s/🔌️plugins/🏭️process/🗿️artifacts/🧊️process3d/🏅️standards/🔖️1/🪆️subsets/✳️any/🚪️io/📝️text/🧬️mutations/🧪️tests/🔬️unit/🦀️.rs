@@ -158,6 +158,7 @@ fn malformed_embedded_json_in_op_text_is_refused_without_panicking() {
     let (head, _) = valid.split_once("{").expect("op line embeds step json");
     let malformed = format!("{head}\"not json\"");
     assert!(std::panic::catch_unwind(|| <Process3dMutation as OpText>::parse_op(&malformed)).expect("parse_op must not panic").is_err());
-    let wrong_shape = valid.replace("\"measure\"", "\"measureX\"");
+    let wrong_shape = valid.replace("measure", "measureX");
+    assert_ne!(wrong_shape, valid, "the shape corruption must change the op line: {valid}");
     assert!(std::panic::catch_unwind(|| <Process3dMutation as OpText>::parse_op(&wrong_shape)).expect("parse_op must not panic").is_err());
 }

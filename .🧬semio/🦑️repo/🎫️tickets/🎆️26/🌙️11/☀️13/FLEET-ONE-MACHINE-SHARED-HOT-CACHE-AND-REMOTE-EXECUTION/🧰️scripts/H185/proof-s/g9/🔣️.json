@@ -1,0 +1,21 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "backoffSeconds": [2, 5, 10, 20, 40],
+    "maximumAttempts": 6,
+    "transientExits": ["runner-lost", "expired"],
+    "rateWindow": 8,
+    "classes": {"test": {"verbs": ["test", "test-file", "conformance", "concurrency", "bench"], "peakMegabytes": 2048}, "compile": {"verbs": ["run", "run-many", "typecheck", "cargo", "units", "incremental", "land"], "peakMegabytes": 3072}, "plan": {"verbs": ["graph", "show", "affected", "inputs", "preflight"], "peakMegabytes": 1536}, "generate": {"verbs": ["tools", "dependencies", "cache"], "peakMegabytes": 1024}}
+   }
+  },
+  "Messages": {
+   "const": {
+    "en": {"position": "[queue] position {position} of {total}; waits for {waitsFor}; about {eta} s at the measured rate of {rate} jobs per minute", "positionUnknown": "[queue] position {position}; waits for {waitsFor}; no measured rate yet", "retry": "[queue] attempt {attempt} ended with {exit}; trying again in {seconds} s (attempt {next} of {maximum})", "joined": "[queue] the same operation is already queued or running; this call joins it", "verdict": "{status} {key}: waited {waited} s, ran {ran} s, {attempts} attempt(s){shared}", "shared": ", shared run", "gaveUp": "[queue] no further attempt after {attempts}: {exit}", "empty": "queue run needs an operation, for example: repo scheduler run test core:build", "waitsForRunning": "{count} running job(s)", "waitsForNothing": "the next free slot"},
+    "de": {"position": "[Warteschlange] Platz {position} von {total}; wartet auf {waitsFor}; etwa {eta} s bei gemessener Rate von {rate} Aufträgen pro Minute", "positionUnknown": "[Warteschlange] Platz {position}; wartet auf {waitsFor}; noch keine gemessene Rate", "retry": "[Warteschlange] Versuch {attempt} endete mit {exit}; neuer Versuch in {seconds} s (Versuch {next} von {maximum})", "joined": "[Warteschlange] dieselbe Operation steht schon in der Schlange oder läuft; dieser Aufruf schließt sich an", "verdict": "{status} {key}: gewartet {waited} s, gelaufen {ran} s, {attempts} Versuch(e){shared}", "shared": ", gemeinsamer Lauf", "gaveUp": "[Warteschlange] kein weiterer Versuch nach {attempts}: {exit}", "empty": "queue run braucht eine Operation, zum Beispiel: repo scheduler run test core:build", "waitsForRunning": "{count} laufende(n) Auftrag/Aufträge", "waitsForNothing": "den nächsten freien Platz"}
+   }
+  }
+ }
+}

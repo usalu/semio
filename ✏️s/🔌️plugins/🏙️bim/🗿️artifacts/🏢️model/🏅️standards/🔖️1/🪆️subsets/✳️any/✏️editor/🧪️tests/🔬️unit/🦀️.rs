@@ -18,6 +18,10 @@ use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{apply_templa
 use semio_s_artifact_bim_model_coordination::editor::bim::commands::{arm_utility, attach_walls, create_entity, flip_walls, rename_entity, set_camera, set_field, set_view};
 use semio_s_artifact_bim_model_gestures::editor::bim::commands::{canvas_commit_draft, canvas_escape, cursor_keys, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move};
 use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
+use semio_s_artifact_bim_model_move_storey::editor::bim::commands::{browse_families, coordinate, move_storey, set_override};
+use semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys;
+use semio_s_artifact_bim_model_bim::editor::bim::commands::{export_schedule_csv, export_sheets};
+use semio_s_artifact_bim_model_coordination::editor::bim::commands::{create_view, edit_family, edit_schedule};
 use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app, canvas_scene, dispatch, dispatch_in, history_verb, render_text, view, world_scene};
 use semio_plugin::app::TypedOperationResultLane;
 use semio_plugin::PluginApp;
@@ -84,7 +88,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["w-south".into()] }),
         BimCommand::RenameEntity(rename_entity::RenameEntity { id: "st-first".into(), name: "Upper".into() }),
         BimCommand::SetField(set_field::SetField { ids: vec!["st-ground".into()], field: "height".into(), value: "3.4".into() }),
-        BimCommand::SetView(set_view::SetView { field: "storey".into(), value: "st-first".into(), pressed: None }),
+        BimCommand::SetView(set_view::SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }),
         BimCommand::SetCamera(set_camera::SetCamera { camera2d: Some(store::Viewport2d { x: 1.0, y: 2.0, zoom: 3.0 }), camera3d: None }),
         BimCommand::CanvasPointerDown(canvas_pointer_down::CanvasPointerDown { x: 10.0, y: 20.0, width: 800.0, height: 600.0, shift: true, ctrl: false, meta: false }),
         BimCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { x: 11.0, y: 21.0, width: 800.0, height: 600.0, ..Default::default() }),
@@ -157,6 +161,44 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::CursorPlace(cursor_keys::CursorPlace {}),
         BimCommand::EngagementInput(engagement_input::EngagementInput { value: "3, 4".into() }),
         BimCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: "@2<90".into() }),
+        BimCommand::ArmCeiling(arm_utility::ArmCeiling {}),
+        BimCommand::ArmCeilingSpace(arm_utility::ArmCeilingSpace {}),
+        BimCommand::ArmComponent(arm_utility::ArmComponent {}),
+        BimCommand::ArmDimension(arm_utility::ArmDimension {}),
+        BimCommand::ArmLeader(arm_utility::ArmLeader {}),
+        BimCommand::ArmLoadArea(arm_utility::ArmLoadArea {}),
+        BimCommand::ArmLoadLine(arm_utility::ArmLoadLine {}),
+        BimCommand::ArmLoadPoint(arm_utility::ArmLoadPoint {}),
+        BimCommand::ArmRamp(arm_utility::ArmRamp {}),
+        BimCommand::ArmRoute(arm_utility::ArmRoute {}),
+        BimCommand::ArmSupport(arm_utility::ArmSupport {}),
+        BimCommand::ArmTag(arm_utility::ArmTag {}),
+        BimCommand::ArmTextNote(arm_utility::ArmTextNote {}),
+        BimCommand::ArmViewport(arm_utility::ArmViewport {}),
+        BimCommand::GestureTurn(gesture_keys::GestureTurn {}),
+        BimCommand::GestureTurnBack(gesture_keys::GestureTurnBack {}),
+        BimCommand::GestureQuarter(gesture_keys::GestureQuarter {}),
+        BimCommand::GestureMirror(gesture_keys::GestureMirror {}),
+        BimCommand::GestureNext(gesture_keys::GestureNext {}),
+        BimCommand::GesturePrevious(gesture_keys::GesturePrevious {}),
+        BimCommand::GestureRaise(gesture_keys::GestureRaise {}),
+        BimCommand::GestureLower(gesture_keys::GestureLower {}),
+        BimCommand::GestureSystem(gesture_keys::GestureSystem {}),
+        BimCommand::CreateView(create_view::CreateView { kind: "section".into(), parent: "bldg-1".into(), name: "Section A".into() }),
+        BimCommand::EditFamily(edit_family::EditFamily { id: "fam-1".into(), part: "parameter".into(), op: "set".into(), key: "width".into(), value: "0.9".into() }),
+        BimCommand::EditSchedule(edit_schedule::EditSchedule { id: "sch-wall".into(), part: "column".into(), op: "add".into(), key: "length".into(), value: String::new() }),
+        BimCommand::ExportScheduleCsv(export_schedule_csv::ExportScheduleCsv { id: "sch-wall".into(), pressed: None }),
+        BimCommand::ExportSheets(export_sheets::ExportSheets { format: "pdf".into(), sheet: None, locale: Some("de".into()), pressed: None }),
+        BimCommand::PlaceComponent(browse_families::PlaceComponent { family: "fam-1".into() }),
+        BimCommand::OpenFamily(browse_families::OpenFamily { family: "fam-1".into() }),
+        BimCommand::SearchFamilies(browse_families::SearchFamilies { query: "door".into(), category: "door".into() }),
+        BimCommand::SetOverride(set_override::SetOverride { component: "cmp-1".into(), name: "width".into(), value: "1.2".into() }),
+        BimCommand::StoreyUp(move_storey::StoreyUp { ids: vec!["w-south".into()] }),
+        BimCommand::StoreyDown(move_storey::StoreyDown { ids: vec!["w-south".into()] }),
+        BimCommand::ViewClash(coordinate::ViewClash { first: "b-1".into(), second: "c-1".into(), mode: "zoom".into() }),
+        BimCommand::RaiseIssue(coordinate::RaiseIssue { set: "cs-frame".into(), first: "b-1".into(), second: "c-1".into() }),
+        BimCommand::CaptureViewpoint(coordinate::CaptureViewpoint { issue: "i-1".into() }),
+        BimCommand::RestoreViewpoint(coordinate::RestoreViewpoint { issue: "i-1".into() }),
     ]
 }
 
@@ -328,7 +370,7 @@ fn two_plan_windows_keep_their_own_storey_and_camera_and_the_document_stays_unto
                 let mut app = bim_app().await;
                 let (left, right) = two_plans();
                 let before = app.document_pack().await.expect("pack");
-                let moved = dispatch_in(&mut app, BimCommand::SetView(set_view::SetView { field: "storey".into(), value: "st-first".into(), pressed: None }), &left).await;
+                let moved = dispatch_in(&mut app, BimCommand::SetView(set_view::SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }), &left).await;
                 assert!(moved.wrote(TypedOperationResultLane::WindowConfig) && !moved.edited_document(), "a view parameter writes the window config lane only");
                 let panned = dispatch_in(&mut app, BimCommand::SetCamera(set_camera::SetCamera { camera2d: Some(store::Viewport2d { x: 4.0, y: -3.0, zoom: 25.0 }), camera3d: None }), &right).await;
                 assert!(panned.wrote(TypedOperationResultLane::WindowConfig));
@@ -399,7 +441,11 @@ async fn the_library_lists_the_types_and_materials_of_the_model() {
 #[semio_framework_async_macros::async_test]
 async fn the_schedule_lists_the_walls_and_the_section_cuts_them() {
     let mut app = bim_app().await;
-    let schedule_text = render_text(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY, &plain(Locale::En)).await;
+    assert!(dispatch(&mut app, BimCommand::CreateEntity(create_entity::CreateEntity { kind: "schedule".into(), parent: "wall".into(), name: "Wall schedule".into() })).await.edited_document());
+    let created = app.snapshot().expect("snapshot").schedules.keys().next().cloned().expect("the new wall schedule");
+    let schedule_window = view(Locale::En, &[("bim-schedule", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::WINDOW_KIND_ID)], Some("bim-schedule"));
+    assert!(dispatch_in(&mut app, BimCommand::SetView(set_view::SetView { field: "schedule".into(), value: created, pressed: None }), &schedule_window).await.wrote(TypedOperationResultLane::WindowConfig));
+    let schedule_text = render_text(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::schedule::BODY_KEY, &schedule_window).await;
     assert!(schedule_text.contains("South") && schedule_text.contains("Volume"), "{schedule_text}");
     let section_view = view(Locale::En, &[("bim-section", semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID)], Some("bim-section"));
     let section_scene = canvas_scene(&mut app, semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::BODY_KEY, &section_view).await;
@@ -448,5 +494,5 @@ semio_plugin::history_edit_acceptance_law!(
     "bim",
     semio_s_artifact_bim_model_bim::editor::bim::BimModelApp,
     semio_s_artifact_bim_model_bim::editor::bim::fixture::context::bim_app_manifest_for_tests,
-    "../../🏅️standards/🔖️1/🪆️subsets/✳️any"
+    fixtures_root = semio_framework_test_fixtures::repo_root!().join("✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any")
 );

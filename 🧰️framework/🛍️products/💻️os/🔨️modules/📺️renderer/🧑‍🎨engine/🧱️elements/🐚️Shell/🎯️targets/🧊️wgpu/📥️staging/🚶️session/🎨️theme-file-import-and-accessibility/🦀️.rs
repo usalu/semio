@@ -70,20 +70,6 @@ pub async fn present_media_export_bytes(filename: String, mime_type: String, byt
 /// `IMPORT_ABORT_ACTION_ID`: sent without a reason, a person's cancel, once a cancelled import handed the guest a chunk.
 pub const IMPORT_ABORT_ACTION_ID: &str = "importAbort";
 
-/// 🗣️ One document-transfer outcome a person is told about — React's `DOCUMENT_TRANSFER_NOTICE_LABELS_V1`, by its code
-/// `shell.documentTransfer.<notice>`; `{file}` names the file.
-pub fn import_transfer_notice(notice: &str, file: &str, locale: Locale) -> String {
-    let (en, de) = match notice {
-        "import-cancelled" => ("Import of “{file}” cancelled.", "Import von „{file}“ abgebrochen."),
-        _ => ("“{file}” could not be opened as a document.", "„{file}“ konnte nicht als Dokument geöffnet werden."),
-    };
-    match locale {
-        Locale::En => en,
-        Locale::De => de,
-    }
-    .replace("{file}", file)
-}
-
 impl<'ctx> SessionCtx<'ctx> {
     /// 🛑️ A person's Cancel of one import: its chunks are dropped, an import that already handed the guest a chunk arms the
     /// app's `importAbort` when the app declares it, and the person is told — React's `importOpenedFilesV1` cancel.

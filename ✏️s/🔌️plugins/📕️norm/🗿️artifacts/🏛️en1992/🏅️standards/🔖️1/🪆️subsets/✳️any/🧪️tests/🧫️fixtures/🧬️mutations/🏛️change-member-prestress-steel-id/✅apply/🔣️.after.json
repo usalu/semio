@@ -52,6 +52,12 @@
       "name": "Y1770S7",
       "fPk": 1770000000.0,
       "fP01k": 1520000000.0
+    },
+    {
+      "id": "prestress-steel-2",
+      "name": "Y1860S7",
+      "fPk": 1860000000.0,
+      "fP01k": 1700000000.0
     }
   ],
   "members": [
@@ -62,7 +68,7 @@
       "kind": "LiquidRetaining",
       "concreteGradeId": "c35",
       "reinforcementGradeId": "b500",
-      "prestressSteelId": "alt",
+      "prestressSteelId": "prestress-steel-2",
       "exposure": "Xc4",
       "width": 0.35,
       "height": 0.5,

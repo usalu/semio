@@ -17,6 +17,7 @@ import {blobPathOf,fleetInstallIndexV1,fleetInstallSeedV1,fleetInstallFingerprin
 import installSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import hardlinkCorpus from "./🔗️.json" with {type:"json"};
 import metadataCorpus from "./📋️metadata.json" with {type:"json"};
+import relocationCorpus from "./🪢️relocation.json" with {type:"json"};
 import {captureFleetInstallHardlinksV1} from "../🔗️hardlinks/🟦️.ts";
 
 const scratch:string[]=[];
@@ -218,6 +219,33 @@ test("Windows junction targets (backslashes, extended prefix) compare and rewrit
  expect(await rewriteFleetInstallLinksV1(left,["node_modules"],"C:\\stores\\a","D:\\other",none,"win32")).toBe(1);
  expect(readlinkSync(join(left,"node_modules","pkg"))).toBe("D:\\other\\j\\owner\\pkg");expect(readlinkSync(join(left,"node_modules","rel"))).toBe("..\\rel");
  expect(await fleetInstallFingerprintV1(left,["node_modules"],"D:\\other",none,"win32")).toBe(b);
+});
+
+for(const {alias,root,preserve} of relocationCorpus)test("fleet relocation preserves another checkout through a "+alias+" alias",async()=>{
+ const source=directory("source"),target=directory("target"),generation=directory("generation"),mounted=directory("mounted");
+ const type=process.platform==="win32"?"junction":"dir",provider=join(source,"packages","workspace");
+ const live=join(mounted,...root.slice(alias.length).split("/").filter(Boolean));
+ mkdirSync(provider,{recursive:true});mkdirSync(live,{recursive:true});
+ const location=join(generation,...alias.split("/")),binding=join(live,"workspace");
+ mkdirSync(dirname(location),{recursive:true});
+ symlinkSync(provider,binding,type);symlinkSync(mounted,location,type);
+ const observe=()=>python("import os,sys; print(os.readlink(sys.argv[1]))",binding);
+ const original=readlinkSync(binding),before=await observe();
+ await expect(rewriteFleetInstallLinksV1(generation,[root],source,target,()=>{})).rejects.toThrow("Physical fleet install directory required");
+ expect(JSON.stringify(await observe())===JSON.stringify(before)).toBe(preserve);
+ expect(readlinkSync(binding)===original).toBe(preserve);
+});
+
+test("fleet restore refuses a mounted workspace slot before creating dependency directories",async()=>{
+ const store=directory("store"),source=directory("source"),target=directory("target"),mounted=directory("mounted");
+ populate(source);
+ expect(await fleetInstallPublishV1(request(source,store))).toBe(true);
+ const restore=request(target,store);
+ mkdirSync(join(target,"w"));
+ symlinkSync(mounted,join(target,"w","0"),process.platform==="win32"?"junction":"dir");
+ expect(await fleetInstallRestoreV1(restore)).toBe(false);
+ expect(readdirSync(mounted)).toEqual([]);
+ expect(existsSync(join(target,"node_modules"))).toBe(false);
 });
 
 test("attack: a pack from another lockfile, an unsigned or re-signed pack and a pack of an unregistered origin are never restored; the right one is",async()=>{

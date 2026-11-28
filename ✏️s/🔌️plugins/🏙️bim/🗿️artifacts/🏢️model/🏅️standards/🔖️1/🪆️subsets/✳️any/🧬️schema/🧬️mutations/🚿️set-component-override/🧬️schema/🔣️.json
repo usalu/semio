@@ -34,7 +34,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "text",
-        "role": "identity",
+        "role": "value",
         "label": {
           "en": "Parameter name",
           "de": "Parametername"

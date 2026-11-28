@@ -1,0 +1,406 @@
+{
+ "version": 1,
+ "workspace": {
+  "✏️s/Cargo.toml": "[workspace]\nmembers=[\"base\",\"mid\",\"app\",\"glob\",\"top\",\"lone\",\"tester\"]\nresolver=\"2\"\n",
+  "✏️s/base/Cargo.toml": "[package]\nname=\"base\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2}}}\npub fn one()->u32{helper()+1}\nfn helper()->u32{1}\n",
+  "✏️s/mid/Cargo.toml": "[package]\nname=\"mid\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nbase={path=\"../base\"}\n",
+  "✏️s/mid/src/lib.rs": "pub use base::Cfg;\npub fn two()->u32{base::one()+1}\n",
+  "✏️s/app/Cargo.toml": "[package]\nname=\"app\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nmid={path=\"../mid\"}\n",
+  "✏️s/app/src/lib.rs": "pub fn three()->u32{mid::two()+mid::Cfg::new().a}\n",
+  "✏️s/glob/Cargo.toml": "[package]\nname=\"glob\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nbase={path=\"../base\"}\n",
+  "✏️s/glob/src/lib.rs": "pub use base::*;\n",
+  "✏️s/top/Cargo.toml": "[package]\nname=\"top\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dependencies]\nglob={path=\"../glob\"}\n",
+  "✏️s/top/src/lib.rs": "pub fn four()->u32{glob::one()+1}\n",
+  "✏️s/lone/Cargo.toml": "[package]\nname=\"lone\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+  "✏️s/lone/src/lib.rs": "pub fn five()->u32{5}\n",
+  "✏️s/tester/Cargo.toml": "[package]\nname=\"tester\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[dev-dependencies]\nbase={path=\"../base\"}\n",
+  "✏️s/tester/src/lib.rs": "pub fn six()->u32{6}\n",
+  "✏️s/tester/tests/uses.rs": "#[test]\nfn uses(){assert_eq!(base::one(),2);}\n"
+ },
+ "reverse": {
+  "base": {
+   "direct": [
+    "glob",
+    "mid",
+    "tester"
+   ],
+   "closure": [
+    [
+     "glob",
+     1
+    ],
+    [
+     "mid",
+     1
+    ],
+    [
+     "tester",
+     1
+    ],
+    [
+     "app",
+     2
+    ],
+    [
+     "top",
+     2
+    ]
+   ]
+  },
+  "mid": {
+   "direct": [
+    "app"
+   ],
+   "closure": [
+    [
+     "app",
+     1
+    ]
+   ]
+  },
+  "glob": {
+   "direct": [
+    "top"
+   ],
+   "closure": [
+    [
+     "top",
+     1
+    ]
+   ]
+  },
+  "lone": {
+   "direct": [],
+   "closure": []
+  },
+  "app": {
+   "direct": [],
+   "closure": []
+  }
+ },
+ "edits": [
+  {
+   "id": "body-only",
+   "files": {
+    "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2}}}\npub fn one()->u32{helper()+1}\nfn helper()->u32{2}\n"
+   },
+   "mode": "touched",
+   "dependents": [],
+   "broken": []
+  },
+  {
+   "id": "private-item",
+   "files": {
+    "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2}}}\npub fn one()->u32{helper()+1}\nfn helper()->u32{1}\nstruct Hidden;\n"
+   },
+   "mode": "touched",
+   "dependents": [],
+   "broken": []
+  },
+  {
+   "id": "rename",
+   "files": {
+    "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2}}}\npub fn uno()->u32{helper()+1}\nfn helper()->u32{1}\n"
+   },
+   "mode": "callers",
+   "dependents": [
+    "glob",
+    "mid",
+    "tester",
+    "top"
+   ],
+   "broken": [
+    "mid",
+    "tester",
+    "top"
+   ]
+  },
+  {
+   "id": "new-field",
+   "files": {
+    "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32,pub c:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2,c:3}}}\npub fn one()->u32{helper()+1}\nfn helper()->u32{1}\n"
+   },
+   "mode": "callers",
+   "dependents": [
+    "app",
+    "glob",
+    "mid"
+   ],
+   "broken": []
+  },
+  {
+   "id": "signature",
+   "files": {
+    "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2}}}\npub fn one()->u64{helper()as u64+1}\nfn helper()->u32{1}\n"
+   },
+   "mode": "callers",
+   "dependents": [
+    "glob",
+    "mid",
+    "tester",
+    "top"
+   ],
+   "broken": [
+    "mid",
+    "top"
+   ]
+  },
+  {
+   "id": "manifest",
+   "files": {
+    "✏️s/base/Cargo.toml": "[package]\nname=\"base\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[features]\nextra=[]\n"
+   },
+   "mode": "closure",
+   "dependents": [
+    "app",
+    "glob",
+    "mid",
+    "tester",
+    "top"
+   ],
+   "broken": []
+  },
+  {
+   "id": "test-file",
+   "files": {
+    "✏️s/base/tests/api.rs": "#[test]\nfn api(){assert_eq!(base::one(),2);}\n"
+   },
+   "mode": "touched",
+   "dependents": [],
+   "broken": []
+  },
+  {
+   "id": "rename-and-touch-forwarder",
+   "files": {
+    "✏️s/base/src/lib.rs": "pub struct Cfg{pub a:u32,b:u32}\nimpl Cfg{pub fn new()->Cfg{Cfg{a:1,b:2}}}\npub fn uno()->u32{helper()+1}\nfn helper()->u32{1}\n",
+    "✏️s/glob/src/lib.rs": "pub use base::*;\n// touched in the same landing\n"
+   },
+   "touched": [
+    "base",
+    "glob"
+   ],
+   "mode": "callers",
+   "dependents": [
+    "mid",
+    "tester",
+    "top"
+   ],
+   "broken": [
+    "mid",
+    "tester",
+    "top"
+   ]
+  }
+ ],
+ "surface": [
+  {
+   "id": "fn-body",
+   "before": "pub fn a()->u32{1}\n",
+   "after": "pub fn a()->u32{2}\n",
+   "changed": [],
+   "oracle": true
+  },
+  {
+   "id": "fn-signature",
+   "before": "pub fn a()->u32{1}\n",
+   "after": "pub fn a()->u64{1}\n",
+   "changed": [
+    "a"
+   ],
+   "oracle": true
+  },
+  {
+   "id": "added-pub",
+   "before": "pub fn a()->u32{1}\n",
+   "after": "pub fn a()->u32{1}\npub fn b()->u32{1}\n",
+   "changed": [
+    "b"
+   ],
+   "oracle": true
+  },
+  {
+   "id": "removed-pub",
+   "before": "pub fn a()->u32{1}\npub fn b()->u32{1}\n",
+   "after": "pub fn a()->u32{1}\n",
+   "changed": [
+    "b"
+   ],
+   "oracle": true
+  },
+  {
+   "id": "private-only",
+   "before": "pub fn a()->u32{1}\nfn p()->u32{1}\n",
+   "after": "pub fn a()->u32{1}\nfn p()->u64{1}\n",
+   "changed": [
+    "p"
+   ],
+   "oracle": true
+  },
+  {
+   "id": "struct-field",
+   "before": "pub struct S{pub x:u32}\n",
+   "after": "pub struct S{pub x:u32,pub y:u32}\n",
+   "changed": [
+    "S",
+    "x",
+    "y"
+   ],
+   "oracle": false
+  },
+  {
+   "id": "enum-variant",
+   "before": "pub enum E{A,B}\n",
+   "after": "pub enum E{A,B,C}\n",
+   "changed": [
+    "A",
+    "B",
+    "C",
+    "E"
+   ],
+   "oracle": false
+  },
+  {
+   "id": "trait-member",
+   "before": "pub trait T{fn f(&self);}\n",
+   "after": "pub trait T{fn f(&self);fn g(&self);}\n",
+   "changed": [
+    "T",
+    "f",
+    "g"
+   ],
+   "oracle": false
+  },
+  {
+   "id": "comment-spacing",
+   "before": "pub fn a()->u32{1}\n",
+   "after": "// note\npub  fn   a( ) -> u32 { 1 }\n",
+   "changed": [],
+   "oracle": false
+  },
+  {
+   "id": "restricted-pub",
+   "before": "pub(crate) fn a()->u32{1}\n",
+   "after": "pub(crate) fn a()->u64{1}\n",
+   "changed": [
+    "a"
+   ],
+   "oracle": false
+  }
+ ],
+ "decisions": [
+  {
+   "shared": false,
+   "before": "x",
+   "after": "y",
+   "check": null,
+   "expect": "flow"
+  },
+  {
+   "shared": true,
+   "before": "x",
+   "after": "x",
+   "check": null,
+   "expect": "flow"
+  },
+  {
+   "shared": true,
+   "before": "x",
+   "after": "y",
+   "check": null,
+   "expect": "hold"
+  },
+  {
+   "shared": true,
+   "before": "x",
+   "after": "y",
+   "check": "passed",
+   "expect": "publish"
+  },
+  {
+   "shared": true,
+   "before": "x",
+   "after": "y",
+   "check": "failed",
+   "expect": "refuse"
+  },
+  {
+   "shared": true,
+   "before": "x",
+   "after": "y",
+   "check": "unverified",
+   "expect": "hold"
+  },
+  {
+   "shared": false,
+   "before": "x",
+   "after": "y",
+   "check": "failed",
+   "expect": "flow"
+  }
+ ],
+ "jobs": [
+  {
+   "free": null,
+   "expect": 4
+  },
+  {
+   "free": 0,
+   "expect": 1
+  },
+  {
+   "free": 1536,
+   "expect": 1
+  },
+  {
+   "free": 3072,
+   "expect": 2
+  },
+  {
+   "free": 6143,
+   "expect": 3
+  },
+  {
+   "free": 6144,
+   "expect": 4
+  },
+  {
+   "free": 20000,
+   "expect": 4
+  }
+ ],
+ "shared": [
+  {
+   "direct": 19,
+   "declared": false,
+   "exempt": false,
+   "expect": false
+  },
+  {
+   "direct": 20,
+   "declared": false,
+   "exempt": false,
+   "expect": true
+  },
+  {
+   "direct": 0,
+   "declared": true,
+   "exempt": false,
+   "expect": true
+  },
+  {
+   "direct": 50,
+   "declared": true,
+   "exempt": true,
+   "expect": false
+  }
+ ],
+ "policy": {
+  "memory": {
+   "ceilingMegabytes": 1536,
+   "capMegabytes": 6144,
+   "jobsMaximum": 8
+  },
+  "directDependentsThreshold": 20
+ }
+}

@@ -1,8 +1,9 @@
+import { python } from "./command-python.ts";
 import { strict as assert } from "node:assert";
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { join } from "node:path";
-import type { Browser, Page } from "playwright";
+import { join, resolve } from "node:path";
+import type { Browser, ConsoleMessage, Download, Page } from "playwright";
 
 /** 🧰️ Shared kit of the PDF 1.7 pane journeys (port 6260): one browser session per step with notice, console-fault and download recorders, form-driven actions, Save and Open through the real Actions rail, and the verdict runner.
  * Used by `pdf-pane-journey.ts` and the action sweeps (`sweep-*.ts`); host from `serve-pdf-native.sh`.
@@ -13,7 +14,8 @@ export const root = process.cwd();
 const osDev = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev";
 export const fixture = join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
 const url = process.env.PDF_PANE_URL ?? "http://127.0.0.1:6260/";
-export const out = join(import.meta.dir, "🗑️generated", process.env.PDF_JOURNEY_OUT ?? "pdf-journey");
+export const fixtures = process.env.PDF_JOURNEY_FIXTURES ?? join(import.meta.dir, "🗑️generated", "fixtures");
+export const out = resolve(import.meta.dir, "🗑️generated", process.env.PDF_JOURNEY_OUT ?? "pdf-journey");
 const OPEN_BOUND_MS = Number(process.env.PDF_OPEN_BOUND_MS ?? 120_000);
 const OPENED = /^shell\.(?:documentTransfer\.(?:file-opened|file-open-failed|open-cancelled|transfer-busy)|openFile\.[^|]+)\|/u;
 
@@ -34,6 +36,7 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
   const page = await context.newPage();
   await page.addInitScript(() => {
     const seen: string[] = [];
+    const observed = new WeakMap<Element, string>();
     const announced: { code: string; role: string | null; live: string | null; text: string }[] = [];
     Object.defineProperty(window, "__journeyNotices", { value: seen });
     Object.defineProperty(window, "__journeyAnnounced", { value: announced });
@@ -41,7 +44,7 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
       for (const element of document.querySelectorAll("[data-semio-transient-notice]")) {
         const text = (element.firstChild?.textContent ?? element.textContent ?? "").trim();
         const line = `${element.getAttribute("data-notice-code") ?? ""}|${text}`.slice(0, 300);
-        if (!seen.includes(line)) { seen.push(line); announced.push({ code: element.getAttribute("data-notice-code") ?? "", role: element.getAttribute("role"), live: element.getAttribute("aria-live"), text }); }
+        if (observed.get(element) !== line) { observed.set(element, line); seen.push(line); announced.push({ code: element.getAttribute("data-notice-code") ?? "", role: element.getAttribute("role"), live: element.getAttribute("aria-live"), text }); }
       }
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
@@ -60,16 +63,30 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     if (await page.locator(selector).count() === 0) await unfoldActionsRail(page);
     return clickUncovered(page, selector);
   };
-  const open = async (path: string) => {
+  const open = async (path: string, timeout = OPEN_BOUND_MS) => {
+    const previous = page.locator("[data-semio-transient-notice] button");
+    if (await previous.count()) await previous.first().click({ timeout: 1500 }).catch(() => undefined);
     const cursor = (await notices()).length;
     const [chooser, pressed] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30_000 }), press("openArtifactFile")]);
     await chooser.setFiles(path);
     let notice: string | undefined;
-    for (const deadline = Date.now() + OPEN_BOUND_MS; notice === undefined && Date.now() < deadline; await page.waitForTimeout(500)) notice = (await notices()).slice(cursor).find(line => OPENED.test(line));
+    for (const deadline = Date.now() + timeout; notice === undefined && Date.now() < deadline; await page.waitForTimeout(500)) notice = (await notices()).slice(cursor).find(line => OPENED.test(line));
     return { pressed, notice: notice ?? "no notice within the bound" };
   };
-  const save = async (name: string) => {
-    const [download, pressed] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), press("saveArtifactFile")]);
+  const save = async (name: string, timeout = Number(process.env.PDF_SAVE_BOUND_MS ?? 90_000)) => {
+    let resolveDownload!: (download: Download) => void;
+    let rejectDownload!: (reason: Error) => void;
+    const terminal = new Promise<Download>((resolve, reject) => { resolveDownload = resolve; rejectDownload = reject; });
+    const onConsole = (entry: ConsoleMessage) => {
+      if (/\bshell\.documentTransfer\.file-save-failed\b/u.test(entry.text())) rejectDownload(new Error(entry.text()));
+    };
+    const onClose = () => rejectDownload(new Error("The page closed during Save"));
+    page.on("download", resolveDownload).on("console", onConsole).on("close", onClose);
+    const timer = setTimeout(() => rejectDownload(new Error(`No download within ${timeout} ms`)), timeout);
+    const [download, pressed] = await Promise.all([terminal, press("saveArtifactFile")]).finally(() => {
+      clearTimeout(timer);
+      page.off("download", resolveDownload).off("console", onConsole).off("close", onClose);
+    });
     const path = join(out, name);
     await download.saveAs(path);
     return { pressed, path, suggested: download.suggestedFilename(), bytes: new Uint8Array(await Bun.file(path).arrayBuffer()) };
@@ -132,39 +149,57 @@ export const titleInFile = (content: string, title: string) => content.includes(
 export const isPrefix = (prefix: Uint8Array, bytes: Uint8Array) => bytes.byteLength > prefix.byteLength && prefix.every((value, index) => bytes[index] === value);
 /** 🎯️ The input ledger's one console line for the refusals a step provokes on purpose and checks in its own verdict (the out-of-range insert answers `stdio.pdf.page-number-out-of-range`, shown as an announced localized notice). */
 export const intended = /^warning: input #\d+ insert-text refused: dispatch-failed \(user[^)]*\) — stdio\.pdf\.page-number-out-of-range$/u;
-export const consoleVerdict = (language: string, pane: { faults: string[] }) => {
-  const unexpected = pane.faults.filter(fault => !intended.test(fault));
-  verdicts.push({ step: `${language}: no console errors beyond known noise`, pass: unexpected.length === 0, evidence: { faults: unexpected.slice(0, 12), intended: pane.faults.filter(fault => intended.test(fault)) } });
+export const consoleVerdict = (language: string, pane: { faults: string[] }, allowed = intended) => {
+  const unexpected = pane.faults.filter(fault => !allowed.test(fault));
+  verdicts.push({ step: `${language}: no console errors beyond known noise`, pass: unexpected.length === 0, evidence: { faults: unexpected.slice(0, 12), intended: pane.faults.filter(fault => allowed.test(fault)) } });
 };
 
 /** 🔮️ Runs the third-party oracle (`journey-oracle.py`, pymupdf and pypdf) with `args`; returns its exit and output. */
-export const oracle = (...args: string[]) => { const run = Bun.spawnSync(["uv", "run", "--offline", "--with", "pymupdf==1.26.7", "--with", "pypdf", "python", "-I", join(import.meta.dir, "journey-oracle.py"), ...args], { stdout: "pipe", stderr: "pipe" }); return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-2000) }; };
+export const oracle = (...args: string[]) => { const run = Bun.spawnSync([...python, join(import.meta.dir, "journey-oracle.py"), ...args], { stdout: "pipe", stderr: "pipe" }); return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-2000) }; };
 
 /** 🧭️ Runs `steps` (argv, else `defaults`) with `handlers`, each step in its own browser process, so one step's tree footprint never carries into the next (the host warden cancels a headless browser tree above its cap); a disconnect that the journey did not ask for is recorded with the step it hit. Writes `journey.json` and sets the exit code. */
 export async function runSteps(defaults: string[], handlers: Record<string, (browser: Browser) => Promise<void>>) {
   const steps = process.argv.slice(2).length > 0 ? process.argv.slice(2) : defaults;
   const signals: string[] = [];
-  for (const signal of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.on(signal, () => signals.push(`${new Date().toISOString()} ${signal}`));
+  let stopping = false;
+  let active: Browser | undefined;
+  let reported = 0;
+  const checkpoint = async () => {
+    const pending = join(out, "journey.pending");
+    await writeFile(pending, `${JSON.stringify(verdicts, (_, value) => value instanceof Uint8Array ? `${value.byteLength} bytes` : value, 2)}\n`);
+    await rename(pending, join(out, "journey.json"));
+    for (const verdict of verdicts.slice(reported)) console.log(`${verdict.pass ? "PASS" : "FAIL"} ${verdict.step}`);
+    reported = verdicts.length;
+  };
+  for (const signal of ["SIGTERM", "SIGHUP", "SIGINT"] as const) process.on(signal, () => {
+    stopping = true;
+    signals.push(`${new Date().toISOString()} ${signal}`);
+    void active?.close().catch(() => undefined);
+  });
   try {
     for (const step of steps) {
-      const handler = handlers[step];
-      const browser = await chromium.launch({ handleSIGHUP: false, handleSIGINT: false, handleSIGTERM: false });
+      if (stopping) break;
       let closing = false;
-      browser.on("disconnected", () => { if (!closing) signals.push(`${new Date().toISOString()} ${step}: browser disconnected`); });
       try {
+        const handler = handlers[step];
         if (handler === undefined) throw new Error(`Unknown journey step: ${step}`);
-        await handler(browser);
+        active = await chromium.launch({ handleSIGHUP: false, handleSIGINT: false, handleSIGTERM: false });
+        active.on("disconnected", () => {
+          if (!closing && !stopping) signals.push(`${new Date().toISOString()} ${step}: browser disconnected`);
+        });
+        if (!stopping) await handler(active);
       } catch (error) {
         verdicts.push({ step, pass: false, evidence: { error: String(error).slice(0, 2000) } });
       } finally {
         closing = true;
-        await browser.close().catch(() => undefined);
+        await active?.close().catch(() => undefined);
+        active = undefined;
+        await checkpoint();
       }
     }
   } finally {
     if (signals.length > 0) verdicts.push({ step: "driver signals and browser disconnects", pass: false, evidence: { signals } });
-    await writeFile(join(out, "journey.json"), `${JSON.stringify(verdicts, (_, value) => value instanceof Uint8Array ? `${value.byteLength} bytes` : value, 2)}\n`);
+    await checkpoint();
   }
-  for (const verdict of verdicts) console.log(`${verdict.pass ? "PASS" : "FAIL"} ${verdict.step}`);
-  process.exitCode = verdicts.every(verdict => verdict.pass) ? 0 : 1;
+  process.exitCode = verdicts.length > 0 && verdicts.every(verdict => verdict.pass) ? 0 : 1;
 }

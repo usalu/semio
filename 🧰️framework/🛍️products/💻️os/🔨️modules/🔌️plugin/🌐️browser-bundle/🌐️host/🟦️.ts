@@ -1,3 +1,4 @@
+import { guestFaultError } from "../../🧬️schema/🩹️guest-fault/🟦️.ts";
 export type BrowserHostIdentity = Readonly<{ actorId: string; activationGeneration: bigint }>;
 export type BrowserHostResult<T = unknown> = Readonly<{ tag: "ok"; val: T }> | Readonly<{ tag: "err"; val: Uint8Array }>;
 export type BrowserHostFrame = BrowserHostIdentity & Readonly<{ kind: "frame"; frame: Readonly<{ kind: "Envelope"; envelope: Readonly<{ to: "kernel"; from: Readonly<{ kind: "actor"; id: string }>; lane: "Background"; seq: number; deadlineMs: null; coalesce: null; cancelOf: null; payload: Readonly<{ kind: string; payload: unknown }> }> }> }>;
@@ -155,7 +156,7 @@ export function createBrowserHostActivation(identity: BrowserHostIdentity, port:
   };
   const call = (effect: string) => (params: unknown) => request(effect, params);
   const fire = (kind: string, payload: unknown) => post(nextSequence(), kind, payload);
-  const pure = Object.freeze({ log(level: string, message: string) { check(); port.log(level, message); }, nowMs() { check(); return port.nowMs(); }, operationClockUs() { check(); const original = originalClock.call(port); if (original !== undefined && (typeof original !== "bigint" || original < 0n || original > 0xffffffffffffffffn)) throw new Error("browser host: invalid original operation clock"); return original; }, actorExecutionClockUs() { check(); return undefined; }, traceSpan(name: string) { check(); port.traceSpan(name); } });
+  const pure = Object.freeze({ log(level: string, message: string) { check(); port.log(level, message); }, nowMs() { check(); return port.nowMs(); }, operationClockUs() { check(); const original = originalClock.call(port); if (original !== undefined && (typeof original !== "bigint" || original < 0n || original > 0xffffffffffffffffn)) throw new Error("browser host: invalid original operation clock"); return original; }, actorExecutionClockUs() { check(); return undefined; }, traceSpan(name: string) { check(); port.traceSpan(name); }, reportFault(fault: Uint8Array): never { throw guestFaultError(fault); } });
   const hostAsync = Object.freeze({
     storageRead: call("storage-read"), storageWrite: call("storage-write"), storageDelete: call("storage-delete"),
     blobLoad: call("blob-load"), blobWrite: call("blob-write"), blobRead: (hash: string) => request("blob-read", { hash }, stream, true),

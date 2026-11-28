@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawn,spawnSync} from "node:child_process";
-import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -12,7 +12,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {landOverlayBaseV1,landSlotOverrunV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,landSlotStateV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
-import {landBindDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1,landFailureSignatureV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
+import {landBindDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1,landFailedTestNamesV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
 import {landResultProblemsV1,landRunV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {renderLandResultV1,runLandCliV1} from "../⌨️command/🟦️.ts";
 
@@ -63,7 +63,7 @@ test("every message exists in English and German with the same placeholders, and
  }
  expect([...CATALOG_LANGUAGES_V1]).toEqual(["en","de"]);
  const usage=textV1(texts as never,"usage","de");
- for(const word of ["checkout","delete","check","apply","rollback","status"])expect(usage).toContain(word);
+ for(const word of ["checkout","delete","check","verify","apply","rollback","status"])expect(usage).toContain(word);
  expect(()=>landArgumentsV1(["--nope","x"])).toThrow();
  expect(()=>landArgumentsV1(["--lane"])).toThrow();
  expect(landArgumentsV1(["--lane=a","--outage","--","dir"])).toMatchObject({lane:"a",outage:true,words:["dir"]});
@@ -178,28 +178,51 @@ test("a temporary debug line in a written file under a checked root refuses the 
  expect(breach.status).toBe("failed");expect(asked).toBe(1);expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");
 }));
 
-test("a test that fails in the overlay exactly as it fails on the live tree is reported as pre-existing and does not refuse; a new or different failure does",scratch(async directory=>{
+test("a failing declared test fails the gate even when it fails the same way on the live tree, names the failing tests in English and German, and never runs the live tree as a baseline",scratch(async directory=>{
  const env=mini(directory);
  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
- const failing=(signature:string)=>async()=>({passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",signature}]});
- const calls:string[]=[];
- const same=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>{calls.push(req.overlay.endsWith("live")?"live":"overlay");return failing("red [1.2s]".replace(/\[.*\]/,"")+(req.overlay.includes("overlay")?"":""))();},cacheDirectory:env.cache,now:inSlot},env.limits);
- expect(same.status).toBe("landed");expect(calls).toEqual(["overlay","live"]);
- expect(same.gates.find(row=>row.id==="tests")!.detail.join("\n")).toContain("pre-existing");
- write(env.root,"lib/a.ts","export const a=1;\n");
- stageEdit(env,{"lib/a.ts":"export const a=3;\n"});
- const different=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>failing(req.overlay.endsWith("live")?"old failure":"new failure")(),cacheDirectory:env.cache,now:inSlot},env.limits);
- expect(different.status).toBe("failed");
+ const calls:string[]=[],red:NonNullable<LandFlowPortsV1["tests"]>=async req=>{calls.push(req.overlay===env.root?"live":"overlay");return {passed:false,lines:[],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["the law holds","the law holds twice"],detail:"failed"}]};};
+ for(const [language,expected] of [["en","2 failing test(s): the law holds; the law holds twice"],["de","2 fehlschlagende(r) Test(s): the law holds; the law holds twice"]] as const){
+  const result=await landRunV1(env.root,{...request(env.stage,{outage:true},"check"),language},{...stub,tests:red,cacheDirectory:env.cache,now:inSlot},env.limits);
+  expect(result.status).toBe("failed");
+  const row=result.gates.find(entry=>entry.id==="tests")!;
+  expect(row.status).toBe("failed");expect(row.detail.join("\n")).toContain(expected);
+  expect(renderLandResultV1(result,language)).toContain(expected);
+ }
+ expect(calls).toEqual(["overlay","overlay"]);
+ const land=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:red,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(land.status).toBe("failed");expect(land.landings).toBe(false);expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");
+ const crash=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async()=>({passed:false,lines:[],failures:[{file:"lib/🧪️tests/🟦️.ts",names:[],detail:"failed SyntaxError: boom"}]}),cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(crash.status).toBe("failed");expect(crash.gates.find(entry=>entry.id==="tests")!.detail.join("\n")).toContain("failed without a named test: failed SyntaxError: boom");
 }));
 
-test("a failure signature names the failing tests and ignores roots, timings and runner noise",()=>{
- const one="x /ov/a.ts: (fail) the law holds [1.2s] | [script] build:x remains active (shared, 29 s)",two="x /live/a.ts: (fail) the law holds [88.7ms]\n[budget] busy";
- expect(landFailureSignatureV1(one,["/ov"])).toBe(landFailureSignatureV1(two,["/live"]));
- expect(landFailureSignatureV1(one,[])).toBe("failed: the law holds");
- expect(landFailureSignatureV1("boom 12 s at /ov/x",["/ov"])).toBe(landFailureSignatureV1("boom 9 s at /live/x",["/live"]));
- expect(landFailureSignatureV1("(fail) a\n(fail) b",[])).not.toBe(landFailureSignatureV1("(fail) a",[]));
+test("the failing tests are the `(fail)` lines of the runner output, timings removed, each once",()=>{
+ const output="(pass) fine [1ms]\n(fail) the law holds [1.2ms]\n  error: boom\n(fail) other: with [brackets] [88.7s]\n(fail) the law holds\n 1 pass\n 2 fail";
+ expect(landFailedTestNamesV1(output)).toEqual(["other: with [brackets]","the law holds"]);
+ expect(landFailedTestNamesV1("all green")).toEqual([]);
 });
+
+test("`repo land verify` runs every gate over files that are already live, applies nothing, and a failing declared test fails it",scratch(async directory=>{
+ const env=mini(directory),lines:string[]=[];
+ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
+ const files:string[][]=[];
+ const green=await landRunV1(env.root,{...request(env.stage,{outage:true},"check"),directory:env.root,paths:["lib/a.ts"]},{...stub,tests:async req=>{files.push([...req.files]);return {passed:true,lines:[]};},cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(green.status).toBe("checked");expect(files).toEqual([["lib/🧪️tests/🟦️.ts"]]);expect(green.entries.map(entry=>[entry.path,entry.base===entry.after])).toEqual([["lib/a.ts",true]]);
+ expect(existsSync(env.stage)).toBe(false);expect(read(env.root,"landings.md")).toBe("# landings\n");
+ const red=await landRunV1(env.root,{...request(env.stage,{outage:true},"check"),directory:env.root,paths:["lib/a.ts"]},{...stub,tests:async()=>({passed:false,lines:[],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["the law holds"],detail:"failed"}]}),cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(red.status).toBe("failed");expect(red.gates.find(entry=>entry.id==="tests")!.detail.join("\n")).toContain("the law holds");
+ await expect(landRunV1(env.root,{...request(env.stage,{outage:true},"check"),directory:env.root,paths:["lib/missing.ts"]},{...stub,cacheDirectory:env.cache,now:inSlot},env.limits)).rejects.toMatchObject({key:"land.base.gone"});
+ await expect(landRunV1(env.root,{...request(env.stage,{outage:true}),directory:env.root,paths:["lib/a.ts"]},{...stub,cacheDirectory:env.cache,now:inSlot},env.limits)).rejects.toMatchObject({key:"land.usage"});
+ const base={directory:env.root,policy:env.limits,notice:()=>undefined,run:{...stub,cacheDirectory:env.cache,now:inSlot}};
+ expect(await runLandCliV1(env.root,["--lang=en","--outage","verify","lib/a.ts"],{},line=>lines.push(line),base)).toBe(0);
+ expect(lines.join("\n")).toContain("All gates passed");expect(read(env.root,"lib/a.ts")).toBe("export const a=1;\n");
+ expect(await runLandCliV1(env.root,["--lang=en","verify"],{},line=>lines.push(line),base)).toBe(2);
+ const failing={...base,run:{...base.run,tests:async()=>({passed:false,lines:[],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["the law holds"],detail:"failed"}]})}};
+ lines.length=0;
+ expect(await runLandCliV1(env.root,["--lang=de","--outage","verify","lib/a.ts"],{},line=>lines.push(line),failing)).toBe(1);
+ expect(lines.join("\n")).toContain("1 fehlschlagende(r) Test(s): the law holds");
+}));
 
 test("a dangling import and an importer of a deleted file are refused before anything lands",scratch(async directory=>{
  const env=mini(directory);
@@ -433,9 +456,9 @@ test("the command stages, checks and lands from the shell interface and prints t
 }));
 
 test("the overlay lives below a short per-machine folder so Unix socket paths stay below SUN_LEN, and package imports resolve to the overlay, never to the live tree",scratch(async directory=>{
- const base=landOverlayBaseV1("/Users/someone/Documents/semio",{},readLandPolicyV1(),"darwin","/Users/someone");
- expect(base).toBe(join("/Users/someone",".cache","semio","l",base.split("/").pop()!));expect(base.length+"/H89".length).toBeLessThan(45);
- expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},readLandPolicyV1(),"linux","/h").startsWith("/x/o/")).toBe(true);
+ const base=landOverlayBaseV1("/Users/someone/Documents/semio",{},readLandPolicyV1(),"/Users/someone");
+ expect(base).toBe(join("/Users/someone",".l",base.split("/").pop()!));expect(base.split("/").pop()!.length).toBe(4);expect(base.length+"/H117".length,"an overlay root is shorter than a checkout below Documents, so no overlay path exceeds the 256 characters the checkout allows").toBeLessThan("/Users/someone/Documents/semio".length);
+ expect(landOverlayBaseV1("/r",{SEMIO_LAND_CACHE:"/x"},readLandPolicyV1(),"/h").startsWith("/x/o/")).toBe(true);
  const live=join(directory,"live"),overlay=join(directory,"overlay"),generation=join(directory,"generation");
  write(live,"🧰️framework/pkg/package.json","{}");write(overlay,"🧰️framework/pkg/package.json","{}");write(generation,"node_modules/third/index.js","");
  mkdirSync(join(generation,"node_modules/@scope"),{recursive:true});symlinkSync(join(live,"🧰️framework/pkg"),join(generation,"node_modules/@scope/pkg"),"junction");symlinkSync(join(generation,"node_modules/third"),join(generation,"node_modules/@scope/third"),"junction");
@@ -447,20 +470,41 @@ test("the overlay lives below a short per-machine folder so Unix socket paths st
  expect(realpathSync(join(overlay,"node_modules/@scope/third"))).toBe(realpathSync(join(generation,"node_modules/third")));
 }));
 
+test("binding a second root never alters the links of the generation the live checkout shares, even when the overlay already holds a link at node_modules",scratch(async directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay"),generation=join(directory,"generation");
+ write(live,"🧰️framework/pkg/package.json","{}");write(overlay,"🧰️framework/pkg/package.json","{}");write(generation,"node_modules/third/index.js","");
+ mkdirSync(join(generation,"node_modules/@scope"),{recursive:true});symlinkSync(join(live,"🧰️framework/pkg"),join(generation,"node_modules/@scope/pkg"),"junction");
+ symlinkSync(join(generation,"node_modules"),join(live,"node_modules"),"junction");symlinkSync(join(generation,"node_modules"),join(overlay,"node_modules"),"junction");
+ const links=()=>readdirSync(join(generation,"node_modules/@scope")).map(name=>readlinkSync(join(generation,"node_modules/@scope",name)));
+ rmSync(join(generation,"node_modules/@scope/pkg"));const seen=links();
+ landBindDependenciesV1(live,overlay,readLandPolicyV1());
+ expect(links(),"no link of the shared generation names the overlay").toEqual(seen);
+ expect(lstatSync(join(overlay,"node_modules")).isSymbolicLink()).toBe(false);
+}));
+
 test("a test bound to the live workspace is deferred past the overlay, runs on the live tree after the apply, and a red there rolls the landing back",scratch(async directory=>{
  const env=mini(directory);
  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
- const bound=async()=>({passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",signature:"failed: x",bound:true}]});
+ const bound=async()=>({passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d",bound:true}]});
  const calls:string[]=[];
  const green=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>{calls.push(req.overlay===env.root?"live":"overlay");return req.overlay===env.root?{passed:true,lines:[]}:bound();},cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(green.status).toBe("landed");expect(calls).toEqual(["overlay","live","live"]);expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
  expect(green.gates.find(row=>row.id==="tests")!.detail.join("\n")).toContain("bound to the live workspace");
  rmSync(env.stage,{recursive:true,force:true});stageEdit(env,{"lib/a.ts":"export const a=3;\n"});
- const red=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>req.overlay===env.root?{passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",signature:"failed: y"}]}:bound(),cacheDirectory:env.cache,now:inSlot},env.limits);
+ const red=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,tests:async req=>req.overlay===env.root?{passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d"}]}:bound(),cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(red.status).toBe("failed");expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
 }));
 
+
+test("a run removes the scratch overlay of its lane when its gates are done, so idle lanes hold no copy of the live tree",scratch(async directory=>{
+ const env=mini(directory);
+ write(env.root,"lib/a.ts","export const a:number=1;\n");
+ stageEdit(env,{"lib/a.ts":"export const a:number=2;\n"});
+ const checked=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(checked.status,JSON.stringify(checked.gates)).not.toBe("failed");
+ expect(readdirSync(join(env.cache,"overlay"))).toEqual([]);
+}));
 
 test("every top-level folder outside the cloned roots keeps its manifests and locks in the overlay, nothing else",scratch(async directory=>{
  const live=join(directory,"live"),overlay=join(directory,"overlay");
@@ -470,13 +514,21 @@ test("every top-level folder outside the cloned roots keeps its manifests and lo
  expect(existsSync(join(overlay,"hub/src"))).toBe(false);expect(existsSync(join(overlay,"empty"))).toBe(false);expect(existsSync(join(overlay,"node_modules"))).toBe(false);expect(existsSync(join(overlay,"lib/Cargo.toml"))).toBe(false);
 }));
 
+test("a project manifest the owner registry names below a folder outside the cloned roots is present in the overlay, its siblings are not",scratch(async directory=>{
+ const live=join(directory,"live"),overlay=join(directory,"overlay"),limits=readLandPolicyV1();
+ write(live,limits.overlay.ownerRegistry,JSON.stringify({version:1,owners:[{name:"a",manifest:"old/demo/📋️project.json"},{name:"b",manifest:"lib/x/📋️project.json"},{name:"c",manifest:"old/gone/📋️project.json"},{name:"d",manifest:"old/../escape/📋️project.json"}]}));
+ write(live,"old/demo/📋️project.json","{}");write(live,"old/demo/src/big.ts","x");write(live,"lib/x/📋️project.json","{}");mkdirSync(join(overlay,"lib"),{recursive:true});
+ landManifestFoldersV1(live,overlay,limits);
+ expect(read(overlay,"old/demo/📋️project.json")).toBe("{}");expect(existsSync(join(overlay,"old/demo/src"))).toBe(false);expect(existsSync(join(overlay,"old/gone"))).toBe(false);expect(existsSync(join(overlay,"lib/x"))).toBe(false);
+}));
+
 test("a failing test file that does not exist on the live tree is not run there: it is a true red of the changeset",scratch(async directory=>{
  const env=mini(directory);
  write(env.root,"lib/a.ts","export const a=1;\n");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
  write(env.stage,"tree/lib/🧪️tests/🟦️.ts","x");
  const calls:string[]=[];
- const result=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{calls.push(req.overlay===env.root?"live":"overlay");return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",signature:"failed: n"}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
+ const result=await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{calls.push(req.overlay===env.root?"live":"overlay");return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d"}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(result.status).toBe("failed");expect(calls).toEqual(["overlay"]);
 }));
 
@@ -486,6 +538,13 @@ test("the tests of the overlay get the live machine state declared (the one indi
  write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/🧪️tests/🟦️.ts","x");
  stageEdit(env,{"lib/a.ts":"export const a=2;\n"});
  const seen:{overlay:boolean;state:string|undefined}[]=[];
- await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{seen.push({overlay:req.overlay!==env.root,state:req.state});return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",signature:"failed: n"}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
+ await landRunV1(env.root,request(env.stage,{outage:true},"check"),{...stub,tests:async req=>{seen.push({overlay:req.overlay!==env.root,state:req.state});return {passed:false,lines:["lib/🧪️tests/🟦️.ts: failed"],failures:[{file:"lib/🧪️tests/🟦️.ts",names:["n"],detail:"d",bound:req.overlay!==env.root}]};},cacheDirectory:env.cache,now:inSlot},env.limits);
  expect(seen[0]).toEqual({overlay:true,state:join(realpathSync(env.root),".cache")});expect(seen[1]).toEqual({overlay:false,state:undefined});
+}));
+
+test("the dangling-import scan sees every string-literal dynamic import, also a template literal without substitutions and one with an import attribute, and ignores computed ones",scratch(directory=>{
+ const text="const a=await import(\"../a.ts\"),b=await import(`../b.ts`),c=await import(\"../c.json\",{with:{type:\"json\"}}),d=await import(`../${name}.ts`),e=(await import(\"../e.ts\")).x;";
+ expect(landSpecifiersV1(text)).toEqual(["../a.ts","../b.ts","../c.json","../e.ts"]);
+ write(directory,"deep/a/b/🟦️.ts","export const x=async()=>import(`../../../8/missing.ts`);export const y=async()=>import(\"../../../6/missing.ts\");");
+ expect(landDanglingImportsV1(directory,["deep/a/b/🟦️.ts"]).map(row=>row.specifier)).toEqual(["../../../8/missing.ts","../../../6/missing.ts"]);
 }));

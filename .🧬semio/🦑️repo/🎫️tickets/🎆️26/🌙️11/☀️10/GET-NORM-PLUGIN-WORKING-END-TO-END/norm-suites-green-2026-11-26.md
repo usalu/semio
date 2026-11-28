@@ -88,3 +88,25 @@ Run strictly one workspace at a time through `🗑️generated/nested/seq.sh`, w
 - `history_edits_end_to_end` and `conflict_history_edits_end_to_end`: value.refusal "operation output payload extent exhausted" (framework payload extent).
 - Scene `projecting_a_thousand_rooms_stays_interactive`: 98 s against a 5 s limit; `fragment()` recomputes `Layout::of` for every part.
 These were relayed to the owner of the main workspace.
+
+## Main plugin workspace take-over (2026-11-28)
+
+| Target | Result | Root cause and fix |
+|---|---|---|
+| inspector-forms `--lib` | 19 of 19 pass (rc 0) | Six defects, fixed at the root: (1) `JsonNativeInputCursor::demands` quoted the `ready` source phase as a bare header, but `take_output` needs its own quote, so the grant never admitted it and every turn was idle; it now quotes `a.next_demand()`. (2) Cancelling inside the cursor or the staged source admission left a recorded non-owning projection that `return_inputs` refuses: the cursor and `StagedSourceAdmission::close_into/close_demand/close_work_demand` now `discard_projection` first. (3) After `take_output` completed the cursor kept its terminal admission and then called `return_inputs` on it: the cursor now releases it (quote header, work 1). (4) `NormInspectorStaticSourcePreparation::close_step` returned a published original through the generic retirement, which refuses it: it now closes through `StagedSourceAdmission::close_into`. (5) Test fixture: `limits()` capped one session's cumulative ownership at 1 MiB although both decoded caches stay owned; raised to 256 MiB. `read` now asserts readiness after 2,000,000 turns instead of silently proceeding. (6) Harness `receiver-driver::admit` loaned only 4096 copy bytes, less than the 4,992-byte page original; it loans 1 MiB. |
+| panels-inspection `checks_window::expanded_checks_keep_every_requested_slice_within_the_document_node_budget` | pass | The window's row closures built a node, found the document node budget exhausted and dropped it unretired (`ui.fixed-capacity`, and the tree kit's `cost > items` / `try_child` refusal paths), so the arena close reported "descendants remain borrowed". New `retire_unplaced` (window-kits tree kit, exported through `semio_plugin`) returns the unplaced node through `BuiltTreeRetirement`; `render_checks_with` charges rows through a `charge` helper that retires on refusal. Removed three temporary `[DEBUG]` prints another session had left in `tree_window_indexed_rows`. |
+
+### Full plugin workspace confirmation (2026-11-28)
+`repo cargo ... test --workspace` (all 42 members) fails before any compile with "Native Cargo owner preparation failed" (the preparation observation file is never written, an infrastructure defect of the repo cargo ingress, not a norm defect), so `run-norm-workspace-bisect.sh` runs the members in bisected `-p` groups with `--no-fail-fast` (list in `norm-workspace-members.txt`). Result: every group rc 0, no group blocked.
+
+| Group (log) | Members | Tests passed | Failed |
+|---|---|---|---|
+| ws-3 | ndp, ndp-din16798, din4108, en1990..en1996 | 0 (no unit tests) | 0 |
+| ws-6 | ndp-en1997, ndp-en1998 | 0 (no unit tests) | 0 |
+| ws-7 | ndp-en1999, ndp-model, compliance | 78 | 0 |
+| ws-8 | design-case, compliance-core, structural-scene, meshing, case-kit, foundation | 232 | 0 |
+| ws-9 | the remaining 21 members (artifact-norm-contract, every app-surface member including live-editor, panels-inspection and inspector-forms, mechanics incl. `moment-line`, viewport-config, ...) | 554 | 0 |
+
+The four previously fixed targets (live-editor, mechanics moment-line, case-kit, foundation) are green inside these groups. Lib and integration tests of the workspace: 864 passed, 0 failed. din16798 (nested workspace) was left to its owner. Running scripts: `run-inspector-forms-all.sh`, `run-panels-inspection-one.sh`, `run-norm-workspace-bisect.sh`.
+
+Coordinator note honoured: the four `mutation.*` notices stay out of `norm_fault_notices` (framework codes).

@@ -812,6 +812,15 @@
       "support": "Fixed",
       "loadX": 0.0,
       "loadZ": 0.0
+    },
+    {
+      "id": "node-a-alt",
+      "label": "Base left",
+      "x": 0.0,
+      "z": 0.0,
+      "support": "Fixed",
+      "loadX": 0.0,
+      "loadZ": 0.0
     }
   ],
   "frameBars": [

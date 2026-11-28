@@ -1,0 +1,15 @@
+{
+  "domain": "rows",
+  "me": "me",
+  "columns": [{ "id": "name", "label": "Name" }],
+  "rows": [{ "id": "beam-a", "name": "Beam A" }, { "id": "beam-b", "name": "Beam B" }, { "id": "beam-c", "name": "Beam C" }],
+  "roster": [
+    { "actor": "me", "label": "Me", "color": 0, "interaction": { "domains": [{ "domain": "rows", "granularity": "object", "selected": ["beam-c"], "hovered": [] }] } },
+    { "actor": "ada", "label": "Ada", "color": 2, "interaction": { "domains": [{ "domain": "rows", "granularity": "object", "selected": ["beam-a"], "hovered": ["beam-a", "beam-b"] }] } },
+    { "actor": "bo", "label": "Bo", "color": 5, "interaction": { "domains": [{ "domain": "other", "granularity": "object", "selected": ["beam-a"], "hovered": [] }, { "domain": "rows", "granularity": "object", "selected": [], "hovered": ["beam-a"] }] } }
+  ],
+  "expected": {
+    "en": { "beam-a": [["selection", "ada", "Ada's selection"], ["hover", "bo", "Bo's hover"]], "beam-b": [["hover", "ada", "Ada's hover"]] },
+    "de": { "beam-a": [["selection", "ada", "Auswahl von Ada"], ["hover", "bo", "Hover von Bo"]], "beam-b": [["hover", "ada", "Hover von Ada"]] }
+  }
+}

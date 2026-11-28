@@ -67,6 +67,10 @@
       "en": ", launcher {launcher}",
       "de": ", Starter {launcher}"
     },
+    "plan.extra-vitest": {
+      "en": ", Vitest config {config}",
+      "de": ", Vitest-Konfiguration {config}"
+    },
     "plan.extra-skipped": {
       "en": ", skipped on this host",
       "de": ", auf diesem Rechner übersprungen"
@@ -87,6 +91,10 @@
       "en": "[test-file] {file} runs here, the remote run was not used: {reason}",
       "de": "[test-file] {file} läuft hier, der entfernte Lauf wurde nicht genutzt: {reason}"
     },
+    "run.fleet-store-full": {
+      "en": "[test-file] {file}: fleet store full; running locally",
+      "de": "[test-file] {file}: Flottenspeicher voll; Lauf lokal"
+    },
     "run.cancelled": {
       "en": "The test run was cancelled",
       "de": "Der Testlauf wurde abgebrochen"
@@ -102,6 +110,18 @@
     "oracle.fixtures-missing": {
       "en": "The oracle {file} declares fixtures {fixtures} that exist nowhere above it",
       "de": "Das Orakel {file} deklariert Fixtures {fixtures}, die oberhalb nirgends existieren"
+    },
+    "vitest.config-missing": {
+      "en": "The project {project} declares the Vitest config {config}, which does not exist",
+      "de": "Das Projekt {project} deklariert die Vitest-Konfiguration {config}, die nicht existiert"
+    },
+    "vitest.config-invalid": {
+      "en": "The Vitest config {config} of {project} is not loadable: {reason}",
+      "de": "Die Vitest-Konfiguration {config} von {project} ist nicht ladbar: {reason}"
+    },
+    "vitest.project-invalid": {
+      "en": "The project file {project} is not readable: {reason}",
+      "de": "Die Projektdatei {project} ist nicht lesbar: {reason}"
     },
     "oracle.orphan": {
       "en": "Not an oracle: {file} has no entry point and no oracle above it imports it",

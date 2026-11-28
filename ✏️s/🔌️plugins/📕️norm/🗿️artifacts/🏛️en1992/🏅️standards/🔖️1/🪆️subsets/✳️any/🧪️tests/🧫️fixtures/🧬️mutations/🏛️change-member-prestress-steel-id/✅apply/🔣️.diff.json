@@ -20,7 +20,7 @@
           "kind": null,
           "concreteGradeId": null,
           "reinforcementGradeId": null,
-          "prestressSteelId": "alt",
+          "prestressSteelId": "prestress-steel-2",
           "exposure": null,
           "width": null,
           "height": null,

@@ -117,7 +117,7 @@ async fn retained_hover_admits_exact_targets_and_explicit_pointer_clears() {
 
 #[semio_framework_async_macros::async_test]
 async fn window_hover_groups_expand_before_topology_membership_validation() {
-    use semio_plugin_interaction::interaction_topology::{
+    use crate::interaction_topology::{
         INTERACTION_HOVER_GROUP_GRANULARITY, resolve_interaction_hover_group,
     };
     let ids = vec!["h:solid@!iport".to_owned(), "h:solid@port".to_owned()];

@@ -15,7 +15,17 @@ export type CheckoutTestModeV1="auto"|"never"|"always";
 export type CheckoutTestCutV1=Readonly<Record<string,Readonly<{segment:number;bytes:number}>>>;
 
 /** 📨️ What the requester ships: a nonce that makes every request its own action (a test result is never taken from a cache), the test file with its content digest, the replica cut it has applied, its language, the seconds the file may run and the allowlisted test-service variables (`policy.environment.forward`) of its environment. */
-export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;environment?:Readonly<Record<string,string>>}>;
+export type CheckoutTestRequestV1=Readonly<{version:1;nonce:string;file:string;fileSha256:string;cut:CheckoutTestCutV1;language:"en"|"de";budgetSeconds:number;stretchBasisPoints?:number;environment?:Readonly<Record<string,string>>;overlay?:CheckoutTestOverlayV1}>;
+
+/** 🧱️ One staged path of a changeset: `base` is the digest the replica must hold (absent: the path must not exist), `after` the digest of the new bytes (absent: the path is deleted). */
+export type CheckoutTestOverlayEntryV1=Readonly<{path:string;op:"write"|"delete";base?:string;after?:string}>;
+
+/** 🧪️ A gate over the replica plus a changeset delta: `typecheck` of the paths, or the `tests` files, run in an overlay the worker builds; the bytes of the written entries travel as input files named by `checkoutTestOverlayInputV1`.
+ * @see ../🧬️schema/🔣️.json */
+export type CheckoutTestOverlayV1=Readonly<{entries:readonly CheckoutTestOverlayEntryV1[];gate:Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>}>;
+
+/** 📎️ The input path under which the bytes with the digest `after` travel. */
+export const checkoutTestOverlayInputV1=(after:string):string=>`checkout-test/overlay/${after}`;
 
 /** 📬️ What the worker returns on its standard output: the origin that ran the file, the cut it held, and the structured result of `repo test-file --json`. */
 export type CheckoutTestResultV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;result:unknown}>;

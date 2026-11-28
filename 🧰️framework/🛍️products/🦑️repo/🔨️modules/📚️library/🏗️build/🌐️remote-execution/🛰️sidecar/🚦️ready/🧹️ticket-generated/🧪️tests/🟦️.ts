@@ -1,13 +1,15 @@
-/** 🧹️ Contract: a `🗑️generated` folder of a ticket that nothing has written to for the idle limit goes away on its own (the replica never copies or deletes these ignored folders, so a lane that left one behind on a worker filled its disk), a folder a lane still writes to stays, and a short volume shortens the limit. The independent oracle is the Python standard library walking the same tree, and the root `.gitignore` is read with the matcher of the replica to prove that the swept names are ignored, i.e. that the sweep never deletes anything another machine holds.
+/** 🧹️ Contract: the local output worker clears a `🗑️generated` folder only when its ticket is closed, no live process works on it and it is idle for the limit that fits; an open ticket, a ticket without a readable manifest and a folder with a live process are kept whatever their age, every decision is audited and reported in both languages, a dry run removes nothing, and a deadline ends a sweep that takes too long (the replica never copies or deletes these folders).
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
-import{spawnSync}from"node:child_process";
+import{spawn,spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{compileIgnoreV1}from"../../../../../../../../🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts";
+import{LOCAL_OUTPUT_POLICY_V1 as limits}from"../../../../../../🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts";
 import{TICKET_GENERATED_POLICY_V1 as policy,createTicketGeneratedSweepV1,sweepTicketGeneratedV1,ticketGeneratedFoldersV1,ticketGeneratedPressureV1}from"../🟦️.ts";
 
+const quiet={holders:async()=>[] as number[],audit:()=>{}};
 const HOUR=3600000,NOW=Date.UTC(2026,10,27,12,0,0);
 const ticket="🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22";
 const build=():string=>{
@@ -21,12 +23,15 @@ const build=():string=>{
  at(`${ticket}/BUSY/🗑️generated/target/a.o`,50);at(`${ticket}/BUSY/🗑️generated/deep/er/live.log`,0.2);
  at(`${ticket}/MID/🗑️generated/x`,5);
  at(`${ticket}/NOFE0F/🗑generated/x`,70);
+ at(`${ticket}/OPEN/🗑️generated/target/a.o`,300);
  at(`${ticket}/KEEP/notes.md`,500);at(`${ticket}/KEEP/🧰️scripts/run.sh`,500);
+ for(const name of["OLD","BUSY","MID","NOFE0F","KEEP"])writeFileSync(join(base,ticket,name,"🎫️ticket.json"),JSON.stringify({status:"closed"}));
+ writeFileSync(join(base,ticket,"OPEN","🎫️ticket.json"),JSON.stringify({status:"open"}));
  for(const [dir,when] of dirs)utimesSync(dir,when,when);
  return root;
 };
 const oracle=(root:string,idleMs:number):string[]=>{
- const run=spawnSync("python3",["-I","-c","import os,sys,json\nbase=os.path.join(sys.argv[1],'.🧬semio','🦑️repo','🎫️tickets');limit=float(sys.argv[2]);out=[]\nfor y in sorted(os.listdir(base)):\n for m in sorted(os.listdir(os.path.join(base,y))):\n  for d in sorted(os.listdir(os.path.join(base,y,m))):\n   for t in sorted(os.listdir(os.path.join(base,y,m,d))):\n    for g in sorted(os.listdir(os.path.join(base,y,m,d,t))):\n     if 'generated' not in g or not os.path.isdir(os.path.join(base,y,m,d,t,g)):continue\n     p=os.path.join(base,y,m,d,t,g);newest=os.lstat(p).st_mtime\n     for r,ds,fs in os.walk(p):\n      for n in ds+fs:newest=max(newest,os.lstat(os.path.join(r,n)).st_mtime)\n     if newest*1000<limit:out.append(os.path.relpath(p,sys.argv[1]))\nprint(json.dumps(out))",root,String(NOW-idleMs)]);
+ const run=spawnSync("python3",["-I","-c","import os,sys,json\nbase=os.path.join(sys.argv[1],'.🧬semio','🦑️repo','🎫️tickets');limit=float(sys.argv[2]);out=[]\nfor y in sorted(os.listdir(base)):\n for m in sorted(os.listdir(os.path.join(base,y))):\n  for d in sorted(os.listdir(os.path.join(base,y,m))):\n   for t in sorted(os.listdir(os.path.join(base,y,m,d))):\n    for g in sorted(os.listdir(os.path.join(base,y,m,d,t))):\n     if 'generated' not in g or not os.path.isdir(os.path.join(base,y,m,d,t,g)):continue\n     try:closed=json.load(open(os.path.join(base,y,m,d,t,'🎫️ticket.json')))['status']=='closed'\n     except Exception:closed=False\n     if not closed:continue\n     p=os.path.join(base,y,m,d,t,g);newest=os.lstat(p).st_mtime\n     for r,ds,fs in os.walk(p):\n      for n in ds+fs:newest=max(newest,os.lstat(os.path.join(r,n)).st_mtime)\n     if newest*1000<limit:out.append(os.path.relpath(p,sys.argv[1]))\nprint(json.dumps(out))",root,String(NOW-idleMs)]);
  expect(run.status,run.stderr.toString()).toBe(0);
  return JSON.parse(run.stdout.toString());
 };
@@ -34,11 +39,14 @@ const oracle=(root:string,idleMs:number):string[]=>{
 test("the sweep removes exactly the folders that an independent walk finds idle, and nothing else",async()=>{
  const root=build();
  try{
-  const expected=oracle(root,policy.idleMilliseconds).map(path=>path.normalize("NFC")).sort();
+  const expected=oracle(root,limits.idleMilliseconds).map(path=>path.normalize("NFC")).sort();
   expect(expected.length).toBe(2);
-  const found=await sweepTicketGeneratedV1(root,{now:()=>NOW}),removed=found.filter(row=>row.state==="removed").map(row=>row.path.normalize("NFC")).sort();
+  const found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW}),removed=found.filter(row=>row.state==="removed").map(row=>row.path.normalize("NFC")).sort();
   expect(removed).toEqual(expected);
-  expect(found.filter(row=>row.state==="active").map(row=>row.path.split("/")[6]).sort()).toEqual(["BUSY","MID"]);
+  expect(found.filter(row=>row.state==="kept"&&row.reason==="recent").map(row=>row.path.split("/")[6]).sort()).toEqual(["BUSY","MID"]);
+  const open=found.find(row=>row.path.includes("/OPEN/"))!;
+  expect([open.state,open.reason]).toEqual(["kept","open-ticket"]);
+  expect(existsSync(join(root,".🧬semio",ticket,"OPEN/🗑️generated/target/a.o"))).toBe(true);
   const old=found.find(row=>row.path.includes("/OLD/"))!;
   expect([old.files,old.bytes,old.idleHours]).toEqual([2,1500,50]);
   for(const path of expected)expect(existsSync(join(root,path))).toBe(false);
@@ -56,14 +64,14 @@ test("a short volume shortens the idle limit, and a dry run reports without remo
   expect(ticketGeneratedPressureV1({freeBytes:200*2**30,totalBytes:475*2**30})).toBe(false);
   expect(ticketGeneratedPressureV1({freeBytes:null,totalBytes:null})).toBe(false);
   expect(ticketGeneratedPressureV1(null)).toBe(false);
-  const lines:string[]=[],dry=await sweepTicketGeneratedV1(root,{now:()=>NOW,volume:()=>short,dryRun:true,report:line=>lines.push(line)});
+  const lines:string[]=[],dry=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>short,dryRun:true,report:line=>lines.push(line)});
   expect(dry.filter(row=>row.state==="would-remove").map(row=>row.path.split("/")[6]).sort()).toEqual(["MID","NOFE0F","OLD"]);
   expect(dry.filter(row=>row.state==="removed").length).toBe(0);
   expect(existsSync(join(root,".🧬semio",ticket,"MID/🗑️generated/x"))).toBe(true);
   expect(lines.length).toBe(3);expect(lines[0]).toContain(" / ");expect(lines[0]).toContain("16 GiB");
-  const expected=oracle(root,policy.pressureIdleMilliseconds).length;
+  const expected=oracle(root,limits.pressureIdleMilliseconds).length;
   expect(expected).toBe(3);
-  const real=await sweepTicketGeneratedV1(root,{now:()=>NOW,volume:()=>short});
+  const real=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>short});
   expect(real.filter(row=>row.state==="removed").length).toBe(3);
   expect(existsSync(join(root,".🧬semio",ticket,"BUSY/🗑️generated/deep/er/live.log"))).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -74,13 +82,13 @@ test("links are never followed, a folder over the entry budget is kept as unknow
  try{
   writeFileSync(join(outside,"precious"),"x");utimesSync(join(outside,"precious"),1,1);
   mkdirSync(join(root,".🧬semio",ticket,"LINK"),{recursive:true});symlinkSync(outside,join(root,".🧬semio",ticket,"LINK/🗑️generated"));
-  expect(ticketGeneratedFoldersV1(root).some(path=>path.includes("/LINK/"))).toBe(false);
-  const small=await sweepTicketGeneratedV1(root,{now:()=>NOW,entryBudget:1,dryRun:true});
+  expect((await ticketGeneratedFoldersV1(root)).some(path=>path.includes("/LINK/"))).toBe(false);
+  const small=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,entryBudget:1,dryRun:true});
   expect(small.filter(row=>row.state==="unknown").length).toBeGreaterThan(0);
-  const failing=await sweepTicketGeneratedV1(root,{now:()=>NOW,remove:async path=>{if(path.includes("/OLD/"))throw Error("busy");rmSync(path,{recursive:true,force:true});}});
+  const failing=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,remove:async path=>{if(path.includes("/OLD/"))throw Error("busy");rmSync(path,{recursive:true,force:true});}});
   expect(failing.find(row=>row.path.includes("/NOFE0F/"))!.state).toBe("removed");
   expect(failing.find(row=>row.path.includes("/OLD/"))!.state).toBe("failed");
-  await expect(sweepTicketGeneratedV1(root,{now:()=>NOW,signal:AbortSignal.abort()})).rejects.toThrow();
+  await expect(sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,signal:AbortSignal.abort()})).rejects.toThrow();
   expect(existsSync(join(outside,"precious"))).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
 });
@@ -99,4 +107,93 @@ test("the swept names are ignored by the root .gitignore, so the replica holds n
  const text=readFileSync(join(import.meta.dir,"../../../../../../../../../../../.gitignore"),"utf8"),ignore=compileIgnoreV1(text);
  for(const name of policy.names)expect(ignore.ignores(`.🧬semio/${ticket}/ANY/${name}`,true)).toBe(true);
  expect(ignore.ignores(`.🧬semio/${ticket}/ANY/notes.md`,false)).toBe(false);
+});
+
+test("an open ticket is never touched however old, a ticket without a readable manifest counts as open, and the pressure limit does not change that",async()=>{
+ const root=build();
+ try{
+  const manifest=join(root,".🧬semio",ticket,"OLD/🎫️ticket.json");
+  const short={freeBytes:2**30,totalBytes:475*2**30};
+  rmSync(manifest);
+  let found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>short});
+  expect(found.find(row=>row.path.includes("/OLD/"))).toMatchObject({state:"kept",reason:"unknown-ticket"});
+  writeFileSync(manifest,"{broken");
+  found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>short});
+  expect(found.find(row=>row.path.includes("/OLD/"))).toMatchObject({state:"kept",reason:"unknown-ticket"});
+  writeFileSync(manifest,JSON.stringify({status:"open"}));
+  found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,volume:()=>short});
+  expect(found.find(row=>row.path.includes("/OLD/"))).toMatchObject({state:"kept",reason:"open-ticket"});
+  expect(existsSync(join(root,".🧬semio",ticket,"OLD/🗑️generated/target/a.o"))).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a folder with a live process, or with processes that cannot be determined, is kept and the pids are named",async()=>{
+ const root=build();
+ try{
+  const held=await sweepTicketGeneratedV1(root,{now:()=>NOW,audit:()=>{},holders:async()=>[4242]});
+  expect(held.find(row=>row.path.includes("/OLD/"))).toMatchObject({state:"kept",reason:"held",pids:[4242]});
+  const unknown=await sweepTicketGeneratedV1(root,{now:()=>NOW,audit:()=>{},holders:async()=>null});
+  expect(unknown.find(row=>row.path.includes("/OLD/"))).toMatchObject({state:"kept",reason:"holders-unknown"});
+  expect(unknown.filter(row=>row.state==="removed").length).toBe(0);
+  expect(existsSync(join(root,".🧬semio",ticket,"OLD/🗑️generated/target/a.o"))).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a real process that names the ticket folder in its command line holds the folder",async()=>{
+ if(process.platform==="win32")return;
+ const root=build(),folder=join(root,".🧬semio",ticket,"OLD"),child=spawn("sh",["-c","sleep 30; true",folder],{stdio:"ignore"});
+ try{
+  await new Promise(done=>setTimeout(done,200));
+  const lines:string[]=[];
+  const found=await sweepTicketGeneratedV1(root,{now:()=>NOW,audit:()=>{},report:line=>lines.push(line)});
+  expect(found.find(row=>row.path.includes("/OLD/"))).toMatchObject({state:"kept",reason:"held"});
+  expect(found.find(row=>row.path.includes("/OLD/"))!.pids).toEqual([child.pid!]);
+  expect(existsSync(join(folder,"🗑️generated/target/a.o"))).toBe(true);
+ }finally{child.kill();rmSync(root,{recursive:true,force:true});}
+});
+
+test("every decision reaches the audit log in both languages, and a dry run says what it would do without doing it",async()=>{
+ const root=build();
+ try{
+  const rows:{outcome:string;reason:string;path:string;text:{en:string;de:string};dryRun:boolean}[]=[];
+  await sweepTicketGeneratedV1(root,{holders:async()=>[],now:()=>NOW,dryRun:true,audit:row=>rows.push(row)});
+  expect(rows.filter(row=>row.outcome==="would-remove").length).toBe(2);
+  expect(rows.filter(row=>row.outcome==="refused").map(row=>row.reason).sort()).toEqual(["open-ticket","recent","recent"]);
+  for(const row of rows){expect(row.dryRun).toBe(true);expect(row.text.en.length).toBeGreaterThan(0);expect(row.text.de).not.toBe(row.text.en);}
+  expect(existsSync(join(root,".🧬semio",ticket,"OLD/🗑️generated/target/a.o"))).toBe(true);
+  await sweepTicketGeneratedV1(root,{holders:async()=>[],now:()=>NOW});
+  const file=join(root,...limits.auditPath),written=readFileSync(file,"utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(written.filter(row=>row.outcome==="removed").length).toBe(2);
+  expect(written.every(row=>row.actor===limits.owner)).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a sweep that runs past its deadline stops, keeps the rest as unknown and says so in both languages",async()=>{
+ const root=build();
+ try{
+  let clock=NOW;const lines:string[]=[];
+  const found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>{clock+=1000;return clock;},deadlineMilliseconds:2500,report:line=>lines.push(line)});
+  expect(found.some(row=>row.state==="unknown")).toBe(true);
+  expect(lines.some(line=>line.includes("deadline")&&line.includes("Frist"))).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a sweep that hangs is abandoned after twice its deadline, with a bilingual line, and the next tick sweeps afresh",async()=>{
+ let clock=NOW,calls=0;const lines:string[]=[],signals:AbortSignal[]=[];
+ const sweep=createTicketGeneratedSweepV1({root:"/nowhere",now:()=>clock,report:line=>lines.push(line),sweep:(_root,options)=>{calls++;signals.push(options!.signal!);return calls===1?new Promise<never>(()=>{}):Promise.resolve([]);}});
+ clock+=policy.firstDelayMilliseconds;
+ const hung=sweep.tick();
+ clock+=policy.sweepDeadlineMilliseconds*2-1;expect(await sweep.tick()).toBe(false);expect(calls).toBe(1);expect(signals[0]!.aborted).toBe(false);
+ clock+=1;expect(await sweep.tick()).toBe(true);
+ expect(calls).toBe(2);expect(signals[0]!.aborted).toBe(true);
+ expect(await hung).toBe(false);
+ expect(lines).toHaveLength(1);expect(lines[0]).toContain("abandoned");expect(lines[0]).toContain("aufgegeben");
+});
+
+test("an aborted worker signal reaches the running sweep",async()=>{
+ const outer=new AbortController();let seen:AbortSignal|undefined,clock=NOW;
+ const sweep=createTicketGeneratedSweepV1({root:"/nowhere",now:()=>clock,signal:outer.signal,sweep:(_root,options)=>{seen=options!.signal;return new Promise<never>(()=>{});}});
+ clock+=policy.firstDelayMilliseconds;
+ const pending=sweep.tick();outer.abort(new Error("stop"));
+ expect(await pending).toBe(false);expect(seen!.aborted).toBe(true);
 });

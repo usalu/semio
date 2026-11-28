@@ -417,7 +417,7 @@ export async function executeRemoteExecutionActionV1(run:RemoteExecutionExecutio
   }
   let checkoutRun:Extract<CheckoutTestBeginV1,{kind:"run"}>|undefined;
   if(checkoutTestProgramIsV1(command.arguments[0])){
-   const begun=await run.checkoutTests!.begin(await readFile(join(root,...CHECKOUT_TEST_POLICY_V1.request.path.split("/"))).catch(()=>new Uint8Array()),run.signal);
+   const begun=await run.checkoutTests!.begin(await readFile(join(root,...CHECKOUT_TEST_POLICY_V1.request.path.split("/"))).catch(()=>new Uint8Array()),run.signal,path=>readFile(join(root,...path.split("/"))));
    if(begun.kind==="refuse")return {outcome:"refused",status:{code:8,message:begun.message},actionResult:null,refusal:begun.reason};
    if(begun.kind==="fail")return fail(begun.code,begun.message);
    checkoutRun=begun;

@@ -63,6 +63,16 @@
             },
             "artifactPackage": {
               "$ref": "../../../⚡️caching/📦️artifacts/🟦️typescript/🔗️binding/🧬️schema/🔣️.json#/$defs/Producer"
+            },
+            "vitestConfigs": {
+              "description": "🧪️ Declares the Vitest configurations this project's test target runs: each is a module below the project root whose `test.include` names the files it owns. `repo test-file` runs a file that one of them includes through that configuration, with its environment, and never through the plain Bun route.",
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^\\{projectRoot\\}/[^*?{}\\[\\]\\\\]+\\.m?[jt]s$"
+              }
             }
           }
         }

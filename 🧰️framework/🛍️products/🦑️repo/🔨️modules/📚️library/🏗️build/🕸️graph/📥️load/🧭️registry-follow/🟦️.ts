@@ -13,9 +13,9 @@ export function pendingOwnerRootsV1(message:string):string[]{
   return [...new Set([...message.matchAll(/Native dependency has no build project owner: (.+?) \(required by|Canonical native dependency owner required: (\S+)/gu)].map(match=>(match[1]??match[2])!))];
 }
 
-/** 👻️ The native roots whose Cargo manifest vanished while the graph was inferred (a refused project names the owner and the absent manifest), whatever wrapper carried the message across the worker farm. */
+/** 👻️ The owner roots whose Cargo or project manifest vanished while the graph was inferred (a refused project names the owner and the absent manifest), whatever wrapper carried the message across the worker farm. */
 export function vanishedOwnerRootsV1(message:string):string[]{
-  return [...new Set([...message.matchAll(/Build owner manifest absent: (.+?)\/Cargo\.toml \(required by/gu)].map(match=>match[1]!))];
+  return [...new Set([...message.matchAll(/Build owner manifest absent: (.+?)\/(?:Cargo\.toml|[^\/\s]*project\.json) \(required by/gu)].map(match=>match[1]!))];
 }
 
 /** 🛠️ Reconciles only the named owner roots under the current physical registry. */

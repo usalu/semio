@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "law": "An operation row whose value is cold (it owns only String heap) retires in exactly one item without birthing a retirement cursor: nothing is allocated, and the released bytes are the exact heap its drop returns.",
+  "rows": ["puzzle-object-1", "puzzle-object-2", "puzzle-object-3", "puzzle-object-4", "puzzle-object-5", "puzzle-object-6", "puzzle-object-7"],
+  "itemsPerRow": 1,
+  "backingReleaseItems": 1,
+  "bornBytesPerRow": 0
+}

@@ -237,7 +237,7 @@ fn empty_stale_and_unrepresentable_change_sets_publish_nothing() {
 fn replacing_the_whole_source_is_refused_as_a_load() {
     use semio_s_artifact_stdio_contract::editing::{snapshot_edit_source, SnapshotEditEvent, SnapshotEditingEditor};
     let event = SnapshotEditEvent::ReplaceSource { source: snapshot_edit_source(&html_example_snapshot(semio_s_artifact_stdio_html_inferences::examples::demo::ID)) };
-    assert_eq!(<HtmlEditor as SnapshotEditingEditor>::snapshot_edit_emit(&event, &HtmlSnapshot::default()).err().expect("a load, not an edit").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(<HtmlEditor as SnapshotEditingEditor>::snapshot_edit_emit(&event, &HtmlSnapshot::default()).err().expect("a load, not an edit").code.0, "stdio.snapshot-edit.unsupported-path");
 }
 //#endregion 🪟️DetailsLaws
 semio_plugin::history_edit_acceptance_law!("stdio", HtmlEditor, || semio_plugin::App { definition: create_html_editor(), examples: Vec::new() }, "../..");
@@ -255,5 +255,5 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_node() {
     assert!(matches!(renamed.artifact_mutations.as_slice(), [HtmlMutation::SetElementName(_)]));
     let removed = emit(SnapshotEditEvent::RemoveValue { path: "/root/children/1".into() }).expect("a node removal resolves");
     assert!(matches!(removed.artifact_mutations.as_slice(), [HtmlMutation::RemoveNode(_)]));
-    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }

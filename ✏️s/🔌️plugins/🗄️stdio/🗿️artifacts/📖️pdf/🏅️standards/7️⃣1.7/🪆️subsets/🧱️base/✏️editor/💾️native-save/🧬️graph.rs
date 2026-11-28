@@ -88,8 +88,8 @@ impl PinnedPdfGraph {
     /// A retained Original job must receive this owner after controlled reconciliation rather than call this cold path.
     pub fn prepare_reference(snapshot: &PdfSnapshot, revision: [u8; 32]) -> PResult<Self> {
         let graph = PreparedPdfGraph::from_snapshot(snapshot, &EncodeOptions::default())?;
-        if graph.write.encryption.is_some() || graph.write.xref_stream {
-            return Err(PdfEngineError::Unsupported("segmented Save requires a clear classic PDF graph".into()));
+        if graph.write.xref_stream {
+            return Err(PdfEngineError::Unsupported("segmented Save requires a classic PDF graph".into()));
         }
         let reconciled = match graph.objects {
             Cow::Borrowed(objects) => {
@@ -131,7 +131,7 @@ impl PinnedPdfGraph {
 
     /// 🧮️ Quotes the retained candidate's entire shallow control allocation before the graph is reloaned.
     pub fn retained_control_extent(snapshot: &PdfSnapshot) -> Option<usize> {
-        if snapshot.encryption.is_some() || snapshot.objects.is_empty() || snapshot.trailer.len() > 16
+        if snapshot.objects.is_empty() || snapshot.trailer.len() > 16
             || snapshot.declared_version.len() > 16
             || dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref).is_none()
         { return None; }
@@ -140,7 +140,7 @@ impl PinnedPdfGraph {
             if first.len() > 128 || second.len() > 128 { return None; }
             extent += first.len() + second.len();
         }
-        for entry in snapshot.trailer.iter().filter(|entry| !matches!(entry.key.as_str(), "Root" | "Info" | "ID")) {
+        for entry in snapshot.trailer.iter().filter(|entry| !matches!(entry.key.as_str(), "Root" | "Info" | "ID" | "Encrypt")) {
             let body = match &entry.value {
                 PdfObject::Null | PdfObject::Bool(_) | PdfObject::Int(_) | PdfObject::Ref(_) => 0,
                 PdfObject::Real(decimal) if decimal.scale <= 384 && decimal.coefficient.bytes().all(|byte| byte.is_ascii_digit()) => decimal.coefficient.len(),
@@ -160,7 +160,7 @@ impl PinnedPdfGraph {
         let root = dict_get(&snapshot.trailer, "Root").and_then(PdfObject::as_ref).ok_or_else(||
             PdfEngineError::Malformed("retained PDF has no root".into()))?;
         let info = dict_get(&snapshot.trailer, "Info").and_then(PdfObject::as_ref);
-        let extra = |entry: &&PdfDictEntry| !matches!(entry.key.as_str(), "Root" | "Info" | "ID");
+        let extra = |entry: &&PdfDictEntry| !matches!(entry.key.as_str(), "Root" | "Info" | "ID" | "Encrypt");
         let mut entries = Vec::with_capacity(snapshot.trailer.iter().filter(extra).count());
         entries.extend(snapshot.trailer.iter().filter(extra).cloned());
         let version = if snapshot.declared_version.is_empty() { "1.7".to_owned() } else { snapshot.declared_version.clone() };

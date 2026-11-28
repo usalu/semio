@@ -2,10 +2,16 @@
 
 use crate::*;
 use semio_s_artifact_norm_en1994_model::{CompositeBeam, CompositeColumn, CompositeSlab};
-use semio_s_plugin_norm_compliance::AnnexChoice;
+use semio_s_plugin_norm_compliance::{AnnexChoice, ReliabilityClass};
 
+/// 🎲️ The one document every demo case applies to.
+pub fn demo_mutation_base() -> En1994Snapshot {
+    En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De)
+}
+
+/// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 pub fn demo_mutation_cases() -> Vec<En1994Mutation> {
-    let base = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let base = demo_mutation_base();
     let beam = base.beams[0].id.clone();
     let column = base.columns[0].id.clone();
     let slab = base.slabs[0].id.clone();

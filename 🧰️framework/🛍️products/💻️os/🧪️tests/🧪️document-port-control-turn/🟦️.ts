@@ -185,3 +185,38 @@ test("a receipt whose members stand in struct order names the receipt schema and
   const run = new ActorDocumentBindingV1(owner, 3n, { current: () => true, assertActive: () => {}, limits, send: () => {}, deliver: async () => {}, exchange: async () => splitDocumentBackboneControlTurnV1([authored]).receipts });
   await expect(run.bind()).rejects.toThrow("actor-document-control.noncanonical");
 });
+
+/** 📮️ Regression (ticket 26/11/22 GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END, live fault: Save after History Finalize failed forever with `data-before-receipt`): a bind turn may drain the document messages the program announced for the port it was binding (a rebound document's finalized history transitions). They belong to that port: held, then delivered through it in order once Bound, never before and never lost; a retirement or a refusal that carries any is a protocol failure. */
+test("document messages a bind turn drains are delivered through the bound port in order, after Bound, and never by a retire or a refusal", async () => {
+  const first = Uint8Array.of(1, 2), second = Uint8Array.of(3);
+  const run = (operation: "bind" | "retire", refuse: boolean) => {
+    const events: string[] = [];
+    let held: Uint8Array[] = [];
+    const binding = new ActorDocumentBindingV1(owner, 1n, {
+      current: () => true, assertActive: () => {}, limits,
+      send: payload => { events.push(`send:${Array.from(payload)}`); }, deliver: async () => {},
+      takeControlOutbound: () => held.splice(0),
+      exchange: async command => {
+        events.push(command.operation);
+        if (command.operation === operation) held = [first, second];
+        return [refuse && command.operation === "bind" ? refusalOf(command, "plugin.document-backbone.binding-live") : receiptOf(command)];
+      },
+    });
+    return { events, binding };
+  };
+  const bound = run("bind", false);
+  await bound.binding.bind();
+  expect(bound.events).toEqual(["bind", "send:1,2", "send:3"]);
+  const refused = run("bind", true);
+  await expect(refused.binding.bind()).rejects.toThrow("actor-document-control.data-without-binding");
+  expect(refused.events).toEqual(["bind"]);
+  const closing = run("bind", false);
+  const pending = closing.binding.bind();
+  await closing.binding.port.retire();
+  await pending;
+  expect(closing.events).toEqual(["bind", "retire"]);
+  const retired = run("retire", false);
+  await retired.binding.bind();
+  await expect(retired.binding.retire()).rejects.toThrow("actor-document-control.data-without-binding");
+  expect(retired.events).toEqual(["bind", "retire"]);
+});

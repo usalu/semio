@@ -15,7 +15,7 @@
     "Alpha",
     "Beta"
   ],
-  "windowSuffix": "-children",
+  "windowSuffix": "",
   "rendererHierarchy": {
     "key": "sd-b8b69f216b371f28",
     "label": "Records [records]",

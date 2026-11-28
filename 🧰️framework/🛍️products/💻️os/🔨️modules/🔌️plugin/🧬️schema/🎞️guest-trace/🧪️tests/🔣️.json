@@ -1,0 +1,35 @@
+{
+  "description": "Language-neutral vectors of the guest trace value projection. Each case names a WIT type and the projection of one jco value of it; the browser recorder must reproduce the projection from the revived jco value, and the native replayer must read it as that type and project it back unchanged. Refusals name a projection the replayer must refuse for its type.",
+  "cases": [
+    { "name": "u64 maximum", "type": "u64", "value": { "$int": "18446744073709551615" } },
+    { "name": "s64 beyond the safe integers", "type": "s64", "value": { "$int": "-9007199254740993" } },
+    { "name": "u32", "type": "u32", "value": 7 },
+    { "name": "bool", "type": "bool", "value": true },
+    { "name": "f64", "type": "f64", "value": 1.5 },
+    { "name": "f64 NaN", "type": "f64", "value": { "$float": "NaN" } },
+    { "name": "char beyond ASCII", "type": "char", "value": "é" },
+    { "name": "string", "type": "string", "value": "original-turn.semantic" },
+    { "name": "list<u8> as bytes", "type": { "list": "u8" }, "value": { "$bytes": "AAEC/w==" } },
+    { "name": "empty list<u8>", "type": { "list": "u8" }, "value": { "$bytes": "" } },
+    { "name": "list<u32>", "type": { "list": "u32" }, "value": [1, 2, 3] },
+    { "name": "record with kebab fields", "type": { "record": [["deadline-us", "u64"], ["cancelled", "bool"], ["u64-list", { "list": "u64" }]] }, "value": { "deadlineUs": { "$int": "5" }, "cancelled": false, "u64List": [{ "$int": "1" }] } },
+    { "name": "variant case with a payload", "type": { "variant": [["wake", null], ["patch-ack", "u32"]] }, "value": { "tag": "patch-ack", "val": 3 } },
+    { "name": "variant case without a payload", "type": { "variant": [["wake", null], ["patch-ack", "u32"]] }, "value": { "tag": "wake" } },
+    { "name": "enum", "type": { "enum": ["string-bytes", "u64-list"] }, "value": "u64-list" },
+    { "name": "option some", "type": { "option": "string" }, "value": "x" },
+    { "name": "option none", "type": { "option": "string" }, "value": { "$none": true } },
+    { "name": "nested option some none", "type": { "option": { "option": "u32" } }, "value": { "tag": "some", "val": { "$none": true } } },
+    { "name": "result ok", "type": { "result": ["u64", "string"] }, "value": { "tag": "ok", "val": { "$int": "1" } } },
+    { "name": "result err", "type": { "result": ["u64", "string"] }, "value": { "tag": "err", "val": "no" } },
+    { "name": "result without payloads", "type": { "result": [null, null] }, "value": { "tag": "ok" } },
+    { "name": "tuple", "type": { "tuple": ["string", "string"] }, "value": ["a", "b"] },
+    { "name": "flags", "type": { "flags": ["read-only", "hidden"] }, "value": { "readOnly": true, "hidden": false } }
+  ],
+  "refusals": [
+    { "name": "u8 out of range", "type": "u8", "value": 300 },
+    { "name": "unknown enum case", "type": { "enum": ["a", "b"] }, "value": "c" },
+    { "name": "record field missing", "type": { "record": [["deadline-us", "u64"]] }, "value": {} },
+    { "name": "two chars for a char", "type": "char", "value": "ab" },
+    { "name": "unknown variant case", "type": { "variant": [["wake", null]] }, "value": { "tag": "sleep" } }
+  ]
+}

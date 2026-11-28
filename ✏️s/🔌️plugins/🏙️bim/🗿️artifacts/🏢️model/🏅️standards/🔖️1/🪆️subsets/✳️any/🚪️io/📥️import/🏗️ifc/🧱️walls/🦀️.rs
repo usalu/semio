@@ -74,7 +74,7 @@ fn wall(i: &mut Import<'_>, instance_id: u64, args: &[semio_s_artifact_stdio_con
     let section = body.as_ref().map(|body| &body.section);
     let map = |point: [f64; 2]| {
         let world = to_building.point([point[0], point[1], 0.0]);
-        Point2 { x: world[0], y: world[1] }
+        Point2 { x: (world[0] * 1e9).round() / 1e9, y: (world[1] * 1e9).round() / 1e9 }
     };
     let (start, end) = (map(edge.start), map(edge.end));
     let axis = if edge.bulge.abs() < 1e-12 { Axis::Line { start, end } } else { Axis::Arc { start, end, bulge: edge.bulge } };

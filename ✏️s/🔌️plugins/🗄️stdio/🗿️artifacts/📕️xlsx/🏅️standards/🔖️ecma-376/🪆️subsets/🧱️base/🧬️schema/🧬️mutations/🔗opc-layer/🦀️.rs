@@ -118,7 +118,7 @@ pub(crate) fn content_type_removal_diff(opc: &OpcPackage, is_override: bool, nam
 /// 🧪️ The package of `snapshot` with an external root relationship `rIdDemoExternal` and an unused extension default `zzdemo` added: the entries the demo cases remove.
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn with_demo_entries(mut snapshot: XlsxSnapshot) -> XlsxSnapshot {
+pub fn with_demo_entries(mut snapshot: XlsxSnapshot) -> XlsxSnapshot {
     let external = OpcRelationship { id: "rIdDemoExternal".into(), rel_type: "http://example.invalid/relationships/demo".into(), target: "https://example.invalid/demo".into(), target_mode: OpcTargetMode::External };
     let owned: Vec<OpcRelationship> = snapshot.opc.relationships.relationships("").into_iter().flatten().cloned().chain(std::iter::once(external)).collect();
     snapshot.opc.relationships.replace_owner(String::new(), owned);

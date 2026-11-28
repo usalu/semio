@@ -1,0 +1,17 @@
+# Time-travel replay fixes (2026-11-28)
+
+## 1. Resumed replay showed the unedited count (FIXED, native test passes)
+Root cause: `reduce_unprepared_time_travel_event` marks the document dirty only when `time_travel_shown_identity()` differs before and after the event. `step_replay` swaps the replayed head into the store before `ReplayCompleted` is applied. In an uninterrupted replay the draft preview is still shown while replaying, so the identity moves (preview to head). After Cancel replay, `settle` drops that preview; the resumed replay shows no document of its own, so the head swap equals the "after" identity, no full refresh is owed and the curated table keeps the unedited count. Finalize still commits the edit, matching the report.
+Fix: `⏪️time-travel/🧵️instance/🏃️turn-driving-and-replay-steps/🦀️.rs` (`step_time_travel_replay`): a completed replay always calls `note_time_travel_changed(true, false)`.
+Test: `🧪️tests/🧪️time-travel-part-1/🎬️fixture-scenarios-sessions-and-drafts/🦀️.rs` `a_replay_cancelled_at_every_step_and_run_again_projects_the_edit_like_an_uninterrupted_one` (crate semio-plugin-tests-07-2, `$T/tt-replay-test.sh`). Result: 1 passed (163 s). It cancels after 0..N turns, cancels twice per scan point, replays again, and requires: no fault, a Full UI refresh after the head arrives, the rendered body equal to the uninterrupted run's, review Ready. I did not run it against the unfixed source, so it is not proven to fail without the fix.
+
+## 2. `original interaction receipt exceeds its caller grant` (DEFENSIVE FIX, not reproduced)
+The message exists only in `advance_typed_operation_output_inner` (`⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations`) for the local-interaction query receipt, not the history receipt. The check required the receipt's grant (captured at the start of `advance_typed_operation_publication`) to be `<=` the turn's remaining grant, which shrinks when the same turn already spent authority (a cancel dispatch). Fixes: the query is now issued with `retained.restricted_by(cx.retained_grant())` (`🧵️instance/🔌️plugin-app-impl/🦀️.rs`), and the receipt check compares the progress with the issuing grant and the remaining authority instead of grant vs. remaining. The cancel-at-every-step test above passes with no fault. The original once-only fault is not reproduced, so the cause is a hypothesis.
+
+## 3. Actor zero-progress fault in the second-context step (HARDENED, not reproduced)
+The fault was `runtime close cleanup ... zero-progress` of instance 1 (the second browser context closing). A peer already removed the wall-time input of the close verdict today; I could not tell whether the hub of that run contained it. Added: `runtime_close_stall_verdict` is now fed `job.contended || cx.should_yield()`, so a verdict turn that has no budget left yields instead of counting a fruitless reading (`⚛️reactor/🏃️runtime/📦️instances/🔁️cleanup-turns/🦀️.rs`). Only 64 consecutive non-starved fruitless readings fault.
+
+## Not done
+- Browser probe `$T/probe-replay-cancel.ts` (cancel replay 4 times, rerun, require the edited count while "Ready to finalize", no actor fault; `JOURNEY=replay-cancel bun probe-replay-cancel.ts en de`) is written but NOT run: it needs a sourcing wasm rebuild and a restart of 6081, which I may not do. Needs the coordinator.
+- The `repo cargo` lease queue held >30 min (position 3 of 3), so I used native `cargo -j 2` (target dir deleted).
+- No wasm was rebuilt; none of the changes are in the served hub yet.

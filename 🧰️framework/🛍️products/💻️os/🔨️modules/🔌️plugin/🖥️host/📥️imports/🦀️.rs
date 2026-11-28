@@ -594,6 +594,10 @@ impl host_async_bindings::semio::framework::pure::Host for AsyncActorHostState {
     fn trace_span(&mut self, name: String) {
         eprintln!("[actor-async:{}:trace] {name}", self.actor);
     }
+
+    fn report_fault(&mut self, fault: Vec<u8>) -> semio_plugin_host_engine::wasm::Result<()> {
+        semio_plugin_host_operation::report_guest_fault(&fault)
+    }
 }
 //#endregion 🌿️pure::Host
 

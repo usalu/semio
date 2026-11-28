@@ -97,8 +97,8 @@
       {
         "index": 1,
         "row": {
-          "id": "en1998-slope-2",
-          "governingLayerId": "L1",
+          "id": "sl-2",
+          "governingLayerId": "l1",
           "height": 8.0,
           "angle": 30.0,
           "frictionAngle": 32.0,

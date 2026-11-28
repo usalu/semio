@@ -147,7 +147,7 @@ pub(super) fn process3d_retained_reduce(
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
     let cfg = ConfigView { snapshot: config, window: None };
     let selection = interaction.selection.get(PROCESS3D_INTERACTION_DOMAIN);
-    let mut ctx = Process3dDispatchCtx { interaction: Process3dInteractionSnapshot { ids: selection.map(|selection| selection.ids.clone()).unwrap_or_default() }, view_state: context.and_then(|context| context.view_state.as_deref().cloned()) };
+    let mut ctx = Process3dDispatchCtx { interaction: Process3dInteractionSnapshot { ids: selection.map(|selection| selection.ids.clone()).unwrap_or_default() }, view_state: context.and_then(|context| context.view_state.as_deref()) };
     if let Process3dCommand::WorldPointerDown(payload) = command {
         let hover = placement_hover::from_snapshot(context.and_then(|context| context.window_transient.as_ref()));
         return world_pointer_down::handle_placement(payload, &doc, &cfg, &ctx, hover.capability());

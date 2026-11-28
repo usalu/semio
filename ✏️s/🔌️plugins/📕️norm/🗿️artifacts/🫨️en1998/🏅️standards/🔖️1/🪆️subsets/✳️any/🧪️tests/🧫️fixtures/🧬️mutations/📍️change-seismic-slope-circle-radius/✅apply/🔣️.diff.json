@@ -91,7 +91,7 @@
     "moved": [],
     "modified": [
       {
-        "id": "en1998-tie-beam-1",
+        "id": "tb-1",
         "patch": {
           "foundationAId": null,
           "foundationBId": null,
@@ -112,7 +112,7 @@
     "moved": [],
     "modified": [
       {
-        "id": "en1998-slope-1",
+        "id": "sl-1",
         "patch": {
           "governingLayerId": null,
           "height": null,
@@ -122,7 +122,7 @@
           "topographicAmplification": null,
           "circleCentreX": null,
           "circleCentreZ": null,
-          "circleRadius": 13.0
+          "circleRadius": 16.25
         }
       }
     ]

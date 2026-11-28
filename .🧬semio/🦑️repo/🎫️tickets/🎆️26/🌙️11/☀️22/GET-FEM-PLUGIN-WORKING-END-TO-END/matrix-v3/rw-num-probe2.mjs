@@ -1,0 +1,20 @@
+/** 🔬 Panel number-field commit variants on Deformation Scale: Enter, Tab, typed keys. Usage: node rw-num-probe2.mjs <outdir> */
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const x = new Ctx(APPS["3d"], browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(180000);
+const RC = x.app.resultsClip; const T0 = Date.now(); const note = s => console.log(`${((Date.now() - T0) / 1000).toFixed(1)}s ${s}`);
+await x.panel("Results", true);
+const sc = () => x.page.getByRole("spinbutton", { name: "Deformation Scale", exact: true }).first();
+const h = async () => `scale=${await sc().inputValue()} hash=${await x.hash(RC)} cap="${await x.caption()}"`;
+const mark = x.mark();
+note("base " + await h());
+await sc().click(); await x.page.keyboard.press("Control+a"); await x.page.keyboard.type("800"); await x.page.keyboard.press("Enter"); await sleep(4000); note("typed 800 Enter " + await h());
+await sc().click(); await x.page.keyboard.press("Control+a"); await x.page.keyboard.type("50"); await x.page.keyboard.press("Tab"); await sleep(4000); note("typed 50 Tab " + await h());
+await sc().click(); await x.page.keyboard.press("ArrowUp"); await sleep(4000); note("ArrowUp " + await h());
+note("history " + JSON.stringify((await x.text()).split("\n").filter(l => /Deformation|Scale/i.test(l)).slice(0, 5)));
+for (const l of x.logs.slice(mark).slice(-15)) note(l.type + " " + l.text.slice(0, 200));
+await browser.close();

@@ -178,6 +178,27 @@ impl Mirror {
         self.ticks += 1;
     }
 
+    /// 🎬️ One host turn: exactly one fixture call, so admission and preparation calls count as turns of their own; `true` once the job completed.
+    fn host_turn(&mut self, job: &mut dyn InteractiveJob, budget: StepBudget, original: &mut crate::puzzle_job::testing::OriginalFixture) -> bool {
+        let Some((turn, _)) = original.step_job(job, budget).expect("original Puzzle job step") else { return false };
+        match turn {
+            JobTurn::Preview(bytes) => {
+                self.apply(ToolRunTick::decode(&bytes).expect("a translated tick decodes"));
+                false
+            }
+            JobTurn::Checkpoint { .. } | JobTurn::Yield => false,
+            JobTurn::Complete => {
+                self.complete = true;
+                true
+            }
+            JobTurn::Fault(detail) => {
+                self.fault = Some(String::from_utf8_lossy(&detail).into_owned());
+                true
+            }
+            other => panic!("the fill run job ended unexpectedly: {other:?}"),
+        }
+    }
+
     /// 🎬️ One turn: `true` once the job completed.
     fn turn(&mut self, job: &mut dyn InteractiveJob, budget: StepBudget, original: &mut crate::puzzle_job::testing::OriginalFixture) -> bool {
         match crate::puzzle_job::testing::drive(job, budget, original) {
@@ -440,7 +461,7 @@ fn replaying_clock() -> Option<u64> {
     })
 }
 
-/// ⏱️ LAW: on the plugin's largest examples every `drive_step` of the 5d fill run job — the planner's slice plus
+/// ⏱️ LAW: on the plugin's largest examples every host turn (admission, preparation or `drive_step`) of the 5d fill run job — the planner's slice plus
 /// the tick translation onto the 5d document — stays below the interactive ceiling. Each turn takes its best of
 /// several cold runs: the first slices by the real clock and the others replay its slice boundaries exactly,
 /// so every run yields the same ticks in the same order.
@@ -471,10 +492,10 @@ fn fill_run_job_step_stays_below_the_interactive_ceiling_on_the_largest_examples
                     (StepBudget::new(semio_framework_job::INTERACTIVE_LANE_FUEL, start + slice, crate::puzzle_job::testing::fixture_stock()), recording_clock)
                 } else {
                     TURN_CLOCK.with(|clock| *clock.borrow_mut() = TurnClock { replay_expiry: expiries[turn], ..TurnClock::default() });
-                    (StepBudget::new(semio_framework_job::INTERACTIVE_LANE_FUEL, 1, crate::puzzle_job::testing::fixture_stock()), replaying_clock)
+                    (StepBudget::new(semio_framework_job::INTERACTIVE_LANE_FUEL, slice, crate::puzzle_job::testing::fixture_stock()), replaying_clock)
                 };
                 let started = Instant::now();
-                let complete = mirror.turn(&mut job, step_budget, &mut original);
+                let complete = mirror.host_turn(&mut job, step_budget, &mut original);
                 let elapsed = started.elapsed();
                 if recording {
                     expiries.push(TURN_CLOCK.with(|clock| clock.borrow().first_expired));
@@ -505,8 +526,16 @@ fn fill_run_job_step_stays_below_the_interactive_ceiling_on_the_largest_examples
 
 //#region ⏯️App
 pub(crate) fn host_turn(app: &mut Puzzle5dTestApp) {
-    app.maintain(semio_plugin::artifact_app_laws::fixture_mounted_policy().maintenance.maximum_copy_bytes).expect("maintenance step");
+    use semio_plugin::artifact_app_laws as laws;
+    let policy = laws::fixture_mounted_policy();
+    let fuel = laws::OriginalFixtureCaller::turn_fuel();
+    let (ceiling, _) = app.1.cx().original_turn_ceiling();
+    laws::fixture_renew_turn(app.1.cx(), fuel, ceiling).expect("renew the fixture turn for maintenance");
+    app.maintain(policy.maintenance.maximum_copy_bytes).expect("maintenance step");
+    laws::fixture_renew_turn(app.1.cx(), fuel, policy.maintenance).expect("renew the fixture turn for publication after maintenance");
     semio_plugin::with_authoring_identity!(|identity| ::semio_framework_async::poll::resolve_ready(app.0.advance_typed_operation_publication(&mut identity, app.1.cx()))).expect("advance one typed operation publication unit");
+    laws::retain_original_ownership_receipts(&mut app.0, policy, &mut Vec::new()).expect("post the ownership receipts to the fixture caller like the host's exchange output");
+    laws::fixture_renew_turn(app.1.cx(), fuel, ceiling).expect("restore the fixture caller grant after publication");
     crate::puzzle_job::testing::drain_outboxes(&mut app.0);
     let grant = semio_plugin::artifact_app_laws::fixture_mounted_policy().maintenance;
     if let Some(page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, 1, grant).expect("result page") {

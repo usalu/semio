@@ -31,6 +31,22 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as temp:
     site = [("./index.html", page), ("./SHA256SUMS", f"{digest}  index.html\n".encode())]
     package(site)
     assert verify(archive) == (1, len(page))
+    for limit in (len(page) - 1, archive.stat().st_size - 1):
+        try:
+            verify(archive, limit=limit)
+        except ValueError as error:
+            assert "CDN limit" in str(error)
+        else:
+            raise AssertionError(f"archive over a {limit} byte CDN limit was accepted")
+    bulk = b"a" * 100_000
+    package([("./index.html", bulk), ("./SHA256SUMS", f"{hashlib.sha256(bulk).hexdigest()}  index.html\n".encode())])
+    try:
+        verify(archive, limit=len(bulk) - 1)
+    except ValueError as error:
+        assert "site of" in str(error)
+    else:
+        raise AssertionError("unpacked site over the CDN limit was accepted")
+    package(site)
     accepted = Path(temp) / "accepted.sha256"
     accepted.write_bytes(site[1][1])
     assert verify(archive, accepted) == (1, len(page))

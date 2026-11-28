@@ -729,7 +729,12 @@ fn catalogue_large_table_stays_within_retire_slots_when_windowed() {
 #[test]
 fn norm_fault_notices_cover_the_raised_codes_in_both_languages() {
     let notices = norm_fault_notices();
-    for code in ["mutation.no-op", "mutation.clamped", "mutation.invariant", "mutation.duplicate-id", "norm.editor.edit-unresolved", "norm.editor.value-path", "norm.editor.apply-remedy-missing-check", "norm.editor.set-fields-args", "norm.editor.insert-placement"] {
+    let errors = semio_framework::validate_fault_notices(&semio_framework::fault_notice_definitions(notices));
+    assert!(errors.is_empty(), "the norm fault notice table breaks the published grammar, so every norm descriptor would panic: {errors:?}");
+    for code in ["mutation.no-op", "mutation.clamped", "mutation.invariant", "mutation.duplicate-id"] {
+        assert!(!notices.iter().any(|(known, _)| *known == code), "{code} is a framework mutation code resolved by the framework table, not an app notice");
+    }
+    for code in ["norm.editor.edit-unresolved", "norm.editor.value-path", "norm.editor.apply-remedy-missing-check", "norm.editor.set-fields-args", "norm.editor.insert-placement"] {
         assert!(notices.iter().any(|(known, _)| *known == code), "no notice for {code}");
     }
     for (code, label) in notices {

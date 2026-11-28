@@ -673,6 +673,13 @@ impl SubspaceCheckpoint {
         }Ok(())
     }
 
+    /// 🧾️ The convergence witness: the projected eigenproblem is certified, every positive Ritz value up to the requested count meets the residual tolerance and the positive spectrum is settled, either complete up to the requested count, exact because the subspace spans the whole space, or confirmed by enough iterations that the basis is not saturated by positive modes.
+    pub(super) fn convergence_witness(&self) -> bool {
+        let positive = self.final_theta.len();
+        eprintln!("[DEBUG] subspace it={} n={} m={} p={} shift={:?} k={} conv={} cert={} res0={:?} theta={:?}", self.iteration, self.n, self.m, self.p, self.shift, positive, self.converged_count, self.eigensystem_certified, self.residuals.first(), self.final_theta.iter().take(3).collect::<Vec<_>>());
+        self.eigensystem_certified && self.converged_count == self.p.min(positive) && (positive >= self.p || self.m == self.n || self.iteration >= SUBSPACE_PUBLICATION_MINIMUM_ITERATIONS)
+    }
+
     pub(super) fn reserve_mathematical(&mut self) {
         use semio_s_fem_algebra::PagedMatD;
         let n = self.n;
@@ -710,7 +717,7 @@ impl SubspaceCheckpoint {
         self.final_theta = self.work.theta.iter().copied().filter(|value| *value > 0.0 && value.is_finite()).collect();
         std::mem::swap(&mut self.x, &mut self.work.candidate_x);
         self.iteration += 1;
-        self.converged = self.eigensystem_certified && self.converged_count == self.p.min(self.final_theta.len()) && (self.final_theta.len() >= self.p || self.m == self.n);
+        self.converged = self.convergence_witness();
         self.work = SubspaceWork::empty();
     }
 
@@ -732,8 +739,8 @@ impl SubspaceCheckpoint {
             SubspaceStage::ResidualColumnRow => self.advance_residual(),
             SubspaceStage::ConvergenceMode => self.advance_convergence(),
             SubspaceStage::PublishIteration => self.publish_mathematical(),
-            SubspaceStage::NormInverseInitialize => self.advance_inverse_norm_initialize(),
-            SubspaceStage::NormInverseAccumulate => self.advance_inverse_norm_accumulate(),
+            SubspaceStage::NormInverseInitialize => self.advance_inverse_norm_initialize()?,
+            SubspaceStage::NormInverseAccumulate => self.advance_inverse_norm_accumulate()?,
             SubspaceStage::NormRightRows => self.advance_right_norm()?,
             SubspaceStage::ShiftOperatorColumnRow => self.advance_shift_operator(),
             SubspaceStage::CertifyNonPositive => self.advance_non_positive_certificate()?,
@@ -829,7 +836,7 @@ impl SubspaceIterationJob {
         if grant.maximum_items==0||grant.maximum_copy_bytes<copy||grant.maximum_depth==0{return Ok(())}
         std::mem::swap(&mut self.state.x, &mut self.state.work.candidate_x);
         self.state.iteration += 1;
-        self.state.converged = self.state.eigensystem_certified&&self.state.converged_count==self.state.p.min(self.state.final_theta.len())&&(self.state.final_theta.len()>=self.state.p||self.state.m==self.state.n);
+        self.state.converged = self.state.convergence_witness();
         let due = self.state.iteration >= self.state.publication_floor;
         self.state.checkpoint_due = self.state.checkpoint_due || due;
         self.state.preview_due = self.state.preview_due || due;

@@ -66,6 +66,7 @@ async fn the_groups_of_a_building_follow_the_kind_then_the_level_of_the_storey_t
 
 #[semio_framework_async_macros::async_test]
 async fn only_the_views_of_the_building_count_and_no_view_means_no_row() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let (mut snapshot, building, _) = demo();
     let windows_view = ViewModel::new(Locale::En, Terminology::Native);
     let windows = semio_plugin::TreeWindows::for_body(&windows_view, BODY_KEY);
@@ -75,7 +76,8 @@ async fn only_the_views_of_the_building_count_and_no_view_means_no_row() {
     snapshot.views.cold_insert("v-elsewhere".into(), View::standard("another-building", "Elsewhere", ViewKind::Perspective));
     assert!(groups(&snapshot, &building).is_empty() && views_row(&windows, &snapshot, labels, &building).is_none());
     snapshot.views.cold_insert("v-here".into(), View::standard(&building, "Here", ViewKind::Perspective));
-    assert!(views_row(&windows, &snapshot, labels, &building).is_some_and(|row| row.is_ok()));
+    let row = views_row(&windows, &snapshot, labels, &building).expect("the building has a views row").expect("the views row builds");
+    assert!(semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row)).is_ok());
 }
 
 #[semio_framework_async_macros::async_test]

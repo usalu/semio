@@ -99,9 +99,7 @@ fn json_of(snapshot: &ModelSnapshot) -> Value {
 }
 
 fn entry(tag: &str, row: &Value) -> Value {
-    let mut members = row.as_object().cloned().unwrap_or_default();
-    members.insert("entry".into(), Value::from(tag));
-    Value::Object(members)
+    serde_json::json!({ "entry": tag, "value": row })
 }
 
 fn between(base: &ModelSnapshot, other: &ModelSnapshot) -> ModelDiff {
@@ -111,12 +109,12 @@ fn between(base: &ModelSnapshot, other: &ModelSnapshot) -> ModelDiff {
         let (old, new) = (before[collection].as_object().cloned().unwrap_or_default(), rows.as_object().cloned().unwrap_or_default());
         let mut delta = serde_json::Map::new();
         old.keys().filter(|id| !new.contains_key(*id)).for_each(|id| {
-            delta.insert(id.clone(), serde_json::json!({ "entry": "deleted" }));
+            delta.insert(id.clone(), serde_json::json!({ "entry": "Deleted" }));
         });
         for (id, row) in &new {
             match old.get(id) {
-                None => delta.insert(id.clone(), entry("created", row)),
-                Some(known) if known != row => delta.insert(id.clone(), entry("replaced", row)),
+                None => delta.insert(id.clone(), entry("Created", row)),
+                Some(known) if known != row => delta.insert(id.clone(), entry("Replaced", row)),
                 Some(_) => None,
             };
         }

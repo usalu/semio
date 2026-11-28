@@ -30,7 +30,7 @@
         let (mut envelope, applied_edit_ids) = {
             let store = app.stores.test_store().await;
             let files = store::os_store::text_format::print_document_pack(store.envelope()).await.expect("print retained test envelope");
-            (store::os_store::text_format::parse_document_pack::<TestSnapshot, TestMutation>(&files.pack, &files.spr).await.expect("parse retained test envelope").envelope, store.applied_edit_ids().to_vec())
+            (store::os_store::text_format::parse_document_pack::<TestSnapshot, TestMutation>(&files.pack, &files.spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("parse retained test envelope").into_envelope(), store.applied_edit_ids().to_vec())
         };
         let kind = protocol::ConflictKind::Degraded { edit_ids: applied_edit_ids.clone() };
         let timestamp = HybridLogicalTimestamp::new(1, u64::MAX);
@@ -53,11 +53,11 @@
         assert_eq!(open[0].id, conflict_id);
         assert_eq!(open[0].status, protocol::ConflictStatus::Open);
 
-        let invalid_resolution = semio_plugin_runtime_instances::inst_wire_frames::resolve_conflict_frames(&mut app, 10, conflict_id.0.clone(), 2).await.expect_err("unknown resolution ordinal rejects");
+        let invalid_resolution = semio_plugin_runtime_instances::inst_wire_frames::resolve_conflict_frames(&mut app, 10, &conflict_id.0, 2).await.expect_err("unknown resolution ordinal rejects");
         assert_eq!(invalid_resolution.code.0, "merge.invalid-resolution");
         assert_eq!(app.open_conflicts().await.len(), 1, "invalid resolution never changes conflict state");
 
-        let resolved = semio_plugin_runtime_instances::inst_wire_frames::resolve_conflict_frames(&mut app, 11, conflict_id.0.clone(), 0).await.expect("accept resolves the open degraded conflict");
+        let resolved = semio_plugin_runtime_instances::inst_wire_frames::resolve_conflict_frames(&mut app, 11, &conflict_id.0, 0).await.expect("accept resolves the open degraded conflict");
         let [protocol::AppFrame::MergeReport { in_reply_to: Some(11), report }, protocol::AppFrame::Conflicts { in_reply_to: Some(11), conflicts }] = resolved.as_slice() else {
             panic!("resolve must emit correlated merge report then open-conflict projection")
         };
@@ -142,15 +142,16 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
 
         let mut source = contract_composed_app_raw(mounted_policy, &mut identity).await;
         source
+            .stores
             .test_store_mut()
             .await
             .dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![TestMutation::SetCount(SetCount { value: 41 })], transaction: None }, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity())
             .await
             .expect("the source edits its document");
         let media_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎞️media/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let media_grant=serde_json::from_value(media_fixture["grant"].clone()).unwrap();let mut media_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let original=identity.pause().expect("same original media admission receipt");assert_eq!(original.maximum_bytes(),media_fixture["originalNativeMaximumBytes"].as_u64().unwrap()as usize);let original=match original.with_retirement_recipient(&mut media_recipient){Ok(original)=>original,Err((error,_original))=>panic!("{error}")};let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume_retirement(original,&mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>);
-        let artifact = identity.encode(|native| { let mut owner=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,media_grant); ::semio_framework_async::poll::resolve_ready(PluginApp::produce_media(&mut source, "artifact:out", &mut owner)) }).expect("the source hands out its whole document through its original authority");
+        let artifact = identity.encode(|native| { let mut owner=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,media_grant); ::semio_framework_async::poll::resolve_ready(semio_plugin_testing_laws::artifact_app_laws::produce_fixture_media(&mut source, "artifact:out", &mut owner, cx, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().maintenance)) }).expect("the source hands out its whole document through its original authority");
         let mut consumer = contract_composed_app_raw(mounted_policy, &mut identity).await;
-        let before = consumer.test_snapshot().await;
+        let before = consumer.stores.test_snapshot().await;
         let source_id = PluginApp::document_identity(&source).expect("the source's identity");
         assert_ne!(PluginApp::document_identity(&consumer).as_deref(), Some(source_id.as_str()), "separate births must differ before archive identity adoption");
         assert!(std::str::from_utf8(&artifact.data).is_ok_and(|text| text.starts_with("pk:")), "the whole-document carrier is pk: base64 text");
@@ -158,18 +159,24 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let semio_plugin_decl_app::MediaConsumption::DocumentLoad(archive) = semio_plugin_testing_laws::artifact_app_laws::consume_media(&mut consumer, "artifact:in", artifact.clone(), cx).await.expect("a whole document of the own schema is consumed") else {
             panic!("a whole document is answered as a document archive load");
         };
-        assert_eq!(consumer.test_snapshot().await, before, "consuming folded nothing: the document is unchanged until the load runs");
+        assert_eq!(consumer.stores.test_snapshot().await, before, "consuming folded nothing: the document is unchanged until the load runs");
         assert!(archive.members.is_empty() && !archive.parent_pack.is_empty() && !archive.parent_spr.is_empty());
         semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut consumer, 7, archive, cx).expect("the runtime admits the archive");
-        let status = loop {
-            let status = PluginApp::poll_document_archive_load(&mut consumer, 7, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("poll");
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
+        let mut settled = None;
+        for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("renew the archive load turn");
+            let status = PluginApp::poll_document_archive_load(&mut consumer, 7, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("poll");
             if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
-                break status;
+                settled = Some(status);
+                break;
             }
-        };
+            PluginApp::maintenance_step(&mut consumer, cx, artifact_app_laws::fixture_mounted_policy().maintenance).expect("the archive load maintenance step");
+        }
+        let status = settled.expect("the archive load settles within its authored turn bound");
         PluginApp::acknowledge_document_archive_load(&mut consumer, 7).expect("acknowledge");
         assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready);
-        assert_eq!(consumer.test_snapshot().await, source.test_snapshot().await, "the stepped load lands the source's head");
+        assert_eq!(consumer.stores.test_snapshot().await, source.stores.test_snapshot().await, "the stepped load lands the source's head");
         assert_eq!(PluginApp::document_identity(&consumer).as_deref(), Some(source_id.as_str()), "a whole-document transfer loads the source document verbatim");
 
         let mut foreign = artifact;

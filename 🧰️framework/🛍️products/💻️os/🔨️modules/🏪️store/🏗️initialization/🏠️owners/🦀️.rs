@@ -735,6 +735,8 @@ impl<T: semio_framework_value::retirement::RetireOwned> ArtifactOwnedValueRetire
     fn retire_owned_work_demand(&self, _: &T) -> Result<u64, ValueError> { Ok(u64::from(T::controlled_retirement_supported())) }
     fn retirement_birth_bytes(&self, _: &T) -> usize { semio_framework_value::retirement::controlled::controlled_retirement_birth_bytes::<T>() }
     fn retire_owned_demands(&self, value: &T) -> Result<semio_framework_value::RetirementDemand, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<T>::default().retire_owned_demands(value) }
+    fn retirement_cold_bytes(&self, value: &T) -> Option<usize> { value.retirement_cold_bytes() }
+    fn retirement_cold_release(&self, value: T) -> Result<usize, T> { value.retirement_cold_release() }
     fn retire_owned<'reply>(&self, value: &mut Option<T>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { semio_framework_value::OwnedValueRetirementFactory::<T>::default().retire_owned(value, effect, reply) }
     fn recover_retire_owned<'reply>(&self, _: &mut Option<T>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }

@@ -29,11 +29,11 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeAnnex where Op
         crate::change_annex::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({
-        crate::change_annex::inverse::inverse(self, base)?
-    
-    })
-}
+        Ok(match crate::change_annex::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
+    }
 }
 
 //#region 🪢️Mounts

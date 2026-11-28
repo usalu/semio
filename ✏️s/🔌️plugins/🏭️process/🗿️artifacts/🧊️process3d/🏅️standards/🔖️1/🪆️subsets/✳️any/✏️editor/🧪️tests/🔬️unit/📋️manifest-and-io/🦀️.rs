@@ -96,3 +96,21 @@ async fn import_geometry_in_rejects_unrecognized_schema() {
     assert!(matches!(Process3dPlayApp::import_media("geometry:in", &media, &doc), Err(MediaError::Payload(port, _)) if port == "geometry:in"));
 }
 //#endregion 🔖️MediaTests
+
+//#region 🔖️InteractionTopologyTests
+#[semio_framework_async_macros::async_test]
+async fn the_flat_geometry_domain_enumerates_the_stock_steps_and_machines_for_select_all() {
+    let document = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let config = Process3dConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    assert!(matches!(semio_s_artifact_process_process3d_kit::process3d_interaction_definition().hierarchy, semio_plugin::HierarchyProvider::Flat), "geometry has no structure, only entities");
+    let topology = <Process3dPlayApp as semio_plugin::ArtifactEditor>::interaction_topology(&doc, &cfg).expect("geometry topology");
+    let ids: Vec<&str> = topology.domains["geometry"].ordered.iter().map(|node| node.id.as_str()).collect();
+    let expected: Vec<String> = std::iter::once(document.stock_id.clone()).chain(document.step_payloads.iter().map(|step| step.id.clone())).chain(document.workshop.machines.iter().map(|machine| format!("machine:{}", machine.id))).collect();
+    assert_eq!(ids, expected.iter().map(String::as_str).collect::<Vec<_>>(), "stock, steps, machines in tree order");
+    assert!(topology.domains["geometry"].ordered.iter().all(|node| node.granularity == "object" && node.parent.is_none()), "every entity is a parentless object");
+    assert!(semio_s_artifact_process_process3d_kit::process3d_interaction_definition().selection.modes.contains(&semio_plugin::SelectionMode::Multiple), "selectAll needs the multiple mode to keep every id");
+}
+//#endregion 🔖️InteractionTopologyTests

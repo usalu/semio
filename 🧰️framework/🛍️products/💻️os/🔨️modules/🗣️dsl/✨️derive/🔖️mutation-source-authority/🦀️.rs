@@ -136,6 +136,29 @@ pub struct MutationAggregateSourceAuthority {
     })
 }
 
+/// 🧩️ Authority of one mutation group: its source is the primary of an owner directory directly inside the flat mutation collection, and its scope is that collection's root, so every leaf below the root validates exactly as it does under the root aggregate.
+#[doc(hidden)] pub fn mutation_group_source_authority(source: &Path, compiler_cwd: &Path) -> Result<MutationAggregateSourceAuthority, String> {
+    let common = mutation_authority_common(source, compiler_cwd)?;
+    if common.source_path.file_name().and_then(|name| name.to_str()) != Some(common.source_filename.as_str()) { return Err("group source is not the taxonomy canonical mutation primary".to_string()); }
+    let group_directory = common.source_path.parent().ok_or_else(|| "group source has no owner directory".to_string())?;
+    let mutation_root = group_directory.parent().ok_or_else(|| "group source has no mutation collection directory".to_string())?;
+    mutation_authority_no_follow(&common.workspace_root, mutation_root, true)?;
+    if mutation_root.file_name().and_then(|name| name.to_str()) != Some(common.mutation_collection.as_str()) { return Err("group source is not directly inside a taxonomy mutation collection owner".to_string()); }
+    let root_name = mutation_authority_relative(&common.workspace_root, mutation_root)?;
+    if common.domain_owners.contains_key(&root_name) || common.aggregate_sources.contains_key(&root_name) { return Err("a mutation group requires a flat mutation collection".to_string()); }
+    Ok(MutationAggregateSourceAuthority {
+        workspace_root: common.workspace_root,
+        mutation_root: mutation_root.to_path_buf(),
+        source_path: common.source_path,
+        taxonomy_path: common.taxonomy_path,
+        mutation_payload_facet: common.mutation_payload_facet,
+        source_filename: common.source_filename,
+        descriptor_filename: common.descriptor_filename,
+        domain_operations: None,
+        component_roots: Vec::new(),
+    })
+}
+
 #[doc(hidden)] pub fn mutation_authority_aggregate_sources(taxonomy: &serde_json::Value, collection: &str) -> Result<BTreeMap<String, Vec<String>>, String> {
     let mut result = BTreeMap::new();
     let Some(registry) = taxonomy.get("mutationAggregateSources") else { return Ok(result); };

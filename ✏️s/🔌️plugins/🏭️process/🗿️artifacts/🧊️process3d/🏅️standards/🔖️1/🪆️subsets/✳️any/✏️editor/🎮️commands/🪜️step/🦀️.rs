@@ -9,7 +9,7 @@ use semio_s_artifact_process_process3d_mut_steps::replace_step_measure::ReplaceS
 use semio_s_artifact_process_process3d_inferences::{capability_for_measure_kind, find_capability, measure_for_capability, validate_capability, validation_context_for_stock, validation_reason};
 use crate::cursor::process3d_cursor_moves;
 use semio_s_artifact_process_process3d_mutations::{insert_step_mutations, remove_step_mutations};
-use semio_s_artifact_process_process3d_model::{next_step_id, process3d_cursor_after_insert, process3d_cursor_after_remove};
+use semio_s_artifact_process_process3d_model::{next_step_id, next_step_id_among, process3d_cursor_after_insert, process3d_cursor_after_remove, PROCESS3D_CLIPBOARD_SCHEMA};
 use semio_s_artifact_process_process3d_mutations::Process3dMutation;
 use semio_s_artifact_process_process3d_model::{snapshot::MeasureKind, snapshot::Process3dSnapshot, snapshot::ProcessStep, snapshot::StepOrigin};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -223,3 +223,55 @@ pub mod set_step_enabled {
     }
 }
 //#endregion 🔖️SetStepEnabled
+
+//#region 📋️Clipboard
+pub mod clipboard {
+    use super::*;
+    use semio_framework::kernel::{ClipboardError, ClipboardFragment};
+    use semio_s_artifact_process_process3d_mut_steps::create_step::CreateStep;
+    use semio_s_artifact_process_process3d_mut_steps::delete_step::DeleteStep;
+
+    /// 🎨️ The clipboard media type of process-step fragments.
+    pub fn media_type() -> semio_plugin::MediaType {
+        semio_plugin::MediaType { class: semio_plugin::MediaClass::Computation, form: semio_plugin::MediaForm::Procedure }
+    }
+
+    /// 📋️ Copies the steps whose ids are in `selected` (anything else selected is ignored), in document order; nothing selected copies nothing.
+    pub fn copy_fragment(snapshot: &Process3dSnapshot, selected: &[String]) -> Result<ClipboardFragment, ClipboardError> {
+        let steps = snapshot.step_payloads.iter().filter(|step| selected.contains(&step.id)).cloned().collect::<Vec<_>>();
+        if steps.is_empty() {
+            return Err(ClipboardError::EmptySelection);
+        }
+        Ok(ClipboardFragment { schema: PROCESS3D_CLIPBOARD_SCHEMA.into(), media_type: media_type(), dsl_text: semio_framework_pack_json::to_json_string(&steps), pack_bytes: None, source_app: "process3d".into(), label: format!("{} steps", steps.len()) })
+    }
+
+    /// 📌️ Inserts the copied steps after the replay cursor (the end when unset) under fresh ids, as one batch, and moves the cursor past them.
+    pub fn paste_emit(snapshot: &Process3dSnapshot, config: &Process3dConfig, fragment: &ClipboardFragment) -> Result<Emit<Process3dMutation, Process3dConfigMutation>, ClipboardError> {
+        if fragment.schema != PROCESS3D_CLIPBOARD_SCHEMA {
+            return Err(ClipboardError::IncompatibleMediaType(fragment.media_type));
+        }
+        if matches!(snapshot.stock_payload.solid, semio_s_artifact_process_process3d_model::snapshot::WorkingSolid::ImportedMesh { .. }) {
+            return Err(ClipboardError::ParseFailed("a display-only mesh takes no process steps".into()));
+        }
+        let copied: Vec<ProcessStep> = semio_framework_pack_json::from_json_str(&fragment.dsl_text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| ClipboardError::ParseFailed(error.to_string()))?;
+        let mut ids: Vec<String> = snapshot.step_payloads.iter().map(|step| step.id.clone()).collect();
+        let start = config.resolved_up_to.map_or(snapshot.step_payloads.len(), |cursor| cursor.min(snapshot.step_payloads.len()));
+        let count = copied.len();
+        let mutations = copied.into_iter().enumerate().map(|(offset, mut step)| {
+            step.id = next_step_id_among(&ids.iter().map(String::as_str).collect::<Vec<_>>());
+            ids.push(step.id.clone());
+            Process3dMutation::CreateStep(CreateStep { index: start + offset, step })
+        }).collect();
+        let config_mutations = config.resolved_up_to.map(|_| start + count).filter(|next| Some(*next) != config.resolved_up_to).map(|next| Process3dConfigMutation::SetCursor(Process3dConfigSetCursor { value: Some(next) })).into_iter().collect();
+        Ok(Emit { artifact_mutations: mutations, config_mutations, ..Default::default() })
+    }
+
+    /// ✂️ Removes exactly the steps [`copy_fragment`] copies as one batch, pulling the replay cursor back by the removed steps before it.
+    pub fn cut_emit(snapshot: &Process3dSnapshot, config: &Process3dConfig, selected: &[String]) -> Emit<Process3dMutation, Process3dConfigMutation> {
+        let removed = snapshot.step_payloads.iter().enumerate().filter(|(_, step)| selected.contains(&step.id)).collect::<Vec<_>>();
+        let mutations = removed.iter().map(|(_, step)| Process3dMutation::DeleteStep(DeleteStep { id: step.id.clone() })).collect();
+        let cursor = config.resolved_up_to.map(|cursor| cursor - removed.iter().filter(|(index, _)| *index < cursor).count());
+        Emit { artifact_mutations: mutations, config_mutations: process3d_cursor_moves(snapshot, config, cursor), ..Default::default() }
+    }
+}
+//#endregion 📋️Clipboard

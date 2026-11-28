@@ -49,5 +49,5 @@ fn entities_insert_and_remove_at_their_position() {
 fn an_unchanged_edit_publishes_nothing_and_the_file_name_is_refused() {
     assert!(resolve(SnapshotEditEvent::SetValue { path: "/entities/0/name".into(), value: DslValue::String("POINT".into()) }).is_empty());
     let refused = SnapshotEditEvent::SetValue { path: "/header/fileName".into(), value: DslValue::Null };
-    assert_eq!(EDIT_RULES.resolve::<StepSnapshot, StepCc5Mutation>(&base(), &refused).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<StepSnapshot, StepCc5Mutation>(&base(), &refused).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }

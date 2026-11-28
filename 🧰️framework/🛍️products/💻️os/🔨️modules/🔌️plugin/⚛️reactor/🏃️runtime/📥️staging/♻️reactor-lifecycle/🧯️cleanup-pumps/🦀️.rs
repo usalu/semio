@@ -161,7 +161,7 @@ impl<PA: PluginApp> RuntimeLiveCleanupJob<PA> {
                 return CleanupTurn::Fault(b"plugin live cleanup authority is poisoned");
             }
         };
-        #[cfg(any(test, target_arch = "wasm32"))]
+        #[cfg(any(test, target_arch = "wasm32", feature = "cleanup-probes"))]
         cell.maintenance_probe_entries.fetch_add(1, Ordering::Relaxed);
         let traced = semio_framework_trace::runtime_diagnostics_enabled();
         let maintenance_started_us = traced.then(semio_framework_job::default_now_us).flatten();
@@ -587,10 +587,10 @@ pub fn plugin_begin_instance_close<PA: PluginApp + 'static>(runtime: &PluginRunt
         return Err(plugin_internal_fault("document backbone original receive must retire before native instance removal"));
     }
     let generation = checked_runtime_close_generation(runtime.close_generation.get())?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     let original_allocation = instances.get(instance_id).map(std::sync::Arc::as_ptr);
     let cell = instances.get(instance_id).cloned().ok_or_else(|| plugin_internal_fault(format!("unknown instance: {instance_id}")))?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     RUNTIME_CLOSE_CONSTRUCTION_FAIL.with(|fail| {
         if fail.replace(false) {
             panic!("injected before close worker allocation");
@@ -620,7 +620,7 @@ pub fn plugin_begin_instance_close<PA: PluginApp + 'static>(runtime: &PluginRunt
         #[cfg(any(test, feature = "cleanup-probes"))]
         callback_phase_us: std::array::from_fn(|_| AtomicU64::new(0)),
     });
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     RUNTIME_CLOSE_CONSTRUCTION_LIVE.with(|probe| probe.set(Some(original_allocation.is_some() && instances.get(instance_id).map(std::sync::Arc::as_ptr) == original_allocation)));
     quarantine.insert_admitted(instance_id, RuntimeCloseEntry { state: state.clone() });
     drop(instances.take(instance_id));

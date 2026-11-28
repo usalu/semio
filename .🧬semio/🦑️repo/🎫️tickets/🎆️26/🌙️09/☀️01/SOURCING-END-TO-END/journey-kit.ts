@@ -75,6 +75,20 @@ export async function session(browser: Browser, language: "en" | "de") {
   return { context, page, faults, t, kinds: [...names_.kinds], reuse: names_.reuse, n, shot, pool, curated, preview, rowIn, countIn, names, body, settle, eventually, step };
 }
 
+/** 📣️ Starts recording every transient notice (`data-notice-code`) the page ever shows, so a short-lived refusal is still provable after it faded. */
+export async function recordNotices(page: Page) {
+  await page.evaluate(() => {
+    const seen: Record<string, string> = {};
+    (window as unknown as { __notices: Record<string, string> }).__notices = seen;
+    const scan = () => document.querySelectorAll("[data-notice-code]").forEach(element => { const text = (element.textContent ?? "").trim(); if (text) seen[element.getAttribute("data-notice-code")!] = text; });
+    new MutationObserver(scan).observe(document.body, { subtree: true, childList: true, characterData: true });
+    scan();
+  });
+}
+
+/** 📣️ The notices recorded by {@link recordNotices}, as `{ code: text }`. */
+export const noticesSeen = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { __notices?: Record<string, string> }).__notices }));
+
 /** 📎️ Attaches `folder` through the sync status menu and waits for the first sync; a folder remembered by an earlier step is forgotten first. */
 export async function attachFolder(s: { page: Page; settle: (ms?: number) => Promise<void> }, folder: string) {
   const forget = s.page.locator("#s-folder-forget");

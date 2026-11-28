@@ -340,12 +340,15 @@ impl Lifter<'_> {
             markup,
             optional_content: dict_get(dict, "OC").and_then(|oc| self.existing_id(Category::OptionalContent, oc)),
             struct_parent: dict_i64(dict, "StructParent").map(|v| v as u32),
-            extra: extra_entries(dict, ANNOTATION_KEYS),
+            extra: if subtype == "Widget" { extra_entries(dict, &ANNOTATION_KEYS.iter().chain(WIDGET_FIELD_KEYS).copied().collect::<Vec<_>>()) } else { extra_entries(dict, ANNOTATION_KEYS) },
         }
     }
 }
 
 pub(super) const MARKUP_SUBTYPES: &[&str] = &["Text", "FreeText", "Line", "Square", "Circle", "Polygon", "PolyLine", "Highlight", "Underline", "Squiggly", "StrikeOut", "Stamp", "Caret", "Ink", "FileAttachment", "Sound", "Redact"];
+
+/// 🧾 The form field entries a merged field and widget dictionary carries; the field owns them, so the widget must not keep a stale copy.
+pub(super) const WIDGET_FIELD_KEYS: &[&str] = &["FT", "Ff", "V", "DV", "Opt", "MaxLen", "TI", "TU", "TM", "RV", "I"];
 
 pub(super) const ANNOTATION_KEYS: &[&str] = &[
     "Type", "Subtype", "Rect", "Contents", "P", "NM", "M", "F", "AP", "AS", "Border", "BS", "C", "StructParent", "OC", "T", "Popup", "CA", "RC", "CreationDate", "IRT", "Subj", "RT", "IT", "ExData", "Open", "Name", "State", "StateModel", "A", "Dest", "H", "PA", "QuadPoints", "DA", "Q", "DS", "CL", "LE", "BE", "RD", "L", "LL", "LLE", "Cap", "LLO", "CP", "IC", "Vertices", "InkList", "Parent", "FS", "Sound", "Movie", "MK", "AA", "MN", "FixedPrint", "OverlayText", "Repeat", "Sy", "BM", "ca",

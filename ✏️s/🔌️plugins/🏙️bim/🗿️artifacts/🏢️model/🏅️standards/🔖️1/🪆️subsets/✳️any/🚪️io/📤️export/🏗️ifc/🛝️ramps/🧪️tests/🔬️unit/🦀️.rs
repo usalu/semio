@@ -82,7 +82,7 @@ fn the_report_counts_one_ramp_with_its_flights_landings_and_railings_per_resolve
     let report = projection(&model);
     assert_eq!(report.counts["IfcRamp"], written.len(), "a ramp on a missing storey and one without a path are skipped");
     assert_eq!(report.counts["IfcRampFlight"], written.iter().map(|(_, run)| run.flights.len()).sum::<usize>());
-    assert_eq!(report.counts["IfcRailing"], model.ramps.iter().filter(|(id, ramp)| runs[id.as_str()].length > 1e-9 && (ramp.railing_left || ramp.railing_right)).count());
+    assert_eq!(report.counts["IfcRailing"], model.ramps.iter().filter(|(id, ramp)| runs.get(id.as_str()).is_some_and(|run| run.length > 1e-9) && (ramp.railing_left || ramp.railing_right)).count());
     assert_eq!(report.containment["st-ground"].iter().filter(|tag| tag.starts_with("r-")).count() + report.containment["st-first"].iter().filter(|tag| tag.starts_with("r-")).count(), written.len());
 }
 

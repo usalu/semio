@@ -158,6 +158,9 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
         V::build_tool_job(request,output,construction,cx)
     }
     fn build_reserved_tool_job(request:&mut Option<ArtifactReservedToolJobRequest<Self>>,body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        if request.as_ref().is_some_and(|original|original.tool_id.as_str()=="copy"&&matches!(original.input,Some(ArtifactReservedToolInput::Action{..}))){
+            return semio_plugin_decl_app::tool_contract::admit_reserved_work::<Self,crate::clipboard_work::ViewerClipboardWork<V>>(request,body,construction,cx)
+        }
         V::build_reserved_tool_job(request,body,construction,cx)
     }
     fn build_media_export_job(request:&mut Option<ArtifactMediaExportJobRequest<Self>>,body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,construction:&mut semio_plugin_decl_app::media_contract::MediaConstruction,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -226,6 +229,12 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     }
     async fn config_spec() -> ConfigSpec {
         V::config_spec()
+    }
+    async fn clipboard_media_type() -> Option<MediaType> {
+        V::clipboard_media_type()
+    }
+    async fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+        V::copy_fragment(doc, cfg, interaction)
     }
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         V::interaction_topology(doc, cfg)

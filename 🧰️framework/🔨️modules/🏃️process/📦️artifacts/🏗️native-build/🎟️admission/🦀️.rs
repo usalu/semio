@@ -532,6 +532,10 @@ fn bounded_argfiles(args: &[OsString], tokens: Option<usize>) -> Result<(Vec<OsS
 }
 
 /// 🧵️ Reads the compiler mode from direct arguments and response files before spending the run's parallelism. The third value tells that the link of a wasm final must run on one `wasm-ld` thread: lld threads every section pass by default, and a final that links its whole dependency closure measured 4.8 GiB at 6.6 CPUs against 2.0-3.0 GiB at one.
+/// 🧵️ The crates compiled with one front-end thread and no parallel back end on every target: the actor input decoder and wire, and the three Energy model crates whose derive-heavy enum and `DocumentStoreOwners` instantiation keep every front-end thread's arenas (peaks of 8 to 10 GiB wide on a 16 GB host).
+/// @see ./🧪️tests/🧵️frontend-threads/🟦️.ts
+const SERIAL_CRATES: [&str; 5] = ["semio_plugin_actor_input_decoder", "semio_plugin_actor_input_wire", "semio_s_artifact_energy_model_snapshot", "semio_s_artifact_energy_model_mutations", "semio_s_artifact_energy_model_initialization"];
+
 /// The actor input decoder and wire crates are compiled serially on every target (one front-end thread, no parallel back end): the WASI decoder measured 1,173 MiB serial against 2,280 MiB wide, and the host decoder and wire peaked at 1,836 and 1,749 MiB under the admitted parallelism (warden alarms of 2026-11-27, which the front-end thread count alone does not change: shared units already run one front-end thread).
 fn compiler_parallelism(args: &[OsString], tokens: Option<usize>) -> Result<(usize, bool, bool), String> {
     let mut expects_type = false;
@@ -546,7 +550,7 @@ fn compiler_parallelism(args: &[OsString], tokens: Option<usize>) -> Result<(usi
         let name = argument.strip_prefix("--crate-name=").or_else(|| expects_crate.then_some(argument));
         let target = argument.strip_prefix("--target=").or_else(|| expects_target.then_some(argument));
         final_component |= types.is_some_and(|types| types.split(',').any(|kind| kind == "cdylib"));
-        actor_input |= matches!(name, Some("semio_plugin_actor_input_decoder" | "semio_plugin_actor_input_wire"));
+        actor_input |= name.is_some_and(|name| SERIAL_CRATES.contains(&name));
         wasm |= target.is_some_and(|target| target.starts_with("wasm32-"));
         expects_type = argument == "--crate-type";
         expects_crate = argument == "--crate-name";

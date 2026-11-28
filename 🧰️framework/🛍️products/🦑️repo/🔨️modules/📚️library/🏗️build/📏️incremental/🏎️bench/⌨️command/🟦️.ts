@@ -95,7 +95,7 @@ export async function runBenchCommandV1(live:string,args:readonly string[],ports
   return;
  }
  const pairs=benchSelectV1(set,parsed.slo,parsed.tools),previous=parsed.baseline===undefined&&parsed.history!==undefined?benchHistoryLatestV1(await ports.list(parsed.history),hostClass()):null,baseline=parsed.baseline?await readReport(ports,parsed.baseline):previous===null?null:await readReport(ports,join(parsed.history!,previous));
- const copy=pairs.some(pair=>pair.probe.kind!=="fleet");
+ const copy=pairs.some(pair=>pair.probe.kind!=="fleet"&&pair.probe.kind!=="open");
  if(copy){
   await incrementalDisposableV1(live,root);
   if(parsed.prepare){

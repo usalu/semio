@@ -87,6 +87,144 @@ def rail(path):
     print("ok rail: 2 pages, text/size/font/position, fill, stroke, rectangle, deleted line, 2x2 image samples")
 
 
-CHECKS = {"dump": dump, "rail": rail}
+def inline(path):
+    mu, py = read(path)
+    one = mu[0]
+    by_text = {span["text"]: span for span in spans(one)}
+    assert set(by_text) == {"Inline Title", "Second font Times"}, set(by_text)
+    title = by_text["Inline Title"]
+    assert title["font"] == "Times-Roman" and title["size"] == 26, (title["font"], title["size"])
+    assert near(title["origin"], (150, 792 - 680)), title["origin"]
+    assert abs(title["color"] - 0xFF0000) == 0, hex(title["color"])
+    drawings = one.get_drawings()
+    yellow = [d for d in drawings if d.get("fill") == (1.0, 1.0, 0.0)]
+    assert len(yellow) == 1 and near(tuple(yellow[0]["rect"]), (90, 792 - 600, 240, 792 - 520)), yellow
+    assert not [d for d in drawings if d.get("color") == (0.0, 0.0, 1.0)], "deleted blue line is still drawn"
+    info = one.get_image_info()
+    assert len(info) == 1 and near((info[0]["bbox"][2] - info[0]["bbox"][0], info[0]["bbox"][3] - info[0]["bbox"][1]), (100, 60)), info
+    print("ok inline: text, font, size, colour, position, rectangle geometry and colour, deleted line, image size")
+
+
+def structure(path):
+    mu, py = read(path)
+    assert mu.page_count == 2, mu.page_count
+    assert "Page two body" in mu[0].get_text() and near(tuple(mu[0].rect), (0, 0, 612, 792)), (mu[0].get_text(), mu[0].rect)
+    assert mu[1].get_text().strip() == "" and near(tuple(mu[1].rect), (0, 0, 300, 300)), (mu[1].get_text(), mu[1].rect)
+    assert "Rich Fixture" not in "".join(page.get_text() for page in mu), "the replaced page still carries its text"
+    print("ok structure: insert, remove, move and blank replace give 2 pages [two-body, blank 300x300]")
+
+
+def structure_de(path):
+    mu, py = read(path)
+    assert mu.page_count == 2, mu.page_count
+    assert "Page two body" in mu[0].get_text() and "Rich Fixture Helvetica" in mu[1].get_text(), (mu[0].get_text(), mu[1].get_text())
+    print("ok structure-de: insert, remove and move left 2 pages in the order [two-body, rich]")
+
+
+def props(path, mode="full"):
+    mu, py = read(path)
+    one = py.pages[0]
+    assert mu.page_count == 2
+    if True:
+        assert int(one["/Rotate"]) == 90 and mu[0].rotation == 90
+        assert [round(float(v)) for v in one.mediabox] == [0, 0, 595, 842], one.mediabox
+        assert [round(float(v)) for v in one.cropbox] == [36, 36, 536, 736], one.cropbox
+        assert float(one["/UserUnit"]) == 2.0, one.get("/UserUnit")
+        assert [round(float(v)) for v in one["/TrimBox"]] == [10, 10, 500, 700], one.get("/TrimBox")
+        assert py.page_labels[0] == "pg-5", py.page_labels
+        assert mu.get_page_labels()[0]["prefix"] == "pg-" and mu.get_page_labels()[0]["firstpagenum"] == 5, mu.get_page_labels()
+        if mode == "visible":
+            assert "/Trans" not in one and "/Group" not in one and "/MyKey" not in one, sorted(one.keys())
+            print("ok props visible: rotate 90, media, crop, user unit, trim, label; no Trans, Group or MyKey")
+            return
+        trans = one["/Trans"]
+        direction, duration = (270, 5) if mode == "revised" else (90, 3)
+        assert trans["/S"] == "/Fly" and trans["/Di"] == direction and not isinstance(trans["/Di"], str), trans
+        assert float(one["/Dur"]) == duration, one.get("/Dur")
+        assert mu.xref_get_key(mu[0].xref, "Trans/Di") == ("int", str(direction))
+        assert float(mu.xref_get_key(mu[0].xref, "Dur")[1]) == duration
+        assert one["/Group"]["/CS"] == "/DeviceRGB" and one["/Group"]["/S"] == "/Transparency", one["/Group"]
+        assert str(one["/MyKey"]) == "/Hello" or str(one["/MyKey"]) == "Hello", one.get("/MyKey")
+        print(f"ok props: rotate 90, media 595x842, crop, user unit 2, trim box, Trans Fly Di {direction}, Dur {duration}, Group, MyKey, page label pg-5")
+
+
+def props_de(path):
+    mu, py = read(path)
+    assert mu.page_count == 2
+    assert "Page two body" in mu[0].get_text() and "Rich Fixture Helvetica" in mu[1].get_text(), (mu[0].get_text(), mu[1].get_text())
+    assert "Grüße Äöü" in mu[1].get_text(), mu[1].get_text()
+    assert int(py.pages[1]["/Rotate"]) == 90 or int(py.pages[0].get("/Rotate", 0)) == 90, [p.get("/Rotate") for p in py.pages]
+    print("ok props-de: German text round-trips, rotation 90 present, pages moved")
+
+
+def images(path, state="replaced"):
+    mu, py = read(path)
+    one = mu[0]
+    info = one.get_image_info()
+    sizes = sorted((item["width"], item["height"]) for item in info)
+    assert (6, 4) in sizes, sizes
+    inserted = [item for item in info if (item["width"], item["height"]) == (6, 4)][0]
+    assert near(inserted["bbox"], (300, 792 - 380, 420, 792 - 300)), inserted["bbox"]
+    assert sizes == sorted([(6, 4), (8, 8) if state == "original" else (10, 5)]), sizes
+    print("ok images: inserted 6x4 PNG at the requested rectangle and the original 8x8 image replaced by the 10x5 PNG; images", sizes)
+
+
+def page_transfer(path, route):
+    mu, py = read(path)
+    assert mu.page_count == len(py.pages) == 3
+    text = [p.get_text() for p in mu]
+    if route == "picker":
+        assert list(mu[0].rect)[2:] == list(mu[2].rect)[2:] == [595, 842]
+        assert not text[0].strip() and "Page two body" in text[1] and not text[2].strip(), text
+    else:
+        assert "Rich Fixture Helvetica" in text[0] and not text[1].strip() and "Page two body" in text[2], text
+        assert list(mu[1].rect)[2:] == [300, 300]
+    print("ok three pages and ordered source content", route)
+
+
+def extract(path):
+    mu, py = read(path)
+    assert mu.page_count == len(py.pages) == 1 and list(mu[0].rect)[2:] == [595, 842] and not mu[0].get_text().strip()
+    print("ok extract: 1 page, text", repr(mu[0].get_text()[:40]))
+
+
+def clipboard(path, marker, source):
+    mu, py = read(path)
+    original, original_py = read(source)
+    assert mu.page_count == original.page_count
+
+    def marker_spans(document):
+        found = []
+        for page in document:
+            for span in page.get_texttrace():
+                chars = span["chars"]
+                text = "".join(chr(char[0]) for char in chars)
+                for match in re.finditer(re.escape(marker), text):
+                    positions = tuple(tuple(round(axis, 3) for axis in char[2]) for char in chars[match.start():match.end()])
+                    found.append((page.number, span["font"], span["size"], span["color"], positions))
+        return found
+
+    expected = marker_spans(original)
+    assert len(expected) == 1, expected
+    assert marker_spans(mu) == expected * 2, marker_spans(mu)
+    text = "\n".join(page.extract_text() for page in py.pages)
+    assert text.count(marker) == 2, text
+    for before, after in zip(original_py.pages, py.pages):
+        assert before.extract_text().replace(marker, "").split() == after.extract_text().replace(marker, "").split()
+
+    def drawings(page):
+        return [{key: value for key, value in item.items() if key != "seqno"} for item in page.get_drawings()]
+
+    def images(page):
+        return [(image["bbox"], image["width"], image["height"]) for image in page.get_image_info()]
+
+    for before, after in zip(original, mu):
+        assert before.rect == after.rect and before.rotation == after.rotation
+        assert drawings(before) == drawings(after)
+        assert images(before) == images(after)
+    print("ok clipboard: both text objects keep their original glyph positions and style, and other page content is preserved")
+
+
+CHECKS = {"page-transfer": page_transfer, "clipboard": clipboard, "dump": dump, "rail": rail, "inline": inline, "structure": structure, "structure-de": structure_de, "props": props, "props-de": props_de, "images": images, "extract": extract}
 if __name__ == "__main__":
     CHECKS[sys.argv[1]](*sys.argv[2:])

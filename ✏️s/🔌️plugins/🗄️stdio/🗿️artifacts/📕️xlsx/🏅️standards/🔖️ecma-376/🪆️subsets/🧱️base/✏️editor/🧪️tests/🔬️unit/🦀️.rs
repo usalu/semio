@@ -1,5 +1,6 @@
 use super::*;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::apply_xlsx_mutation;
 
 #[semio_framework_async_macros::async_test]
 async fn create_xlsx_editor_builds_a_definition_for_the_editor_role() {
@@ -421,8 +422,12 @@ async fn natural_file_route_preserves_canonical_xlsx_xml_and_reopens() {
         let args = semio_framework_pack_json::from_json_str(&serde_json::Value::Object(arguments).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let command = XlsxEditor::command_from_action("set-cell", &mut Some(args), &mut None).unwrap();
         let emit = semio_plugin::artifact_app_laws::reduce_editor_command::<XlsxEditor>(&command, &snapshot).unwrap();
-        let [mutation] = emit.artifact_mutations.as_slice() else { panic!("expected sole A1 edit"); };
-        apply_xlsx_mutation(&mut snapshot, mutation);
+        let [edit, recalculated] = emit.artifact_mutations.as_slice() else { panic!("expected the A1 edit and the recalculated C1 cache"); };
+        assert!(matches!(edit, XlsxMutation::SetCell(set) if set.value == XlsxCellValue::Number(99.25)));
+        assert!(matches!(recalculated, XlsxMutation::SetCell(set) if matches!(&set.value, XlsxCellValue::Formula { expr, cached: Some(cached) } if expr == "A1*2" && **cached == XlsxCellValue::Number(198.5))));
+        for mutation in &emit.artifact_mutations {
+            apply_xlsx_mutation(&mut snapshot, mutation);
+        }
         let encoded = <XlsxEditor as ArtifactEditor>::encode_natural_file(&snapshot).unwrap_or_else(|error| panic!("{} natural export: {error}", case["id"]));
         assert_independent_canonical_package(&encoded, case, true);
         let independently_reopened = decode_xlsx(&encoded).unwrap_or_else(|error| panic!("{} independent reopen: {error}", case["id"]));

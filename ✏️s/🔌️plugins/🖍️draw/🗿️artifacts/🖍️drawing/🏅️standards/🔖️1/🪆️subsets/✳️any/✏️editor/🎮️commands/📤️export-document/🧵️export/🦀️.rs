@@ -32,7 +32,11 @@ impl<'a> Header<'a> {
    "png" => ("s.stdio.png", "1.2", "image/png"),
    "svg" => ("s.stdio.svg", "1.1", "image/svg+xml"),
    "pdf" => ("s.stdio.pdf", "1.4", "application/pdf"),
-   _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Drawing exports to png, pdf or svg")),
+   "dxf" => ("s.stdio.dxf", "r12", "image/vnd.dxf"),
+   "dwg" => ("s.stdio.dwg", "ac1018", "image/vnd.dwg"),
+   "txt" => ("s.stdio.txt", "utf-8", "text/plain"),
+   "json" => ("s.stdio.json", "rfc8259", "application/json"),
+   _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Drawing exports to png, pdf, svg, dxf, dwg, txt or json")),
   };
   Ok(Self { stem, format: &payload.format, media, width: payload.width, height: payload.height, transparent: payload.transparent.unwrap_or(true) })
  }

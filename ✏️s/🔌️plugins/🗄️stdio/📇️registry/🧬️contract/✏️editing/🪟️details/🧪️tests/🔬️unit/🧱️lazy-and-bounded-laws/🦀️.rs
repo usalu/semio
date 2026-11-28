@@ -207,7 +207,7 @@ fn find_key<'a>(node: &'a BuiltNode, key: &str) -> Option<&'a BuiltNode> {
 
 /// 🗃️ Builds an XLSX-shaped snapshot: an `opc` object beside an `xmlParts` array of parts holding recursive XML element trees.
 fn xml_parts_value(parts: usize, elements: usize) -> DslValue {
-    let element = |index: usize| format!(r#"{{"kind":"element","name":"c","attributes":[{{"name":"r","value":"A{index}"}},{{"name":"s","value":"1"}}],"children":[{{"kind":"text","value":"{index}"}}]}}"#);
+    let element = |index: usize| format!(r#"{{"kind":"element","name":"c","attrs":[{{"name":"r","value":"A{index}"}},{{"name":"s","value":"1"}}],"children":[{{"kind":"text","value":"{index}"}}]}}"#);
     let children = (0..elements).map(element).collect::<Vec<_>>().join(",");
     let part = |index: usize| format!(r#"{{"path":"xl/worksheets/sheet{index}.xml","document":{{"root":{{"kind":"element","name":"worksheet","attributes":[],"children":[{children}]}}}}}}"#);
     let parts = (0..parts).map(part).collect::<Vec<_>>().join(",");
@@ -228,15 +228,129 @@ fn xml_parts_collection_renders_every_part_row_and_opens_each_node_tree_on_reque
         assert_eq!(props.window.as_ref().map(|window| window.total), Some(parts as u32), "the window spans every part");
         assert!(collection.children.iter().filter(|child| child.key.as_str() != path_id(&part_path(0)[..1]) && !child.key.as_str().ends_with("-controls") && !child.key.as_str().ends_with("-collection-controls")).count() >= 2, "first paint materialises part rows");
         assert!(find_key(&rendered, &path_id(&part_path(0))).is_some() && find_key(&rendered, &path_id(&part_path(1))).is_some());
-        let last = format!("{}-children", path_id(&part_path(0)[..1]));
+        let last = path_id(&part_path(0)[..1]);
         let last_view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID.to_string(), last].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(true), offset: parts as u32 - 1, rows: 1 }], ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
         assert!(find_key(&render(&TreeWindows::for_body(&last_view, SNAPSHOT_DETAILS_BODY_KEY)), &path_id(&part_path(parts - 1))).is_some(), "the last part is reachable by window offset");
-        let parts_children = format!("{}-children", path_id(&[SnapshotDetailPathSegment::Key("xmlParts".into())]));
-        let node_key = [ROOT_SECTION_ID.to_string(), parts_children, format!("{}-children", path_id(&part_path(0)))].join(TREE_WINDOW_PATH_SEPARATOR);
+        let parts_children = path_id(&[SnapshotDetailPathSegment::Key("xmlParts".into())]);
+        let node_key = [ROOT_SECTION_ID.to_string(), parts_children, path_id(&part_path(0))].join(TREE_WINDOW_PATH_SEPARATOR);
         let view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: 2 }], ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
         let opened = render(&TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY));
         let path = [part_path(0)[0].clone(), part_path(0)[1].clone(), SnapshotDetailPathSegment::Key("path".into())];
         let document = [part_path(0)[0].clone(), part_path(0)[1].clone(), SnapshotDetailPathSegment::Key("document".into())];
         assert!(find_key(&opened, &path_id(&path)).is_some() && find_key(&opened, &path_id(&document)).is_some(), "parts={parts} elements={elements}: opened part must expose path and document");
     }
+}
+
+fn xlsx_shaped_snapshot() -> DslValue {
+    let element = |name: &str, attrs: &[(&str, &str)], children: &str| format!(r#"{{"kind":"element","name":"{name}","attrs":[{}],"children":[{children}]}}"#, attrs.iter().map(|(key, value)| format!(r#"{{"name":"{key}","value":"{value}"}}"#)).collect::<Vec<_>>().join(","));
+    let text = |value: &str| format!(r#"{{"kind":"text","text":"{value}"}}"#);
+    let workbook = element("workbook", &[("xmlns", "main")], &element("sheets", &[], &[element("sheet", &[("name", "Data"), ("sheetId", "1")], ""), element("sheet", &[("name", "Budget"), ("sheetId", "2")], "")].join(",")));
+    let cells = [element("c", &[("r", "A1"), ("s", "1")], &element("v", &[], &text("5"))), element("c", &[("r", "B1"), ("s", "2")], &element("v", &[], &text("7")))].join(",");
+    let sheet = element("worksheet", &[("xmlns", "main")], &element("sheetData", &[], &element("row", &[("r", "1")], &cells)));
+    let strings = element("sst", &[("count", "1")], &element("si", &[], &element("t", &[], &text("Hello"))));
+    let part = |path: &str, root: String| format!(r#"{{"path":"{path}","document":{{"root":{root}}}}}"#);
+    let json = format!(r#"{{"schema":"test","opc":{{"contentTypes":[{{"extension":"xml"}}],"relationships":[{{"id":"rId1"}}]}},"xmlParts":[{},{},{}]}}"#, part("xl/workbook.xml", workbook), part("xl/worksheets/sheet1.xml", sheet), part("xl/sharedStrings.xml", strings));
+    semio_framework_pack_json::from_json_str::<DslValue>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
+}
+
+fn render_opened(provider: &DslSnapshotDetailsProvider<'_, NativeLazySnapshot>, chain: &[Vec<SnapshotDetailPathSegment>], extra_windows: &[(usize, &str)]) -> BuiltNode {
+    let mut opened = Vec::new();
+    let mut requests: Vec<TreeWindowRequest> = chain.iter().map(|path| {
+        opened.push(path_id(path));
+        let node_key = [ROOT_SECTION_ID.to_string()].into_iter().chain(opened.iter().cloned()).collect::<Vec<_>>().join(TREE_WINDOW_PATH_SEPARATOR);
+        TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: 6 }
+    }).collect();
+    for (depth, extra) in extra_windows {
+        let node_key = [ROOT_SECTION_ID.to_string()].into_iter().chain(opened.iter().take(*depth).cloned()).chain([(*extra).to_string()]).collect::<Vec<_>>().join(TREE_WINDOW_PATH_SEPARATOR);
+        requests.push(TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: 8 });
+    }
+    let view = ViewModel { tree_windows: requests, ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+    render_snapshot_details_provider_revisioned(provider, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.xlsx-xml#editor", &TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY)).expect("xlsx xml details")
+}
+
+fn at(names: &[&str]) -> Vec<SnapshotDetailPathSegment> {
+    names.iter().map(|name| name.parse::<usize>().map_or_else(|_| SnapshotDetailPathSegment::Key((*name).into()), SnapshotDetailPathSegment::Index)).collect()
+}
+
+fn prefixes(names: &[&str], lengths: &[usize]) -> Vec<Vec<SnapshotDetailPathSegment>> {
+    lengths.iter().map(|length| at(&names[..*length])).collect()
+}
+
+fn input_action(node: &BuiltNode) -> Option<String> {
+    node.bindings.iter().find(|binding| binding.trigger == semio_ui_contract::Trigger::Commit || binding.trigger == semio_ui_contract::Trigger::Activate).map(|binding| binding.action.name.as_str().to_string())
+}
+
+#[test]
+fn a_worksheet_cell_style_attribute_is_reachable_and_editable_inside_the_node_budget() {
+    let _arena = ui_arena();
+    let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(xlsx_shaped_snapshot());
+    let cell = ["xmlParts", "1", "document", "root", "children", "0", "children", "0", "children", "1"];
+    let rendered = render_opened(&provider, &prefixes(&["xmlParts", "1", "document", "root", "children", "0", "children", "0", "children", "1"], &[1, 2, 3, 4, 6, 8, 10]), &[]);
+    let mut style = cell.to_vec();
+    style.extend(["attrs", "1", "value"]);
+    let input = find_key(&rendered, &format!("{}-text", path_id(&at(&style)))).expect("the cell s attribute is an editable input");
+    assert_eq!(input_action(input).as_deref(), Some(SET_SNAPSHOT_VALUE_ACTION_ID));
+    let semio_ui_contract::Component::Input(props) = &input.component else { panic!("attribute input") };
+    assert_eq!(props.value.as_str(), "2");
+}
+
+#[test]
+fn a_shared_string_text_node_is_reachable_and_editable_inside_the_node_budget() {
+    let _arena = ui_arena();
+    let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(xlsx_shaped_snapshot());
+    let text = ["xmlParts", "2", "document", "root", "children", "0", "children", "0", "children", "0", "text"];
+    let rendered = render_opened(&provider, &prefixes(&text, &[1, 2, 3, 4, 6, 8]), &[]);
+    let input = find_key(&rendered, &format!("{}-text", path_id(&at(&text)))).expect("the shared string text is an editable input");
+    let semio_ui_contract::Component::Input(props) = &input.component else { panic!("text input") };
+    assert_eq!(props.value.as_str(), "Hello");
+}
+
+#[test]
+fn a_workbook_sheet_name_is_editable_and_a_sheet_can_be_inserted_and_removed() {
+    let _arena = ui_arena();
+    let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(xlsx_shaped_snapshot());
+    let sheet = ["xmlParts", "0", "document", "root", "children", "0", "children", "1"];
+    let sheets = &sheet[..6];
+    let add_window = format!("{}-xml-add", path_id(&at(sheets)));
+    let rendered = render_opened(&provider, &prefixes(&sheet, &[1, 2, 3, 4, 6, 8]), &[(5, add_window.as_str())]);
+    let mut name = sheet.to_vec();
+    name.extend(["attrs", "0", "value"]);
+    let input = find_key(&rendered, &format!("{}-text", path_id(&at(&name)))).expect("the sheet name attribute is an editable input");
+    let semio_ui_contract::Component::Input(props) = &input.component else { panic!("name input") };
+    assert_eq!(props.value.as_str(), "Budget");
+    assert!(find_key(&rendered, &format!("{}-remove", path_id(&at(&sheet)))).is_some(), "a sheet element can be removed");
+    let copy = find_key(&rendered, &format!("{add_window}-3")).expect("add a copy of the last sheet element");
+    assert_eq!(input_action(copy).as_deref(), Some(INSERT_SNAPSHOT_VALUE_ACTION_ID));
+    assert!(find_key(&rendered, &format!("{add_window}-1")).is_some(), "add an empty element");
+}
+
+fn big_worksheet_snapshot(rows: usize) -> DslValue {
+    let element = |name: &str, attrs: &[(&str, String)], children: String| format!(r#"{{"kind":"element","name":"{name}","attrs":[{}],"children":[{children}]}}"#, attrs.iter().map(|(key, value)| format!(r#"{{"name":"{key}","value":"{value}"}}"#)).collect::<Vec<_>>().join(","));
+    let row = |index: usize| element("row", &[("r", index.to_string()), ("spans", "1:3".into())], (0..3).map(|cell| element("c", &[("r", format!("{}{index}", ["A", "B", "C"][cell])), ("s", "1".into())], element("v", &[], r#"{"kind":"text","text":"1"}"#.into()))).collect::<Vec<_>>().join(","));
+    let sheet_data = element("sheetData", &[], (1..=rows).map(row).collect::<Vec<_>>().join(","));
+    let worksheet = element("worksheet", &[("xmlns", "main".into())], [element("dimension", &[("ref", "A1".into())], String::new()), element("cols", &[], String::new()), sheet_data, element("mergeCells", &[], String::new())].join(","));
+    let part = |index: usize, root: Option<&str>| format!(r#"{{"path":"xl/p{index}.xml","contentType":"application/xml","document":{{"root":{}}}}}"#, root.unwrap_or(r#"{"kind":"element","name":"x","attrs":[],"children":[]}"#));
+    let json = format!(r#"{{"schema":"test","opc":{{"contentTypes":[{{"extension":"xml"}},{{"extension":"rels"}}],"relationships":[{{"id":"rId1"}},{{"id":"rId2"}}]}},"xmlParts":[{},{},{},{},{}]}}"#, part(0, None), part(1, None), part(2, None), part(3, Some(&worksheet)), part(4, None));
+    semio_framework_pack_json::from_json_str::<DslValue>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()
+}
+
+#[test]
+fn opening_a_large_sheet_data_element_keeps_its_ancestor_rows_and_shows_its_rows() {
+    let _arena = ui_arena();
+    let provider = DslSnapshotDetailsProvider::<NativeLazySnapshot>::from_value(big_worksheet_snapshot(80));
+    let chain = [at(&["xmlParts"]), at(&["xmlParts", "3"]), at(&["xmlParts", "3", "document"]), at(&["xmlParts", "3", "document", "root"]), at(&["xmlParts", "3", "document", "root", "children", "2"])];
+    let rows = [5usize, 3, 2, 5, 48];
+    let mut opened = Vec::new();
+    let mut requests = vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID.to_string(), path_id(&at(&["opc"]))].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(false), offset: 0, rows: 0 }];
+    for (path, rows) in chain.iter().zip(rows) {
+        opened.push(path_id(path));
+        let node_key = [ROOT_SECTION_ID.to_string()].into_iter().chain(opened.iter().cloned()).collect::<Vec<_>>().join(TREE_WINDOW_PATH_SEPARATOR);
+        requests.push(TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 0, rows: rows as u32 });
+    }
+    let view = ViewModel { tree_windows: requests, tree_viewport_rows: Some(48), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+    let rendered = render_snapshot_details_provider_revisioned(&provider, semio_ui_contract::UiPublicationRevision(1), Locale::En, "test.big-sheet#editor", &TreeWindows::for_body(&view, SNAPSHOT_DETAILS_BODY_KEY)).expect("big sheet details");
+    let present = |names: &[&str]| find_key(&rendered, &path_id(&at(names))).is_some();
+    assert!(present(&["xmlParts", "3", "document", "root"]), "the worksheet row survives opening sheetData");
+    assert!(present(&["xmlParts", "3", "document", "root", "children", "2"]), "sheetData row survives");
+    assert!(present(&["xmlParts", "3", "document", "root", "children", "2", "children", "1"]), "sheetData shows its rows");
 }

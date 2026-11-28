@@ -203,9 +203,9 @@ pub trait ArtifactApp: Default + Send + 'static {
         if wire.original_target.is_some() { wire } else { wire.with_original_target(store::whole_document_target::<Self::Mutation>) }
     }
 
-    /// 🏛️ Every document Store catalog of this app, live or replacement, carries the persisted operation wire: the catalog's wire source is authoritative when it installs.
+    /// 🏛️ Every document Store catalog of this app, live or replacement, carries the persisted operation wire and keeps the catalog's own original message admission: the catalog's wire source is authoritative when it installs.
     fn persisted_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
-        Self::build_document_store_owners(grant).map(|built| built.map(|(mut owners, progress)| { owners.operation_wire = Self::persisted_operation_wire(); (owners, progress) }))
+        Self::build_document_store_owners(grant).map(|built| built.map(|(mut owners, progress)| { let (birth, admission) = (owners.operation_wire.original_message_birth, owners.operation_wire.original_message_admission); owners.operation_wire = Self::persisted_operation_wire(); owners.operation_wire.original_message_birth = birth; owners.operation_wire.original_message_admission = admission; (owners, progress) }))
     }
 
     fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {

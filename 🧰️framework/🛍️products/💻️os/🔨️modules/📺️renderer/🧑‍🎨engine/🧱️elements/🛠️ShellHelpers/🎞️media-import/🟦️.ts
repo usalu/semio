@@ -607,3 +607,28 @@ export function naturalFileMediaInputV1(formatKind: string) {
   const lengthBytes = Math.ceil(Math.log2(commandBytes + 1) / 7);
   return { port, descriptor, maximumBytes: Math.max(0, commandBytes - emptyCommand.length + 1 - lengthBytes) };
 }
+
+/** 🔑️ The fault text a natural-file importer returns when a protected file's secret is missing or rejected. */
+export const OPEN_SECRET_REFUSED_MARKER_V1 = "natural-file.secret-rejected";
+
+/** 🔑️ Longest accepted secret in UTF-8 bytes. */
+export const OPEN_SECRET_MAXIMUM_BYTES_V1 = 1024;
+
+const OPEN_SECRET_MAGIC_V1 = new Uint8Array([...new TextEncoder().encode("%SEMIO-OPEN-SECRET-1"), 0]);
+
+/** 🔑️ True when an import failed because the file's secret was missing or rejected. */
+export function isOpenSecretRefusalV1(error: unknown): boolean {
+  return error instanceof Error && error.message.includes(OPEN_SECRET_REFUSED_MARKER_V1);
+}
+
+/** 🔑️ The retry envelope: magic, secret byte length as u16 big-endian, secret UTF-8 bytes, then the unchanged file bytes. */
+export function withOpenSecretV1(secret: string, bytes: Uint8Array): Uint8Array {
+  const encoded = new TextEncoder().encode(secret);
+  if (encoded.length > OPEN_SECRET_MAXIMUM_BYTES_V1) throw new Error("natural-file.secret-too-long");
+  const out = new Uint8Array(OPEN_SECRET_MAGIC_V1.length + 2 + encoded.length + bytes.length);
+  out.set(OPEN_SECRET_MAGIC_V1, 0);
+  new DataView(out.buffer).setUint16(OPEN_SECRET_MAGIC_V1.length, encoded.length, false);
+  out.set(encoded, OPEN_SECRET_MAGIC_V1.length + 2);
+  out.set(bytes, OPEN_SECRET_MAGIC_V1.length + 2 + encoded.length);
+  return out;
+}

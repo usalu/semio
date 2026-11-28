@@ -18,3 +18,6 @@ mod numeric_execution;
 
 #[path = "../🔬️instance-opening/🦀️.rs"]
 mod instance_opening;
+
+#[path = "../🔬️throughput/🦀️.rs"]
+mod throughput;

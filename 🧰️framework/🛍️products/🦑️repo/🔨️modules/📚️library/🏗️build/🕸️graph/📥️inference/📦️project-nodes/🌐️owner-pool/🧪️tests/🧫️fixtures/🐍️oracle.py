@@ -11,7 +11,8 @@ def sizing(case, p):
     fg = h["foreground"]
     ask = fg.get("ask")
     waiting = fg.get("waitingMegabytes")
-    hold = fg["unrealizedMegabytes"] if fg["waiters"] > 0 and waiting is None else min(fg["unrealizedMegabytes"], total * p["ownHoldShareBasisPoints"] // 10000)
+    forecast = fg["unrealizedMegabytes"] if fg["waiters"] > 0 and waiting is None else min(fg["unrealizedMegabytes"], total * p["ownHoldShareBasisPoints"] // 10000)
+    hold = forecast + fg.get("retainedUnrealizedMegabytes", 0)
     room_now = h["availableMegabytes"] - floor - hold
     room_drained = room_now + case["children"] * cm
     def blocked(m):

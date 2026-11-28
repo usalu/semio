@@ -48,7 +48,7 @@
     "text_height": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Text height (m)",
@@ -79,6 +79,20 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Tick": {
+            "en": "Tick mark",
+            "de": "Schrägstrich"
+          },
+          "Arrow": {
+            "en": "Arrow",
+            "de": "Pfeil"
+          },
+          "Dot": {
+            "en": "Dot",
+            "de": "Punkt"
+          }
         }
       }
     },
@@ -96,6 +110,20 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Metre": {
+            "en": "Metre",
+            "de": "Meter"
+          },
+          "Centimetre": {
+            "en": "Centimetre",
+            "de": "Zentimeter"
+          },
+          "Millimetre": {
+            "en": "Millimetre",
+            "de": "Millimeter"
+          }
         }
       }
     },
@@ -103,7 +131,7 @@
       "type": "integer",
       "minimum": 0,
       "x-semio-ui": {
-        "widget": "integer",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Decimals",
@@ -114,13 +142,14 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
-        }
+        },
+        "step": 1
       }
     },
     "mark_size": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Mark size (m)",
@@ -140,7 +169,7 @@
     "gap": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Extension gap (m)",
@@ -160,7 +189,7 @@
     "overshoot": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Extension overshoot (m)",

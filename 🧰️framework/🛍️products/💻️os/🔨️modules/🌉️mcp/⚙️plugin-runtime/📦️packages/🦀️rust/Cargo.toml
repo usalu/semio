@@ -49,6 +49,8 @@ semio-plugin = { path = "../../../../🔌️plugin/📦️packages/🦀️rust" 
 semio-plugin-guest-contract = { workspace = true }
 semio-plugin-host = { path = "../../../../🔌️plugin/🖥️host/📦️packages/🦀️rust" }
 semio-plugin-host-poll = { path = "../../../../🔌️plugin/🖥️host/🔁️poll/📦️packages/🦀️rust" }
+semio-plugin-host-poll-events = { path = "../../../../🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust" }
+semio-plugin-host-poll-session = { path = "../../../../🔌️plugin/🖥️host/🔁️poll/🎛️session/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 serde_json = { workspace = true }

@@ -5,6 +5,11 @@
       "id": "mat-6082",
       "designation": "aw6082-t6",
       "productForm": "extrudedProfile"
+    },
+    {
+      "id": "mat-6082-alt",
+      "designation": "aw6082-t6",
+      "productForm": "extrudedProfile"
     }
   ],
   "sections": [

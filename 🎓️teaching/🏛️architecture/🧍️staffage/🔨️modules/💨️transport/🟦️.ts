@@ -82,13 +82,14 @@ function transientThermal(options: TransportOptions, environment: Environment | 
   return (state) => solveThermalAt(state.asset, state.query, environment, { session, ...(options.evaluate === undefined ? {} : { evaluate: options.evaluate }) });
 }
 
+/** 🛤️ The track of a query: every state and thermal field of its history, about 400 MB for a 587-bone rig, so an asset keeps only the latest one (the files of one pose or clip are written one after the other, and a track that was dropped is built again, never different). */
 function trackOf(asset: Asset, query: EvaluationQuery, environment: Environment | EnvironmentTimeline, options: TransportOptions, settings: Resolved): Track {
   const key = [queryKey(query), environmentKey(environment), JSON.stringify(settings), identity(options.evaluate), identity(options.thermal)].join("|");
   let tracks = TRACKS.get(asset);
   if (tracks === undefined) TRACKS.set(asset, (tracks = new Map()));
   let track = tracks.get(key);
   if (track === undefined) {
-    if (tracks.size >= 6) tracks.delete(tracks.keys().next().value as string);
+    if (tracks.size >= 1) tracks.delete(tracks.keys().next().value as string);
     track = createTrack(asset, query, environment, settings, options.evaluate ?? evaluate, options.thermal ?? (followsEvaporation(asset) ? transientThermal(options, environment) : solveThermal));
     tracks.set(key, track);
   }

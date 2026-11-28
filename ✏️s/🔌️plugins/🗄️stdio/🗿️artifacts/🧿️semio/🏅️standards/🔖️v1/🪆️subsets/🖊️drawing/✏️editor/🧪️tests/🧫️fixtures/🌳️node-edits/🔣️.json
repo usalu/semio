@@ -22,13 +22,13 @@
     {
       "op": "insert",
       "path": "/layers/0/root/children/9",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "insert",
       "path": "/layers/0/root/children/0/children/-",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
@@ -46,13 +46,13 @@
     {
       "op": "remove",
       "path": "/layers/0/root",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/0/root/children/7",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
@@ -82,73 +82,73 @@
     {
       "op": "insert",
       "path": "/layers/0/root/children",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "insert",
       "path": "/layers/0/root/children/01",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "insert",
       "path": "/layers/0/root/children/+1",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "insert",
       "path": "/layers/0/root/children/~",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "insert",
       "path": "/layers/0/root/children/~0",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "insert",
       "path": "/layers/0/root/children/~1",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/0/root/",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/9/root",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/0/root/children",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/0/root/children/01",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/0/root/children/+1",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     },
     {
       "op": "remove",
       "path": "/layers/0/root/children/~",
-      "refused": "snapshot-edit.unsupported-path",
+      "refused": "stdio.snapshot-edit.unsupported-path",
       "treeAfter": null
     }
   ]

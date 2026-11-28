@@ -20,7 +20,8 @@ import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️re
 import {readRemoteExecutionPolicyV1,type RemoteExecutionSandboxV1} from "../../🟦️.ts";
 import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🧰️shared/🟦️.ts";
 import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
-import {readySidecarSilenceV1,readySilenceChildNoticeV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
+import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
+import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
 
 /** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. */
 export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number}>={}):Readonly<{stop():Promise<void>}>{
@@ -31,16 +32,18 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
   if(context.environment[role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY"]==="off")return;
   let delay=1000,startedMs=Date.now();
   const statusFile=role==="ready"?readySilenceStatusFileV1(context.environment):undefined,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
-  const watchdog=statusFile===undefined?undefined:setInterval(()=>{
+  const beatFile=role==="ready"?readyBeatFileV1(machinePathV1(context.root,...readySilencePolicyV1.directory)):undefined;let busySaid=-Infinity;
+  const watchdog=statusFile===undefined||beatFile===undefined?undefined:setInterval(()=>{
    const old=child;
    if(old===undefined||signal.aborted)return;
    try{
-    const status=JSON.parse(readFileSync(statusFile,"utf8")),now=Date.now();
-    if(watch.observe(status,now,startedMs)!=="restart")return;
-    const silence=readySidecarSilenceV1({status,nowMs:now}),text=readySilenceChildNoticeV1(silence);
+    const status=JSON.parse(readFileSync(statusFile,"utf8")),now=Date.now(),decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:startedMs,graceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
+    if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;context.write(`ready ${decision.notice} [record: ${status.state}/${status.stage??"-"}]`);}
+    if(decision.action!=="restart")return;
+    const silence=readySidecarSilenceV1({status,nowMs:now}),text=decision.notice!;
     context.write(`ready ${text}`);
-    try{const note=`${statusFile.slice(0,-"ready.json".length)}ready-wedge.json`,temporary=`${note}.${process.pid}.tmp`;mkdirSync(statusFile.slice(0,-"ready.json".length),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,pid:old.pid,atMs:now,silentMs:silence.ageMs,missedBeats:silence.missedBeats,en:text.split(" / ")[0],de:text.split(" / ")[1]}));renameSync(temporary,note);}catch{}
-    try{old.kill("SIGKILL");}catch{}
+    try{const note=`${statusFile.slice(0,-"ready.json".length)}ready-wedge.json`,temporary=`${note}.${process.pid}.tmp`;mkdirSync(statusFile.slice(0,-"ready.json".length),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,pid:old.pid,atMs:now,state:status.state,stage:status.stage??null,silentMs:silence.ageMs,missedBeats:silence.missedBeats,en:text.split(" / ")[0],de:text.split(" / ")[1]}));renameSync(temporary,note);}catch{}
+    void endReadyChildV1(old);
    }catch{}
   },options.silencePollMilliseconds??5000);
   watchdog?.unref?.();

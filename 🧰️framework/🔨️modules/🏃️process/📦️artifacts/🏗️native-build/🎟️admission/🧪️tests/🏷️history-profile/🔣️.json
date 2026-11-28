@@ -1,0 +1,19 @@
+{
+  "profiles": [
+    { "profile": "prototype", "lto": "thin", "key": "prototype", "named": null },
+    { "profile": "prototype", "lto": "off", "key": "prototype+lto-off", "named": "off" },
+    { "profile": "release", "lto": "fat", "key": "release+lto-fat", "named": "fat" },
+    { "profile": "release", "lto": "thin", "key": "release", "named": null }
+  ],
+  "finals": {
+    "crate": "semio_hub_norm_energy_component",
+    "package": "semio-hub-norm-energy-component",
+    "thinPeakMegabytes": 4775,
+    "leanPeakMegabytes": 2300,
+    "history": [
+      { "key": "semio-hub-norm-energy-component@semio_hub_norm_energy_component|wasm32-wasip2|prototype|cdylib", "megabytes": 4775 },
+      { "key": "semio-hub-norm-energy-component@semio_hub_norm_energy_component|wasm32-wasip2|prototype+lto-off|cdylib", "megabytes": 2300 }
+    ]
+  },
+  "cold": { "leanBytes": 3221225472, "thinBytes": 6442450944, "parentGrantMegabytes": 4400 }
+}

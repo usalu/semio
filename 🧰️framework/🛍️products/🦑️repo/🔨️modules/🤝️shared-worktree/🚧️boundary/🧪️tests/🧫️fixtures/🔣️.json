@@ -325,5 +325,20 @@
   {"a": "\u1fb3.txt", "b": "\u03b1\u03b9.txt", "same": true, "note": "Greek alpha with ypogegrammeni folds to alpha iota (verified on APFS)"},
   {"a": "a.txt", "b": "b.txt", "same": false, "note": "different letters"},
   {"a": "\u00e9.txt", "b": "e.txt", "same": false, "note": "an accent is a different letter"}
+ ],
+ "localOnly": [
+  {"path": "🗑️generated", "localOnly": true, "note": "the folder itself, with the variation selector"},
+  {"path": "🗑generated", "localOnly": true, "note": "the same name without the variation selector stays local even if the root .gitignore loses its line for it"},
+  {"path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/T/🗑️generated/closing/final-0/a.log", "localOnly": true, "note": "a ticket output file"},
+  {"path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/T/🗑generated/x", "localOnly": true, "note": "a ticket output file below the unselected spelling"},
+  {"path": "a/b/🗑️generated", "localOnly": true, "note": "at any depth"},
+  {"path": ".cache/f/health.json", "localOnly": true, "note": "the sealed state of the daemon"},
+  {"path": ".cache/f", "localOnly": true, "note": "the sealed folder itself"},
+  {"path": ".cache/fx/a", "localOnly": false, "note": "a sibling of the sealed folder is not sealed"},
+  {"path": ".cache/b/a", "localOnly": false, "note": "the build cache is ignored by .gitignore, not by this policy"},
+  {"path": "🗑️generated-notes.md", "localOnly": false, "note": "a name that only starts with the name"},
+  {"path": "src/generated/a.ts", "localOnly": false, "note": "a plain generated folder is source"},
+  {"path": "src/🤖️generated/a.ts", "localOnly": false, "note": "a generated source folder is shared"},
+  {"path": "README.md", "localOnly": false, "note": "an ordinary file"}
  ]
 }

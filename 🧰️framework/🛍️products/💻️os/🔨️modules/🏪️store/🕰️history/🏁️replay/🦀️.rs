@@ -54,23 +54,29 @@ pub fn receive<T>(cx:&mut StepContext<'_>,run:impl FnOnce(&mut semio_framework_v
 pub fn settle_receiving(cx:&mut StepContext<'_>,turn:semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>)->Result<(),OriginalTurnFailure>{semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:turn.work}).map(|_|())}
 /// ♻️ Runs one effect-shaped close that also needs the original retirement control; `false` means the turn could not fund it.
 pub fn retire_controlled(cx:&mut StepContext<'_>,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>,&mut dyn semio_framework_value::OriginalRetirementControl)->semio_framework_value::OriginalRetirementPoll)->Result<bool,OriginalTurnFailure>{
- if born::<dyn semio_framework_value::ErasedSnapshotRetirement>(cx,&mut None)?{return Ok(true)}
+ if born::<dyn semio_framework_value::ErasedSnapshotRetirement>(cx,None)?{return Ok(true)}
  retire_born(cx,run)
 }
 /// 👶️ Closes one original ticket after its selected failure-spare or child birth ran on its own turn through the unchanged decoder loan.
 pub fn retire_ticket_controlled<T:semio_framework_value::ErasedSnapshotRetirement+?Sized>(cx:&mut StepContext<'_>,ticket:&mut Option<Box<T>>)->Result<bool,OriginalTurnFailure>{
- if born(cx,ticket)?{return Ok(true)}
+ if born(cx,ticket.as_deref_mut())?{return Ok(true)}
  retire_born(cx,|effect,control|semio_framework_value::close_factory_ticket_controlled(ticket,effect.grant().maximum_copy_bytes,effect,control))
 }
+/// 🎞️ Retires a finished replay under the original decoder, including the raw replay's selected child birth.
+pub fn retire_replay_result<P:'static,M:Mutation<P>+'static>(cx:&mut StepContext<'_>,result:&mut EditReplayResult<P,M>)->Result<bool,OriginalTurnFailure>{
+ result.begin_retirement();
+ if born(cx,result.selected_retirement_ticket())?{return Ok(true)}
+ retire_born(cx,|effect,control|result.close_original_step_controlled(effect,control))
+}
 /// 🍼️ Runs the selected original birth of `owner` (or only the failure spare when absent) outside any general effect and settles its receipt; `false` when no birth was selected.
-fn born<T:semio_framework_value::ErasedSnapshotRetirement+?Sized>(cx:&mut StepContext<'_>,owner:&mut Option<Box<T>>)->Result<bool,OriginalTurnFailure>{
+fn born<T:semio_framework_value::ErasedSnapshotRetirement+?Sized>(cx:&mut StepContext<'_>,owner:Option<&mut T>)->Result<bool,OriginalTurnFailure>{
  cx.with_original_retirement(|cx|{
   let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}
   let body=grant.maximum_copy_bytes;
   let step=cx.with_native_retirement(|control|control.with_original_close(|original|->Result<Option<RetainedCloneStep>,ValueError>{
    if owner.is_none(){if original.failure_storage_birth().terminal_is_empty()&&!original.failure_storage_pool().is_empty(){return Ok(None)}}
    else if semio_framework_value::retirement_birth(owner.as_deref(),body,original)?.is_none(){return Ok(None)}
-   let poll=if owner.is_none(){semio_framework_value::refill_original_failure_storage(original,grant)}else{semio_framework_value::close_retirement_birth(owner.as_deref_mut(),body,original,grant)};
+   let poll=if owner.is_none(){semio_framework_value::refill_original_failure_storage(original,grant)}else{semio_framework_value::close_retirement_birth(owner,body,original,grant)};
    match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map(Some).map_err(|failure|failure.into_value_error()),semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(Some(RetainedCloneStep::Progress(Default::default())))}
   }))?;
   match step{Some(step)=>{cx.consume_retained(step.progress())?;Ok(true)},None=>Ok(false)}
@@ -198,7 +204,7 @@ impl<P,M> OriginalReplayPublication<P,M>where P: semio_os_spr::StoreState,M: sem
   macro_rules! child{($field:ident,$ty:ty)=>{if let Some(owner)=self.$field.as_mut(){if !owner.terminal_is_empty(){let d=owner.close_demands(cx.retained_grant().maximum_copy_bytes)?;close_original_effect_step(cx,d,|effect|owner.close_step(effect))?;}else{let d=RetirementDemand{release_bytes:size_of::<$ty>(),..fixed(size_of::<Option<Box<$ty>>>())};retired(cx,d,|_|{self.$field=None;Ok(RetainedCloneStep::Progress(progress(d)))})?;}return Ok(false)}};}child!(pending,OriginalReplayPendingReport);
   if !self.retirement.is_empty(){let d=close_demand(&self.retirement,cx.retained_grant().maximum_copy_bytes)?;close_original_effect_step(cx,d,|effect|self.retirement.step_granted(effect.grant().maximum_copy_bytes,effect))?;return Ok(false)}
   macro_rules! payload{($field:ident,$ty:ty)=>{if self.$field.is_some(){let d=self.retirement.next_owner_demands::<$ty>(true,&None,cx.retained_grant().maximum_copy_bytes)?;close_original_effect_step(cx,d,|effect|begun(&mut self.retirement,&mut self.$field,effect))?;return Ok(false)}};}payload!(output,OriginalHistoryTransitionBatchOutput);payload!(report,PendingCommandReport);payload!(request,HistoryFinalization);payload!(edit_ids,Vec<semio_os_spr::MutationId>);
-  if let Some(result)=self.result.as_mut(){if !result.terminal_is_empty(){result.begin_retirement();retire_controlled(cx,|effect,native|result.close_original_step_controlled(effect,native))?;}else{let d=RetirementDemand{release_bytes:size_of::<EditReplayResult<P,M>>(),..fixed(size_of::<Option<Box<EditReplayResult<P,M>>>>())};retired(cx,d,|_|{self.result.take();Ok(RetainedCloneStep::Progress(progress(d)))})?;}return Ok(false)}
+  if let Some(result)=self.result.as_mut(){if !result.terminal_is_empty(){retire_replay_result(cx,result)?;}else{let d=RetirementDemand{release_bytes:size_of::<EditReplayResult<P,M>>(),..fixed(size_of::<Option<Box<EditReplayResult<P,M>>>>())};retired(cx,d,|_|{self.result.take();Ok(RetainedCloneStep::Progress(progress(d)))})?;}return Ok(false)}
   if !self.resident.terminal_is_empty(){self.resident.close_step(cx)?;return Ok(false)}
   retired(cx,fixed(size_of::<Option<OriginalSourceBinding>>()),|_|{self.binding=None;Ok(RetainedCloneStep::Complete(progress(fixed(size_of::<Option<OriginalSourceBinding>>()))))})?;Ok(self.terminal_is_empty())
  }

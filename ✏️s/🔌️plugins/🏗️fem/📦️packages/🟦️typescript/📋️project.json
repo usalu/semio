@@ -4,6 +4,13 @@
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "{workspaceRoot}/✏️s/🔌️plugins/🏗️fem/🧪️tests/🎚️config/🟦️.ts", "{workspaceRoot}/✏️s/🔨️modules/🏗️fem/**/*.{ts,tsx,json,semio,wit,sql}", "{workspaceRoot}/✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/⚖️combination-stress/**/*"]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "verify-combination-stress": {
       "executor": "repo:script",

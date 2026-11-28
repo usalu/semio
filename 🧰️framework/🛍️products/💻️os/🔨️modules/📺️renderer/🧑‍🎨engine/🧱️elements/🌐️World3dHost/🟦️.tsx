@@ -282,6 +282,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
               objectWorldPositions={presenceObjectWorldPositions}
               scenePath={`world/${presenceWindowId}`}
               domain={interactionDomainId}
+              domainWideMarks
               selectedIds={selection.ids}
             />
           </>

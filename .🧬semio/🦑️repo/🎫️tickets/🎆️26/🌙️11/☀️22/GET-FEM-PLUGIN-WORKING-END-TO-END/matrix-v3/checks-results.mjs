@@ -17,7 +17,10 @@ export function resultsChecks(a) {
     return null;
   };
   const tbtn = async (x, name, key) => { await x.panel("Results", true); const b = x.page.getByRole("button", { name, exact: true }).first(); if (await b.count()) return b; const l = x.page.locator(`[id$="-play-results.transport.${key}"]`).first(); return (await l.count()) ? l : null; };
-  const ensurePaused = async x => { const p = await tbtn(x, /^Play$/, "play"); if (!p) return false; for (let i = 0; i < 3 && /▶/.test(await x.caption()); i++) { await p.click(); await sleep(1500); } return !/▶/.test(await x.caption()); };
+  const playing = async x => /▶/.test(await x.caption());
+  const settlePlayback = async (x, want, max = 20000) => (await x.until(async () => (await playing(x)) === want, max, 400)) >= 0;
+  const ensurePaused = async x => { const p = await tbtn(x, /^Play$/, "play"); if (!p) return false; if (await playing(x)) { await p.click(); await settlePlayback(x, false); } return !(await playing(x)); };
+  const analysisValue = async (x, label) => { const m = new RegExp(`${label}\s+(-?[\d.]+(?:e[-+]?\d+)?)`, "i").exec(await x.text()); return m ? Number(m[1]) : null; };
   const frames = async (x, n = 8, dt = 600) => { const hs = []; for (let i = 0; i < n; i++) { await x.page.waitForTimeout(dt); hs.push(await x.hash(RC)); } return hs; };
   const pickOpt = async (x, label, key, want) => {
     const c = await ctl(x, label, key); if (!c) return { ok: false, why: `control ${label} missing` };
@@ -47,18 +50,18 @@ export function resultsChecks(a) {
   }, { timeout: 420000 });
   add("res.deformation-scale", "results", "Deformation Scale 500", "Deformation magnified: Results image changes", { 2: [126], 3: [148] }, async x => {
     const c = await ctl(x, "Deformation Scale", "deformation-scale"); if (!c) return { pass: false, observed: "control missing" };
-    const h0 = await x.hash(RC); await x.setField(c, 500); const ms = await x.changed(h0, null, 45000, RC);
-    return { pass: ms >= 0 && same(await x.readField((await ctl(x, "Deformation Scale", "deformation-scale"))), 500), observed: `imageChanged after ${ms} ms` };
+    const h0 = await x.hash(RC); await x.setField(c, 500); const ms = await x.changed(h0, null, 45000, RC); const doc = await analysisValue(x, "Deformation Scale");
+    return { pass: ms >= 0 && same(await x.readField((await ctl(x, "Deformation Scale", "deformation-scale"))), 500) && (doc === null || doc === 500), observed: `imageChanged after ${ms} ms, document value ${doc}` };
   }, { timeout: 120000 });
   add("res.modal-count", "results", "Modal Count 4", "Value kept, re-solve completes", { 2: [135], 3: [146] }, async x => {
     const c = await ctl(x, "Modal Count", "modal-count"); if (!c) return { pass: false, observed: "control missing" };
-    await x.setField(c, 4); await sleep(1500); const v = await x.readField((await ctl(x, "Modal Count", "modal-count"))); const s = await x.solved(200000);
-    return { pass: same(v, 4) && s >= 0, observed: `value=${v} solved after ${s} ms` };
+    await x.setField(c, 4); const landed = await x.until(async () => (await analysisValue(x, "Modal Count")) === 4, 30000, 500); await sleep(1500); const v = await x.readField((await ctl(x, "Modal Count", "modal-count"))); const s = await x.solved(200000);
+    return { pass: same(v, 4) && landed >= 0 && s >= 0, observed: `value=${v} document value landed after ${landed} ms solved after ${s} ms` };
   }, { timeout: 260000 });
   add("res.buckling-count", "results", "Buckling Count 2", "Value kept, re-solve completes", { 2: [135], 3: [147] }, async x => {
     const c = await ctl(x, "Buckling Count", "buckling-count"); if (!c) return { pass: false, observed: "control missing" };
-    await x.setField(c, 2); await sleep(1500); const v = await x.readField((await ctl(x, "Buckling Count", "buckling-count"))); const s = await x.solved(200000);
-    return { pass: same(v, 2) && s >= 0, observed: `value=${v} solved after ${s} ms` };
+    await x.setField(c, 2); const landed = await x.until(async () => (await analysisValue(x, "Buckling Count")) === 2, 30000, 500); await sleep(1500); const v = await x.readField((await ctl(x, "Buckling Count", "buckling-count"))); const s = await x.solved(200000);
+    return { pass: same(v, 2) && landed >= 0 && s >= 0, observed: `value=${v} document value landed after ${landed} ms solved after ${s} ms` };
   }, { timeout: 260000 });
 
   add("res.step-forward", "playback", "Step +", "Results frame advances (image changes)", { 2: [127], 3: [138] }, async x => {
@@ -80,15 +83,15 @@ export function resultsChecks(a) {
   add("res.readouts", "playback", "Play in Results window, read caption readouts", "Phase and Hz readouts update while playing and freeze on pause", { 2: [], 3: [145] }, async x => {
     const p = await tbtn(x, /^Play$/, "play"); if (!p) return { pass: false, observed: "Play missing" };
     if (!(await ensurePaused(x))) return { pass: false, observed: "could not reach the paused precondition" };
-    await p.click(); const caps = []; for (let i = 0; i < 6; i++) { await sleep(700); caps.push(await x.caption()); }
-    await p.click(); await sleep(1200); const c1 = await x.caption(); await sleep(1500); const c2 = await x.caption();
-    return { pass: new Set(caps).size >= 2 && c1 === c2, observed: `distinct captions=${new Set(caps).size} frozen=${c1 === c2} sample="${caps[2]}"` };
+    await p.click(); const started = await settlePlayback(x, true); const caps = []; for (let i = 0; i < 6; i++) { await sleep(700); caps.push(await x.caption()); }
+    await p.click(); const stopped = await settlePlayback(x, false); await sleep(800); const c1 = await x.caption(); await sleep(1500); const c2 = await x.caption();
+    return { pass: started && stopped && new Set(caps).size >= 2 && c1 === c2, observed: `started=${started} stopped=${stopped} distinct captions=${new Set(caps).size} frozen=${c1 === c2} sample="${caps[2]}"` };
   }, { skipIf: d !== 3, timeout: 120000 });
   add("res.space-toggle", "playback", "Space over Results window", "Playback toggles on (frames change)", { 2: [130], 3: [141] }, async x => {
     if (!(await ensurePaused(x))) return { pass: false, observed: "could not reach the paused precondition" };
     await x.page.evaluate(() => document.activeElement?.blur?.()); await x.page.mouse.move(...a.resultsHover); await sleep(500); await x.page.keyboard.press("Space");
-    const hs = await frames(x); await x.page.keyboard.press("Space"); const hp = (await sleep(1500), await frames(x, 3));
-    return { pass: new Set(hs).size >= 3 && new Set(hp).size === 1, observed: `distinct=${new Set(hs).size} frozenAfterSecondSpace=${new Set(hp).size === 1}` };
+    const started = await settlePlayback(x, true); const hs = await frames(x); await x.page.keyboard.press("Space"); const stopped = await settlePlayback(x, false); const hp = (await sleep(800), await frames(x, 3));
+    return { pass: started && stopped && new Set(hs).size >= 3 && new Set(hp).size === 1, observed: `started=${started} stopped=${stopped} distinct=${new Set(hs).size} frozenAfterSecondSpace=${new Set(hp).size === 1}` };
   }, { timeout: 120000 });
   add("res.speed", "playback", "Speed slider", "Value applied, playback still animates", { 2: [131], 3: [142] }, async x => {
     const c = await ctl(x, "Speed", "speed"); if (!c) return { pass: false, observed: "Speed control missing" };
@@ -113,11 +116,14 @@ export function resultsChecks(a) {
     const pend = await x.until(async () => a.pending.test(await x.caption()), 20000, 300); const s = await x.solved(250000);
     return { pass: e.pass && s >= 0, observed: `${e.observed}; pending seen after ${pend} ms; solved after ${s} ms; caption=${JSON.stringify(await x.caption())}` };
   }, { timeout: 420000 });
-  add("res.error-caption", "results", "Material Young's Modulus 0 (singular model), then restore", "Analysis error caption shown, app alive, restore re-solves", { 2: [], 3: [151] }, async x => {
+  add("res.error-caption", "results", "Material Young's Modulus 0 (invalid material), then restore", "Guard refuses the invalid modulus (field keeps its value), the caption returns to a solved one, app alive, restore re-solves", { 2: [], 3: [151] }, async x => {
+    const mark = x.mark();
     const e = await x.editField(a.rows.material, "Young's Modulus", { keys: ["material.e"], value: 0, group: "Materials" });
-    const ms = await x.until(async () => /fail|error|singular|diverg|invalid/i.test(await x.caption()), 120000, 1000); const cap = await x.caption();
-    await x.editField(a.rows.material, "Young's Modulus", { keys: ["material.e"], value: 210000000000, group: "Materials" }); const s = await x.solved(250000);
-    return { pass: ms >= 0 && s >= 0, observed: `${e.observed}; errorCaption after ${ms} ms "${cap}"; restored solved=${s}` };
+    const kept = /210000000000/.test(e.observed.split("->")[1] ?? "");
+    const back = await x.solved(120000); const cap = await x.caption();
+    const r = await x.editField(a.rows.material, "Young's Modulus", { keys: ["material.e"], value: 200000000000, group: "Materials" });
+    const s = await x.solved(250000); const con = x.consoleSince(mark);
+    return { pass: kept && back >= 0 && r.pass && s >= 0 && con.fatal === 0, observed: `refusedKept=${kept}; ${e.observed}; solved again after ${back} ms "${cap}"; valid edit ${r.pass}; re-solved ${s} ms; fatal=${con.fatal} ${con.fatalFirst.join("|")}` };
   }, { skipIf: d !== 3, timeout: 600000 });
   add("res.stability", "results", "Six node edits with undo cycles", "Results re-solve each time (<= 250 s), no panic", { 2: [], 3: [153] }, async x => {
     const mark = x.mark(); const seen = [];

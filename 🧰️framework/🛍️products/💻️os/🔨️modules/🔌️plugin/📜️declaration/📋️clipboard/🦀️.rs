@@ -6,7 +6,7 @@ use semio_framework_value::{FromValue,RetainedCloneStep,RetainedWorkOutcome,Reta
 use semio_framework::{Fault,kernel::{ClipboardFragment,Effect,PastePlacement}};
 use semio_plugin_decl_views::{AppOperationContext,InteractionHoverState,PeerPresenceRoot};
 use semio_plugin_interaction::interaction_topology::empty_draft_references;
-use crate::{ArtifactEditor,ArtifactView,ConfigView,Emit,EditorApp,InteractionView};
+use crate::{ArtifactEditor,ArtifactView,ArtifactViewer,ConfigView,Emit,EditorApp,InteractionView,ViewerApp};
 
 /// 📋️ Authors the clipboard outcome of one reserved `copy`, `cut` or `paste` request from the editor's own clipboard hooks.
 pub(crate) struct EditorClipboardWork<E:ArtifactEditor>{rejected:Option<ArtifactToolCompletionRejection<EditorApp<E>>>,retirement:RetainedCloneClose,completed:bool,closing:bool}
@@ -22,8 +22,8 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
     let Some(fragment)=args.as_ref().and_then(|args|args.get("fragment")).and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(Fault::from("clipboard.paste.empty"))};
     let Some(args)=args.as_ref() else{return Err(Fault::from("clipboard.paste.empty"))};
     let placement=PastePlacement::from_action_args(args).map_err(|error|Fault::from(error.to_string()))?;
-    let mutations=E::paste_operations(&document,&fragment,&placement).map_err(|error|Fault::from(error.to_string()))?;
-    Ok(Emit::mutations(mutations))
+    let config=ConfigView{snapshot:request.config.as_ref(),window:None};
+    E::paste_emit(&document,&config,&fragment,&placement).map_err(|error|Fault::from(error.to_string()))
    },
    tool=>{
     let config=ConfigView{snapshot:request.config.as_ref(),window:None};
@@ -31,7 +31,7 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
     let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
     let fragment=E::copy_fragment(&document,&config,&view).map_err(|error|match error{semio_framework::kernel::ClipboardError::EmptySelection=>Fault::from("clipboard.copy.empty-selection"),other=>Fault::from(other.to_string())})?;
     let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
-    if tool=="cut"{emit.artifact_mutations=E::cut_operations(&document,&config,&view)}
+    if tool=="cut"{let cut=E::cut_emit(&document,&config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations}
     Ok(emit)
    },
   }
@@ -53,6 +53,55 @@ impl<E:ArtifactEditor> semio_plugin_decl_app::tool_contract::ArtifactReservedWor
  fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{match descriptor.kind(){JobOutcomeKind::Cancelled=>descriptor.cancelled(),JobOutcomeKind::Yield=>descriptor.yielded(),_=>descriptor.complete(None,None)}}
  fn begin_close(&mut self){self.closing=true}
  fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.retirement.next_owner_demands::<ArtifactToolCompletionRejection<EditorApp<E>>>(self.rejected.is_some(),&None,body)}
+ fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
+  self.closing=true;let body=cx.retained_grant().maximum_copy_bytes;let demand=self.close_demands(body)?;
+  let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|{
+   if self.retirement.is_empty(){let turn=self.retirement.begin_granted(&mut self.rejected,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{work:turn.work,result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(Into::into)})}
+   else{self.retirement.step_granted(body,effect)}
+  })?;
+  Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})
+ }
+ fn terminal_is_empty(&self)->bool{self.closing&&self.rejected.is_none()&&self.retirement.is_empty()}
+}
+
+/// 📋️ The viewer's copy outcome over its document, config and interaction selection: nothing when it declares no clipboard media type, the `clipboard.copy.empty-selection` fault when nothing is selected, else exactly one clipboard write and never a document mutation.
+pub fn viewer_copy_emit<V:ArtifactViewer>(document:&ArtifactView<'_,V::Snapshot>,config:&ConfigView<'_,V::Config>,interaction:&semio_os_kernel::InteractionState)->Result<Emit<V::Mutation,V::ConfigMutation,semio_plugin_decl_views::NoDraftMutation>,Fault>{
+ if V::clipboard_media_type().is_none(){return Ok(Emit::default())}
+ let hover=InteractionHoverState::default();
+ let view=InteractionView::new(interaction,&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
+ let fragment=V::copy_fragment(document,config,&view).map_err(|error|match error{semio_framework::kernel::ClipboardError::EmptySelection=>Fault::from("clipboard.copy.empty-selection"),other=>Fault::from(other.to_string())})?;
+ Ok(Emit::effect(Effect::ClipboardWrite{fragment}))
+}
+
+/// 📋️ Completes one reserved `copy` of a viewer: the viewer's own clipboard hook writes the framework interaction selection onto the workspace clipboard, and a viewer declaring no clipboard media type settles with the empty emission instead of refusing for want of a producer. It never emits a document mutation.
+pub(crate) struct ViewerClipboardWork<V:ArtifactViewer>{rejected:Option<ArtifactToolCompletionRejection<ViewerApp<V>>>,retirement:RetainedCloneClose,completed:bool,closing:bool}
+impl<V:ArtifactViewer> Default for ViewerClipboardWork<V>{fn default()->Self{Self{rejected:None,retirement:Default::default(),completed:false,closing:false}}}
+impl<V:ArtifactViewer> ViewerClipboardWork<V>{
+ fn emit(request:&ArtifactReservedToolJobRequest<ViewerApp<V>>)->Result<Emit<V::Mutation,V::ConfigMutation,semio_plugin_decl_views::NoDraftMutation>,Fault>{
+  if V::clipboard_media_type().is_none(){return Ok(Emit::default())}
+  let Some(ArtifactReservedToolInput::Action{interaction,..}) = request.input.as_ref() else{return Err(Fault::from("the clipboard requires an action input"))};
+  let operation=AppOperationContext{app_instance_id:request.app_instance_id,parent_document_id:request.parent_document_id.clone(),operation_id:0,generation:0,canonical_base_revision:request.canonical_base_revision,retained:request.retained,authoring_seed:request.authoring_seed.clone()};
+  let document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
+  let config=ConfigView{snapshot:request.config.as_ref(),window:None};
+  viewer_copy_emit::<V>(&document,&config,interaction.get())
+ }
+ fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<ViewerApp<V>>,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'a>>,OriginalTurnFailure>{
+  if cx.is_cancelled(){return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into)}
+  if self.rejected.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"the clipboard completion remains rejected").into())}
+  if cx.should_yield(){return Ok(None)}
+  if !self.completed{
+   let emit=Self::emit(request);cx.consume_fuel(1);
+   if let Err(rejected)=request.completion.complete(emit,EphemeralEmit::default()){self.rejected=Some(rejected);return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"the clipboard completion was rejected").into())}
+   self.completed=true;
+  }
+  JobOutcomeBorrow::admit_complete(cx,None,None).map_err(Into::into)
+ }
+}
+impl<V:ArtifactViewer> semio_plugin_decl_app::tool_contract::ArtifactReservedWork<ViewerApp<V>> for ViewerClipboardWork<V>{
+ fn step<'a>(&'a mut self,request:&'a mut ArtifactReservedToolJobRequest<ViewerApp<V>>,cx:&mut StepContext<'_>,_:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{InteractiveJobStep::from_callback(self.step_value(request,cx))}
+ fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{match descriptor.kind(){JobOutcomeKind::Cancelled=>descriptor.cancelled(),JobOutcomeKind::Yield=>descriptor.yielded(),_=>descriptor.complete(None,None)}}
+ fn begin_close(&mut self){self.closing=true}
+ fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.retirement.next_owner_demands::<ArtifactToolCompletionRejection<ViewerApp<V>>>(self.rejected.is_some(),&None,body)}
  fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
   self.closing=true;let body=cx.retained_grant().maximum_copy_bytes;let demand=self.close_demands(body)?;
   let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|{

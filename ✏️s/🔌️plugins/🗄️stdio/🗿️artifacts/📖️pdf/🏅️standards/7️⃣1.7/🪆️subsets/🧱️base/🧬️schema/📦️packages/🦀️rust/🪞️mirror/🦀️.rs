@@ -11,6 +11,7 @@ pub mod standards {
                 #[path = "."]
                 pub mod modules {
                     pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::lexer;
+                    pub use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::encryption;
                     pub use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::modules::fonts;
                     pub use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::modules::content;
                     pub use semio_s_artifact_stdio_pdf_lift::standards::v1_7::subsets::base::modules::lift;

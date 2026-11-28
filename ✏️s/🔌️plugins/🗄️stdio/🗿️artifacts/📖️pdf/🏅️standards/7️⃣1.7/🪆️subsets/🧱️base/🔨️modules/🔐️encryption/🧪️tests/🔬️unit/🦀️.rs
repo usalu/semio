@@ -56,9 +56,16 @@ fn every_algorithm_seals_and_opens_with_user_and_owner_passwords() {
     let document_id = b"0123456789abcdef";
     for algorithm in [PdfEncryptionAlgorithm::Rc4_40, PdfEncryptionAlgorithm::Rc4_128, PdfEncryptionAlgorithm::Aes128, PdfEncryptionAlgorithm::Aes256] {
         let parameters = PdfEncryption { algorithm, permissions: -3904, user_password: "user".into(), owner_password: Some("owner".into()), encrypt_metadata: true };
-        let (sealer, dictionary) = seal_standard_security(&parameters, document_id, b"seed");
+        let (sealer, dictionary) = seal_standard_security(&parameters, document_id).unwrap();
         let object = PdfObject::Dict(vec![PdfDictEntry::new("S", PdfObject::Str(b"secret string".to_vec())), PdfDictEntry::new("T", PdfObject::Stream { dict: Vec::new(), data: stream_bytes(b"stream body"), filters: Vec::new() })]);
-        let sealed = sealer.encrypt_object(object.clone(), 7, 0);
+        let sealed = sealer.encrypt_object(object.clone(), 7, 0).unwrap();
+        if matches!(algorithm, PdfEncryptionAlgorithm::Aes128 | PdfEncryptionAlgorithm::Aes256) {
+            assert_ne!(sealer.encrypt_object(object.clone(), 7, 0).unwrap(), sealed);
+        }
+        if algorithm == PdfEncryptionAlgorithm::Aes256 {
+            let (_, other) = seal_standard_security(&parameters, document_id).unwrap();
+            assert_ne!(dictionary, other);
+        }
         assert_ne!(sealed, object);
         for password in ["user", "owner"] {
             let (opener, parsed) = open_standard_security(&dictionary, document_id, password).unwrap_or_else(|error| panic!("{algorithm:?} with {password}: {error}"));
@@ -67,4 +74,50 @@ fn every_algorithm_seals_and_opens_with_user_and_owner_passwords() {
         }
         assert!(open_standard_security(&dictionary, document_id, "wrong").is_err());
     }
+}
+
+
+#[test]
+fn unencrypted_metadata_remains_readable_with_aes() {
+    for algorithm in [PdfEncryptionAlgorithm::Aes128, PdfEncryptionAlgorithm::Aes256] {
+        let parameters = PdfEncryption { algorithm, permissions: -1, user_password: "reader".into(), owner_password: None, encrypt_metadata: false };
+        let (cipher, dictionary) = seal_standard_security(&parameters, b"id").unwrap();
+        let metadata = PdfObject::Stream {
+            dict: vec![PdfDictEntry::new("Type", PdfObject::name("Metadata"))],
+            data: stream_bytes(b"<metadata/>"),
+            filters: Vec::new(),
+        };
+        assert_eq!(cipher.encrypt_object(metadata.clone(), 2, 0).unwrap(), metadata);
+        let (reader, _) = open_standard_security(&dictionary, b"id", "reader").unwrap();
+        assert_eq!(reader.decrypt_object(metadata.clone(), 2, 0), metadata);
+    }
+}
+
+/// 🔒️ Rejects malformed lengths before constructing the standard security handler.
+#[test]
+fn malformed_standard_security_lengths_are_refused() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔒️natural-file-profile-encryption/🔣️.json")).unwrap();
+    let malformed_filter = PdfObject::Dict(vec![PdfDictEntry::new("StdCF", PdfObject::Dict(vec![
+        PdfDictEntry::new("CFM", PdfObject::name("AESV2")),
+        PdfDictEntry::new("Length", PdfObject::Int(law["invalidCryptFilterLength"].as_i64().unwrap())),
+    ]))]);
+    let aes128 = [
+        PdfDictEntry::new("Filter", PdfObject::name("Standard")),
+        PdfDictEntry::new("V", PdfObject::Int(4)),
+        PdfDictEntry::new("R", PdfObject::Int(4)),
+        PdfDictEntry::new("StmF", PdfObject::name("StdCF")),
+        PdfDictEntry::new("CF", malformed_filter),
+    ];
+    assert!(matches!(open_standard_security(&aes128, b"id", ""), Err(PdfEngineError::Malformed(_))));
+    let bad_length = law["invalidWrappedKeyLength"].as_u64().unwrap() as usize;
+    let aes256 = [
+        PdfDictEntry::new("Filter", PdfObject::name("Standard")),
+        PdfDictEntry::new("V", PdfObject::Int(5)),
+        PdfDictEntry::new("R", PdfObject::Int(6)),
+        PdfDictEntry::new("O", PdfObject::Str(vec![0; 48])),
+        PdfDictEntry::new("U", PdfObject::Str(vec![0; 48])),
+        PdfDictEntry::new("OE", PdfObject::Str(vec![0; 32])),
+        PdfDictEntry::new("UE", PdfObject::Str(vec![0; bad_length])),
+    ];
+    assert!(matches!(open_standard_security(&aes256, b"id", ""), Err(PdfEngineError::Malformed(_))));
 }

@@ -68,7 +68,7 @@ export async function readPickedFileRangeV1(blob: Pick<Blob, "slice">, start: nu
   }
 }
 
-export type PickedFileTaskV1 = Readonly<{ signal: AbortSignal; finish: () => void; progress: (completed: number, total: number | null) => void }>;
+export type PickedFileTaskV1 = Readonly<{ signal: AbortSignal; cancel: () => void; finish: () => void; progress: (completed: number, total: number | null) => void }>;
 
 /** 🔔️ Every outcome the Open file flow tells a person about. */
 export type PickedFileOutcomeV1 =

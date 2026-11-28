@@ -7,6 +7,7 @@ import {decodeAuthorityObservationsV1,distinctObservationRowsV1,encodeAuthorityO
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {repositoryBuildGraphWriterDirectoryV1,withBuildGraphOptionalPublicationsV1,withRepositoryBuildGraphConsumerV1} from "../../📥️inputs/💾️storage/🟨️.mjs";
 import {settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "./🧭️registry-follow/🟦️.ts";
+import {staleOwnerManifestFailureV1} from "./🥀️stale-manifest/🟦️.ts";
 import {ownerRegistryDigestV1,askOwnerRegistryV1} from "../🧾️registry-reads/🟨️.mjs";
 import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1} from "../🚪️admission/🟦️.ts";
 import {selectLiteralBuildProjectsV1} from "../../🧭️selection/📥️options/🟦️.ts";
@@ -98,7 +99,7 @@ export const selectedAdmissionFactsV1={
 /** 🪄️ Answers the admission facts of one owner from the memo while every row of its observation holds, and observes the owner (recording its rows apart) otherwise; the rows of a reused answer are retained by the capture around the caller, so the result stays held to what it rests on. An entry the caller already `trust`s (verified or observed earlier in the same follow-up of one read, whose final seal verifies every row again) answers without a second verification, so a restart of the inventory pays only for the owners that were forgotten.
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds
  * @see ../../🧪️tests/🕸️graph/🩹️repair-rounds */
-export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;readonly hold:(rows:readonly unknown[])=>Promise<boolean>;readonly observation:{readonly captureObservedSourceInputsV1:(compute:()=>Promise<unknown>,onFailure:never,includeAuthority:false)=>Promise<Readonly<{value:unknown;observations:readonly unknown[]}>>}&Pick<typeof observationV1,"retainObservedRowsV1">&Partial<Pick<typeof observationV1,"shareObservationRowsV1">>;readonly observe:()=>Promise<unknown>;readonly boundary?:(error:unknown)=>unknown;readonly recover?:()=>Promise<{readonly facts:unknown;readonly rows:readonly unknown[]}|undefined>;readonly persist?:(entry:{readonly facts:unknown;readonly rows:readonly unknown[]})=>void;readonly outcome?:(kind:"memo"|"checkpoint"|"discovery")=>void;readonly owner?:string;readonly aborted?:()=>boolean;readonly foreign?:(error:unknown)=>boolean;readonly onRetry?:Parameters<typeof observeOwnerWithRetryV1>[0]["onRetry"];readonly trust?:{has(entry:object):boolean;add(entry:object):void}}):Promise<unknown>{
+export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;readonly hold:(rows:readonly unknown[])=>Promise<boolean>;readonly observation:{readonly captureObservedSourceInputsV1:(compute:()=>Promise<unknown>,onFailure:never,includeAuthority:false)=>Promise<Readonly<{value:unknown;observations:readonly unknown[]}>>}&Pick<typeof observationV1,"retainObservedRowsV1">&Partial<Pick<typeof observationV1,"shareObservationRowsV1"|"withObservationRoundV1">>;readonly observe:()=>Promise<unknown>;readonly boundary?:(error:unknown)=>unknown;readonly recover?:()=>Promise<{readonly facts:unknown;readonly rows:readonly unknown[]}|undefined>;readonly persist?:(entry:{readonly facts:unknown;readonly rows:readonly unknown[]})=>void;readonly outcome?:(kind:"memo"|"checkpoint"|"discovery")=>void;readonly owner?:string;readonly aborted?:()=>boolean;readonly foreign?:(error:unknown)=>boolean;readonly onRetry?:Parameters<typeof observeOwnerWithRetryV1>[0]["onRetry"];readonly trust?:{has(entry:object):boolean;add(entry:object):void}}):Promise<unknown>{
   const memoized=ownerFactsMemoV1.get(input.key);
   if(memoized!==undefined&&(input.trust?.has(memoized)===true||await input.hold(memoized.rows))){
     let facts:unknown,readable=true;
@@ -107,7 +108,7 @@ export async function observeOwnerFactsMemoizedV1(input:{readonly key:string;rea
   }
   const recovered=await input.recover?.();
   if(recovered!==undefined&&await input.hold(recovered.rows)){input.observation.shareObservationRowsV1?.(recovered.rows as never);rememberOwnerFactsV1(input.key,recovered);input.trust?.add(recovered);input.observation.retainObservedRowsV1(recovered.rows as never);input.outcome?.("checkpoint");return recovered.facts;}
-  const observe=input.boundary===undefined?input.observe:async()=>{try{return await input.observe();}catch(error){let classified:unknown;try{classified=input.boundary!(error);}catch{classified=undefined;}throw classified??error;}},fresh=await observeOwnerWithRetryV1({owner:input.owner??input.key,attempt:onFailure=>input.observation.captureObservedSourceInputsV1(observe,onFailure as never,false),hold:input.hold,aborted:input.aborted,foreign:input.foreign,onRetry:input.onRetry}),entry={facts:fresh.value,rows:input.observation.shareObservationRowsV1?.(fresh.observations as never)??fresh.observations};
+  const observe=input.boundary===undefined?input.observe:async()=>{try{return await input.observe();}catch(error){let classified:unknown;try{classified=input.boundary!(error);}catch{classified=undefined;}throw classified??error;}},fresh=await observeOwnerWithRetryV1({owner:input.owner??input.key,attempt:onFailure=>{const discover=()=>input.observation.captureObservedSourceInputsV1(observe,onFailure as never,false);return input.observation.withObservationRoundV1===undefined?discover():input.observation.withObservationRoundV1(discover);},hold:input.hold,aborted:input.aborted,foreign:input.foreign,onRetry:input.onRetry}),entry={facts:fresh.value,rows:input.observation.shareObservationRowsV1?.(fresh.observations as never)??fresh.observations};
   input.persist?.(entry);rememberOwnerFactsV1(input.key,entry);input.trust?.add(entry);input.outcome?.("discovery");return fresh.value;
 }
 
@@ -239,7 +240,11 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       const nativeCache=new Map(),nativeClosures=new Map();const sharing=createStringSharingV1();
       const epoch=randomUUID();let farm:ReturnType<typeof producer.ownerFactsFarmV1>,farmTold=0,farmAsked=false;
       const farmOf=()=>{if(!farmAsked){farmAsked=true;farm=producer.ownerFactsFarmV1?.(root);}return farm;},discoverHere=(owner:OwnerObservationRequestV1["owner"],targets:readonly string[],inputs:readonly string[],lookup:{operation:(value:string)=>void})=>producer.discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,{workspaceRoot:root,invocation,phaseControl,selection:options.selection,nativeCache,nativeClosures,onOwnerDiscoveryPhase:lookup.operation},inputs);
-      const discoverThrough=async(owner:OwnerObservationRequestV1["owner"],targets:readonly string[],inputs:readonly string[],lookup:{operation:(value:string)=>void})=>{
+      const discoverThrough=async(owner:OwnerObservationRequestV1["owner"],targets:readonly string[],inputs:readonly string[],lookup:{operation:(value:string)=>void},priorRows:number)=>{
+        if(priorRows>=(producer.OWNER_FARM_V1?.heavyRows??Infinity)&&producer.ownerFactsHeavyV1!==undefined)try{
+          const answer=await producer.ownerFactsHeavyV1(root,{owner:owner.name,targets,inputs,selection:options.selection,registryDigest,format:loadedGraphAdmissionFormatV1,epoch},{signal:invocation?.control.signal}) as {facts:unknown;rows:readonly unknown[]};
+          observation.retainObservedRowsV1(observation.shareObservationRowsV1(answer.rows as never[]) as never);process.stderr.write("[graph-owner-heavy] "+JSON.stringify({version:1,owner:owner.name,priorRows,rows:answer.rows.length,where:"child"})+"\n");return answer.facts;
+        }catch(error){if(invocation?.control.signal.aborted===true)throw error;process.stderr.write("[graph-owner-heavy] "+JSON.stringify({version:1,owner:owner.name,priorRows,where:"parent",reason:String((error as Error)?.message??error).slice(0,200)})+"\n");}
         const pool=farmOf();
         if(pool?.ready()===true)try{
           const answer=await pool.discover({owner:owner.name,targets,inputs,selection:options.selection,registryDigest,format:loadedGraphAdmissionFormatV1,epoch},invocation?.control.signal) as {facts:unknown;rows:readonly unknown[]};
@@ -249,7 +254,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       };
       const run=async({owner,targets,inputs}:OwnerObservationRequestV1)=>{
         if(invocation)checkScriptInvocation(invocation);
-        const suffix=owner.name+"\0"+JSON.stringify([targets,inputs]),ownerId=createHash("sha256").update(suffix).digest("hex"),key=scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,lookup=report.ownerLookup(owner.name,key),vouched=vouchedOwnerV1(vouch,ownerId,(rows,clean)=>buildGraphSourceFactsHoldV1(rows,invocation,undefined,lookup.verified,true,false,(clean??journal?.clean) as never));usedSuffixes.add(suffix);
+        const suffix=owner.name+"\0"+JSON.stringify([targets,inputs]),ownerId=createHash("sha256").update(suffix).digest("hex"),key=scope+"\0"+loadedGraphAdmissionFormatV1+"\0"+suffix,lookup=report.ownerLookup(owner.name,key),vouched=vouchedOwnerV1(vouch,ownerId,(rows,clean)=>buildGraphSourceFactsHoldV1(rows,invocation,undefined,lookup.verified,true,false,(clean??journal?.clean) as never));usedSuffixes.add(suffix);const priorRows=ownerFactsMemoV1.get(key)?.rows.length??0;
         try{
           const facts=await observeOwnerFactsMemoizedV1({
             key,owner:owner.name,aborted:()=>invocation?.control.signal.aborted===true,foreign:error=>untoleratedFollowedPathsV1(root,error,volatile).length>0,onRetry:event=>{process.stderr.write("[graph-owner-retry] "+JSON.stringify({version:1,...event})+"\n");},
@@ -259,8 +264,8 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
             persist:entry=>checkpoint?.save(suffix,entry),
             outcome:kind=>{report.outcome(kind);vouched.outcome();},
             trust:{has:entry=>trust.current.has(entry),add:entry=>trust.current.add(entry)},
-            boundary:error=>producer.ownerBoundaryFailureV1(error,{workspaceRoot:root,fallback:join(root,owner.manifest)}),
-            observe:()=>{lookup.stage("discovery");return discoverThrough(owner,targets,inputs,lookup);},
+            boundary:error=>staleOwnerManifestFailureV1(error,{root,registry:registry!,owner:owner.name})??producer.ownerBoundaryFailureV1(error,{workspaceRoot:root,fallback:join(root,owner.manifest)}),
+            observe:()=>{lookup.stage("discovery");return discoverThrough(owner,targets,inputs,lookup,priorRows);},
           }) as never;
           report.ownerCompleted();memoryReleaseV1.between();return sharing.share(facts);
         }finally{lookup.end();}

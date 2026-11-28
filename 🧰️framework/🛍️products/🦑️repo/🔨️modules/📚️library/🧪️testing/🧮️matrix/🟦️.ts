@@ -2,6 +2,7 @@ import {bindCatalogV1,textV1} from "../../../../../../🔨️modules/🏃️proc
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {accessibleInstallScriptV1,describeAccessibleTargetV1,type AccessibleTargetV1} from "../♿️accessible/🟦️.ts";
 import {browserLaunchOptionsV1,launchBrowserV1} from "../🌐️browser/🟦️.ts";
+import {collectLabelReferencesV1,resolveLabelV1,type LabelCataloguesV1} from "../🏷️labels/🟦️.ts";
 import {MountRefusalV1,parseMountPlanV1,runMountPlanV1,type MountReceiptV1,type MountStepV1} from "../🏔️mount/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
@@ -18,10 +19,13 @@ export const MATRIX_TEXTS_V1=bindCatalogV1("matrix",texts);
 export type MatrixLanguageV1="en"|"de";
 /** 🔤️ A text in English and German. */
 export type MatrixLocalizedV1=Readonly<{en:string;de:string}>;
-/** 🎯️ An element by role and bilingual accessible name. */
-export type MatrixTargetV1=Readonly<{role:string;name:MatrixLocalizedV1;exact?:boolean;nth?:number;within?:MatrixTargetV1}>;
+/** 🎯️ An element by role and its stable schema id and/or the label it shows, a reference into the product's text catalogue.
+ * @see ../🏷️labels/🟦️.ts */
+export type MatrixTargetV1=Readonly<{role:string;id?:string;name?:string;exact?:boolean;nth?:number;within?:MatrixTargetV1}>;
+/** 🌍️ One run of a matrix: its language and the product catalogues its label references read from. */
+export type MatrixRunV1=Readonly<{language:MatrixLanguageV1;labels:LabelCataloguesV1}>;
 /** 🔬️ What an `expect` step requires of its target. */
-export type MatrixStateV1=Readonly<{visible?:boolean;count?:number;pressed?:string;selected?:string;expanded?:string;checked?:string;disabled?:boolean;busy?:string;value?:string;text?:MatrixLocalizedV1}>;
+export type MatrixStateV1=Readonly<{visible?:boolean;count?:number;pressed?:string;selected?:string;expanded?:string;checked?:string;disabled?:boolean;busy?:string;value?:string;text?:string}>;
 /** 🪜️ One step of a row. */
 export type MatrixStepV1=Readonly<{do:"click";target:MatrixTargetV1}|{do:"press";target:MatrixTargetV1;key:string;times?:number}|{do:"fill";target:MatrixTargetV1;text:MatrixLocalizedV1}|{do:"expect";target:MatrixTargetV1;state:MatrixStateV1}>;
 /** 📋️ One row: what a user does in order; `budgetMs` is the deadline of each step. */
@@ -51,9 +55,14 @@ export function parseMatrixV1(value:unknown):MatrixV1{
  return matrix;
 }
 
-/** 🌐️ A target in one language, as the resolver takes it. */
-export function localizeTargetV1(target:MatrixTargetV1,language:MatrixLanguageV1):AccessibleTargetV1{
- return {role:target.role,name:target.name[language],...target.exact===undefined?{}:{exact:target.exact},...target.nth===undefined?{}:{nth:target.nth},...target.within===undefined?{}:{within:localizeTargetV1(target.within,language)}};
+/** 🌐️ A target in the language of a run, as the resolver takes it: its label reference read from the product catalogue. */
+export function localizeTargetV1(target:MatrixTargetV1,run:MatrixRunV1):AccessibleTargetV1{
+ return {role:target.role,...target.id===undefined?{}:{id:target.id},...target.name===undefined?{}:{name:resolveLabelV1(run.labels,target.name,run.language)},...target.exact===undefined?{}:{exact:target.exact},...target.nth===undefined?{}:{nth:target.nth},...target.within===undefined?{}:{within:localizeTargetV1(target.within,run)}};
+}
+
+/** 🏷️ Resolves every label reference of a matrix in both languages before any browser starts, so a catalogue rename or a stale reference refuses the whole matrix at once with the reference and its place. */
+export function admitMatrixLabelsV1(matrix:MatrixV1,labels:LabelCataloguesV1):Readonly<Record<string,Readonly<Record<MatrixLanguageV1,string>>>>{
+ return Object.fromEntries(collectLabelReferencesV1({mount:matrix.mount,rows:matrix.rows.map(row=>row.steps)}).map(reference=>[reference,{en:resolveLabelV1(labels,reference,"en"),de:resolveLabelV1(labels,reference,"de")}]));
 }
 
 /** 🗺️ The step plan of one row: one phase per step, each with the row's step deadline.
@@ -64,18 +73,18 @@ export function matrixRowPlanV1(matrix:MatrixV1,row:MatrixRowV1){
 
 /** 🏔️ Mounts the matrix app in one language: the app's own phases (`steps`, a domain extension) plus the generic `landmarks` phase, which requires every landmark of the matrix to be visible by role and name.
  * @see ../🏔️mount/🟦️.ts */
-export function mountMatrixV1(matrix:MatrixV1,language:MatrixLanguageV1,page:MatrixPageV1,steps:Readonly<Record<string,MountStepV1<MatrixPageV1>>>,options:Parameters<typeof runMountPlanV1>[3]={}):Promise<MountReceiptV1>{
+export function mountMatrixV1(matrix:MatrixV1,run:MatrixRunV1,page:MatrixPageV1,steps:Readonly<Record<string,MountStepV1<MatrixPageV1>>>,options:Parameters<typeof runMountPlanV1>[3]={}):Promise<MountReceiptV1>{
  const plan=parseMountPlanV1({version:1,app:matrix.app,phases:matrix.mount.phases});
- const landmarks:MountStepV1<MatrixPageV1>=async(port,signal)=>{for(const landmark of matrix.mount.landmarks)await settle(port,signal,async()=>{await single(port,localizeTargetV1(landmark,language),false);});};
+ const landmarks:MountStepV1<MatrixPageV1>=async(port,signal)=>{for(const landmark of matrix.mount.landmarks)await settle(port,signal,async()=>{await single(port,localizeTargetV1(landmark,run),false);});};
  return runMountPlanV1(plan,{...steps,...plan.phases.some(phase=>phase.id==="landmarks")?{landmarks}:{}},page,options);
 }
 
 /** 🧮️ Runs one row fail-fast in one language on a mounted page: every step polls until it holds or its deadline ends, page faults refuse the step, the first failing step ends the row with its reason in English and German. */
-export function runMatrixRowV1(matrix:MatrixV1,rowId:string,language:MatrixLanguageV1,page:MatrixPageV1,options:Parameters<typeof runMountPlanV1>[3]={}):Promise<MountReceiptV1>{
+export function runMatrixRowV1(matrix:MatrixV1,rowId:string,run:MatrixRunV1,page:MatrixPageV1,options:Parameters<typeof runMountPlanV1>[3]={}):Promise<MountReceiptV1>{
  const row=matrix.rows.find(candidate=>candidate.id===rowId);
  if(row===undefined)throw Error(both("matrix.row",{app:matrix.app,row:rowId}));
  const plan=matrixRowPlanV1(matrix,row);
- const steps=Object.fromEntries(row.steps.map((step,index)=>[plan.phases[index]!.id,(port:MatrixPageV1,signal:AbortSignal)=>runStep(port,step,language,signal)]));
+ const steps=Object.fromEntries(row.steps.map((step,index)=>[plan.phases[index]!.id,(port:MatrixPageV1,signal:AbortSignal)=>runStep(port,step,run,signal)]));
  return runMountPlanV1(plan,steps,page,options);
 }
 
@@ -89,7 +98,7 @@ export async function openMatrixPageV1(input:Readonly<{origin:string;language:Ma
   page.on("console",message=>{if(message.type()==="error")faults.push(`console ${message.text()}`);else if(/^input #\d+ .* refused: /u.test(message.text()))faults.push(`refused ${message.text()}`);});
   page.on("response",response=>{if(response.status()>=400)faults.push(`http ${response.status()} ${response.url()}`);});
   const handles=(target:AccessibleTargetV1)=>page.evaluateHandle(value=>(window as unknown as {__semioAccessibleV1:{queryAll(root:ParentNode,target:unknown):Element[]}}).__semioAccessibleV1.queryAll(document,value),target);
-  const theirs=(target:AccessibleTargetV1):import("playwright").Locator=>{const scope=target.within===undefined?page:theirs(target.within);const found=scope.getByRole(target.role as never,{name:target.name,exact:target.exact!==false});return target.nth===undefined?found:found.nth(target.nth);};
+  const theirs=(target:AccessibleTargetV1):import("playwright").Locator=>{const scope=target.within===undefined?page:theirs(target.within);const named=scope.getByRole(target.role as never,target.name===undefined?{}:{name:target.name,exact:target.exact!==false}),found=target.id===undefined?named:named.and(scope.locator(`[id=${JSON.stringify(target.id)}],[data-ui-node-key=${JSON.stringify(target.id)}]`));return target.nth===undefined?found:found.nth(target.nth);};
   const one=async(target:AccessibleTargetV1)=>{
    const list=await handles(target),count=await list.evaluate(items=>items.length);
    if(count!==1){await list.dispose();throw refusal(count===0?"step.missing":"step.ambiguous",{target:describeAccessibleTargetV1(target),count});}
@@ -140,15 +149,15 @@ async function single(page:MatrixPageV1,target:AccessibleTargetV1,quiet:boolean)
  if(count!==1&&!quiet)throw refusal(count===0?"step.missing":"step.ambiguous",{target:describeAccessibleTargetV1(target),count});
 }
 
-function compare(target:AccessibleTargetV1,state:MatrixStateV1,observed:MatrixObservedV1,language:MatrixLanguageV1):void{
+function compare(target:AccessibleTargetV1,state:MatrixStateV1,observed:MatrixObservedV1,run:MatrixRunV1):void{
  const expected:Record<string,unknown>={},actual:Record<string,unknown>={};
  for(const key of ["pressed","selected","expanded","checked","disabled","busy","value"] as const)if(state[key]!==undefined&&state[key]!==observed[key]){expected[key]=state[key];actual[key]=observed[key];}
- if(state.text!==undefined&&observed.text!==state.text[language]){expected.text=state.text[language];actual.text=observed.text;}
+ if(state.text!==undefined){const text=resolveLabelV1(run.labels,state.text,run.language);if(observed.text!==text){expected.text=text;actual.text=observed.text;}}
  if(Object.keys(expected).length>0)throw refusal("step.state",{target:describeAccessibleTargetV1(target),actual:JSON.stringify(actual),expected:JSON.stringify(expected)});
 }
 
-async function runStep(page:MatrixPageV1,step:MatrixStepV1,language:MatrixLanguageV1,signal:AbortSignal):Promise<void>{
- const target=localizeTargetV1(step.target,language);
+async function runStep(page:MatrixPageV1,step:MatrixStepV1,run:MatrixRunV1,signal:AbortSignal):Promise<void>{
+ const target=localizeTargetV1(step.target,run);
  if(step.do==="expect"){
   const {visible,count,...rest}=step.state;
   await settle(page,signal,async()=>{
@@ -156,13 +165,13 @@ async function runStep(page:MatrixPageV1,step:MatrixStepV1,language:MatrixLangua
    if(count!==undefined&&found!==count)throw refusal("step.state",{target:describeAccessibleTargetV1(target),actual:JSON.stringify({count:found}),expected:JSON.stringify({count})});
    if(visible===false&&found!==0)throw refusal("step.state",{target:describeAccessibleTargetV1(target),actual:JSON.stringify({visible:true}),expected:JSON.stringify({visible:false})});
    if(visible===false||count!==undefined&&Object.keys(rest).length===0)return;
-   compare(target,rest,await page.read(target),language);
+   compare(target,rest,await page.read(target),run);
   });
   return;
  }
  await settle(page,signal,()=>single(page,target,false));
  if(step.do==="click")await page.act(target,{kind:"click"},signal);
- else if(step.do==="fill")await page.act(target,{kind:"fill",text:step.text[language]},signal);
+ else if(step.do==="fill")await page.act(target,{kind:"fill",text:step.text[run.language]},signal);
  else for(let index=0;index<(step.times??1);index++)await page.act(target,{kind:"press",key:step.key},signal);
  const faults=page.faults();
  if(faults.length>0)throw refusal("step.faults",{faults:faults.slice(0,3).join(" | ").slice(0,300)});

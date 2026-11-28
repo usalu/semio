@@ -7,10 +7,7 @@ use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::{add_node,
 use semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results as results_window;
 use std::collections::HashMap;
 
-/// 🧰️ The host job registry: a job that ended keeps its entry, so a later `CancelJob` for it reaches a terminal job exactly like the host's.
-type Drivers = HashMap<u64, (RegistryJobDriver, bool)>;
-
-static SPAWNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+type Drivers = HashMap<u64, RegistryJobDriver>;
 
 /// 🧠️ The host rounds a settle may take after the last edit; the slab and the demo settle in a few hundred.
 const SETTLE_ROUNDS: usize = 600;
@@ -21,20 +18,39 @@ async fn pump(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize) -> Strin
 
 /// 🫥️ The poll the host runs while no results window is in the roster (another pane has focus, a panel swap): an empty roster.
 async fn pump_with(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, blank_roster: bool) -> String {
+    pump_host(app, drivers, rounds, blank_roster, &mut 0, &mut Vec::new()).await
+}
+
+/// 🚫️ The host that refuses the next `refusals` effect batches that carry a spawn and answers each refused job with the typed refusal event; `seen` logs every spawn and notice the guest emitted.
+async fn pump_host(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize, blank_roster: bool, refusals: &mut u32, seen: &mut Vec<String>) -> String {
     for _ in 0..rounds {
         let _ = render(app, results_window::BODY_KEY);
         let results_view = if blank_roster { semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) } else { view(results_window::WINDOW_KIND_ID) };
         let grant = app.1.cx().retained_grant();
         semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("renew turn");
         let effects = semio_plugin::PluginApp::pending_effects(&mut app.0, Some(&results_view), app.1.cx()).await.expect("pending effects").unwrap_or_default();
-        for effect in effects {
+        for effect in &effects {
             match effect {
-                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { let seq = SPAWNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed); eprintln!("[DEBUG] spawn #{seq} job={job:x} live={}", running(drivers)); assert!(seq < 80, "[DEBUG] solve respawn churn: {seq} spawns"); let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, (driver, false)); }
-                semio_plugin::Effect::CancelJob { job } => { eprintln!("[DEBUG] cancel job={job:x} known={}", drivers.contains_key(&job)); if let Some((driver, _)) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
+                semio_plugin::Effect::SpawnJob { job, .. } => seen.push(format!("spawn:{job}")),
+                semio_plugin::Effect::Notify { message } => seen.push(format!("notify:{message}")),
                 _ => {}
             }
         }
-        for (driver, ended) in drivers.values_mut() { if !*ended && !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { *ended = true; } }
+        let effects = if *refusals > 0 && effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::SpawnJob { .. })) {
+            *refusals -= 1;
+            for effect in &effects { if let semio_plugin::Effect::SpawnJob { job, .. } = effect { semio_plugin::notify_spawn_refused(*job, b"refused"); } }
+            Vec::new()
+        } else { effects };
+        for effect in effects {
+            match effect {
+                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
+                semio_plugin::Effect::CancelJob { job } => { if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
+                _ => {}
+            }
+        }
+        let mut ended = Vec::new();
+        for (job, driver) in drivers.iter_mut() { if !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
+        for job in ended { drivers.remove(&job); }
         let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
     render(app, results_window::BODY_KEY)
@@ -44,22 +60,23 @@ fn settled(json: &str) -> bool {
     json.contains("Converged") && !json.contains("Pending") && !json.contains("Previous Results")
 }
 
-fn running(drivers: &Drivers) -> usize {
-    drivers.values().filter(|(_, ended)| !ended).count()
-}
-
 fn drain(drivers: &mut Drivers) {
-    for (driver, ended) in drivers.values_mut() { if !*ended { let _ = driver.cancel(); } }
+    for driver in drivers.values_mut() { let _ = driver.cancel(); }
     for _ in 0..4096 {
-        for (driver, ended) in drivers.values_mut() { if !*ended && !matches!(driver.step(), Ok(semio_plugin::reactor::jobs::JobStep::Running(_))) { *ended = true; } }
-        if running(drivers) == 0 { break; }
+        let ended: Vec<u64> = drivers.iter_mut().filter_map(|(job, driver)| (!matches!(driver.step(), Ok(semio_plugin::reactor::jobs::JobStep::Running(_)))).then_some(*job)).collect();
+        for job in ended { drivers.remove(&job); }
+        if drivers.is_empty() { break; }
     }
 }
 
 async fn assert_settles(app: &mut Fem2dApp, drivers: &mut Drivers, why: &str) {
-    let json = pump(app, drivers, SETTLE_ROUNDS).await;
-    let ok = settled(&json) && running(drivers) == 0;
-    let left = running(drivers);
+    let mut json = String::new();
+    for _ in 0..SETTLE_ROUNDS / 25 {
+        json = pump(app, drivers, 25).await;
+        if settled(&json) && drivers.is_empty() { break; }
+    }
+    let ok = settled(&json) && drivers.is_empty();
+    let left = drivers.len();
     drain(drivers);
     assert!(ok, "{why}: results settle within {SETTLE_ROUNDS} rounds (jobs left {left}): {}", json.chars().take(600).collect::<String>());
 }
@@ -265,4 +282,47 @@ async fn undo_and_redo_pressed_over_the_edits_running_solve_settle_2d() {
         assert_eq!(count(&app), base + 1, "redo after {rounds} rounds");
         assert_settles(&mut app, &mut drivers, &format!("after {rounds} rounds")).await;
     }
+}
+
+/// 📮️ LAW: a host that refuses the batch carrying the re-solve spawn answers with the typed refusal event; the guest repeats that spawn exactly once per refusal, the redo lands and the results settle with no job left. Red before the explicit acknowledgement: the guest marked the refused job current and never spawned again.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_spawn_is_repeated_exactly_once_per_refusal_event_2d() {
+    for refused in [1u32, 2] {
+        let mut app = fem2d_app();
+        let mut drivers = HashMap::new();
+        assert_settles(&mut app, &mut drivers, "the initial solve").await;
+        let base = count(&app);
+        dispatch(&mut app, node(1.0)).await;
+        let _ = pump(&mut app, &mut drivers, 30).await;
+        history_verb(&mut app, "undo").await;
+        assert_eq!(count(&app), base, "undo");
+        let (mut refusals, mut seen) = (refused, Vec::new());
+        let _ = pump_host(&mut app, &mut drivers, 80, false, &mut refusals, &mut seen).await;
+        history_verb(&mut app, "redo").await;
+        assert_eq!(count(&app), base + 1, "redo");
+        let _ = pump_host(&mut app, &mut drivers, 80, false, &mut refusals, &mut seen).await;
+        assert_eq!(refusals, 0, "every armed refusal was consumed by a spawn batch");
+        let repeated = seen.iter().filter(|entry| entry.starts_with("spawn:")).map(|entry| seen.iter().filter(|other| *other == entry).count()).max().unwrap_or(0);
+        assert_eq!(repeated, 1 + refused as usize, "one repeat per refusal event: {seen:?}");
+        assert_settles(&mut app, &mut drivers, &format!("after {refused} refused spawns")).await;
+    }
+}
+
+/// 🛑️ LAW: a spawn the host refuses past the bound ends in the coded, visible refusal (a `job.spawn-refused` notice), stops repeating, and a later edit still solves and settles: one refused job never wedges the instance.
+#[semio_framework_async_macros::async_test]
+async fn a_spawn_refused_past_the_bound_ends_in_the_coded_refusal_and_the_next_edit_settles_2d() {
+    let mut app = fem2d_app();
+    let mut drivers = HashMap::new();
+    assert_settles(&mut app, &mut drivers, "the initial solve").await;
+    dispatch(&mut app, node(1.0)).await;
+    let (mut refusals, mut seen) = (semio_plugin::SPAWN_REFUSAL_LIMIT, Vec::new());
+    let _ = pump_host(&mut app, &mut drivers, 120, false, &mut refusals, &mut seen).await;
+    assert_eq!(refusals, 0);
+    let spawns: Vec<&String> = seen.iter().filter(|entry| entry.starts_with("spawn:")).collect();
+    assert_eq!(spawns.len(), semio_plugin::SPAWN_REFUSAL_LIMIT as usize, "bounded: {seen:?}");
+    assert!(spawns.iter().all(|entry| *entry == spawns[0]), "the same job is repeated: {seen:?}");
+    assert_eq!(seen.iter().filter(|entry| entry.as_str() == format!("notify:{}", semio_plugin::SPAWN_REFUSED_CODE)).count(), 1, "one coded notice: {seen:?}");
+    drain(&mut drivers);
+    dispatch(&mut app, node(2.0)).await;
+    assert_settles(&mut app, &mut drivers, "the edit after the refused spawn").await;
 }

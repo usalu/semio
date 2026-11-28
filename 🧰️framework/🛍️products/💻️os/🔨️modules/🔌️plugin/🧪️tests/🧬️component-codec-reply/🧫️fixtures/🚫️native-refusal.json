@@ -1,6 +1,6 @@
 {
-  "failure": "semantic",
-  "expectedMessage": "original-turn.native-return-refused: semantic",
+  "failure": "protocol",
+  "expectedMessage": "original-turn.native-return-refused: protocol",
   "expectedReceiptEpochs": [
     1,
     2,
@@ -9,5 +9,5 @@
   "expectedHeldCount": 1,
   "expectedCloseMessage": "original-turn.original-return-pending",
   "expectedDetail": "pdf.page.refused: Page edit refused",
-  "expectedFullMessage": "original-turn.native-return-refused: semantic: pdf.page.refused: Page edit refused"
+  "expectedFullMessage": "original-turn.native-return-refused: protocol: pdf.page.refused: Page edit refused"
 }

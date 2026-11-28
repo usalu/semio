@@ -128,6 +128,12 @@ export function activateServer(server: ActivationServer, options: ActivationVite
   const publishOne = async (pluginId: string): Promise<void> => {
     const component = options.components.find((row) => row.pluginId === pluginId);
     if (!component) throw new Error(`Unknown plugin ${pluginId}`);
+    if (options.instance) {
+      const { stageServeInstanceComponentV1 } = await import("../../../♻️activation/🪪️instance/🟦️.ts");
+      const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot);
+      stageServeInstanceComponentV1(options.instance, { sourceModuleRoot: options.instance.sourceModuleRoot, pluginId, directoryName: component.directoryName, sourceContentSha256 });
+      return;
+    }
     const moduleDirectory = join(options.moduleRoot, component.directoryName);
     if (!existsSync(join(moduleDirectory, MODULE_BRIDGE_FILE))) throw new Error(`Module still missing after materialize: ${pluginId}`);
     const sourceContentSha256 = await writeStagedSourceFreshness(activationSourceFreshnessDirectory(dirname(options.receiptDirectory), pluginId), component.sourceRoot);

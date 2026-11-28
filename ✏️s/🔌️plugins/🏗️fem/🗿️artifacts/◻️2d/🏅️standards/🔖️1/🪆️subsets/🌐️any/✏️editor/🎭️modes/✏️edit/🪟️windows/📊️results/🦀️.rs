@@ -386,7 +386,7 @@ fn render_mounted(
                 };
                 captions.push(caption);
             }
-            let status = if matches!(visual.state, semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::FemVisualState::FaultedCancelled) { labels.failed.as_str() } else if visual.validated_final { labels.converged.as_str() } else { labels.pending.as_str() };
+            let status = if matches!(visual.state, semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::FemVisualState::FaultedCancelled) { labels.failed.as_str() } else if matches!(visual.state, semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model::FemVisualState::Cancelled) { labels.superseded.as_str() } else if visual.validated_final { labels.converged.as_str() } else { labels.pending.as_str() };
             let retained = if view.retained { labels.previous_results.as_str() } else { "" };
             let caption = if family != ResultMode::Static && visual.validated_final && view.eigenvalue.is_none() {
                 labels.mode_unavailable.as_str().to_owned()

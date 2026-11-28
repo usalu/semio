@@ -31,7 +31,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// store, and the draft editor closes outside `Editing`. A member subject the session left hands its owners to the
     /// retiring list and its children view to the child-content retirements.
     pub(super) fn settle_time_travel_owners(&mut self) -> Result<(), Fault> {
-        let stage = self.time_travel.session.stage;
+        self.settle_time_travel_owners_at(self.time_travel.session.stage)
+    }
+
+    /// 🧺️ Hands the previous stage's owned previews to retirement before publishing a new session stage.
+    pub(super) fn settle_time_travel_owners_at(&mut self, stage: TimeTravelStage) -> Result<(), Fault> {
         if stage != TimeTravelStage::Editing {
             self.time_travel.replace_editor(None);
         }

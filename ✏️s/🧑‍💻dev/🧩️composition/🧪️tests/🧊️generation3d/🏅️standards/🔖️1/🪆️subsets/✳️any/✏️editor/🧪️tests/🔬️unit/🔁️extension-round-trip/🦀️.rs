@@ -446,6 +446,46 @@ async fn re_pushing_an_unchanged_closure_owes_the_settled_run_nothing() {
 }
 
 
+/// ⚖️ LAW: the REQUESTER cost of a resumable extension answer. The browser extensions answer a long evaluation as phase steps (`done:false`, `resume:true` re-requests); everything the requester does between two answers is counted in logical clock reads (one read = one µs of the guest-visible clock import, `semio_framework_job::logical_now_us`), because each read is a component-model host call in the guest and 20 M of them filled 100 s of a 2026-11-28 browser profile. A step answered 6 times per node must cost the requester at most [`REQUESTER_CLOCK_READS_PER_STEP`] reads, however long the graph is.
+#[semio_framework_async_macros::async_test]
+async fn a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_reads() {
+    const REQUESTER_CLOCK_READS_PER_STEP: u64 = 2_000;
+    const STALLS_PER_NODE: u32 = 6;
+    let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
+    let mut app = app_with_registry().await;
+    let (view, _) = preview_views("procedural-phase-test", "procedural-phase-test-other");
+    let mut first_requests: std::collections::HashMap<u64, String> = Default::default();
+    let mut stalls: std::collections::HashMap<u64, u32> = Default::default();
+    let mut reads: Vec<(u64, std::time::Duration)> = Vec::new();
+    let mut last = (semio_framework_job::logical_now_us().unwrap_or(0), std::time::Instant::now());
+    context::drive_preview_run_serving(&mut app, &view, &[], &mut |pending| {
+        let now = (semio_framework_job::logical_now_us().unwrap_or(0), std::time::Instant::now());
+        reads.push((now.0 - last.0, now.1 - last.1));
+        let outcome = (|| {
+            if pending.capability != "evaluate" { return crate::brep_extension::serve(pending); }
+            let request: serde_json::Value = serde_json::from_str(&pending.request_json).expect("evaluate request json");
+            let hash = request["nodeHash"].as_u64().expect("node hash");
+            if request["resume"] == false { first_requests.entry(hash).or_insert_with(|| pending.request_json.clone()); }
+            let stalled = stalls.entry(hash).or_default();
+            if *stalled < STALLS_PER_NODE {
+                *stalled += 1;
+                let reply = crate::preview_reply::dto(serde_json::json!({"cancellable":true,"done":false,"output":null,"phase":"dependency-parse","unitsDone":*stalled,"unitsTotal":STALLS_PER_NODE + 1}));
+                return Ok(semio_os_flow::os_pack::pack_rt::encode_wire_value(&reply));
+            }
+            let full = semio_plugin::artifact_app_laws::PendingExtensionInvocation { extension_id: pending.extension_id.clone(), capability: pending.capability.clone(), request_json: first_requests.get(&hash).cloned().unwrap_or_else(|| pending.request_json.clone()) };
+            crate::brep_extension::serve(&full)
+        })();
+        last = (semio_framework_job::logical_now_us().unwrap_or(0), std::time::Instant::now());
+        outcome
+    })
+    .await;
+    let worst = reads.iter().map(|(count, _)| *count).max().unwrap_or(0);
+    let total_time: std::time::Duration = reads.iter().map(|(_, time)| *time).sum();
+    println!("[STATS] requester steps={} worst clock reads/step={worst} total={total_time:?} per step={:?}", reads.len(), reads.iter().map(|(count, _)| *count).collect::<Vec<_>>());
+    assert!(reads.len() as u32 > STALLS_PER_NODE, "the run must have crossed the extension boundary through several phase steps: {}", reads.len());
+    assert!(worst <= REQUESTER_CLOCK_READS_PER_STEP, "a requester step read the clock {worst} times (limit {REQUESTER_CLOCK_READS_PER_STEP}); per step {:?}", reads.iter().map(|(count, _)| *count).collect::<Vec<_>>());
+}
+
 /// 📈 The preview window's published tessellation phase.
 fn preview_phase(preview_body_json: &str) -> String {
     let world: semio_ui_declaration::ui::World3dScene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes(preview_body_json).expect("projected preview body must decode as an assembled world-3d scene");

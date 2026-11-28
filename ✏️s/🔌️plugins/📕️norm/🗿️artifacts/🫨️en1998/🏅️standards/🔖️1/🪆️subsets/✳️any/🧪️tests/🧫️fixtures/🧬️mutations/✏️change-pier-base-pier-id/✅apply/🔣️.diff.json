@@ -118,7 +118,7 @@
         "id": "pb-1",
         "patch": {
           "bridgeId": null,
-          "pierId": "pier-1-2",
+          "pierId": "pier-2",
           "radiusM": null,
           "soilVsMS": null,
           "soilUnitWeightNM3": null,

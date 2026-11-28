@@ -32,14 +32,17 @@
     "offset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Offset along host (m)",
           "de": "Abstand entlang des Trägers (m)"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "host": {

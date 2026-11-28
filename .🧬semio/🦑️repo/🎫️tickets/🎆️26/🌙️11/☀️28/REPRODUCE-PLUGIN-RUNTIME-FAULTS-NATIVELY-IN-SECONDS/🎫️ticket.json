@@ -1,0 +1,23 @@
+{
+  "title": "Reproduce Plugin Runtime Faults Natively in Seconds",
+  "emoji": "🧪",
+  "status": "open",
+  "description": "Make plugin runtime faults reproducible in seconds instead of 25-60 min wasm build + browser probe cycles (from wave 1127 worker feedback, ticket 26/11/13 FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION wave-1127/proposal-review-worker-speedups-3.md). Deliver: (1) a native test layer that runs a plugin as native code under the same host interfaces the browser host provides, with scenarios mirroring the browser journeys; (2) record a browser probe's event trace and replay it natively as a test; (3) a panic hook in every wasm component that reports message, location and the event being handled as a typed fault, so probes fail at once instead of timing out on a trap; (4) activation refuses a served module whose embedded source digest doesn't match the current source (stale builds). Done = one recent browser-only fault reproduced natively in \u003c 30 s, a deliberate panic surfaces as a typed fault in the probe, a stale module is refused at activation; written up in the ticket folder.",
+  "goal": "🎯runningplugins",
+  "sessions": [
+    "f63581fb-8007-4759-9901-569360c46308"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-28 02:26:37",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Make plugin runtime faults reproducible in seconds instead of 25-60 min wasm build + browser probe cycles (from wave 1127 worker feedback, ticket 26/11/13 FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION wave-1127/proposal-review-worker-speedups-3.md). Deliver: (1) a native test layer that runs a plugin as native code under the same host interfaces the browser host provides, with scenarios mirroring the browser journeys; (2) record a browser probe's event trace and replay it natively as a test; (3) a panic hook in every wasm component that reports message, location and the event being handled as a typed fault, so probes fail at once instead of timing out on a trap; (4) activation refuses a served module whose embedded source digest doesn't match the current source (stale builds). Done = one recent browser-only fault reproduced natively in \u003c 30 s, a deliberate panic surfaces as a typed fault in the probe, a stale module is refused at activation; written up in the ticket folder.",
+      "llm": "opus-5-5",
+      "effort": "low"
+    }
+  ]
+}

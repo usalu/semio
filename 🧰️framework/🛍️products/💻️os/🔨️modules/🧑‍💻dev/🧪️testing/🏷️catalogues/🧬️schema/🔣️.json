@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.dev.testing.label-catalogues.v1",
+  "description": "🏷️ Where an app's journeys read product labels from: each named catalogue is one of the product's own text sources, read as-is from the repository at journey start. `ui-chrome` is the shell's UI bundle (`ui.*`, per language); `rust-terminology` is a plugin terminology table (`key: native_en \"…\", native_de \"…\", reuse_en \"…\", reuse_de \"…\";`); `rust-examples` is a plugin examples folder whose example modules declare `ID` and `LocalizedLabel::native(en, de)`, exposed as `examples[<id>].label`; `json-files` merges every JSON document of a folder (arrays concatenated, objects merged).",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "exampleModule": "🦀️.rs",
+        "maximumBytes": 4194304
+      }
+    },
+    "Path": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "^[^/\\\\.][^\\\\]*$" },
+    "Source": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "const": "ui-chrome" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "file"], "properties": { "kind": { "const": "rust-terminology" }, "file": { "$ref": "#/definitions/Path" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "directory"], "properties": { "kind": { "const": "rust-examples" }, "directory": { "$ref": "#/definitions/Path" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "directory"], "properties": { "kind": { "const": "json-files" }, "directory": { "$ref": "#/definitions/Path" } } }
+      ]
+    },
+    "Catalogues": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+      "additionalProperties": { "$ref": "#/definitions/Source" }
+    }
+  },
+  "$ref": "#/definitions/Catalogues"
+}

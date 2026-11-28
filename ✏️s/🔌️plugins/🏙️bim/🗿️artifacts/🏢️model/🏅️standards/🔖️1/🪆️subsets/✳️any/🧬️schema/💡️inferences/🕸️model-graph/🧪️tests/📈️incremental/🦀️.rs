@@ -303,7 +303,7 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
     fn ceilings_are_cache_transparent_warm_equals_cold_equals_uncached() {
         let snapshot = hung_house();
         let uncached = ModelInference::infer(&snapshot).expect("infers");
-        assert!(uncached.element_solids.contains_key("ce-hall") && uncached.quantities.elements.contains_key("ce-hall") && !uncached.spaces["s-1"].ceiling.is_empty());
+        assert!(uncached.element_solids.contains_key("ce-hall") && uncached.quantities.elements.contains_key("ce-hall") && !uncached.spaces["sp-1"].ceiling.is_empty());
         take_hashed();
         let mut session = ModelInferenceSession::new();
         let cold = session.refresh(&snapshot).clone();
@@ -318,7 +318,7 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         let snapshot = hung_house();
         let mut session = ModelInferenceSession::new();
         settle(&mut session, &snapshot);
-        let before = session.inference().spaces["s-1"].clear_height;
+        let before = session.inference().spaces["sp-1"].clear_height;
         let edit = ModelDiff::ceilings("ce-hall", Entry::Patched(CeilingPatch { offset: Some(0.9), ..Default::default() }));
         let after = protocol::apply_diff_cold(&edit, &snapshot).expect("applies");
         let incremental = session.update(&after, &edit).clone();
@@ -328,7 +328,7 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         for untouched in ["storey", "wall-layout", "band", "opening-frame", "stair-run"] {
             assert_eq!(report.computed_by_kind.get(untouched), None, "{untouched}: {report:?}");
         }
-        assert!((before - incremental.spaces["s-1"].clear_height - 0.3).abs() < 1e-9, "the clear height drops by the 0.3 m the ceiling hangs lower");
+        assert!((before - incremental.spaces["sp-1"].clear_height - 0.3).abs() < 1e-9, "the clear height drops by the 0.3 m the ceiling hangs lower");
         assert_eq!(incremental, ModelInference::infer(&after).expect("infers"), "the incremental result equals a fresh inference");
     }
 
@@ -363,7 +363,7 @@ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::
         assert!(session.report().gated && session.report().computed == 0, "{:?}", session.report());
         snapshot.ceilings.cold_clear();
         let removed = session.refresh(&snapshot).clone();
-        assert!(!removed.element_solids.contains_key("ce-hall") && !removed.quantities.elements.contains_key("ce-hall") && removed.spaces["s-1"].ceiling.is_empty());
+        assert!(!removed.element_solids.contains_key("ce-hall") && !removed.quantities.elements.contains_key("ce-hall") && removed.spaces["sp-1"].ceiling.is_empty());
         assert_eq!(removed, ModelInference::infer(&snapshot).expect("infers"));
     }
 }

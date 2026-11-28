@@ -1,0 +1,194 @@
+import { assert, awaitBeacon, dismissIntroduction, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+
+/** 🛂️ Sourcing operations journey (6081): the Grid Lasso utility (freehand polygon, the selection method follows the armed utility, kinds outside the polygon stay unselected, Escape clears) and a running long operation (Restock) with its visible Cancel control (progress text, accessible names in English and German, keyboard activation, cancelling stops the operation with no document change while the UI stays responsive).
+ * Usage: `JOURNEY=operations bun journey-operations.ts [en|de ...]` with the native sourcing host on 6081 (`SOURCING_URL` overrides the address).
+ * @see ./journey-kit.ts
+ * @see ./lasso-cancel-2026-11-28.md */
+
+const KVH = "beam-kvh-c24";
+const IPE = "beam-steel-ipe200";
+const CASEMENT = "window-casement-100x120";
+const WINDOWS = { pool: "sourcingPool", curated: "sourcingCurated", preview: "sourcingPreview", grid: "sourcingGrid" } as const;
+type Win = (typeof WINDOWS)[keyof typeof WINDOWS];
+const labels = {
+  en: { lasso: "Lasso Select", select: "Select", method: "Method", lassoMethod: "Lasso", rectangleMethod: "Rectangle", cancel: "Cancel", search: "Search", working: /Working/u, cancelling: /Cancelling/u },
+  de: { lasso: "Lasso-Auswahl", select: "Auswählen", method: "Methode", lassoMethod: "Lasso", rectangleMethod: "Rechteck", cancel: "Abbrechen", search: "Suchen", working: /Wird ausgeführt/u, cancelling: /Wird abgebrochen/u },
+} as const;
+
+async function journey(browser: Browser, language: "en" | "de") {
+  const s = await session(browser, language);
+  const { page, t, pool, curated, preview, settle, eventually } = s;
+  const l = labels[language];
+  const rowIn = (scope: Locator, id: string) => scope.locator(`tbody tr[data-row-id="${id}"]`);
+  const countIn = (scope: Locator, id: string) => rowIn(scope, id).getByRole("spinbutton").first();
+  const names = (scope: Locator) => scope.locator("tbody tr[data-row-id]").evaluateAll(rows => rows.map(row => row.getAttribute("data-row-id") ?? ""));
+  const boot = async () => {
+    await page.goto(url);
+    assert.match((await awaitBeacon(page, Date.now() + 300_000)) ?? "", /^ready/u);
+    await dismissIntroduction(page);
+    await settle(3000);
+  };
+  const total = () => names(pool()).then(rows => rows.length);
+  const poolCount = (id: string) => countIn(pool(), id).inputValue();
+  const toggle = (win: Win) => page.locator(`[id="framework.window.${win}.engagement.toggle"]`);
+  const closeActions = async (win: Win) => {
+    if ((await page.locator('[id="action.category.actions"]').count()) === 0) return;
+    await toggle(win).click();
+    await settle(400);
+  };
+  const form = async (win: Win, id: string, args: Record<string, string | number>) => {
+    const prefix = `framework.window.${win}.action.${id}`;
+    await toggle(win).click();
+    await settle(500);
+    await page.locator(`[id="action.${id}"]`).click();
+    await settle(900);
+    for (let attempt = 0; attempt < 3 && (await page.locator(`[id="${prefix}.execute"]`).count()) === 0; attempt++) { await page.locator(`[id="action.${id}"]`).click(); await settle(900); }
+    for (const [name, value] of Object.entries(args)) {
+      const field = page.locator(`[id="${prefix}.arg.${name}.input"]`);
+      if ((await field.getAttribute("role")) === "combobox") { await field.click(); await page.getByRole("option").nth(Number(value)).click(); }
+      else await field.fill(String(value));
+    }
+    await settle(300);
+    await page.locator(`[id="${prefix}.execute"]`).click();
+    await settle(1200);
+    await closeActions(win);
+  };
+  const setPool = async (id: string, count: number) => {
+    const box = countIn(pool(), id);
+    await box.click();
+    await box.fill(String(count));
+    await box.press("Enter");
+    await settle(1500);
+    await eventually(async () => assert.equal(await poolCount(id), String(count)));
+  };
+  const grid = () => page.getByRole("tabpanel", { name: t.grid, exact: true });
+  const selection = () => page.evaluate(() => { const surface = document.querySelector('[data-surface-id="window:sourcing-grid"]'); return surface ? JSON.parse(surface.getAttribute("data-selection-json") ?? "{}") as { selectedIds?: string[]; ids?: string[]; method?: string } : null; });
+  const selectedKinds = async () => ((await selection())?.selectedIds ?? []).slice().sort();
+  const utilityBar = () => page.locator('[id="framework.window.sourcingGrid.utilityBar"]');
+  const armUtility = async (name: string) => {
+    const unfold = page.locator('[id="framework.window.sourcingGrid.utilityBar.unfold"]');
+    if ((await utilityBar().getByRole("button", { name, exact: true }).count()) === 0) await unfold.click();
+    await utilityBar().getByRole("button", { name, exact: true }).first().click();
+    await settle(600);
+  };
+  const drag = async (path: readonly (readonly [number, number])[], during?: () => Promise<void>) => {
+    const box = (await grid().boundingBox())!;
+    const [first, ...rest] = path.map(([x, y]) => [box.x + box.width * x, box.y + box.height * y] as const);
+    await page.mouse.move(first![0], first![1]);
+    await page.mouse.down();
+    for (const [x, y] of rest) await page.mouse.move(x, y, { steps: 6 });
+    await during?.();
+    await page.mouse.up();
+    await settle(1200);
+  };
+  const frame: readonly (readonly [number, number])[] = [[0.03, 0.08], [0.97, 0.08], [0.97, 0.9], [0.03, 0.9], [0.03, 0.12]];
+  const operationControls = () => page.locator('[id="framework.operations"]');
+  const cancelButton = () => page.locator('[id^="framework.operation."][id$=".cancel"]');
+
+  try {
+    await boot();
+
+    await step("lasso: the Grid offers a named Lasso Select utility next to Select and arming it shows the Rectangle and Lasso method switch", async () => {
+      await setPool(KVH, 2);
+      await setPool(IPE, 1);
+      await setPool(CASEMENT, 1);
+      await settle(2500);
+      const unfold = page.locator('[id="framework.window.sourcingGrid.utilityBar.unfold"]');
+      assert.equal(await unfold.isDisabled(), false, "Grid declares no utility");
+      await unfold.click();
+      const buttons = await utilityBar().getByRole("button").evaluateAll(items => items.map(item => item.getAttribute("aria-label") ?? item.textContent?.trim() ?? ""));
+      assert.ok(buttons.includes(l.select) && buttons.includes(l.lasso), `utility buttons ${JSON.stringify(buttons)}`);
+      assert.ok(buttons.indexOf(l.select) < buttons.indexOf(l.lasso), "Select precedes Lasso Select");
+      await armUtility(l.lasso);
+      await eventually(async () => assert.equal(await page.getByRole("radio", { name: l.lassoMethod, exact: true }).first().getAttribute("aria-checked"), "true", "Lasso method not checked"));
+      assert.equal(await page.getByRole("radio", { name: l.rectangleMethod, exact: true }).first().getAttribute("aria-checked"), "false");
+      return { buttons };
+    });
+
+    await step("lasso: a freehand drag draws a polygon and selects every curated kind it encloses; Select stays a rectangle", async () => {
+      await page.keyboard.press("Escape");
+      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      let polygons = 0, rectangles = 0;
+      await drag(frame, async () => { polygons = await grid().locator("svg[data-coverage] polygon").count(); rectangles = await grid().locator("svg[data-coverage] rect").count(); });
+      assert.equal(polygons, 1, "the lasso drag draws no polygon overlay");
+      await eventually(async () => assert.deepEqual(await selectedKinds(), [CASEMENT, IPE, KVH].sort()));
+      const selected = await selectedKinds();
+      await eventually(async () => assert.equal(await page.evaluate(() => document.querySelector('[data-surface-id="window:sourcing-grid"]')?.getAttribute("data-selection-json")?.includes('"lasso"') ?? false), true, "selection record names the lasso method"));
+      await armUtility(l.select);
+      await page.keyboard.press("Escape");
+      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      let rectangleOverlay = 0;
+      await drag([[0.03, 0.08], [0.97, 0.9]], async () => { rectangleOverlay = await grid().locator("svg[data-coverage] rect").count() + await grid().locator("svg[data-coverage] polygon").count(); });
+      assert.ok(rectangleOverlay >= 1, "Select draws a rectangle overlay");
+      return { selected, polygons, rectangles, rectangleOverlay };
+    });
+
+    await step("lasso: a polygon that encloses no kind selects nothing, and Escape clears a lasso selection", async () => {
+      await page.keyboard.press("Escape");
+      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      await armUtility(l.lasso);
+      await drag([[0.01, 0.02], [0.05, 0.02], [0.05, 0.06], [0.01, 0.06], [0.01, 0.03]]);
+      assert.deepEqual(await selectedKinds(), [], "an empty polygon selected kinds");
+      await drag(frame);
+      await eventually(async () => assert.equal((await selectedKinds()).length, 3));
+      await page.keyboard.press("Escape");
+      await eventually(async () => assert.deepEqual(await selectedKinds(), []));
+      return {};
+    });
+
+    await step("lasso: the Lasso utility is reachable by keyboard (Tab to the button, Space arms it)", async () => {
+      await armUtility(l.select);
+      const lasso = utilityBar().getByRole("button", { name: l.lasso, exact: true }).first();
+      await lasso.focus();
+      await page.keyboard.press("Space");
+      await settle(600);
+      await eventually(async () => assert.equal(await page.getByRole("radio", { name: l.lassoMethod, exact: true }).first().getAttribute("aria-checked"), "true"));
+      await page.getByRole("radio", { name: l.rectangleMethod, exact: true }).first().click();
+      await eventually(async () => assert.equal(await page.getByRole("radio", { name: l.rectangleMethod, exact: true }).first().getAttribute("aria-checked"), "true"));
+      return {};
+    });
+
+    await step("cancel: a running Restock shows a labelled progress control with a Cancel button, the UI stays responsive, Cancel stops it with the document unchanged", async () => {
+      await boot();
+      await form(WINDOWS.pool, "setActiveExample", { exampleId: 0 });
+      await eventually(async () => assert.equal(await total(), 0, "No example left rows"), 150_000);
+      const before = { pool: await names(pool()), curated: await names(curated()) };
+      await page.locator('[id="window:sourcing-pool/sourcing-pool-restock"]').click();
+      await eventually(async () => assert.equal(await cancelButton().count(), 1, "no Cancel control while Restock runs"), 60_000);
+      const group = operationControls();
+      assert.match(await group.innerText(), l.working, "no progress text");
+      assert.ok((await cancelButton().first().getAttribute("aria-label") ?? await cancelButton().first().innerText()).includes(l.cancel));
+      const started = Date.now();
+      const search = pool().getByRole("textbox", { name: l.search }).first();
+      await search.fill("probe");
+      assert.equal(await search.inputValue(), "probe", "the UI froze during the operation");
+      assert.ok(Date.now() - started < 5000, `typing took ${Date.now() - started} ms`);
+      await search.fill("");
+      await cancelButton().first().focus();
+      await page.keyboard.press("Enter");
+      await eventually(async () => assert.equal(await cancelButton().count(), 0, "Cancel control still shown"), 60_000);
+      await settle(3000);
+      assert.deepEqual({ pool: await names(pool()), curated: await names(curated()) }, before, "a cancelled Restock changed the document");
+      assert.equal(await total(), 0);
+      return { before: before.pool.length };
+    });
+
+    await step("cancel: the same Restock runs to completion when it is not cancelled, so the control did not mask a broken operation", async () => {
+      await page.locator('[id="window:sourcing-pool/sourcing-pool-restock"]').click();
+      await eventually(async () => assert.ok((await total()) >= 10, `restock added ${await total()} kinds`), 150_000);
+      await eventually(async () => assert.equal(await cancelButton().count(), 0, "Cancel control outlived the operation"), 30_000);
+      return { rows: await total() };
+    });
+  } finally {
+    await s.shot("final").catch(() => undefined);
+    await writeFile(`${out}/operations-console-${language}.txt`, `${s.faults.join("\n")}\n`);
+    await s.context.close();
+  }
+
+  async function step(name: string, body: () => Promise<Record<string, unknown>>) {
+    await s.step(name, async () => { await closeActions(WINDOWS.pool).catch(() => undefined); return body(); });
+  }
+  void preview;
+}
+
+await runJourneys("operations", journey);

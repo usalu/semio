@@ -52,13 +52,13 @@ async fn a_quantity_edit_reaches_the_schedule_through_the_gate_and_spares_the_sc
     let snapshot = scheduled();
     let mut session = ModelInferenceSession::new();
     let before = session.update(&snapshot, &ModelDiff::default()).clone();
-    assert_eq!(height_of(&before.schedules["sch-wall"], "South"), 3.0, "the wall reaches the top of the storey");
-    let edit = ModelDiff::walls("w-south", Entry::Patched(WallPatch { top: Some(TopConstraint::Unconnected { height: 2.5 }), ..Default::default() }));
+    assert_eq!(height_of(&before.schedules["sch-wall"], "West"), 3.0, "the wall reaches the top of the storey");
+    let edit = ModelDiff::walls("w-west", Entry::Patched(WallPatch { top: Some(TopConstraint::Unconnected { height: 2.5 }), ..Default::default() }));
     let edited = protocol::apply_diff_cold(&edit, &snapshot).expect("the edit applies");
     let after = session.update(&edited, &edit).clone();
     let report = session.report().clone();
     assert!(!report.gated, "the schedules read the walls");
-    assert_eq!(height_of(&after.schedules["sch-wall"], "South"), 2.5, "the quantity edit shows in the schedule");
+    assert_eq!(height_of(&after.schedules["sch-wall"], "West"), 2.5, "the quantity edit shows in the schedule");
     assert_ne!(before.schedules["sch-wall"], after.schedules["sch-wall"]);
     let recomputed = report.computed_by_kind.get("schedule").copied().unwrap_or(0);
     assert!((1..scheduled_count()).contains(&recomputed), "only the schedules fed by the edited wall are recomputed, not all {}: {:?}", scheduled_count(), report.computed_by_kind);

@@ -17,7 +17,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "text",
-        "role": "identity",
+        "role": "value",
         "label": {
           "en": "System id",
           "de": "System-Id"
@@ -29,7 +29,7 @@
     "system": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ClassificationSystem",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Classification system",

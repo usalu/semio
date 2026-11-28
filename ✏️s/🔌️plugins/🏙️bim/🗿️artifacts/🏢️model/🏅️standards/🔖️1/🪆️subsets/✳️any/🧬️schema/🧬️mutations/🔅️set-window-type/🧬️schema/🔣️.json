@@ -44,79 +44,95 @@
     "width": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Width (m)",
           "de": "Breite (m)"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "height": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Height (m)",
           "de": "Höhe (m)"
         },
         "group": "value",
-        "order": 40
+        "order": 40,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "sill": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Sill height (m)",
           "de": "Brüstungshöhe (m)"
         },
         "group": "value",
-        "order": 50
+        "order": 50,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "frame_width": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Frame width (m)",
           "de": "Rahmenbreite (m)"
         },
         "group": "value",
-        "order": 60
+        "order": 60,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "frame_depth": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Frame depth (m)",
           "de": "Rahmentiefe (m)"
         },
         "group": "value",
-        "order": 70
+        "order": 70,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "panes": {
       "type": "integer",
       "x-semio-ui": {
-        "widget": "integer",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Panes",
           "de": "Scheiben"
         },
         "group": "value",
-        "order": 80
+        "order": 80,
+        "step": 1
       }
     },
     "material": {

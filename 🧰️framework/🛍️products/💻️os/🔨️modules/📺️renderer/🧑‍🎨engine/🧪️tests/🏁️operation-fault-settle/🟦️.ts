@@ -1,4 +1,4 @@
-/** 🏁️ Laws of the program route's settlement: two inputs sent back to back both reach a typed ledger outcome, even when the second one's operation faults after the call that dispatched it returned. */
+/** 🏁️ Laws of the program route's settlement: two inputs sent back to back both reach a typed ledger outcome; a stale one is rerun against the latest root a bounded number of times. */
 import { describe, expect, test } from "bun:test";
 import { SemioFaultError } from "@semio-tech/framework";
 import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
@@ -8,7 +8,9 @@ const stale = new SemioFaultError({ origin: "framework", code: "interactive-job.
 
 function harness() {
   const ledger = createInputLedgerV1();
-  const settlers = new Map<string, (completion: { readonly operation: bigint; readonly revision: bigint; readonly fault?: SemioFaultError }) => void>();
+  type Settler = (completion: { readonly operation: bigint; readonly revision: bigint; readonly fault?: SemioFaultError }) => void;
+  const pending = new Map<string, Settler[]>();
+  const settlers = { get: (id: string): Settler | undefined => pending.get(id)?.shift() };
   const notices: string[] = [];
   const plugin = {
     handleCommand: async (_instance: number, invocation: string) => ({ output: { operationId: JSON.parse(invocation).arguments.operation, generation: "1" }, historyPatch: undefined, requestedEffects: [], uiScope: undefined }),
@@ -27,7 +29,7 @@ function harness() {
       refreshHistorySnapshot: () => {},
       applyHostEffects: async () => {},
       observeLocalInteraction: () => {},
-      awaitOperationSettle: (_instance: number, id: bigint | undefined) => new Promise(resolve => settlers.set(String(id), resolve)),
+      awaitOperationSettle: (_instance: number, id: bigint | undefined) => new Promise<never>(resolve => { const queue = pending.get(String(id)) ?? []; queue.push(resolve as Settler); pending.set(String(id), queue); }),
       uiTerminologyRef: { current: undefined },
       uiLocale: "en",
       dropForSealedInstance: () => false,
@@ -55,18 +57,42 @@ function harness() {
 }
 
 describe("program route settlement", () => {
-  test("two back-to-back inputs both settle, the second with the fault its operation ended in", async () => {
+  test("a stale second input reruns against the latest root and applies", async () => {
     const { dispatch, settlers, ledger } = harness();
     const first = dispatch("320");
     const second = dispatch("321");
-    await Promise.resolve();
     await new Promise(resolve => setTimeout(resolve, 0));
     settlers.get("320")!({ operation: 320n, revision: 5n });
     settlers.get("321")!({ operation: 321n, revision: 0n, fault: stale });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    settlers.get("321")!({ operation: 321n, revision: 6n });
     const [one, two] = await Promise.all([first, second]);
-    expect(one.kind).toBe("applied");
-    expect(two).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "interactive-job.stale" });
-    expect([1, 2].map(seq => ledger.outcome(seq)?.kind)).toEqual(["applied", "refused"]);
+    expect([one.kind, two.kind]).toEqual(["applied", "applied"]);
+    expect([1, 2].map(seq => ledger.outcome(seq)?.kind)).toEqual(["applied", "applied"]);
+  });
+
+  test("eight back-to-back relative inputs are all applied even when each is stale once", async () => {
+    const { dispatch, settlers } = harness();
+    const runs = Array.from({ length: 8 }, (_, index) => dispatch(String(100 + index)));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    for (let index = 0; index < 8; index += 1) {
+      const id = String(100 + index);
+      settlers.get(id)!({ operation: BigInt(id), revision: 0n, fault: stale });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      settlers.get(id)!({ operation: BigInt(id), revision: BigInt(index + 1) });
+    }
+    expect((await Promise.all(runs)).map(outcome => outcome.kind)).toEqual(Array(8).fill("applied"));
+  });
+
+  test("an input that stays stale past the retry limit ends refused with the stale code", async () => {
+    const { dispatch, settlers } = harness();
+    const run = dispatch("900");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      settlers.get("900")!({ operation: 900n, revision: 0n, fault: stale });
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    expect(await run).toMatchObject({ kind: "refused", reason: "dispatch-failed", detail: "interactive-job.stale" });
   });
 
   test("two back-to-back inputs that both complete settle both as applied", async () => {

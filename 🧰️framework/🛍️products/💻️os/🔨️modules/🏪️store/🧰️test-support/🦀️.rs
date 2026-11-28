@@ -2,7 +2,7 @@
 
 use semio_os_store_one_item::{ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES, ArtifactStoreOneItemFootprint, ArtifactStoreOneItemGrant};
 use semio_os_store_read::{ARTIFACT_STORE_UNSCHEDULED_CLOSE_STEPS, ArtifactStoreEnvelopeRetirement};
-use semio_os_spr::{ActorId, ArtifactId, Edit, ColdMutation, Mutation, OpBinary, OpText, SchemaId};
+use semio_os_spr::{ActorId, ArtifactId, Edit, ColdMutation, DiffAlgebra, Mutation, MutationDiff, OpBinary, OpText, SchemaId};
 use std::sync::Arc;
 use semio_os_store_canonical_json::ArtifactCanonicalJsonTree;
 use semio_os_store_space_schema::{ArtifactCommand, ArtifactEnvelope, HistoryLane};
@@ -420,6 +420,85 @@ where
     assert_eq!(encoded, encoded_again, "op binary encoding is not deterministic");
     let decoded = Op::decode_op(&encoded).unwrap_or_else(|error| panic!("op decode failed: {error}"));
     assert_eq!(&decoded, operation, "op-binary round trip diverged from source operation");
+}
+
+/// 🧷️ Every id a document row carries: each string under an `id` key at any depth of `value`.
+fn document_row_ids(value: &DslValue, ids: &mut std::collections::BTreeSet<String>) {
+    match value {
+        DslValue::Object(entries) => {
+            for (key, child) in entries {
+                match child {
+                    DslValue::String(id) if key == "id" => {
+                        ids.insert(id.clone());
+                    }
+                    _ => document_row_ids(child, ids),
+                }
+            }
+        }
+        DslValue::Array(items) => items.iter().for_each(|item| document_row_ids(item, ids)),
+        _ => {}
+    }
+}
+
+/// 🔗️ The ids an operation payload points at: a top-level `id` and every `…Id`/`…_id` string at any depth. An `id` nested in a payload row is the row's own new identity and joins `introduced` instead. A `newX` field naming a root property of the document (`newProjectId` over `projectId`) assigns that property's value and references nothing.
+fn payload_row_references(value: &DslValue, depth: usize, root_keys: &std::collections::BTreeSet<String>, references: &mut Vec<(String, String)>, introduced: &mut std::collections::BTreeSet<String>) {
+    let normalised = |key: &str| key.replace('_', "").to_lowercase();
+    match value {
+        DslValue::Object(entries) => {
+            for (key, child) in entries {
+                match child {
+                    DslValue::String(id) if key == "id" && depth == 0 => references.push((key.clone(), id.clone())),
+                    DslValue::String(id) if key == "id" => {
+                        introduced.insert(id.clone());
+                    }
+                    DslValue::String(id) if (key.ends_with("Id") || key.ends_with("_id")) && !normalised(key).strip_prefix("new").is_some_and(|property| property == "id" || root_keys.contains(property)) => references.push((key.clone(), id.clone())),
+                    DslValue::String(_) => {}
+                    _ => payload_row_references(child, depth + 1, root_keys, references, introduced),
+                }
+            }
+        }
+        DslValue::Array(items) => items.iter().for_each(|item| payload_row_references(item, depth + 1, root_keys, references, introduced)),
+        _ => {}
+    }
+}
+
+/// 🎲️ The referential-integrity law of an aggregate's demo mutation cases, applied to the one document they demonstrate on: every id a case references resolves to a row of `base` (or to a row the same case inserts), the semantic decision admits it (no `Error`/`Fatal` refusal), its diff is not empty (a no-op demo teaches nothing) and the diff applies and changes the document. One line per breach, so a Play demo never meets a dangling id as a silent no-op or a refusal.
+pub fn mutation_demo_case_failures<P, M>(base: &P, cases: Vec<M>) -> Vec<String>
+where
+    P: Clone + ToValue,
+    M: Mutation<P> + ColdMutation<P>,
+{
+    let (before, mut known) = (base.to_value(), std::collections::BTreeSet::new());
+    document_row_ids(&before, &mut known);
+    let root_keys: std::collections::BTreeSet<String> = before.as_object().map(|entries| entries.iter().map(|(key, _)| key.replace('_', "").to_lowercase()).collect()).unwrap_or_default();
+    let mut failures = Vec::new();
+    for (index, case) in cases.into_iter().enumerate() {
+        let kind = Mutation::<P>::descriptor(&case).semantic_kind;
+        let (mut references, mut introduced) = (Vec::new(), std::collections::BTreeSet::new());
+        payload_row_references(&Mutation::<P>::payload_value(&case), 0, &root_keys, &mut references, &mut introduced);
+        failures.extend(references.into_iter().filter(|(_, id)| !id.is_empty() && !known.contains(id) && !introduced.contains(id)).map(|(key, id)| format!("case {index} ({kind}): {key} `{id}` resolves to no row of the demo document")));
+        match ColdMutation::<P>::diff(&case, base).admit() {
+            semio_os_spr::MutationAdmission::Refused(outcome) => failures.push(format!("case {index} ({kind}): refused: {:?}", outcome.messages())),
+            semio_os_spr::MutationAdmission::Admitted(outcome) => {
+                if outcome.diff().is_empty() {
+                    failures.push(format!("case {index} ({kind}): its diff is empty, a no-op on the demo document"));
+                } else {
+                    match semio_os_spr::apply_diff_cold(outcome.diff(), base) {
+                        Ok(after) => {
+                            let after = std::mem::ManuallyDrop::new(after);
+                            if after.to_value() == before {
+                                failures.push(format!("case {index} ({kind}): applying its diff leaves the demo document unchanged"));
+                            }
+                        }
+                        Err(error) => failures.push(format!("case {index} ({kind}): its diff does not apply: {error:?}")),
+                    }
+                }
+                outcome.into_parts().0.retire_cold();
+            }
+        }
+        Mutation::<P>::retire_cold(case);
+    }
+    failures
 }
 
 /// ⚖️ Asserts command text and command binary are two encodings of the SAME command:

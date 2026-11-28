@@ -1,19 +1,18 @@
 //! 🧪️ Every details-pane pointer of the XLSX editor resolves to the concrete kinds of its gesture, and replaying them reaches the edited workbook.
 
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::*;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::edit_rules::*;
 use semio_s_artifact_stdio_zip::opc::{OpcRelationship, OpcTargetMode};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
-#[cfg(test)] use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address;
+#[cfg(test)] use semio_os_kernel::ToValue;
 #[cfg(test)] use semio_s_artifact_stdio_contract::editing::SnapshotEditEvent;
 #[cfg(test)] use semio_os_kernel::DslValue;
 #[cfg(test)] use semio_s_artifact_stdio_xml_snapshot::standards::v1_0::subsets::base::schema::snapshot::XmlNode;
-#[cfg(test)] use semio_s_artifact_stdio_docx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::opc_layer;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
-#[cfg(test)] use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::XlsxMutation;
 
-fn part_row(snapshot: &XlsxSnapshot, wanted: impl Fn(&PartRole) -> bool) -> usize {
-    snapshot.xml_parts.iter().position(|part| part_role(snapshot, &part.path).is_ok_and(|role| wanted(&role))).expect("the fixture has the part")
+fn part_row(snapshot: &XlsxSnapshot, path: &str) -> usize {
+    snapshot.xml_parts.iter().position(|part| part.path == path).expect("the fixture has the part")
 }
 
 fn pointer(part: usize, path: &[usize]) -> String {
@@ -38,7 +37,7 @@ fn replay(snapshot: &XlsxSnapshot, mutations: &[XlsxMutation]) -> XlsxSnapshot {
 #[test]
 fn editing_the_value_text_of_a_cell_sets_that_cell() {
     let base = fixture();
-    let sheet = part_row(&base, |role| matches!(role, PartRole::Worksheet(name) if name == "Sheet1"));
+    let sheet = part_row(&base, "xl/worksheets/sheet1.xml");
     let address = cell_address::xlsx_cell_address(&base, "Sheet1", 1, 0).unwrap();
     let text = format!("{}/children/0/children/0/text", pointer(sheet, &address.node_path));
     let mutations = resolve(&base, SnapshotEditEvent::SetValue { path: text, value: DslValue::String("2".into()) });
@@ -50,7 +49,7 @@ fn editing_the_value_text_of_a_cell_sets_that_cell() {
 #[test]
 fn removing_a_cell_element_removes_that_cell() {
     let base = fixture();
-    let sheet = part_row(&base, |role| matches!(role, PartRole::Worksheet(name) if name == "Sheet1"));
+    let sheet = part_row(&base, "xl/worksheets/sheet1.xml");
     let address = cell_address::xlsx_cell_address(&base, "Sheet1", 1, 0).unwrap();
     let mutations = resolve(&base, SnapshotEditEvent::RemoveValue { path: pointer(sheet, &address.node_path) });
     assert!(matches!(mutations.as_slice(), [XlsxMutation::RemoveCell(_)]));
@@ -60,7 +59,7 @@ fn removing_a_cell_element_removes_that_cell() {
 #[test]
 fn editing_a_shared_string_entry_sets_the_string_at_its_position() {
     let base = fixture();
-    let strings = part_row(&base, |role| matches!(role, PartRole::SharedStrings));
+    let strings = part_row(&base, "xl/sharedStrings.xml");
     let text = format!("{}/children/0/children/0/text", pointer(strings, &[0]));
     let mutations = resolve(&base, SnapshotEditEvent::SetValue { path: text, value: DslValue::String("world".into()) });
     assert!(matches!(mutations.as_slice(), [XlsxMutation::SetSharedString(set_shared_string::SetSharedString { index: 0, node: Some(_), .. })]));
@@ -70,7 +69,7 @@ fn editing_a_shared_string_entry_sets_the_string_at_its_position() {
 #[test]
 fn renaming_a_sheet_element_renames_the_sheet_and_other_attributes_are_refused() {
     let base = fixture();
-    let workbook = part_row(&base, |role| matches!(role, PartRole::Workbook));
+    let workbook = part_row(&base, "xl/workbook.xml");
     let root = base.xml_parts[workbook].document.root.clone().unwrap();
     let XmlNode::Element { children, .. } = &root else { panic!("workbook element") };
     let sheets = children.iter().position(|child| matches!(child, XmlNode::Element { name, .. } if name.ends_with("sheets"))).expect("sheets element");
@@ -81,20 +80,20 @@ fn renaming_a_sheet_element_renames_the_sheet_and_other_attributes_are_refused()
     let renamed = resolve(&base, SnapshotEditEvent::SetValue { path: format!("{}/attrs/{name_attr}/value", pointer(workbook, &[sheets, 0])), value: DslValue::String("Renamed".into()) });
     assert_eq!(renamed, vec![XlsxMutation::RenameSheet(rename_sheet::RenameSheet { name: "Sheet1".into(), new_name: "Renamed".into() })]);
     let refused = SnapshotEditEvent::SetValue { path: format!("{}/attrs/{sheet_id}/value", pointer(workbook, &[sheets, 0])), value: DslValue::String("99".into()) };
-    assert_eq!(special(&refused, &base).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(special(&refused, &base).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]
 fn a_package_pointer_has_no_kind_and_is_refused() {
     let base = fixture();
     let event = SnapshotEditEvent::SetValue { path: "/opc/comment".into(), value: DslValue::String("note".into()) };
-    assert_eq!(EDIT_RULES.resolve::<XlsxSnapshot, XlsxMutation>(&base, &event).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<XlsxSnapshot, XlsxMutation>(&base, &event).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]
 fn inserting_a_named_sheet_element_inserts_an_empty_sheet_at_that_position() {
     let base = fixture();
-    let workbook = part_row(&base, |role| matches!(role, PartRole::Workbook));
+    let workbook = part_row(&base, "xl/workbook.xml");
     let root = base.xml_parts[workbook].document.root.clone().unwrap();
     let XmlNode::Element { children, .. } = &root else { panic!("workbook element") };
     let sheets = children.iter().position(|child| matches!(child, XmlNode::Element { name, .. } if name.ends_with("sheets"))).expect("sheets element");

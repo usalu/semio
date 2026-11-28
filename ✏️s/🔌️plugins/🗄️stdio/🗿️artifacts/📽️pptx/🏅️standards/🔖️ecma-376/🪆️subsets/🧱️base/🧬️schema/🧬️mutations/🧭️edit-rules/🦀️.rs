@@ -14,7 +14,7 @@ use semio_s_artifact_stdio_contract::editing::{edited_subtree, EditRules, Snapsh
 pub const EDIT_RULES: EditRules = EditRules { entities: &[], inserts: &[], removes: &[] };
 
 fn refusal(path: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.schema-invalid", path, message)
+    SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message)
 }
 
 fn event_path(event: &SnapshotEditEvent) -> Option<&str> {
@@ -26,7 +26,7 @@ fn event_path(event: &SnapshotEditEvent) -> Option<&str> {
 
 fn node_at<'a>(root: &'a XmlNode, path: &[usize], pointer: &str) -> Result<&'a XmlNode, SnapshotEditError> {
     path.iter().try_fold(root, |node, index| match node {
-        XmlNode::Element { children, .. } => children.get(*index).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("child {index} is outside the {} children", children.len()))),
+        XmlNode::Element { children, .. } => children.get(*index).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("child {index} is outside the {} children", children.len()))),
         _ => Err(refusal(pointer, "the pointer descends through a node that is not an element")),
     })
 }
@@ -35,19 +35,19 @@ fn locate<'a>(tail: &'a [&'a str], pointer: &str) -> Result<(Vec<usize>, &'a [&'
     let mut node = Vec::new();
     let mut rest = tail;
     while rest.len() >= 3 && rest[0] == "children" {
-        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{}' is no child position", rest[1])))?);
+        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{}' is no child position", rest[1])))?);
         rest = &rest[2..];
     }
     Ok((node, rest))
 }
 
 fn node_edit(event: &SnapshotEditEvent, pointer: &str, snapshot: &PptxSnapshot, part_row: usize, tail: &[&str]) -> Result<Option<Vec<PptxMutation>>, SnapshotEditError> {
-    let part = snapshot.xml_parts.get(part_row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("there is no part {part_row}")))?;
+    let part = snapshot.xml_parts.get(part_row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("there is no part {part_row}")))?;
     let root = part.document.root.as_ref().ok_or_else(|| refusal(pointer, "the part has no root element"))?;
     let (mut path, rest) = locate(tail, pointer)?;
     let replaced_child = match (rest, event) {
         (["children", position], SnapshotEditEvent::SetValue { value, .. }) => {
-            let at: usize = position.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{position}' is no child position")))?;
+            let at: usize = position.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{position}' is no child position")))?;
             path.push(at);
             Some(XmlNode::from_value(value.clone()).map_err(|error| refusal(pointer, error.to_string()))?)
         }
@@ -82,9 +82,9 @@ fn node_edit(event: &SnapshotEditEvent, pointer: &str, snapshot: &PptxSnapshot, 
 /// 🔢️ The list position `segment` names in a list of `length` rows (`-` appends when `insert`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn opc_position(segment: &str, length: usize, pointer: &str, insert: bool) -> Result<usize, SnapshotEditError> {
-    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no list position")))? };
+    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no list position")))? };
     if at > length || (!insert && at == length) {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} rows")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} rows")));
     }
     Ok(at)
 }
@@ -174,7 +174,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &PptxSnapshot) -> Result<Opt
     let Some(pointer) = event_path(event) else { return Ok(None) };
     match pointer.split('/').skip(1).collect::<Vec<_>>().as_slice() {
         ["xmlParts", row, "document", "root", tail @ ..] => {
-            let part_row = row.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{row}' is no part position")))?;
+            let part_row = row.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{row}' is no part position")))?;
             node_edit(event, pointer, snapshot, part_row, tail)
         }
         ["opc", "relationships", tail @ ..] => relationship_edit(event, pointer, snapshot, tail),

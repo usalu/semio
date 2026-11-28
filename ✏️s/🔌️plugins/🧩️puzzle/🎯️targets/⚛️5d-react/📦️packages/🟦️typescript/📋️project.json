@@ -10,6 +10,13 @@
     , "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🎯️targets/⚛️5d-react/🧪️tests/🎚️config/🟦️.ts"
     , "{workspaceRoot}/✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🧪️compose5d-preparetopologymodel/**/*"]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "verify-lifecycle": {
       "executor": "repo:script",

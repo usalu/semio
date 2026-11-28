@@ -1,0 +1,19 @@
+# 🏠️ Machine daemon
+
+## English
+
+One repo daemon per machine and user instead of one per code version and checkout. Measured on 2026-11-28 (`T/🧰️scripts/H115/measure.py`): three resident service hosts at once (one per implementation digest, each kept 30 min idle), a service worker of 0.4-1.2 GB, a per-call CLI front of 50-90 MB for every `repo` call and a graph worker of 0.3-2.7 GB for every graph read; only the native `repo mcp` launcher is thin (5-11 MB).
+
+- **Identity (`🟦️.ts`).** `daemonEndpointsV1(snapshot)`: the tag is the hash of the sealed tool snapshot (H94), the user and the machine state root; the checkout root is no longer part of it. A code edit does not start a daemon: only a promoted snapshot does, and `planDaemonHandoverV1` lets the old daemon finish its requests (drain) while new clients meet the new one.
+- **Clients.** Thin clients speak the existing frame protocol (`📨️protocol`: hello, request, cancel, progress, result) over the local socket; `createDaemonClientsV1` attributes every connection to an agent (anonymous names are refused in both languages), gives every request its own signal, cancels one request on a `cancel` frame and all requests of a closed connection.
+- **Memory (`planDaemonMemoryV1`).** One budget (1 GiB): daemon, thin clients, warm worktree state, declared graph reads. Idle worktrees are released after 10 min, then the least recently used while the budget is exceeded, never one with a request in flight; a read that fits is admitted, an oversize read runs alone, otherwise it waits; a read that can never fit is refused with the numbers.
+- **Laws.** `🧪️tests`: schemas under the repository validator and Ajv with mutations, tag/endpoint/plan/hand-over against an independent Python model (`🐍️oracle.py`), the tag also against `shasum`, 400 random memory moments, the 1 GiB law for 1-64 clients.
+
+## Deutsch
+
+Ein Repo-Dienst je Rechner und Benutzer statt einem je Code-Version und Arbeitsbaum. Gemessen am 28.11.2026 (`T/🧰️scripts/H115/measure.py`): drei residente Dienste gleichzeitig (je einer pro Implementierungs-Digest, je 30 Min. im Leerlauf gehalten), ein Dienst-Arbeiter von 0,4 bis 1,2 GB, eine CLI-Front von 50 bis 90 MB je `repo`-Aufruf und ein Graph-Arbeiter von 0,3 bis 2,7 GB je Graph-Lesevorgang; nur der native Starter `repo mcp` ist dünn (5 bis 11 MB).
+
+- **Identität (`🟦️.ts`).** `daemonEndpointsV1(snapshot)`: das Kennzeichen ist der Hash des versiegelten Werkzeug-Schnappschusses (H94), des Benutzers und des Maschinen-Zustandsordners; der Arbeitsbaum gehört nicht mehr dazu. Eine Code-Änderung startet keinen Dienst: nur ein beförderter Schnappschuss, und `planDaemonHandoverV1` lässt den alten Dienst seine Anfragen beenden (drain), während neue Clients den neuen treffen.
+- **Clients.** Dünne Clients sprechen das bestehende Rahmenprotokoll (`📨️protocol`: hello, request, cancel, progress, result) über den lokalen Socket; `createDaemonClientsV1` ordnet jede Verbindung einem Agenten zu (anonyme Namen werden in beiden Sprachen abgelehnt), gibt jeder Anfrage ein eigenes Signal, bricht auf einen `cancel`-Rahmen eine Anfrage ab und bei geschlossener Verbindung alle ihre Anfragen.
+- **Speicher (`planDaemonMemoryV1`).** Ein Budget (1 GiB): Dienst, dünne Clients, warmer Arbeitsbaum-Zustand, deklarierte Graph-Lesevorgänge. Ungenutzte Arbeitsbäume werden nach 10 Min. freigegeben, danach die am längsten unbenutzten, solange das Budget überschritten ist, nie einer mit laufender Anfrage; ein passender Lesevorgang wird zugelassen, ein zu großer läuft allein, sonst wartet er; einer, der nie passt, wird mit den Zahlen abgelehnt.
+- **Gesetze.** `🧪️tests`: Schemas unter dem Repository-Prüfer und Ajv mit Mutationen, Kennzeichen/Endpunkt/Plan/Übergabe gegen ein unabhängiges Python-Modell (`🐍️oracle.py`), das Kennzeichen auch gegen `shasum`, 400 zufällige Speicher-Momente, das 1-GiB-Gesetz für 1 bis 64 Clients.

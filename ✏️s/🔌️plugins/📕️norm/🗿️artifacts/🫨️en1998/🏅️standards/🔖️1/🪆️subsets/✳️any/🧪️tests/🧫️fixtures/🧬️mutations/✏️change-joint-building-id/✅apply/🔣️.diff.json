@@ -87,7 +87,7 @@
       {
         "id": "joint-1",
         "patch": {
-          "buildingId": "x",
+          "buildingId": "bldg-office-2",
           "storeyId": null,
           "columnId": null,
           "beamId": null,

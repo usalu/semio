@@ -153,7 +153,7 @@ impl<T:NativeReceive<dyn NativeValueSource>+Sync+'static> NormInspectorStaticSou
   macro_rules! owned{($ty:ty,$present:expr)=>{return Ok((self.retirement.next_owner_demands::<$ty>($present,&None,body)?,self.retirement.next_owner_work::<$ty>($present,&None,body)?))};}
   if !self.retirement.is_empty(){owned!(Admission<T>,false)}
   if let Some(cursor)=self.cursor.as_ref(){return if cursor.terminal_is_empty(){Ok((header::<Option<Cursor<T>>>(),1))}else{Ok((cursor.close_demands(body)?,cursor.close_work_demand(body)?))}}
-  if let Some(admission)=self.admission.as_ref(){if admission.terminal_is_empty(){return Ok((header::<Option<Admission<T>>>(),1))}owned!(Admission<T>,true)}
+  if let Some(admission)=self.admission.as_ref(){if admission.terminal_is_empty(){return Ok((header::<Option<Admission<T>>>(),1))}return Ok((admission.close_demand()?,admission.close_work_demand()?))}
   if let Some(source)=self.source.as_ref(){return if source.terminal_is_empty(){Ok((header::<Option<Source<T>>>(),1))}else{Ok((source.next_close_demand(body)?,source.next_close_work_demand(body)?))}}
   if self.cache.is_some(){owned!(Cache<T>,true)}
   Ok((Default::default(),0))
@@ -169,7 +169,7 @@ impl<T:NativeReceive<dyn NativeValueSource>+Sync+'static> NormInspectorStaticSou
    if !self.retirement.is_empty(){return X::resume(self.retirement.step_granted(body,effect))}
    if let Some(cursor)=self.cursor.as_mut(){if cursor.terminal_is_empty(){self.cursor.take();X::pay(effect,1)?;return Ok(released())}return X::resume(cursor.close_step(control,effect))}
    if self.admission.as_ref().is_some_and(|admission|admission.terminal_is_empty()){self.admission.take();X::pay(effect,1)?;return Ok(released())}
-   if self.admission.is_some(){let turn=self.retirement.begin_granted(&mut self.admission,effect);return Ok(turn.result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}
+   if let Some(admission)=self.admission.as_mut(){let turn=admission.close_into(&mut self.cache,&mut self.source,body,effect);return Ok(turn.result?)}
    if let Some(source)=self.source.as_mut(){if source.terminal_is_empty(){self.source.take();X::pay(effect,1)?;return Ok(released())}return X::resume(source.close_step(body,effect))}
    let turn=self.retirement.begin_granted(&mut self.cache,effect);Ok(turn.result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))
   })();X::settle(effect,result)

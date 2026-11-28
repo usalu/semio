@@ -5,6 +5,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,type ProcessTestSuiteV1,type ProcessTestTableV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
+import type {TestFileVitestOwnerV1} from "./🧪️vitest/🟦️.ts";
 
 /** 📐️ The closed policy of `repo test-file`: the suite tables it routes through, what it strips from and scrubs out of the environment, and its limits.
  * @see ./🧬️schema/🔣️.json */
@@ -14,11 +15,11 @@ export type TestFileTableV1=TestFilePolicyV1["tables"][number];
 /** 📝️ The closed arguments of `repo test-file`. */
 export type TestFileOptionsV1=Readonly<{files:readonly string[];json:boolean;bail:boolean;dryRun:boolean;language:TestFileLanguageV1|undefined}>;
 /** 🎯️ Where one test file runs: the suite that owns it (or the plain route) and how its runner treats it. */
-export type TestFileRouteV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle";table:string|null;suite:string;owner:string;typecheck:"none"|"strict"|"strict-indexed";budgetMs:number;python:boolean;launcher:string|null;runsOnHost:boolean}>;
+export type TestFileRouteV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest";table:string|null;suite:string;owner:string;typecheck:"none"|"strict"|"strict-indexed";budgetMs:number;python:boolean;launcher:string|null;runsOnHost:boolean;vitestRoot?:string;vitestConfig?:string}>;
 /** 📋️ What a dry run prints: every route and nothing executed. */
 export type TestFilePlanV1=Readonly<{version:1;files:readonly TestFileRouteV1[]}>;
 /** 🧾️ The outcome of one file. */
-export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string}>;
+export type TestFileRowV1=Readonly<{file:string;mode:"suite"|"plain"|"oracle"|"vitest";table:string|null;suite:string;status:"passed"|"failed"|"skipped"|"not-run";seconds:number;pass?:number;fail?:number;error?:string;tail?:string;ranOn?:string}>;
 /** 📤️ The structured result of one run. */
 export type TestFileResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;bail:boolean;counts:Readonly<{passed:number;failed:number;skipped:number;notRun:number}>;files:readonly TestFileRowV1[]}>;
 
@@ -110,8 +111,8 @@ export function testFileOracleArgumentsV1(root:string,file:string,text:string,ru
  }
 }
 
-/** 🧭️ Routes each file to the suite that owns it in the table whose root holds it, exactly as the suite runner's own routing does (explicit file first, else the deepest tree, name-filtered suites besides); a declared helper (child program) is refused as no test; a file no suite owns runs the plain route. A suite declared for other hosts is routed and reported as not running here. */
-export function routeTestFilesV1(root:string,files:readonly string[],tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1=toolPolicy,platform:string=process.platform,read:(file:string)=>string=file=>readFileSync(resolve(root,file),"utf8")):readonly TestFileRouteV1[]{
+/** 🧭️ Routes each file to the suite that owns it in the table whose root holds it, exactly as the suite runner's own routing does (explicit file first, else the deepest tree, name-filtered suites besides); a declared helper (child program) is refused as no test; a file no suite owns but a Vitest config its project declares includes runs through that config and its environment (`vitest` holds those owners, read by `readTestFileVitestOwnersV1`); any other file runs the plain route. A suite declared for other hosts is routed and reported as not running here. */
+export function routeTestFilesV1(root:string,files:readonly string[],tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1=toolPolicy,platform:string=process.platform,read:(file:string)=>string=file=>readFileSync(resolve(root,file),"utf8"),vitest:ReadonlyMap<string,TestFileVitestOwnerV1>=new Map()):readonly TestFileRouteV1[]{
  const routes:TestFileRouteV1[]=[],source=(path:string):string|null=>{try{return read(relative(root,path).split(sep).join("/"));}catch{return null;}};
  for(const file of files){
   if(testFileIsOracleV1(file,rules)){
@@ -122,6 +123,11 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
   const owner=rules.tables.find(row=>file.startsWith(row.root+"/")),table=owner===undefined?undefined:tables.get(owner.id),module=owner===undefined?"":file.slice(owner.root.length+1);
   if(owner!==undefined&&table?.helpers.includes(module))throw refuseTestFileV1("invalid","file.helper",{file,table:owner.id});
   const suites:readonly ProcessTestSuiteV1[]=table===undefined?[]:table.suites.filter(suite=>expandProcessTestSuiteV1(suite,[module],table).includes(module));
+  const configured=vitest.get(file);
+  if((owner===undefined||table===undefined||!suites.length)&&configured!==undefined){
+   routes.push(Object.freeze({file,mode:"vitest",table:null,suite:rules.vitest.id,owner:rules.vitest.owner,typecheck:"none",budgetMs:rules.vitest.budgetMs,python:false,launcher:null,runsOnHost:true,vitestRoot:configured.root,vitestConfig:configured.config}));
+   continue;
+  }
   if(owner===undefined||table===undefined||!suites.length){
    routes.push(Object.freeze({file,mode:"plain",table:null,suite:rules.plain.id,owner:rules.plain.owner,typecheck:"none",budgetMs:rules.plain.budgetMs,python:testFileWantsPythonV1(read(file),rules),launcher:null,runsOnHost:true}));
    continue;
@@ -174,7 +180,7 @@ export function validateTestFileDocumentV1(definition:"Plan"|"Result"|"Policy",v
 
 /** 📃️ Renders a plan, one line per route. */
 export function renderTestFilePlanV1(plan:TestFilePlanV1,language:TestFileLanguageV1):string{
- return plan.files.map(route=>testFileTextV1(language,"plan.row",{file:route.file,mode:route.mode,suite:route.mode==="suite"?route.table+":"+route.suite:route.suite,typecheck:route.typecheck,seconds:Math.round(route.budgetMs/1000),extras:(route.python?testFileTextV1(language,"plan.extra-python"):"")+(route.launcher?testFileTextV1(language,"plan.extra-launcher",{launcher:route.launcher}):"")+(route.runsOnHost?"":testFileTextV1(language,"plan.extra-skipped"))})).join("\n");
+ return plan.files.map(route=>testFileTextV1(language,"plan.row",{file:route.file,mode:route.mode,suite:route.mode==="suite"?route.table+":"+route.suite:route.suite,typecheck:route.typecheck,seconds:Math.round(route.budgetMs/1000),extras:(route.python?testFileTextV1(language,"plan.extra-python"):"")+(route.vitestConfig?testFileTextV1(language,"plan.extra-vitest",{config:route.vitestRoot+"/"+route.vitestConfig}):"")+(route.launcher?testFileTextV1(language,"plan.extra-launcher",{launcher:route.launcher}):"")+(route.runsOnHost?"":testFileTextV1(language,"plan.extra-skipped"))})).join("\n");
 }
 
 /** 🖨️ Renders a result: one line per file and the totals. */

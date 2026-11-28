@@ -108,5 +108,5 @@ fn a_comment_text_edit_replaces_the_row_and_an_unchanged_one_publishes_nothing()
 #[test]
 fn an_unnamed_pointer_is_refused() {
     let event = SnapshotEditEvent::SetValue { path: "/schema".into(), value: text("other") };
-    assert_eq!(EDIT_RULES.resolve::<GifSnapshot, GifMutation>(&base(), &event).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<GifSnapshot, GifMutation>(&base(), &event).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }

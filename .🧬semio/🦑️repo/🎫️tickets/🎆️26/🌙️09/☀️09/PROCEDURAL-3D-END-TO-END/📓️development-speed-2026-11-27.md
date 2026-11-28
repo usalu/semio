@@ -113,6 +113,39 @@ Each time, grants written by live processes running older code made the fail-clo
 
 **Fix.** Make the slice pool, not each load, the capacity holder: one grant per service, grown and shrunk by the pool. Concurrent loads then share it by construction.
 
+## 13. Performance budgets as laws, and symbolized builds (added 2026-11-28)
+
+**Observed.** The requester was functionally correct but about 1000× too slow: 13–14 s per delivery and 25 % of the time in clock imports. This was discovered only after a 1-hour build and a 20-minute probe. The shipped wasm had no name section, so the browser profile could not name a single hot function.
+
+**Fix.**
+- Every reactor hot path (a delivery, a phase step, `should_yield`) gets a native bench law with a budget, for example a delivery under 5 ms and at most 1 clock read per K fuel. Regressions then fail in CI seconds after the edit.
+- Prototype component builds keep the name section, or emit a side-car symbol map that the probe loads, so a browser profile is always symbolized.
+- The journey probe records per-delivery guest time and fails a row whose guest time exceeds its budget, instead of waiting out a 20-minute baseline.
+
+## 14. Single-owner dev hosts (added 2026-11-28)
+
+**Observed.** A 36-hour-old vite process outside `screen g3d` kept port 6018, so one probe tested stale code. A hung `repo run` wrapper also held a 6.3 GB grant for 6600 s.
+
+**Fix.**
+- Dev hosts are leased resources: `repo dev serve` takes a port lease, kills or refuses foreign holders, and records the served build digest (see item 1).
+- Wrapper processes heartbeat their grant. A grant whose child tree has exited is reclaimed automatically.
+
+## 15. One build per target, shared by all agents (added 2026-11-28)
+
+**Observed.** Two agents compiled `test-generation3d-app-laws` at the same time, a full run and a law-filtered run. Each took 45–70 min cold, both doubled disk use, and both died with ENOSPC. Starting the second also wiped the first's ticket logs.
+
+**Fix.**
+- `repo run` deduplicates identical in-flight unit builds across processes: a second requester joins the first build's lease and waits for its units, instead of compiling them again.
+- A law filter is a run-time argument of the built test binary, not part of the build key.
+
+## 16. Derive-contract lints (added 2026-11-28)
+
+**Observed.** Three transients (Generation2d and Generation3d editor, Generation3d viewer) lacked `by_value_projection`. Each surfaced as an `E0271` only after a 45–70 min build, one per run.
+
+**Fix.**
+- Make the derive itself fail with a clear message when a type is used with the paged one-item store without `by_value_projection`, or infer the attribute from the presence of `dsl::Mutations`.
+- Add a cheap source lint, at grep level, that finds every such type in one pass. The whole class is then fixed at once.
+
 ## Suggested order
 
 | Priority | Item | Why first |

@@ -24,6 +24,10 @@ path = "../../🦀️.rs"
 name = "captured-snapshot-retirement"
 path = "../../🔗️source/🧪️tests/captured-retirement.rs"
 
+[[test]]
+name = "cold-erased-read"
+path = "../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🧾️return/🧪️tests/❄️cold-erased/🦀️.rs"
+
 [features]
 testkit = ["dep:semio-framework-trace", "dep:semio-framework-value-testing-presence-retirement"]
 

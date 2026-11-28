@@ -20,6 +20,7 @@ path = "../../🦀️.rs"
 
 [dev-dependencies]
 semio-plugin-interpreter = { path = "../../../../📦️packages/🦀️rust", features = ["testkit"] }
+semio-plugin-interpreter-instance = { path = "../../../../🏗️instance/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-test-fixtures = { path = "../../../../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-plugin-interpreter-numeric = { path = "../../../../🔢️numeric-semantics/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }

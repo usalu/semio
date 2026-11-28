@@ -199,6 +199,14 @@ impl ArtifactViewer for SurfaceViewerFixture {
         "semio.testkit-surface.viewer-config/v1"
     }
 
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(MediaType { class: MediaClass::Data, form: MediaForm::Value })
+    }
+
+    fn copy_fragment(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &crate::app_views::InteractionView<'_>) -> Result<semio_framework::kernel::ClipboardFragment, semio_framework::kernel::ClipboardError> {
+        Ok(semio_framework::kernel::ClipboardFragment { schema: Self::DOCUMENT_SCHEMA.to_string(), media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, dsl_text: "surface-viewer".into(), pack_bytes: None, source_app: "surface-viewer".into(), label: "surface-viewer".into() })
+    }
+
     fn command_id(_command: &Self::Command) -> &'static str {
         "surface-viewer-noop"
     }

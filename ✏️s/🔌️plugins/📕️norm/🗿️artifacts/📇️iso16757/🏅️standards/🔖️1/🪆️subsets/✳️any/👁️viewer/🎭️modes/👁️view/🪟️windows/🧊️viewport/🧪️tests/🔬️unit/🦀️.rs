@@ -12,6 +12,7 @@ async fn definition_declares_this_windows_body_key() {
 
 #[semio_framework_async_macros::async_test]
 async fn render_produces_a_surface_for_the_default_document() {
+    let _arena = semio_s_plugin_norm_app_surface::law_ui_arena();
     assert!(render(&Iso16757Snapshot::default(), Locale::En).is_ok());
     assert!(render(&Iso16757Snapshot::broken_fixture(), Locale::De).is_ok());
 }

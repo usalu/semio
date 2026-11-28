@@ -21,6 +21,13 @@ impl<A:ArtifactApp> CompletionCell<A>{
     pub fn strong_count(&self)->usize{Arc::strong_count(&self.inner)}
     pub fn same_cell(&self,other:&Self)->bool{Arc::ptr_eq(&self.inner,&other.inner)}
     fn return_alias(mut self)->Option<Cell<A>>{let inner=unsafe{ManuallyDrop::take(&mut self.inner)};self.returned=true;Arc::into_inner(inner)}
+    /// ❄️ Quotes the heap a unique, settled cell releases when it is dropped at once: its shared frame plus the cold completion value it still holds; a shared, weakly aliased or authoring cell has no cold quote.
+    fn cold_bytes(&self)->Option<usize>{
+        if self.returned||Arc::strong_count(&self.inner)!=1||Arc::weak_count(&self.inner)!=0{return None}
+        let held=match self.inner.value.try_lock(){Ok(guard)=>match &*guard{None=>0,Some(value)=>value.retirement_cold_bytes()?},Err(_)=>return None};
+        if !matches!(self.inner.authoring.try_lock().as_deref(),Ok(None)){return None}
+        semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>().checked_add(held)
+    }
 }
 impl<A:ArtifactApp> Clone for CompletionCell<A>{fn clone(&self)->Self{Self{inner:ManuallyDrop::new(Arc::clone(&self.inner)),returned:false}}}
 impl<A:ArtifactApp> CompletionCell<A>{
@@ -68,6 +75,14 @@ impl<A:ArtifactApp> RetireOwned for ArtifactToolCompletion<A>{
     type RetirementCursor=CompletionRetirement<A>;
     fn retirement_seed(self)->Self::RetirementCursor{self.retirement_cursor()}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<CompletionRetirement<A>>())}
+    fn retirement_cold_bytes(&self)->Option<usize>{self.inner.cold_bytes()}
+    fn retirement_cold_release(self)->Result<usize,Self>{
+        if self.inner.cold_bytes().is_none(){return Err(self)}
+        let frame=semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Cell<A>>();
+        let Some(original)=self.inner.return_alias()else{return Ok(0)};
+        let held=original.value.into_inner();drop(original.authoring.into_inner());
+        Ok(match held{Some(value)=>frame.saturating_add(match value.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers the completion value")}),None=>frame})
+    }
     fn controlled_retirement_supported()->bool{true}
 }
 

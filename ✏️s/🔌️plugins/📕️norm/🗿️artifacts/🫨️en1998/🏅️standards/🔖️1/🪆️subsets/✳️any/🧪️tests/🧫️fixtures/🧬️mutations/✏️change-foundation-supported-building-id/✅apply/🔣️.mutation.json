@@ -1,5 +1,5 @@
 {
   "mutation": "changeFoundationSupportedBuildingId",
   "id": "fd-1",
-  "newSupportedBuildingId": "bldg-office2"
+  "newSupportedBuildingId": "bldg-office-2"
 }

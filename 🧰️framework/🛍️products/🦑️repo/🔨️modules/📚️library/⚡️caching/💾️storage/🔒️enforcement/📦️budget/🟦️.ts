@@ -1,4 +1,5 @@
 import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
+import {nativeImageRotationDrainMillisecondsV1,nativeImageRotationV1,type NativeImageRotationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts";
 import {nativeImageShardFoldV1,nativeImageShardLayoutsV1,readNativeImageShardLedgerV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {statSync,statfsSync} from "node:fs";
@@ -51,6 +52,19 @@ export function requireRepositoryPartitionFitsHostV1(workspace:string,partition:
 /** 🏋️ Whether the image of a partition was born above the cap of its platform (macOS returns freed blocks of a mounted APFS image only up to 2^35 bytes), so it can never give back its slack and is to be retired whole at the first quiescent moment and born again within the cap; any partition, elastic or fixed, a missing or unreadable receipt is not oversize. */
 export function repositoryPartitionOversizeV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
  try{return imageOversizeV1(readImageReceiptBytesV1(machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory)));}catch{return false;}
+}
+/** 🔄️ How the host blocks of one image of a partition come back (`nativeImageRotationV1`): its declared capacity, the host allocation of its backing, the bytes used inside and the free bytes of the host volume against `hostReserveBytes`; an image that is not attached, has no readable receipt or cannot be measured is kept. A sharded partition is judged by its home image, because the shards are born within the cap. @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔄️rotation/🟦️.ts */
+export function repositoryPartitionRotationV1(workspace:string,partition:RepositoryCachePartitionIdV1,hostReserveBytes:number,platform:string=process.platform):NativeImageRotationV1{
+ try{
+  const directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory),mount=join(directory,"m"),capacityBytes=readImageReceiptBytesV1(directory);
+  if(typeof capacityBytes!=="number"||statSync(mount).dev===statSync(directory).dev)return "keep";
+  const host=statfsSync(dirname(directory)),usedBytes=nativeImageVolumeUsedBytesSyncV1(mount,statfsSync(mount));
+  return nativeImageRotationV1(platform,{capacityBytes,allocatedBytes:statSync(join(directory,"fixed.dmg")).blocks*512,...usedBytes===undefined?{}:{usedBytes},hostFreeBytes:host.bavail*host.bsize,hostReserveBytes});
+ }catch{return "keep";}
+}
+/** ⏳️ The bound in milliseconds of the queued exclusive turn that retires an oversize image of a partition now: the drain bound while the host is below its reserve and the retirement returns blocks, else 0 (one nonwaiting try that any holder ends). */
+export function repositoryPartitionDrainMillisecondsV1(workspace:string,partition:RepositoryCachePartitionIdV1,hostReserveBytes:number):number{
+ return nativeImageRotationDrainMillisecondsV1(repositoryPartitionRotationV1(workspace,partition,hostReserveBytes));
 }
 /** 🌱️ Whether an image should be recreated now: its image was born above the cap its platform can return blocks from (`repositoryPartitionOversizeV1`, any partition: the layout invariant is not negotiable and bloat is no condition), or its elastic rule is automatic and the mounted image is smaller than the rule's floor (a compile cannot work in it) and the host can give the floor, or the mounted image has less free space than the pressure floor and the elastic size the host allows exceeds its capacity. Bloat is never a reason: it is reclaimed in place. */
 export function repositoryPartitionRegrowDueV1(workspace:string,partition:ElasticPartitionIdV1|"dependencies"):boolean{

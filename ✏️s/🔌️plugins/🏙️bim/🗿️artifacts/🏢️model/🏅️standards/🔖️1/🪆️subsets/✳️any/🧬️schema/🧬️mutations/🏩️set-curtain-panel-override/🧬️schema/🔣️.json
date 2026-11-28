@@ -32,7 +32,7 @@
     "panel": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/CurtainPanel",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Panel",

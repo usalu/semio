@@ -178,11 +178,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// 🔬️ Exercises real reserved slot admission without exporting private producer authority.
     #[cfg(any(test,feature="artifact-app-testing"))]
-    pub fn test_reserved_emit_admission_case(&mut self, occupied: usize, meta: &ActionMeta,cx:&mut semio_framework_job::StepContext<'_>) -> bool {
+    pub fn test_reserved_emit_admission_case(&mut self, occupied: usize, meta: &ActionMeta,cx:&mut semio_framework_job::StepContext<'_>,next_turn:&mut dyn FnMut(&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>) -> bool {
         let before = self.tools.typed_operation_reservations;
         for slot in 0..occupied { self.tools.typed_operation_reservations[slot] = Some((slot + 128) as u64); }
         let original = self.tools.typed_operation_reservations;
-        let mut result = Ok(None);for _ in 0..128{result= self.admit_reserved_emit_producer("cut", meta,cx) ;if !matches!(result,Ok(None)){break}}
+        let mut result = Ok(None);for _ in 0..4096{next_turn(cx).expect("the admission turn is funded");result= self.admit_reserved_emit_producer("cut", meta,cx) ;if !matches!(result,Ok(None)){break}}
+        if matches!(result,Ok(None)){let pending=self.tools.pending_tool_lease_admission.as_ref();eprintln!("[DEBUG] admission stalled: occupied={occupied} pending={} source={} verb={} copied={} operation={} lease={} returning={} grant={:?} fuel={} yield={}",pending.is_some(),pending.is_some_and(|p|p.source.is_some()),pending.is_some_and(|p|p.verb.is_some()),pending.is_some_and(|p|p.copied),pending.is_some_and(|p|p.operation.is_some()),pending.is_some_and(|p|p.lease.is_some()),pending.is_some_and(|p|p.returning),cx.retained_grant(),cx.fuel_remaining(),cx.should_yield())}
         let admitted = match result {
             Ok(Some(permit)) => {
                 let id = permit.operation.operation.0;
@@ -211,18 +212,19 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         fn now()->Option<u64>{Some(1)}
         let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(899),semio_framework_job::Generation(3),grant,now,u64::MAX,1_000_000);
         let mut permit=None;
-        for _ in 0..128{caller.turn(grant,|cx|{permit=self.admit_reserved_emit_producer("cut",meta,cx)?;Ok(())}).unwrap();if permit.is_some(){break}}
+        for _ in 0..4096{caller.turn(grant,|cx|{permit=self.admit_reserved_emit_producer("cut",meta,cx)?;Ok(())}).unwrap();if permit.is_some(){break}}
         let permit=permit.expect("original cut producer admission");let id=permit.operation.operation;permit.lease.cancel();
         let retained=permit.operation.operation==id&&self.tools.typed_operation_reservations[id.0 as usize%ARTIFACT_LIVE_OUTPUT_SLOTS]==Some(id.0);
         self.tools.finish_reserved_emit_producer(&mut self.pending,permit);caller.retire(grant);retained
     }
 
-    /// 🧷️ Drives the stepped clipboard `cut` mount until its producer settles into its admitted operation, or `None` while the turns stay unfunded.
+    /// 🧷️ Drives the stepped clipboard `cut` mount until its producer settles into its admitted operation, or `None` while the turns stay unfunded; `next_turn` starts each host turn the way the host births one per poll.
     #[cfg(any(test,feature="artifact-app-testing"))]
-    pub async fn test_mount_reserved_cut(&mut self,meta:&ActionMeta,turns:usize,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_job::Operation>,semio_framework_job::OriginalTurnFailure>{
+    pub async fn test_mount_reserved_cut(&mut self,meta:&ActionMeta,turns:usize,cx:&mut semio_framework_job::StepContext<'_>,next_turn:&mut dyn FnMut(&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>)->Result<Option<semio_framework_job::Operation>,semio_framework_job::OriginalTurnFailure>{
         let contract=self.tools.qualified_tool_proof(&*self.stores,"cut")?.contract();
         let mut args=None;
         let mut finished=None;
-        for _ in 0..turns{if self.advance_original_reserved_action("cut",&mut args,meta,contract,&mut finished,cx).await?{break}}
+        for _ in 0..turns{next_turn(cx)?;if self.advance_original_reserved_action("cut",&mut args,meta,contract,&mut finished,cx).await?{break}}
+        if finished.is_none(){eprintln!("[DEBUG] cut mount stalled: prepares={} phase={:?} grant={:?} fuel={} yield={} args={}",self.original_reserved_prepares(),self.media.reserved_mount.as_ref().map(|owner|owner.phase),cx.retained_grant(),cx.fuel_remaining(),cx.should_yield(),args.is_some())}
         Ok(finished)    }
 }

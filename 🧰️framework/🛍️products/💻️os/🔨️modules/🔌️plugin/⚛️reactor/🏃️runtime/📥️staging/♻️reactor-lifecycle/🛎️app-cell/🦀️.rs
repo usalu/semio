@@ -164,7 +164,7 @@ pub struct RuntimeAppCell<PA: PluginApp> {
     pub maintenance_pressure: AtomicBool,
     /// ⏱️ The per-instance pending-effects owner: raised when `PluginApp::pending_effects` answered `Ok(None)` (retained, not empty), polled by the central kernel turn with its own `cx` and lowered on the first `Some`.
     pub pending_effects: PendingEffectsOwner,
-    #[cfg(any(test, target_arch = "wasm32"))]
+    #[cfg(any(test, target_arch = "wasm32", feature = "cleanup-probes"))]
     pub maintenance_probe_entries: AtomicU64,
     #[cfg(any(test, feature = "cleanup-probes"))]
     pub maintenance_probe_input_waits: AtomicU64,
@@ -194,7 +194,7 @@ impl<PA: PluginApp> RuntimeAppCell<PA> {
             background_holds: AtomicU32::new(0),
             maintenance_pressure: AtomicBool::new(false),
             pending_effects: PendingEffectsOwner::default(),
-            #[cfg(any(test, target_arch = "wasm32"))]
+            #[cfg(any(test, target_arch = "wasm32", feature = "cleanup-probes"))]
             maintenance_probe_entries: AtomicU64::new(0),
             #[cfg(any(test, feature = "cleanup-probes"))]
             maintenance_probe_input_waits: AtomicU64::new(0),

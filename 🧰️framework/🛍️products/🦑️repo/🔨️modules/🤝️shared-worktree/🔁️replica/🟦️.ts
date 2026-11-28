@@ -13,7 +13,7 @@ import {fileURLToPath} from "node:url";
 import {basename,dirname,join,relative,resolve,sep} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {appendEventsV1,expiredHorizonV1,repairBlobV1,blobPathV1,copyVerifiedV1,touchBlobV1,largeBlobBytesV1,publishFlatHeadV1,readFlatHeadsV1,storeBlobV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
-import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,refusePathV1,scanSharedV1,sharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
+import {compileIgnoreV1,foldNameV1,gitPrivateV1,hashFileV1,linkRefusalV1,localOnlyPathV1,refusePathV1,scanSharedV1,sharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
 import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,pruneSnapshotsV1,reclaimBlobsV1,reclaimLitterV1,requireCompactionShapeV1,retireSegmentsV1,scanSnapshotV1,snapshotSavesV1,storeReportV1,withCompactionLockV1,writeCompactionRecordV1,type CompactionSettingsV1,type ReclaimResultV1,type SnapshotRefV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
 import {bucketsHexV1,digestHexV1,emptyBucketsV1,foldBucketV1,bucketOfV1,foldTermV1,manifestTermV1,createAttesterV1,fleetReportV1,readAttestationV1,readAttestationsV1,readRetirementV1,readRetirementsV1,repairableDriftV1,type AttesterGitV1,type AttesterViewV1,type FleetFallbackV1,type FleetGuardsV1,type FleetReportV1} from "../🩺️attest/🟦️.ts";
 import {sweepGitGarbageV1,repairGitConfigV1,repairGitShallowV1,applyIndexV1,branchRefV1,gitBrokenV1,linearizeRefV1,gitGuardsV1,gitStageRetryDelayV1,gitStateV1,gitViewDeltaV1,gitViewV1,resolveGitV1,INDEX_BASE_V1,INDEX_PREFIX_V1,indexCertifiedV1,indexRealmV1,indexSignatureV1,normaliseGitConfigV1,publishIndexV1,stageHealthV1,stageObjectsForApplyV1,stageRecordedV1,verifyIndexV1,type GitBrokenV1,type GitViewV1,type IndexHostV1,type StageReasonV1} from "../🌿️git/🟦️.ts";
@@ -213,7 +213,7 @@ const asciiOnly=/^[\u0000-\u007f]*$/u;
 const segmentName=(segment:number):string=>`${String(segment).padStart(12,"0")}.jsonl`;
 const plain=(entry:FleetManifestEntryV1):FleetManifestEntryV1=>entry.operation==="put"?{hlc:entry.hlc,operation:"put",sha256:entry.sha256!,bytes:entry.bytes!,executable:entry.executable!}:entry.operation==="link"?{hlc:entry.hlc,operation:"link",target:entry.target!}:{hlc:entry.hlc,operation:"delete"};
 const sealed=(path:string):boolean=>path===".cache/f"||path.startsWith(".cache/f/");
-export const guarded=(ignore:FleetIgnoreV1,local?:(path:string)=>boolean):FleetIgnoreV1=>({digest:ignore.digest,ignores:(path,isDirectory)=>sealed(path)||ignore.ignores(path,isDirectory),child:(path,isDirectory)=>sealed(path)||(ignore.child??ignore.ignores)(path,isDirectory),...local===undefined?{}:{local}});
+export const guarded=(ignore:FleetIgnoreV1,local?:(path:string)=>boolean):FleetIgnoreV1=>({digest:ignore.digest,ignores:(path,isDirectory)=>sealed(path)||localOnlyPathV1(path)||ignore.ignores(path,isDirectory),child:(path,isDirectory)=>sealed(path)||localOnlyPathV1(path)||(ignore.child??ignore.ignores)(path,isDirectory),...local===undefined?{}:{local}});
 
 const fleetPackMemo=new WeakMap<ReplicaV1,Readonly<{at:number;has:boolean}>>();
 /** 🧷️ Tells whether the fleet register holds a pack of `.git/objects/pack` at all (once true it stays true; a negative answer is kept for five seconds): until the first machine has seeded its packs every pack is shared. */
@@ -1950,7 +1950,8 @@ async function prune(replica:ReplicaV1,directory:string):Promise<void>{
  const root=dirname(join(replica.settings.worktree,"x"));
  let current=directory;
  while(current.startsWith(root+sep)){
-  if(structural.has(current.slice(root.length+1).split(sep).join("/")))return;
+  const relative=current.slice(root.length+1).split(sep).join("/");
+  if(structural.has(relative)||localOnlyPathV1(relative))return;
   try{await rmdir(current);}catch{return;}
   verifiedDirectories(replica).clear();
   current=dirname(current);

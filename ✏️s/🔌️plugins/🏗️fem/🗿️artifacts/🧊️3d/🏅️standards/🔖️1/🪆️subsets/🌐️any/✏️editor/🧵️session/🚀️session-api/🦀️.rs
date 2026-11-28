@@ -10,6 +10,7 @@ pub fn initialize() {
         let _ = registry.borrow().free_len;
     });
     semio_plugin::reactor::jobs::register_bounded_job_kind(FEM3D_MOUNTED_VISUAL_JOB_KIND, BoundedJobFactory { admit: job_admit, demands: job_demands });
+    semio_plugin::register_spawn_refusal_observer(spawn_refused);
 }
 
 #[cfg(test)]
@@ -186,6 +187,14 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem3dSnapshot>) -> 
     MOUNTED.with(|registry| {
         let mut registry = registry.borrow_mut();
         let Some(app_slot) = registry.app_slots.lookup(render.app_instance_id).map(|slot| slot.index()) else { return Vec::new() };
+        for current in registry.current.iter_mut().flatten().filter(|current| current.app_instance_id == render.app_instance_id && current.matches(render)) {
+            if current.spawn.take_repeat() {
+                return vec![Effect::SpawnJob { job: current.identity.job, kind: FEM3D_MOUNTED_VISUAL_JOB_KIND.to_string(), input: encode_input(current.shell, current.identity), placement: JobPlacement::Isolated }];
+            }
+            if current.spawn.take_exhausted_notice() {
+                return vec![Effect::Notify { message: semio_plugin::SPAWN_REFUSED_CODE.to_string() }];
+            }
+        }
         let Some(slot) = registry.pending.iter().position(|pending| pending.is_some_and(|pending| pending.render.app_instance_id == render.app_instance_id && pending.render.canonical_base_revision == render.canonical_base_revision && pending.preflight.stage == SnapshotPreflightStage::Complete)) else { return Vec::new() };
         let Some((request_owner, _, _)) = registry.requests.at(slot) else { return Vec::new() };
         if !registry.requests.ready(request_owner) || registry.requested[slot].is_none_or(|(scope, _)| scope != render.app_instance_id) { return Vec::new(); }
@@ -267,7 +276,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem3dSnapshot>) -> 
         if let Some(child) = state.numerical.as_mut() { child.request = request; }
         *registry.shells[shell as usize].borrow_mut() = Some(state);
         registry.shell_request[shell as usize] = Some(request_owner);
-        registry.current[slot] = Some(Current { app_instance_id: render.app_instance_id, shell, identity, bound: RevisionBinding::of_identity(identity), fingerprint });
+        registry.current[slot] = Some(Current { app_instance_id: render.app_instance_id, shell, identity, bound: RevisionBinding::of_identity(identity), fingerprint, spawn: semio_plugin::SpawnAck::emitted() });
         let mut effects = Vec::with_capacity(2);
         if let Some(previous) = previous {
             effects.push(Effect::CancelJob { job: previous.identity.job });

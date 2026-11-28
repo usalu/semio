@@ -50,7 +50,7 @@ fn an_edit_below_an_argument_replaces_that_argument_and_an_unchanged_one_publish
     let nested = base().entities[0].args[0].to_value();
     assert!(resolve(SnapshotEditEvent::SetValue { path: "/entities/0/args/0".into(), value: nested }).is_empty());
     let refused = SnapshotEditEvent::SetValue { path: "/schema".into(), value: DslValue::String("other".into()) };
-    assert_eq!(EDIT_RULES.resolve::<StepSnapshot, StepMutation>(&base(), &refused).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<StepSnapshot, StepMutation>(&base(), &refused).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]

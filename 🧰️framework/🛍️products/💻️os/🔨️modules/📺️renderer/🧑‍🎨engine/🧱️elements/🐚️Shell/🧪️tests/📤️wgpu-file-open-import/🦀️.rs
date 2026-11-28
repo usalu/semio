@@ -196,3 +196,25 @@ fn file_open_import_retains_texture_target_without_overriding_chunk_envelope() {
     }
     assert!(file_open_import_actions("procedural", "importDocument", Vec::new(), false, Some(&args)).is_empty());
 }
+
+/// 🚧️ LAW: a file above the picker's bound is refused by NAME, never answered as a cancel: the native reader refuses before allocating, and the page door's `{"refusal"}` answer reaches the shell as the same typed refusal.
+#[test]
+fn an_oversized_file_is_a_typed_refusal_not_a_cancel() {
+    let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir).join(format!("semio-oversized-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("scratch");
+    let big = root.join("big.step");
+    std::fs::write(&big, vec![b'x'; 11]).expect("write");
+    assert_eq!(read_picked_file(&big, Some(10)), Err("import-size-limit"));
+    assert_eq!(read_picked_file(&big, Some(11)), Ok(vec![b'x'; 11]));
+    assert_eq!(read_picked_file(&root.join("missing.step"), Some(11)), Err("import-failed"));
+    std::fs::remove_dir_all(&root).ok();
+    let refused = parse_file_open_answer(r#"{"refusal":{"notice":"import-size-limit","file":"big.step"}}"#).expect("a refusal answer");
+    assert!(refused.opened.is_empty());
+    assert_eq!(refused.refusal, Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into() }));
+    let cancelled = parse_file_open_answer("[]").expect("a cancel answer");
+    assert!(cancelled.opened.is_empty() && cancelled.refusal.is_none(), "an empty pick stays a cancel");
+    let picked = parse_file_open_answer(r#"[{"name":"a.step","contents":"x"}]"#).expect("a pick");
+    assert_eq!((picked.opened.len(), picked.refusal), (1, None));
+    assert_eq!(import_transfer_notice("import-size-limit", "big.step", Locale::En), "“big.step” exceeds the size limit for this import.");
+    assert_eq!(import_transfer_notice("import-size-limit", "big.step", Locale::De), "„big.step“ überschreitet die Größenbegrenzung für diesen Import.");
+}

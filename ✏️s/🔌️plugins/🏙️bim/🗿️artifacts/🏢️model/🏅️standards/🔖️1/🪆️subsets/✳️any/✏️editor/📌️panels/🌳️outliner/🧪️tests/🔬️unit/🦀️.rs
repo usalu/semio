@@ -55,7 +55,7 @@ fn demo() -> (ModelSnapshot, ModelInference) {
 
 fn text(snapshot: &ModelSnapshot, inference: &ModelInference, locale: Locale) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let view = ViewModel::new(locale, Terminology::Native);
+    let view = ViewModel { tree_viewport_rows: Some(96), ..ViewModel::new(locale, Terminology::Native) };
     let node = render(snapshot, inference, semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels(&view), &TreeWindows::for_body(&view, BODY_KEY)).expect("the outliner renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("projects")
 }

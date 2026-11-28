@@ -10,15 +10,15 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 #[dsl(keyword = "drop-layer-kind")]
 pub struct DropLayerKind {
     pub kind: String,
-    pub target_row_id: String,
+    pub target_id: String,
     pub drop_position: String,
 }
 
 pub fn handle(payload: &DropLayerKind, doc: &ArtifactView<'_, DrawingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, session: &mut DrawingSession) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
     let document = doc.snapshot;
-    if payload.kind=="image" {let (parent,index)=super::move_layer::resolve_reorder_target(document,&payload.target_row_id,&payload.drop_position)?;return Ok(super::import_image::request_at(parent.map(|parent|parent.to_string_owner()),Some(index)));}
+    if payload.kind=="image" {let (parent,index)=super::move_layer::resolve_reorder_target(document,&payload.target_id,&payload.drop_position)?;return Ok(super::import_image::request_at(parent.map(|parent|parent.to_string_owner()),Some(index)));}
     let operation=doc.operation()?;
     let layer = session.with_identity_control(|control|super::add_layer::build_layer(document,&payload.kind,operation,control))?;
-    let (parent_id, index) = super::move_layer::resolve_reorder_target(document, &payload.target_row_id, &payload.drop_position)?;
+    let (parent_id, index) = super::move_layer::resolve_reorder_target(document, &payload.target_id, &payload.drop_position)?;
     Ok(Emit::mutations(vec![semio_s_artifact_draw_drawing_structure::create_layer::mutation::create_layer(parent_id, Some(index), layer)]))
 }

@@ -1,4 +1,4 @@
-//! 📤️ Drawing export: the serializers that write a drawing as SVG, PDF, PNG, JSON, DWG and DXF, and the owned export job.
+//! 📤️ Drawing export: the serializers that write a drawing as SVG, PDF, PNG, JSON, TXT, DWG and DXF, and the owned export job.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -190,6 +190,14 @@ pub mod serializers {
             #[path = "."]
             pub mod v1_1 {
                 #[path = "🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs"]
+                pub mod any;
+            }
+        }
+        #[path = "."]
+        pub mod txt {
+            #[path = "."]
+            pub mod v_utf_8 {
+                #[path = "🧵️serializers/🗿️artifacts/🔤️txt/🔖️utf-8/✳️any/🦀️.rs"]
                 pub mod any;
             }
         }

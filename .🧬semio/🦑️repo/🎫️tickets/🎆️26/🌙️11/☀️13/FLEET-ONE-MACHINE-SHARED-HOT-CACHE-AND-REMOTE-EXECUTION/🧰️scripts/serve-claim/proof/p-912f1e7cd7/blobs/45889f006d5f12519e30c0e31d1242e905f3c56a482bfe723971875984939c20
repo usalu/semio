@@ -1,0 +1,288 @@
+/** 🪪️ Private development serve instances: every agent leases its own serve of one variant and profile (own port, activation receipt, module root, extension root), and a rebuild stages exactly one component into exactly one instance, so the instance's activation watcher reloads only that component and no other agent's server observes anything. Holders are named by pid and creation time, ports are claimed exclusively before they are bound, and the instance receipt records the served build a probe compares before it trusts the server.
+ * @see ./🧬️schema/🔣️.json
+ * @see ../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts
+ * @see ../../🔌️vite-plugins/🚀️activation-vite-plugin/🏭️runtime/🟦️.ts */
+import { createHash, randomUUID } from "node:crypto";
+import { constants as fsConstants, cpSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { MODULE_BRIDGE_FILE } from "@semio-tech/plugin-registry/deployment";
+import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import { bindCatalogV1, placeholdersV1, textV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import { processHolderAliveV1, type ProcessIdentityV1 } from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
+import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import texts from "./📖️texts/🔣️.json" with { type: "json" };
+
+/** 📐️ The closed layout policy of every instance. */
+export const SERVE_INSTANCE_POLICY_V1 = schema.definitions.Policy.const;
+/** 📖️ The English and German texts of instance refusals and probe verdicts. */
+export const SERVE_INSTANCE_TEXTS_V1 = bindCatalogV1("serve-instance", texts);
+
+/** 🗂️ Where one instance keeps its own state. */
+export type ServeInstanceLayoutV1 = Readonly<{ owner: string; ownerKey: string; variant: string; profile: BrowserProductModeV1; root: string; lease: string; modules: string; activation: string; extensions: string }>;
+/** 🔐️ The lease of one live instance, held by the process `holder` names. */
+export type ServeInstanceLeaseV1 = Readonly<{ version: 1; owner: string; variant: string; profile: BrowserProductModeV1; holder: ProcessIdentityV1; port: number; origin: string; state: "starting" | "serving"; startedAtMs: number }>;
+/** 🔌️ The machine-wide exclusive claim of one loopback port by one instance holder. */
+export type ServeInstancePortClaimV1 = Readonly<{ version: 1; port: number; owner: string; variant: string; profile: BrowserProductModeV1; holder: ProcessIdentityV1 }>;
+/** 🫀️ Whether a recorded holder still lives (pid and creation time), injectable in tests. */
+export type ServeInstanceAliveV1 = (holder: ProcessIdentityV1) => boolean;
+/** 🧱️ The roots a Vite config serves from when it runs inside an instance. */
+export type ServeInstanceRootsV1 = Readonly<{ moduleRoot: string; activationRoot: string; extensionsRoot: string }>;
+/** 🔁️ What staging one component into an instance did. */
+export type ServeInstanceStageV1 = Readonly<{ pluginId: string; changed: boolean; artifactSha256: string }>;
+/** 🧾️ The build an activation receipt names: every component with its source digest (`null`: none recorded) and the digest over all of them. */
+export type ServedBuildV1 = Readonly<{ digest: string; components: readonly (readonly [pluginId: string, sourceContentSha256: string | null])[] }>;
+/** ⚖️ The verdict of a probe on an instance, worst first. */
+export type ServeInstanceVerdictV1 = "absent" | "holder-dead" | "starting" | "port-unclaimed" | "unrecorded" | "stale" | "trusted";
+/** 🔎️ What a probe read of one instance. */
+export type ServeInstanceProbeFactsV1 = Readonly<{ lease: "absent" | "starting" | "serving"; holderAlive: boolean; portHeldByHolder: boolean; served: ServedBuildV1 | undefined; expected: ServedBuildV1 }>;
+/** 🩺️ A probe's answer: the verdict, the components it concerns, and its reason in English and German. */
+export type ServeInstanceProbeV1 = Readonly<{ verdict: ServeInstanceVerdictV1; components: readonly string[]; lease: ServeInstanceLeaseV1 | undefined; en: string; de: string }>;
+
+/** 🧾️ A serve instance refusal with its reason in English and German. */
+export class ServeInstanceRefusalV1 extends Error {
+  constructor(readonly en: string, readonly de: string) { super(`${en} / ${de}`); }
+}
+const say = (key: string, values: Readonly<Record<string, string | number>> = {}) => { const named = new Set(placeholdersV1(SERVE_INSTANCE_TEXTS_V1.catalog.messages[key]!.en)), strings = Object.fromEntries(Object.entries(values).filter(([name]) => named.has(name)).map(([name, value]) => [name, String(value)])); return { en: textV1(SERVE_INSTANCE_TEXTS_V1.catalog, key, "en", strings), de: textV1(SERVE_INSTANCE_TEXTS_V1.catalog, key, "de", strings) }; };
+const refuse = (key: string, values: Readonly<Record<string, string | number>> = {}) => { const text = say(key, values); return new ServeInstanceRefusalV1(text.en, text.de); };
+const alivePolicy: ServeInstanceAliveV1 = holder => processHolderAliveV1(holder);
+
+/** 🔑️ The bounded, path-safe key of an owner (an agent session id). */
+export function serveInstanceOwnerKeyV1(owner: string): string {
+  return createHash("sha256").update(owner).digest("hex").slice(0, SERVE_INSTANCE_POLICY_V1.ownerKeyLength);
+}
+
+const browserRoot = (workspace: string, profile: BrowserProductModeV1) => dirname(browserProductRootsV1(workspace, profile).runtime);
+
+/** 🗂️ The layout of the instance that `owner` serves `variant` in `profile` from, next to the shared runtime root. */
+export function serveInstanceLayoutV1(workspace: string, owner: string, variant: string, profile: BrowserProductModeV1): ServeInstanceLayoutV1 {
+  if (!/^[A-Za-z0-9._:-]{1,128}$/u.test(owner) || !/^[a-z0-9][a-z0-9-]{0,63}$/u.test(variant)) throw refuse("identity.invalid");
+  const ownerKey = serveInstanceOwnerKeyV1(owner), root = join(browserRoot(workspace, profile), SERVE_INSTANCE_POLICY_V1.directory, ownerKey, variant);
+  if (root.length > SERVE_INSTANCE_POLICY_V1.maximumRootLength) throw refuse("root.bound");
+  const at = (name: string) => join(root, name);
+  return Object.freeze({ owner, ownerKey, variant, profile, root, lease: at(SERVE_INSTANCE_POLICY_V1.lease), modules: at(SERVE_INSTANCE_POLICY_V1.modules), activation: at(SERVE_INSTANCE_POLICY_V1.activation), extensions: at(SERVE_INSTANCE_POLICY_V1.extensions) });
+}
+
+/** 🔌️ The machine-wide directory of port claims, shared by both profiles because a port is one per machine. */
+export function serveInstancePortRootV1(workspace: string): string {
+  return join(dirname(browserRoot(workspace, "prototype")), SERVE_INSTANCE_POLICY_V1.ports);
+}
+
+function admit<T>(definition: "Lease" | "PortClaim", value: unknown): T {
+  const errors = validateJsonSchemaSubset({ $ref: `#/definitions/${definition}` }, value, schema);
+  if (errors.length > 0) throw refuse("record.invalid", { record: definition, detail: String(errors[0]).slice(0, 300) });
+  return Object.freeze(value as T);
+}
+
+/** 🛂️ Admits a lease record, refusing every field outside the schema. */
+export function parseServeInstanceLeaseV1(value: unknown): ServeInstanceLeaseV1 {
+  return admit<ServeInstanceLeaseV1>("Lease", value);
+}
+
+/** 🛂️ Admits a port claim record, refusing every field outside the schema. */
+export function parseServeInstancePortClaimV1(value: unknown): ServeInstancePortClaimV1 {
+  return admit<ServeInstancePortClaimV1>("PortClaim", value);
+}
+
+const readRecord = <T>(path: string, parse: (value: unknown) => T): T | undefined => { try { return parse(JSON.parse(readFileSync(path, "utf8"))); } catch { return undefined; } };
+const sameHolder = (a: ProcessIdentityV1, b: ProcessIdentityV1) => a.pid === b.pid && a.startMs === b.startMs;
+
+/** 🔗️ Creates `path` with the whole `text` or not at all: the bytes are written beside it and hard-linked into place, so a reader never sees a partial record and an existing record refuses with `EEXIST`. */
+function createExclusive(path: string, text: string): boolean {
+  const temporary = `${path}.${randomUUID().slice(0, 8)}.stage`;
+  try {
+    writeFileSync(temporary, text, { flag: "wx" });
+    linkSync(temporary, path);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  } finally { rmSync(temporary, { force: true }); }
+}
+
+/** 🏁️ Claims `path` for `holder`: a record held by the same holder is kept, one held by another live holder is returned, a dead or unreadable holder's record is reclaimed. */
+function claimRecord<T extends Readonly<{ holder: ProcessIdentityV1 }>>(path: string, record: T, parse: (value: unknown) => T, alive: ServeInstanceAliveV1, contended: () => Error): Readonly<{ role: "holder" }> | Readonly<{ role: "held"; record: T }> {
+  const text = JSON.stringify(parse(record)) + "\n";
+  mkdirSync(dirname(path), { recursive: true });
+  for (let attempt = 0; attempt < SERVE_INSTANCE_POLICY_V1.claimAttempts; attempt++) {
+    if (createExclusive(path, text)) return { role: "holder" };
+    const existing = readRecord(path, parse);
+    if (existing !== undefined && sameHolder(existing.holder, record.holder)) return { role: "holder" };
+    if (existing !== undefined && alive(existing.holder)) return { role: "held", record: existing };
+    rmSync(path, { force: true });
+  }
+  throw contended();
+}
+
+/** 📖️ The lease of an instance, or `undefined` when none is recorded or it is unreadable. */
+export function readServeInstanceLeaseV1(layout: ServeInstanceLayoutV1): ServeInstanceLeaseV1 | undefined {
+  return readRecord(layout.lease, parseServeInstanceLeaseV1);
+}
+
+/** 🔐️ Claims the instance for `lease.holder`: exactly one live process holds an instance; a dead holder's lease (gone or its pid reused) is reclaimed, a live one is returned as `running` so its owner reuses its own server. */
+export function claimServeInstanceV1(layout: ServeInstanceLayoutV1, lease: ServeInstanceLeaseV1, alive: ServeInstanceAliveV1 = alivePolicy): Readonly<{ role: "holder" }> | Readonly<{ role: "running"; lease: ServeInstanceLeaseV1 }> {
+  const claim = claimRecord(layout.lease, lease, parseServeInstanceLeaseV1, alive, () => refuse("lease.contended", { variant: layout.variant }));
+  return claim.role === "holder" ? claim : { role: "running", lease: claim.record };
+}
+
+/** 📣️ Atomically replaces the holder's own lease (for example `starting` → `serving`); refuses when another process holds it. */
+export function publishServeInstanceLeaseV1(layout: ServeInstanceLayoutV1, lease: ServeInstanceLeaseV1): void {
+  const held = readServeInstanceLeaseV1(layout);
+  if (held === undefined || !sameHolder(held.holder, lease.holder)) throw refuse("lease.foreign", { variant: layout.variant, pid: lease.holder.pid });
+  const temporary = `${layout.lease}.${randomUUID()}.stage`;
+  try { writeFileSync(temporary, JSON.stringify(parseServeInstanceLeaseV1(lease)) + "\n", { flag: "wx" }); renameSync(temporary, layout.lease); } finally { rmSync(temporary, { force: true }); }
+}
+
+/** 🔓️ Releases the lease when `holder` holds it. */
+export function releaseServeInstanceV1(layout: ServeInstanceLayoutV1, holder: ProcessIdentityV1): void {
+  const held = readServeInstanceLeaseV1(layout);
+  if (held !== undefined && sameHolder(held.holder, holder)) rmSync(layout.lease, { force: true });
+}
+
+/** 📋️ Every instance of one profile whose holder lives, across owners and variants. */
+export function listServeInstancesV1(workspace: string, profile: BrowserProductModeV1, alive: ServeInstanceAliveV1 = alivePolicy): readonly ServeInstanceLeaseV1[] {
+  const base = join(browserRoot(workspace, profile), SERVE_INSTANCE_POLICY_V1.directory), found: ServeInstanceLeaseV1[] = [];
+  if (!existsSync(base)) return found;
+  for (const ownerKey of readdirSync(base)) for (const variant of existsSync(join(base, ownerKey)) ? readdirSync(join(base, ownerKey)) : []) {
+    const lease = readRecord(join(base, ownerKey, variant, SERVE_INSTANCE_POLICY_V1.lease), parseServeInstanceLeaseV1);
+    if (lease !== undefined && alive(lease.holder)) found.push(lease);
+  }
+  return found.sort((a, b) => a.owner.localeCompare(b.owner) || a.variant.localeCompare(b.variant));
+}
+
+const portClaimPath = (workspace: string, port: number) => join(serveInstancePortRootV1(workspace), `${port}.json`);
+
+/** 📖️ The claim of one port, or `undefined` when none is recorded or it is unreadable. */
+export function readServeInstancePortClaimV1(workspace: string, port: number): ServeInstancePortClaimV1 | undefined {
+  return readRecord(portClaimPath(workspace, port), parseServeInstancePortClaimV1);
+}
+
+/** 🔌️ Claims one port exclusively for `claim.holder`: the same holder keeps it, a live other holder is returned as `held`, a dead holder's claim is reclaimed. */
+export function claimServeInstancePortV1(workspace: string, claim: ServeInstancePortClaimV1, alive: ServeInstanceAliveV1 = alivePolicy): Readonly<{ role: "holder" }> | Readonly<{ role: "held"; record: ServeInstancePortClaimV1 }> {
+  return claimRecord(portClaimPath(workspace, claim.port), claim, parseServeInstancePortClaimV1, alive, () => refuse("port.contended", { port: claim.port }));
+}
+
+/** 🔓️ Releases the claim of `port` when `holder` holds it. */
+export function releaseServeInstancePortV1(workspace: string, port: number, holder: ProcessIdentityV1): void {
+  const held = readServeInstancePortClaimV1(workspace, port);
+  if (held !== undefined && sameHolder(held.holder, holder)) rmSync(portClaimPath(workspace, port), { force: true });
+}
+
+/** 🔢️ A free loopback port chosen by the operating system, so no instance ever takes a catalog port or another instance's port. */
+export function allocateServeInstancePortV1(host = "127.0.0.1"): Promise<number> {
+  return new Promise((resolvePort, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, host, () => { const address = server.address(); server.close(() => typeof address === "object" && address !== null ? resolvePort(address.port) : reject(Error("No loopback port"))); });
+  });
+}
+
+/** 🚪️ Whether `port` can be bound on `host` now. */
+export function serveInstancePortBindableV1(port: number, host = "127.0.0.1"): Promise<boolean> {
+  return new Promise(resolveBindable => {
+    const server = createServer();
+    server.once("error", () => resolveBindable(false));
+    server.listen(port, host, () => server.close(() => resolveBindable(true)));
+  });
+}
+
+/** 🎟️ Reserves the instance's port: a requested port is claimed or refused with the live holder it belongs to (or as used by an unrecorded process); otherwise operating-system ports are claimed until one is free of any live claim. The caller binds it and releases the claim when it stops. */
+export async function reserveServeInstancePortV1(workspace: string, claim: Omit<ServeInstancePortClaimV1, "port">, requested?: number, deps: Readonly<{ alive?: ServeInstanceAliveV1; allocate?: () => Promise<number>; bindable?: (port: number) => Promise<boolean> }> = {}): Promise<number> {
+  const alive = deps.alive ?? alivePolicy, allocate = deps.allocate ?? (() => allocateServeInstancePortV1()), bindable = deps.bindable ?? (port => serveInstancePortBindableV1(port));
+  const attempt = async (port: number): Promise<"claimed" | ServeInstancePortClaimV1 | "unrecorded"> => {
+    const result = claimServeInstancePortV1(workspace, { ...claim, port }, alive);
+    if (result.role === "held") return result.record;
+    if (await bindable(port)) return "claimed";
+    releaseServeInstancePortV1(workspace, port, claim.holder);
+    return "unrecorded";
+  };
+  if (requested !== undefined) {
+    const outcome = await attempt(requested);
+    if (outcome === "claimed") return requested;
+    if (outcome === "unrecorded") throw refuse("port.unrecorded", { port: requested });
+    throw refuse("port.held", { port: requested, owner: outcome.owner, variant: outcome.variant, pid: outcome.holder.pid, startedAt: new Date(outcome.holder.startMs).toISOString() });
+  }
+  for (let index = 0; index < SERVE_INSTANCE_POLICY_V1.portAttempts; index++) {
+    const port = await allocate();
+    if (await attempt(port) === "claimed") return port;
+  }
+  throw refuse("port.exhausted", { attempts: SERVE_INSTANCE_POLICY_V1.portAttempts });
+}
+
+/** 🧾️ The served-build record an activation receipt makes: components sorted by plugin id with their source digests, and the SHA-256 of their canonical JSON `[[pluginId, sourceContentSha256|null], …]`. */
+export function servedBuildV1(receipt: Pick<ActivationReceipt, "plugins">): ServedBuildV1 {
+  const components = receipt.plugins.map(row => [row.pluginId, (row as { sourceContentSha256?: string }).sourceContentSha256 ?? null] as const).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return Object.freeze({ digest: createHash("sha256").update(JSON.stringify(components)).digest("hex"), components: Object.freeze(components) });
+}
+
+/** ⚖️ The pure probe rule, worst first: no lease, a dead holder, a server still starting, a port claim the holder does not hold, served components without a source digest, a served build other than the expected one, else trusted. */
+export function serveInstanceVerdictV1(facts: ServeInstanceProbeFactsV1): Readonly<{ verdict: ServeInstanceVerdictV1; components: readonly string[] }> {
+  if (facts.lease === "absent") return { verdict: "absent", components: [] };
+  if (!facts.holderAlive) return { verdict: "holder-dead", components: [] };
+  if (facts.lease === "starting") return { verdict: "starting", components: [] };
+  if (!facts.portHeldByHolder) return { verdict: "port-unclaimed", components: [] };
+  const served = facts.served?.components ?? [], unrecorded = served.filter(([, source]) => source === null).map(([id]) => id);
+  if (facts.served === undefined || unrecorded.length > 0) return { verdict: "unrecorded", components: unrecorded };
+  if (facts.served.digest === facts.expected.digest) return { verdict: "trusted", components: [] };
+  const key = (rows: ServedBuildV1["components"]) => new Map(rows.map(([id, source]) => [id, source])), have = key(served), want = key(facts.expected.components);
+  return { verdict: "stale", components: [...new Set([...have.keys(), ...want.keys()])].filter(id => have.get(id) !== want.get(id)).sort() };
+}
+
+/** 🩺️ Probes this agent's instance before a client trusts it: reads the lease, judges its holder by pid and creation time, checks that the holder holds the claim of the lease's port, and compares the served-build record with `expected`. */
+export function probeServeInstanceV1(workspace: string, layout: ServeInstanceLayoutV1, expected: ServedBuildV1, alive: ServeInstanceAliveV1 = alivePolicy): ServeInstanceProbeV1 {
+  const lease = readServeInstanceLeaseV1(layout), port = lease === undefined ? undefined : readServeInstancePortClaimV1(workspace, lease.port), receipt = join(layout.activation, ACTIVATION_RECEIPT_FILE);
+  const served = existsSync(receipt) ? (() => { try { return servedBuildV1(readActivationReceipt(layout.activation)); } catch { return undefined; } })() : undefined;
+  const ruled = serveInstanceVerdictV1({ lease: lease?.state ?? "absent", holderAlive: lease !== undefined && alive(lease.holder), portHeldByHolder: lease !== undefined && port !== undefined && sameHolder(port.holder, lease.holder), served, expected });
+  const text = say(`probe.${ruled.verdict}`, { variant: layout.variant, pid: lease?.holder.pid ?? "", origin: lease?.origin ?? "", port: lease?.port ?? "", components: ruled.components.join(", "), digest: served?.digest.slice(0, 12) ?? "" });
+  return Object.freeze({ ...ruled, lease, ...text });
+}
+
+/** 🌍️ The environment that puts a Vite config inside an instance. */
+export function serveInstanceEnvironmentV1(layout: ServeInstanceLayoutV1): Readonly<Record<string, string>> {
+  return { [SERVE_INSTANCE_POLICY_V1.environment]: layout.root };
+}
+
+/** 🧱️ The instance roots named by the environment, or `undefined` outside an instance; a root outside the products partition is refused. */
+export function serveInstanceRootsV1(workspace: string, profile: BrowserProductModeV1, environment: Readonly<Record<string, string | undefined>> = process.env): ServeInstanceRootsV1 | undefined {
+  const root = environment[SERVE_INSTANCE_POLICY_V1.environment];
+  if (root === undefined || root === "") return undefined;
+  const base = join(browserRoot(workspace, profile), SERVE_INSTANCE_POLICY_V1.directory), inside = relative(base, root);
+  if (!isAbsolute(root) || resolve(root) !== root || inside === "" || inside.startsWith("..") || isAbsolute(inside) || inside.split(sep).length !== 2) throw refuse("root.outside");
+  const at = (name: string) => join(root, name);
+  return Object.freeze({ moduleRoot: at(SERVE_INSTANCE_POLICY_V1.modules), activationRoot: at(SERVE_INSTANCE_POLICY_V1.activation), extensionsRoot: at(SERVE_INSTANCE_POLICY_V1.extensions) });
+}
+
+const bridgeDigest = (directory: string): string => createHash("sha256").update(readFileSync(join(directory, MODULE_BRIDGE_FILE))).digest("hex");
+
+function swapIn(source: string, destination: string): void {
+  const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`, retired = `${destination}.${randomUUID().slice(0, 8)}.retired`;
+  try {
+    cpSync(source, stage, { recursive: true, mode: fsConstants.COPYFILE_FICLONE, errorOnExist: true, force: false, verbatimSymlinks: true });
+    if (existsSync(destination)) renameSync(destination, retired);
+    renameSync(stage, destination);
+  } finally { rmSync(stage, { recursive: true, force: true }); rmSync(retired, { recursive: true, force: true }); }
+}
+
+/** 🔁️ Stages one built component into one instance: its module directory is cloned copy-on-write and swapped in atomically, and only that component's receipt row changes, so the instance's activation watcher reloads exactly that component and the served-build record names its new source digest. Unchanged bytes and source stage nothing. */
+export function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number }>): ServeInstanceStageV1 {
+  const source = join(input.sourceModuleRoot, input.directoryName), artifactSha256 = bridgeDigest(source);
+  const receiptPath = join(layout.activation, ACTIVATION_RECEIPT_FILE), previous: ActivationReceipt | undefined = existsSync(receiptPath) ? readActivationReceipt(layout.activation) : undefined;
+  const sourceOf = (row: unknown) => (row as { sourceContentSha256?: string } | undefined)?.sourceContentSha256;
+  const row = previous?.plugins.find(candidate => candidate.pluginId === input.pluginId);
+  if (row?.artifactSha256 === artifactSha256 && sourceOf(row) === input.sourceContentSha256 && existsSync(join(layout.modules, input.directoryName, MODULE_BRIDGE_FILE))) return { pluginId: input.pluginId, changed: false, artifactSha256 };
+  mkdirSync(layout.modules, { recursive: true });
+  swapIn(source, join(layout.modules, input.directoryName));
+  const completed = [...(previous?.plugins ?? []).filter(candidate => candidate.pluginId !== input.pluginId).map(candidate => ({ pluginId: candidate.pluginId, artifactSha256: candidate.artifactSha256, ...sourceOf(candidate) ? { sourceContentSha256: sourceOf(candidate) } : {} })), { pluginId: input.pluginId, artifactSha256, ...input.sourceContentSha256 ? { sourceContentSha256: input.sourceContentSha256 } : {} }];
+  publishActivationReceipt(layout.activation, nextActivationReceipt(layout.variant, layout.profile, completed, previous, input.now));
+  return { pluginId: input.pluginId, changed: true, artifactSha256 };
+}
+
+/** 🌱️ Seeds an instance from the shared build output: the installed extensions, the shared directories (vendor shims, shards) and every component the shared receipt activated, each staged on its own, so a fresh instance serves what was built and a warm one restages only what changed. */
+export function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: Readonly<{ sourceModuleRoot: string; sourceExtensionsRoot?: string; sourceReceipt: ActivationReceipt; directoryName: (pluginId: string) => string; now?: number }>): readonly ServeInstanceStageV1[] {
+  if (input.sourceReceipt.variant !== layout.variant || input.sourceReceipt.profile !== layout.profile) throw Error("Serve instance seed identity mismatch");
+  if (input.sourceExtensionsRoot !== undefined && existsSync(input.sourceExtensionsRoot)) swapIn(input.sourceExtensionsRoot, layout.extensions); else mkdirSync(layout.extensions, { recursive: true });
+  for (const shared of SERVE_INSTANCE_POLICY_V1.sharedDirectories) if (existsSync(join(input.sourceModuleRoot, shared))) swapIn(join(input.sourceModuleRoot, shared), join(layout.modules, shared));
+  return input.sourceReceipt.plugins.map(row => stageServeInstanceComponentV1(layout, { sourceModuleRoot: input.sourceModuleRoot, pluginId: row.pluginId, directoryName: input.directoryName(row.pluginId), sourceContentSha256: (row as { sourceContentSha256?: string }).sourceContentSha256, now: input.now }));
+}

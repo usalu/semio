@@ -1,4 +1,5 @@
 import { Surface } from "@semio-tech/ui-react";
+import { uiChromeTranslationBundles } from "@semio-tech/ui-react/i18n";
 /** 🎯️ Connect rubber band, voxel preview, attraction lines, status panes, engagement preview, suggestion menu items, marquee and click picking math, and the camera, introduction and hit-stamp bridges.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}, which re-exports every public name below so import specifiers stay unchanged.
@@ -139,7 +140,8 @@ export function WorldComputeStatusPane({
 }) {
   const idle = !status.computing && !status.cancellable && status.phase !== "cancelled";
   const language = locale?.toLowerCase().split(/[-_]/)[0];
-  const labels = language === "en" ? {loading: "Loading", cancel: "Cancel"} : language === "de" ? {loading: "Wird geladen", cancel: "Abbrechen"} : null;
+  const common = language === "en" || language === "de" ? uiChromeTranslationBundles[language].translation.ui.common : null;
+  const labels = common ? {loading: common.loading.label.normal, cancel: common.cancel.label.normal} : null;
   const phaseText = status.phaseLabel && labels ? (language === "de" ? status.phaseLabel.de : status.phaseLabel.en) : null;
   const percent = status.unitsTotal > 0 ? Math.round(status.ratio * 100) : null;
   if (idle) {
@@ -287,6 +289,14 @@ export function mergeIdSet<T>(mode: MergeMode, current: readonly T[], incoming: 
     else currentSet.add(id);
   }
   return [...currentSet];
+}
+
+/** 🎯️ The marquee's merge on the TARGETS the selection is made of: several rendered instances can stand for one interaction target (`interactionId`), and the current selection holds targets, so merging raw instance ids toggles every extra copy and an invertive chord reads as additive. The hit instances collapse onto their targets, the five-word algebra runs on targets, and the result is told back as every rendered instance of a merged target plus the merged targets nothing renders (a selected kind this pane does not draw stays selected). */
+export function mergeMarqueeInstanceIds(mode: MergeMode, instances: readonly Pick<WorldInstanceRecord, "id" | "interactionId">[], current: readonly string[], hits: readonly string[]): string[] {
+  const targetOf = new Map(instances.map((instance) => [instance.id, instance.interactionId ?? instance.id]));
+  const merged = new Set(mergeIdSet(mode, current, [...new Set(hits.map((id) => targetOf.get(id) ?? id))]));
+  const rendered = new Set(targetOf.values());
+  return [...instances.filter((instance) => merged.has(targetOf.get(instance.id)!)).map((instance) => instance.id), ...[...merged].filter((id) => !rendered.has(id))];
 }
 
 /** 🎯️ Resolves a world surface's declared selection mode before falling back to the shared selection toolbar. */

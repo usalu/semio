@@ -17,7 +17,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "text",
-        "role": "identity",
+        "role": "value",
         "label": {
           "en": "Door type id",
           "de": "Türtyp-Id"
@@ -29,7 +29,7 @@
     "door_type": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/DoorType",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Door type",

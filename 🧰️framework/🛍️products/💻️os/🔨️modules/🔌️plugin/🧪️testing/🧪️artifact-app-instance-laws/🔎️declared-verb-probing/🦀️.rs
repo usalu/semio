@@ -255,6 +255,7 @@ where A:ArtifactApp+Default,M:store::ReferenceSpaceMember+store::MemberFactory+S
 pub async fn dispatch_addressed_fixture_on_original<PA:semio_plugin_reactor_app::PluginApp>(app:&mut PA,address:&semio_framework::manifest::ActionAddress,args:&mut Option<semio_framework_value::DslValue>,fault:&mut Option<semio_framework::Fault>,active_mode:Option<&str>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework::InvocationResult,semio_framework_job::OriginalTurnFailure>{
     let maximum_turns=OriginalFixtureCaller::maximum_turns();let mut original_meta=Some(meta.clone());
     semio_framework_job::testkit::issue_initiating_event(cx,OriginalFixtureCaller::event_stock())?;
+    ensure_fixture_cancellation_issuer(app,cx)?;
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
     for _ in 0..maximum_turns{
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;

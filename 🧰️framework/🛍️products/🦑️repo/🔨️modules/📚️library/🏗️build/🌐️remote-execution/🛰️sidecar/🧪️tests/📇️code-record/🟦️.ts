@@ -66,3 +66,16 @@ test("an unchanged role is rewritten every minute, inside the two minutes after 
   expect(sidecarCodeMirrorOfV1({origin:"g1-m09",now:second+100*SECOND,rows:{spool:readSidecarCodeRecordV1(root,"spool")}}).current).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("an asynchronous mirror returns at once, writes the store file off the event loop, one write at a time, and writes again after a failure",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"code-record-")),store=mkdtempSync(join(tmpdir(),"code-store-"));
+ try{
+  let clock=3_000_000;
+  createSidecarCodeRecorderV1({root,role:"ready",pid:3,startedMs:clock,now:()=>clock}).record(HASH_A,HASH_A);
+  const mirror=createSidecarCodeMirrorV1({root,store,origin:"g1-m11",roles:["ready"],asynchronous:true,now:()=>clock}),file=sidecarCodeStoreFileV1(store,"g1-m11");
+  expect(mirror.tick()?.current).toBe(true);
+  expect(existsSync(file),"nothing was written on the calling stack").toBe(false);
+  for(let wait=0;!existsSync(file)&&wait<200;wait++)await Bun.sleep(10);
+  expect(JSON.parse(readFileSync(file,"utf8")).roles.ready).toMatchObject({running:"a".repeat(12),current:true});
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
+});

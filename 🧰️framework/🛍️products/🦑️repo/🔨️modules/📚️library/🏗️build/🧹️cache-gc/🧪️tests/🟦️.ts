@@ -6,7 +6,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {CACHE_SIZE_FILE_V1,cacheTextV1,formatCacheBytesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {cacheRunnerPortsV1,cacheSqliteFreeV1,collectCacheV1,createCacheImagesV1,type CacheImagesV1,measureCacheTreeV1,probeCacheHeldV1,removeCacheTreeV1,loadCacheSizesV1,recordCacheSizesV1,reportCacheLedgerV1,undeclaredEntriesV1,type CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
-import {cacheArgumentsV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
+import {cacheArgumentsV1,cacheCargoRouteV1,cacheSelectedImagesV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
+import {cacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeImageSharedReadResourceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
@@ -460,4 +461,24 @@ test("an owner that delegates takes its image only after the collection gave eve
   expect(free,"the image was free when the owner was asked").toBe(true);
   await real.settle();
  });
+});
+
+test("selecting only unit-cache still reclaims the rust image once: the first image area of the run answers for it, the others leave it, and the reclaim and the selection reach the delegate",async()=>{
+ const claimed=new Set<string>();
+ expect(["unit-cache","cargo-store","cargo-home"].map(id=>cacheCargoRouteV1(id,claimed))).toEqual(["reclaim","leave","other"]);
+ expect(cacheCargoRouteV1("cargo-store",new Set())).toBe("reclaim");
+ expect(cacheCargoRouteV1("rust-tmp",new Set())).toBe("other");
+ reset();
+ const seen:Array<[string,string,number|undefined,boolean|undefined]>=[],out=lines();
+ await collectCacheV1(workspace,ledger,{dryRun:false,only:new Set(["rest"]),reclaimBytes:15<<30},ports({delegate:async(owner,id,_dry,_language,context)=>{seen.push([owner,id,context?.reclaimBytes,context?.selected]);return undefined;}}),out,partitions);
+ expect(seen).toEqual([["cargo","rest",15<<30,true]]);
+});
+
+test("a collection that touched an image returns its blocks to the host: the images of the selected areas are compacted in the fixed order, none selected means every image",()=>{
+ const real=cacheLedgerV1();
+ expect(cacheSelectedImagesV1(real,new Set(["unit-cache","rust-tmp"]))).toEqual(["rust"]);
+ expect(cacheSelectedImagesV1(real,new Set(["graph-inference","unit-cache","nx-tmp"]))).toEqual(["rust","graph"]);
+ expect(cacheSelectedImagesV1(real,new Set(["retired","undeclared"]))).toEqual([]);
+ expect(cacheSelectedImagesV1(real,new Set(["dependencies"]))).toEqual(["dependencies"]);
+ expect(cacheSelectedImagesV1(real,undefined)).toEqual(["rust","dependencies","graph","products","tools","diagnostics","nx"]);
 });

@@ -75,7 +75,7 @@
         {
           "fault": {
             "origin": "app",
-            "code": "snapshot-edit.invalid-source",
+            "code": "stdio.snapshot-edit.invalid-source",
             "severity": "error",
             "message": "unexpected byte",
             "scope": {},
@@ -93,7 +93,7 @@
       ],
       "verdict": {
         "fault": {
-          "code": "snapshot-edit.invalid-source",
+          "code": "stdio.snapshot-edit.invalid-source",
           "message": "unexpected byte"
         }
       }

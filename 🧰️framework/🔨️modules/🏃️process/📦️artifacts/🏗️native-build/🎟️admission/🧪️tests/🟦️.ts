@@ -47,8 +47,8 @@ test("p95 is R-7 and agrees with d3-array; predictions follow headroom, floor, w
 test("the peaks that size a final for the fleet are the largest recorded peak of every crate with a non-host cdylib, in megabytes", () => {
   const MB = 1048576, rows = (key: string, ...megabytes: number[]) => [key, megabytes.map((peak, atMs) => ({ v: 1 as const, key, peakRssBytes: peak * MB, outputBytes: 1, wallMs: 1, cpuMs: 1, remainingMs: 0, atMs }))] as const;
   const history = new Map([rows("semio-hub-cad-component@semio_hub_cad_component|wasm32-wasip2|release|cdylib", 6550, 6100), rows("semio-os-flow-component@semio_os_flow_component|wasm32-unknown-unknown|release|cdylib", 1857, 1700), rows("semio-hub-cad-component@semio_hub_cad_component|host|release|cdylib", 9999), rows("serde@serde|wasm32-unknown-unknown|release|lib", 900), rows("p@p_bin|host|release|bin", 80)]);
-  expect([...componentFinalCratePeaksV1(history)].sort()).toEqual([["semio_hub_cad_component", 6550], ["semio_os_flow_component", 1857]]);
-  expect(componentFinalCratePeaksV1(new Map()).size).toBe(0);
+  expect([...componentFinalCratePeaksV1(history, () => "release")].sort()).toEqual([["semio_hub_cad_component", 6550], ["semio_os_flow_component", 1857]]);
+  expect(componentFinalCratePeaksV1(new Map(), () => "prototype").size).toBe(0);
 });
 
 test("the forecast history keeps only the rows recorded for a source of comparable size, as an independent size-ratio oracle sees it", () => {

@@ -22,8 +22,17 @@ export class ShardExactActivations {
     this.state.activationGeneration = generation;
     this.state.actorActivations.set(actorId, activation);
     this.state.actorsPastFirstTurn.delete(actorId);
-    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, caps, budget, assets, coreModules: this.state.coreModules.seeds() }, requestId);
+    await this.hub.transport.send<void>(slot, { kind: "activate", requestId, actorId, activationGeneration: generation, originalAdmission, moduleUrl, component, caps, budget, assets, coreModules: this.state.coreModules.seeds(), guestTrace: this.state.guestTrace }, requestId);
     activation.activated = true;
+    if (this.state.guestTrace) (globalThis as { __semioGuestTraceTake?: (actorId: string) => Promise<unknown> }).__semioGuestTraceTake = (traced) => this.takeGuestTrace(traced);
+  }
+
+  /** 🎞️ The guest trace the worker holds for `actorId`'s recording activation, or null when it records none. */
+  takeGuestTrace(actorId: string): Promise<unknown> {
+    const activation = this.state.actorActivations.get(actorId);
+    if (!activation?.available) return Promise.resolve(null);
+    const requestId = this.hub.transport.nextRequestId();
+    return this.hub.transport.send<unknown>(activation.slot, { kind: "guest-trace", requestId, actorId }, requestId);
   }
 
   activationIsActive(activation: ShardActivation): boolean {

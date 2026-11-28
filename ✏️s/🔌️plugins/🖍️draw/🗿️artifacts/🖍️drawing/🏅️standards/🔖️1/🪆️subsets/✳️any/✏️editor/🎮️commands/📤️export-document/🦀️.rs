@@ -1,4 +1,4 @@
-//! 📤️ Declares owned PNG, SVG and PDF downloads through the retained export command route.
+//! 📤️ Declares owned PNG, SVG, PDF, DXF, DWG, TXT and JSON downloads through the retained export command route.
 
 use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;

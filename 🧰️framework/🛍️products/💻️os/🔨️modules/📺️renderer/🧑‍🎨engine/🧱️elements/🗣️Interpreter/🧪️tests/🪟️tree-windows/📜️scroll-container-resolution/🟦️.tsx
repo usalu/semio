@@ -63,4 +63,17 @@ export function registerScrollContainerResolutionTests(kit: TreeWindowsTestKit):
     expect(treeWindowViewportMetrics(area)).toEqual({ originTop: 2, height: 7 * rowHeightPx });
     expect(treeWindowContainersUnder(rendered.container, area)).toEqual([{ key: "objects", rowExtent: "standard", total: 200, offset: 0, length: 1, top: -2, height: 200 * rowHeightPx, rows: [{ index: 0, top: -2 }] }]);
   });
+  it("leaves a container that scrolls inside a nested table viewport to that table's own observer", () => {
+    const rendered = mountScrollable([{ key: "objects", total: 200 }], () => {});
+    const area = rendered.container.querySelector('[data-slot="scroll-area"]') as HTMLElement;
+    const windowed = windowedByKey(rendered.container).get("objects")!;
+    stubRect(area, 0, 10);
+    stubRect(windowed, 0, 200);
+    const nested = document.createElement("div");
+    nested.setAttribute("data-slot", "table-window-scroll");
+    windowed.parentElement!.insertBefore(nested, windowed);
+    nested.appendChild(windowed);
+    expect(treeWindowContainersUnder(rendered.container, area)).toEqual([]);
+    expect(treeWindowContainersUnder(rendered.container, nested).map((container) => container.key)).toEqual(["objects"]);
+  });
 }

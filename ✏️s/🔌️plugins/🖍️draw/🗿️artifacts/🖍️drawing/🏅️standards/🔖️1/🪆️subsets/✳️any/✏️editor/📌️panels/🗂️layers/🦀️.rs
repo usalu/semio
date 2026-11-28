@@ -38,6 +38,14 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 pub const DRAWING_PLAY_BODY_LAYERS: &str = "drawing.play.layers";
 pub const DRAWING_LAYER_KIND_DRAG_MIME: &str = "application/x-semio-drawing-layer-kind";
 
+/// ↕️ The drag MIME every layer row carries its reorder payload under.
+pub const DRAWING_LAYER_REORDER_MIME: &str = semio_ui_contract::TREE_ROW_REORDER_MIME;
+
+/// ↕️ The drag payload one layer row carries: the tree owns the drop edge and dispatches `moveLayer` with `{layerId, targetId, dropPosition}`.
+pub fn layer_reorder_payload(layer_id: &(impl std::fmt::Display + ?Sized)) -> String {
+    semio_framework_pack_json::to_json_string(&semio_framework_pack_json::json!({ "layerId": layer_id.to_string() }))
+}
+
 //#region 🔖️Definition
 pub fn definition() -> PanelTabDefinition {
     PanelTabDefinition {
@@ -116,8 +124,8 @@ fn layer_tree_item(windows: &TreeWindows<'_>, doc: &DrawingSnapshot, layer: &Dra
         _ => base.blend_mode.clone(),
     };
     let mut drag_data = semio_plugin::UiFixedMap::default();
-    let drag_key = ui_key("application/x-semio-drawing-layer-id", "fixed drag key admission failed")?;
-    let drag_value = ui_key(&base.id, "fixed drag value admission failed")?;
+    let drag_key = ui_key(DRAWING_LAYER_REORDER_MIME, "fixed drag key admission failed")?;
+    let drag_value = ui_key(&layer_reorder_payload(&base.id), "fixed drag value admission failed")?;
     drag_data.try_push(drag_key, drag_value).map_err(|_| PluginAssemblyError::new("ui.layer.drag-data", "fixed drag-data admission failed"))?;
     let label = semio_ui_contract::Label(ui_key(&base.name, "fixed layer label admission failed")?);
     let item = semio_ui_contract::tree_item(label)
@@ -179,6 +187,7 @@ pub fn render(document: &DrawingSnapshot, labels: &DrawingPlayLabels, windows: &
             LayersRow::Layer(layer) => layer_tree_item(windows, document, layer),
         })?
         .interaction_domain(DRAWING_PLAY_CONTROLLER_ID, DRAWING_INTERACTION_DOMAIN)?
+        .drop_action(drawing_play_action("moveLayer", None)?.0)
         .build()
 }
 //#endregion 🔖️Render

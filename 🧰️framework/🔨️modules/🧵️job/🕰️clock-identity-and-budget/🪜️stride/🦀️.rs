@@ -45,7 +45,7 @@ impl ClockStride {
         }
         let now = clock()?;
         if let Some(last) = self.last_read_us {
-            if now<last {self.remaining=0;return None;}
+            if now<last {self.last_read_us=Some(now);self.remaining=0;return None;}
             let elapsed = (now-last).max(1);
             let calibrated = u64::from(self.stride) * Self::TARGET_READ_INTERVAL_US / elapsed;
             self.stride = calibrated.clamp(1, u64::from(Self::MAXIMUM_STRIDE).min(u64::from(self.stride) * 2)) as u32;
@@ -59,6 +59,16 @@ impl ClockStride {
     pub fn note_work(&mut self, units: u64) {
         let extra = units.saturating_sub(1).min(u64::from(self.remaining));
         self.remaining -= extra as u32;
+    }
+
+    /// 🧬️ A copy that keeps the calibrated stride and owes its first answer a real reading: the clock a detached work loan reads, so a loan created for one effect costs one import per stride of units instead of one per unit.
+    pub fn recalibrating(&self) -> Self {
+        Self { remaining: 0, ..*self }
+    }
+
+    /// ⏳️ Whether the strided reading is still before `deadline_us`; a missing clock is never before it.
+    pub fn before_deadline(&mut self, clock: fn() -> Option<u64>, deadline_us: u64) -> bool {
+        self.read(clock).is_some_and(|now| now < deadline_us)
     }
 
     /// 🕰️ The last reading, without reading the clock.

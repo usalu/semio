@@ -7,7 +7,7 @@ pub fn decode_pointer(path: &str) -> Result<Vec<String>, SnapshotEditError> {
         return Ok(Vec::new());
     }
     if !path.starts_with('/') {
-        return Err(SnapshotEditError::new("snapshot-edit.invalid-pointer", path, "an RFC 6901 pointer must be empty or start with '/'"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.invalid-pointer", path, "an RFC 6901 pointer must be empty or start with '/'"));
     }
     path[1..]
         .split('/')
@@ -22,7 +22,7 @@ pub fn decode_pointer(path: &str) -> Result<Vec<String>, SnapshotEditError> {
                 match chars.next() {
                     Some('0') => decoded.push('~'),
                     Some('1') => decoded.push('/'),
-                    _ => return Err(SnapshotEditError::new("snapshot-edit.invalid-pointer", path, "an RFC 6901 escape must be '~0' or '~1'")),
+                    _ => return Err(SnapshotEditError::new("stdio.snapshot-edit.invalid-pointer", path, "an RFC 6901 escape must be '~0' or '~1'")),
                 }
             }
             Ok(decoded)
@@ -33,10 +33,10 @@ pub fn decode_pointer(path: &str) -> Result<Vec<String>, SnapshotEditError> {
 pub(super) fn object_index(entries: &[(String, DslValue)], key: &str, path: &str) -> Result<usize, SnapshotEditError> {
     let mut matches = entries.iter().enumerate().filter(|(_, (candidate, _))| candidate == key);
     let Some((index, _)) = matches.next() else {
-        return Err(SnapshotEditError::new("snapshot-edit.path-missing", path, format!("object key '{key}' does not exist")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.path-missing", path, format!("object key '{key}' does not exist")));
     };
     if matches.next().is_some() {
-        return Err(SnapshotEditError::new("snapshot-edit.ambiguous-object", path, format!("object key '{key}' occurs more than once")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.ambiguous-object", path, format!("object key '{key}' occurs more than once")));
     }
     Ok(index)
 }
@@ -46,12 +46,12 @@ pub fn array_index(segment: &str, length: usize, path: &str, insert: bool) -> Re
         return Ok(length);
     }
     if segment.is_empty() || (segment.len() > 1 && segment.starts_with('0')) || !segment.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(SnapshotEditError::new("snapshot-edit.invalid-index", path, format!("'{segment}' is not a canonical array index")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.invalid-index", path, format!("'{segment}' is not a canonical array index")));
     }
-    let index = segment.parse::<usize>().map_err(|_| SnapshotEditError::new("snapshot-edit.invalid-index", path, format!("array index '{segment}' is too large")))?;
+    let index = segment.parse::<usize>().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.invalid-index", path, format!("array index '{segment}' is too large")))?;
     let admitted = if insert { index <= length } else { index < length };
     if !admitted {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("array index {index} exceeds length {length}")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("array index {index} exceeds length {length}")));
     }
     Ok(index)
 }
@@ -68,14 +68,14 @@ fn value_at_mut<'a>(root: &'a mut DslValue, segments: &[String], path: &str) -> 
                 let index = array_index(segment, items.len(), path, false)?;
                 &mut items[index]
             }
-            _ => return Err(SnapshotEditError::new("snapshot-edit.not-container", path, format!("path segment '{segment}' has a scalar parent"))),
+            _ => return Err(SnapshotEditError::new("stdio.snapshot-edit.not-container", path, format!("path segment '{segment}' has a scalar parent"))),
         };
     }
     Ok(current)
 }
 
 fn split_parent<'a>(segments: &'a [String], path: &str) -> Result<(&'a [String], &'a str), SnapshotEditError> {
-    segments.split_last().map(|(last, parent)| (parent, last.as_str())).ok_or_else(|| SnapshotEditError::new("snapshot-edit.root-operation", path, "this operation cannot address the document root"))
+    segments.split_last().map(|(last, parent)| (parent, last.as_str())).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.root-operation", path, "this operation cannot address the document root"))
 }
 
 pub(super) fn remove_value(root: &mut DslValue, path: &str) -> Result<DslValue, SnapshotEditError> {
@@ -90,7 +90,7 @@ pub(super) fn remove_value(root: &mut DslValue, path: &str) -> Result<DslValue, 
             let index = array_index(last, items.len(), path, false)?;
             Ok(items.remove(index))
         }
-        _ => Err(SnapshotEditError::new("snapshot-edit.not-container", path, "the addressed parent is a scalar")),
+        _ => Err(SnapshotEditError::new("stdio.snapshot-edit.not-container", path, "the addressed parent is a scalar")),
     }
 }
 
@@ -100,7 +100,7 @@ pub(super) fn insert_value(root: &mut DslValue, path: &str, value: DslValue) -> 
     match value_at_mut(root, parent, path)? {
         DslValue::Object(entries) => {
             if entries.iter().any(|(key, _)| key == last) {
-                return Err(SnapshotEditError::new("snapshot-edit.key-exists", path, format!("object key '{last}' already exists")));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.key-exists", path, format!("object key '{last}' already exists")));
             }
             entries.push((last.to_string(), value));
             Ok(())
@@ -110,7 +110,7 @@ pub(super) fn insert_value(root: &mut DslValue, path: &str, value: DslValue) -> 
             items.insert(index, value);
             Ok(())
         }
-        _ => Err(SnapshotEditError::new("snapshot-edit.not-container", path, "the addressed parent is a scalar")),
+        _ => Err(SnapshotEditError::new("stdio.snapshot-edit.not-container", path, "the addressed parent is a scalar")),
     }
 }
 
@@ -128,10 +128,10 @@ pub(super) fn move_value(root: &mut DslValue, from: &str, path: &str) -> Result<
     let source = decode_pointer(from)?;
     let destination = decode_pointer(path)?;
     if source.is_empty() || destination.is_empty() {
-        return Err(SnapshotEditError::new("snapshot-edit.root-operation", path, "move cannot address the document root"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.root-operation", path, "move cannot address the document root"));
     }
     if destination.len() > source.len() && destination[..source.len()] == source {
-        return Err(SnapshotEditError::new("snapshot-edit.descendant-move", path, "a value cannot move into its own descendant"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.descendant-move", path, "a value cannot move into its own descendant"));
     }
     if from == path {
         return Ok(());
@@ -144,11 +144,11 @@ pub(super) fn rename_key(root: &mut DslValue, path: &str, key: &str) -> Result<(
     let segments = decode_pointer(path)?;
     let (parent, old_key) = split_parent(&segments, path)?;
     let DslValue::Object(entries) = value_at_mut(root, parent, path)? else {
-        return Err(SnapshotEditError::new("snapshot-edit.not-object", path, "only an object key can be renamed"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.not-object", path, "only an object key can be renamed"));
     };
     let index = object_index(entries, old_key, path)?;
     if old_key != key && entries.iter().any(|(candidate, _)| candidate == key) {
-        return Err(SnapshotEditError::new("snapshot-edit.key-exists", path, format!("object key '{key}' already exists")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.key-exists", path, format!("object key '{key}' already exists")));
     }
     entries[index].0 = key.to_string();
     Ok(())
@@ -185,7 +185,7 @@ pub(super) fn parse_snapshot_json(source: &str) -> Result<DslValue, SnapshotEdit
         .map(|value| semio_framework_pack_json::to_dsl_value(&value))
         .map_err(|error| {
             let span = json_error_offset(&error, source.len()).map(|offset| source_span(source, offset));
-            let code = if matches!(&error, semio_framework_pack_json::JsonError::DuplicateMember { .. }) { "snapshot-edit.ambiguous-object" } else { "snapshot-edit.invalid-source" };
+            let code = if matches!(&error, semio_framework_pack_json::JsonError::DuplicateMember { .. }) { "stdio.snapshot-edit.ambiguous-object" } else { "stdio.snapshot-edit.invalid-source" };
             let error = SnapshotEditError::new(code, "", error.to_string());
             span.map_or(error.clone(), |span| error.with_span(span))
         })
@@ -195,16 +195,16 @@ pub(super) fn parse_snapshot_json(source: &str) -> Result<DslValue, SnapshotEdit
 pub fn snapshot_from_edit_source<S: FromValue + ToValue>(source: &str) -> Result<S, SnapshotEditError> {
     let value = parse_snapshot_json(source)?;
     validate_value(&value, "")?;
-    let decoded = S::from_value(value.clone()).map_err(|error| SnapshotEditError::new("snapshot-edit.schema-invalid", "", error.to_string()))?;
+    let decoded = S::from_value(value.clone()).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", "", error.to_string()))?;
     if !values_equivalent(&decoded.to_value(), &value) {
-        return Err(SnapshotEditError::new("snapshot-edit.lossy-conversion", "", "the typed snapshot would normalize or discard part of the source"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.lossy-conversion", "", "the typed snapshot would normalize or discard part of the source"));
     }
     Ok(decoded)
 }
 
 /// ✅ Validates a typed snapshot projection against its normative JSON Schema constraints.
 pub fn validate_snapshot_value_against_schema(value: &DslValue, schema: &str) -> Result<(), SnapshotEditError> {
-    let validator = semio_framework_schema::OwnedJsonSchemaValidator::compile(schema).map_err(|error| SnapshotEditError::new("snapshot-edit.invalid-schema-contract", "", error.to_string()))?;
+    let validator = semio_framework_schema::OwnedJsonSchemaValidator::compile(schema).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.invalid-schema-contract", "", error.to_string()))?;
     validate_snapshot_value_with_validator(value, &validator)
 }
 
@@ -216,7 +216,7 @@ fn validate_snapshot_value_with_validator(value: &DslValue, validator: &semio_fr
             other => other.to_string(),
         };
         let path = message.split_once(':').map_or("", |(path, _)| path).trim().to_string();
-        SnapshotEditError::new("snapshot-edit.constraint-invalid", path, message)
+        SnapshotEditError::new("stdio.snapshot-edit.constraint-invalid", path, message)
     })
 }
 
@@ -235,19 +235,19 @@ pub fn validate_snapshot_schema_for_dialect(value: &DslValue, dialect: Dialect, 
     if actual.as_deref() == Some(expected.as_str()) {
         return Ok(());
     }
-    Err(SnapshotEditError::new("snapshot-edit.schema-identity", "$.schema", format!("snapshot schema identity '{}' does not match registered editor schema '{expected}'", actual.as_deref().unwrap_or("<missing>"))))
+    Err(SnapshotEditError::new("stdio.snapshot-edit.schema-identity", "$.schema", format!("snapshot schema identity '{}' does not match registered editor schema '{expected}'", actual.as_deref().unwrap_or("<missing>"))))
 }
 
 pub fn snapshot_schema_descriptor_for_dialect(dialect: Dialect, document_schema: &str) -> Result<String, SnapshotEditError> {
     let descriptor_id = if document_schema.starts_with("s.") { document_schema.to_string() } else { format!("s.{document_schema}") };
     if descriptor_id != dialect.artifact_kind && !descriptor_id.strip_prefix(dialect.artifact_kind).is_some_and(|suffix| suffix.starts_with('.')) {
-        return Err(SnapshotEditError::new("snapshot-edit.schema-owner", "$.schema", format!("native document schema '{descriptor_id}' is not owned by editor artifact '{}'", dialect.artifact_kind)));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.schema-owner", "$.schema", format!("native document schema '{descriptor_id}' is not owned by editor artifact '{}'", dialect.artifact_kind)));
     }
     semio_framework_schema_registry::with_artifact_schema_registry(|artifacts| {
         if artifacts.get(&descriptor_id).is_some() {
             return Ok(descriptor_id);
         }
-        Err(SnapshotEditError::new("snapshot-edit.schema-unregistered", "$.schema", format!("native document schema '{descriptor_id}' selected by {}@{}/{} is not registered", dialect.artifact_kind, dialect.standard.0, dialect.subset.0)))
+        Err(SnapshotEditError::new("stdio.snapshot-edit.schema-unregistered", "$.schema", format!("native document schema '{descriptor_id}' selected by {}@{}/{} is not registered", dialect.artifact_kind, dialect.standard.0, dialect.subset.0)))
     })
 }
 
@@ -266,7 +266,7 @@ fn validate_registered_snapshot_schema(original: &DslValue, value: &DslValue) ->
         let cached = validators.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(validator) = cached.get(&id) {
             if candidate_schema != Some(&DslValue::String(schema.clone())) {
-                return Err(SnapshotEditError::new("snapshot-edit.schema-identity", "$.schema", "an edit cannot change the registered snapshot schema identity"));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.schema-identity", "$.schema", "an edit cannot change the registered snapshot schema identity"));
             }
             return validate_snapshot_value_with_validator(value, validator);
         }
@@ -276,9 +276,9 @@ fn validate_registered_snapshot_schema(original: &DslValue, value: &DslValue) ->
             return Ok(());
         }
         if candidate_schema != Some(&DslValue::String(schema.clone())) {
-            return Err(SnapshotEditError::new("snapshot-edit.schema-identity", "$.schema", "an edit cannot change the registered snapshot schema identity"));
+            return Err(SnapshotEditError::new("stdio.snapshot-edit.schema-identity", "$.schema", "an edit cannot change the registered snapshot schema identity"));
         }
-        let validator = semio_framework_schema::structural_validator_for(&id, "snapshot").map_err(|error| SnapshotEditError::new("snapshot-edit.invalid-schema-contract", "", format!("{id}: {error}")))?;
+        let validator = semio_framework_schema::structural_validator_for(&id, "snapshot").map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.invalid-schema-contract", "", format!("{id}: {error}")))?;
         let result = validate_snapshot_value_with_validator(value, &validator);
         validators.write().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(id, validator);
         result
@@ -291,16 +291,16 @@ pub fn validate_value(value: &DslValue, path: &str) -> Result<(), SnapshotEditEr
 
 fn validate_value_at_depth(value: &DslValue, path: &str, depth: usize) -> Result<(), SnapshotEditError> {
     if depth > 128 {
-        return Err(SnapshotEditError::new("snapshot-edit.depth-exceeded", path, "snapshot nesting exceeds 128 levels"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.depth-exceeded", path, "snapshot nesting exceeds 128 levels"));
     }
     match value {
-        DslValue::Number(semio_framework_value::Number::Float(value)) if !value.is_finite() => Err(SnapshotEditError::new("snapshot-edit.non-finite-number", path, "snapshot numbers must be finite")),
+        DslValue::Number(semio_framework_value::Number::Float(value)) if !value.is_finite() => Err(SnapshotEditError::new("stdio.snapshot-edit.non-finite-number", path, "snapshot numbers must be finite")),
         DslValue::Array(items) => items.iter().enumerate().try_for_each(|(index, item)| validate_value_at_depth(item, &format!("{path}/{index}"), depth + 1)),
         DslValue::Object(entries) => {
             let mut keys = BTreeSet::new();
             for (key, item) in entries {
                 if !keys.insert(key.as_str()) {
-                    return Err(SnapshotEditError::new("snapshot-edit.ambiguous-object", path, format!("object key '{key}' occurs more than once")));
+                    return Err(SnapshotEditError::new("stdio.snapshot-edit.ambiguous-object", path, format!("object key '{key}' occurs more than once")));
                 }
                 let escaped = key.replace('~', "~0").replace('/', "~1");
                 validate_value_at_depth(item, &format!("{path}/{escaped}"), depth + 1)?;

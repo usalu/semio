@@ -33,12 +33,10 @@ semio-s-artifact-draw-drawing-style = { workspace = true, features = ["testkit"]
 semio-s-artifact-draw-drawing-transform = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-write = { workspace = true }
 serde_json = { workspace = true }
-semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-s-artifact-draw-drawing-examples = { workspace = true }
 semio-s-artifact-draw-drawing = { path = "../../../../../../../../../📦️packages/🦀️rust" }
 semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
 serde = { workspace = true }
-semio-s-artifact-stdio-pdf = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
@@ -54,3 +52,4 @@ semio-framework-trace = { workspace = true }
 semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 tiny-skia = { workspace = true }
+semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }

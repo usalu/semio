@@ -1,0 +1,9 @@
+# 🧵️ The front-end bound of a plain `cargo` run (a run no admission scheduler wraps): the authored `-Z threads=0` of `.cargo/config.toml` means every core of the host and only the scheduler turns it into the admitted count, so a plain run keeps every thread's arenas per `rustc` (measured: `semio-s-artifact-stdio-binary-mutations` 600 MB admitted, 1545 to 1637 MB plain, above its 1536 MB library ceiling, killed by the host warden). `cargo --config <this file>` appends the bound after the authored flags; `rustc` takes the last `-Z threads`.
+# @see ../🧪️tests/🧵️plain-cargo/🟦️.ts
+# @see ../🧪️tests/🧵️frontend-threads/🟦️.ts
+[build]
+rustflags = ["-Z", "threads=2"]
+[target.wasm32-wasip2]
+rustflags = ["-Z", "threads=2"]
+[target.wasm32-unknown-unknown]
+rustflags = ["-Z", "threads=2"]

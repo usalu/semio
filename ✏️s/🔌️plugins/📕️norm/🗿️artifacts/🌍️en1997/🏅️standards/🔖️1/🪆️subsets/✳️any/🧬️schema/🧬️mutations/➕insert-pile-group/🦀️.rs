@@ -30,11 +30,11 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for InsertPileGroup wher
         crate::insert_pile_group::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({
-        crate::insert_pile_group::inverse::inverse(self, base)?
-    
-    })
-}
+        Ok(match crate::insert_pile_group::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
+    }
 }
 
 //#region 🪢️Mounts

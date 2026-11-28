@@ -1,6 +1,5 @@
 //! ⚠️ The failure service receives the actual failed Poll before releasing its producer for replay.
 use super::*;
-use super::super::actor_failure_flow::failure_fields;
 use semio_plugin_host_actor_failure::{ActorFailureFetch, ActorFailureFetchStatus, ActorFailureRecipient};
 use std::mem::{size_of,size_of_val};
 

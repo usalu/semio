@@ -19,6 +19,9 @@ import { join } from "node:path";
 import { PNG } from "pngjs";
 import Ajv2020 from "ajv/dist/2020.js";
 import generation3dWorkflow from "./🧫️fixtures/🧊️generation3d/🔣️.json" with { type: "json" };
+import { fileURLToPath } from "node:url";
+import { resolveLabelV1 } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts";
+import { productLabelCataloguesV1 } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🟦️.ts";
 import formsWorkflow from "./🧫️fixtures/📋️forms/🔣️.json" with { type: "json" };
 import formsWorkflowSchema from "./🧫️fixtures/📋️forms/🧬️schema/🔣️.json" with { type: "json" };
 import cancellationWorkflow from "./🧫️fixtures/📋️forms/🌐️cancellation.json" with { type: "json" };
@@ -401,7 +404,8 @@ test.describe("semio-tech play", () => {
     expect(fallbackAssets, "assets answered by the SPA fallback").toEqual([]);
   });
 
-  for (const language of generation3dWorkflow.locales) test.describe(`3d ${language.browser}`, () => {
+  const generation3dLabels = productLabelCataloguesV1(fileURLToPath(new URL("../../../../", import.meta.url)), generation3dWorkflow.catalogues);
+  for (const language of (["en", "de"] as const).map(code => ({ browser: generation3dWorkflow.browsers[code], ...Object.fromEntries(Object.entries(generation3dWorkflow.labels).map(([key, reference]) => [key, resolveLabelV1(generation3dLabels, reference, code)])) as Record<keyof typeof generation3dWorkflow.labels, string> }))) test.describe(`3d ${language.browser}`, () => {
   test.use({locale:language.browser});
   test("edit", async ({page},testInfo) => {
     test.setTimeout(TEST_TIMEOUT_MS);

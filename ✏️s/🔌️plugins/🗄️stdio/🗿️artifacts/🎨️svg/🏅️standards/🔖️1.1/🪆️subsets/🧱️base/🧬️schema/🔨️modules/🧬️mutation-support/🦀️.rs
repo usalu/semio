@@ -107,7 +107,7 @@ fn attribute_row<K: TreeEditKit>(path: NodePath, name: String, value: Option<Svg
 }
 
 fn tree_refusal(path: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.schema-invalid", path, message)
+    SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message)
 }
 
 fn tree_pointer(path: &str) -> Option<Vec<&str>> {
@@ -121,16 +121,16 @@ fn locate<'a>(segments: &'a [&'a str], path: &str) -> Result<(NodePath, &'a [&'a
     let mut node = NodePath::new();
     let mut rest = segments;
     while rest.len() >= 3 && rest[0] == "children" {
-        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("'{}' is no child position", rest[1])))?);
+        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("'{}' is no child position", rest[1])))?);
         rest = &rest[2..];
     }
     Ok((node, rest))
 }
 
 fn position(segment: &str, length: usize, path: &str, insert: bool) -> Result<usize, SnapshotEditError> {
-    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("'{segment}' is no list position")))? };
+    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("'{segment}' is no list position")))? };
     if at > length || (!insert && at == length) {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("position {at} is outside the {length} rows")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("position {at} is outside the {length} rows")));
     }
     Ok(at)
 }
@@ -139,7 +139,7 @@ fn element_parts<'a>(base: &'a SvgSnapshot, path: &[usize], pointer: &str) -> Re
     match node_at(&base.doc, path) {
         Ok(SvgNode::Element { attrs, children, .. }) => Ok((attrs, children)),
         Ok(_) => Err(tree_refusal(pointer, "the addressed node is not an element")),
-        Err(message) => Err(SnapshotEditError::new("snapshot-edit.path-missing", pointer, message)),
+        Err(message) => Err(SnapshotEditError::new("stdio.snapshot-edit.path-missing", pointer, message)),
     }
 }
 

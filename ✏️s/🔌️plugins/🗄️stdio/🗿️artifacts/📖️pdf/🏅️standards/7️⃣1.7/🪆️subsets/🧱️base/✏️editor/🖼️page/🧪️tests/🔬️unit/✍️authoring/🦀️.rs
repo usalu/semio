@@ -542,3 +542,32 @@ fn the_entry_forms_render_in_both_languages_with_a_labelled_add_input() {
         assert!(shown.len() >= 4, "{shown:?}");
     }
 }
+
+/// 🛡️ Edits that used to act silently or destructively now refuse: an empty annotation rectangle, a wrong page prefix, an unnamed form field, and `0,0,0` is a colour rather than the default.
+#[test]
+fn guarded_annotation_and_form_edits_refuse_and_black_is_a_colour() {
+    let mut snapshot = PdfSnapshot::default();
+    snapshot.pages.push(PdfPage::new(200.0, 300.0));
+    run(&mut snapshot, "create-annotation", vec![("page", number(1.0)), ("object", text("note")), ("text", text("Black")), ("x", number(10.0)), ("y", number(20.0)), ("red", number(0.0)), ("green", number(0.0)), ("blue", number(0.0))]).unwrap();
+    assert_eq!(snapshot.pages[0].annotations[0].color, vec![0.0, 0.0, 0.0]);
+    run(&mut snapshot, "create-annotation", vec![("page", number(1.0)), ("object", text("note")), ("text", text("Default")), ("x", number(10.0)), ("y", number(20.0))]).unwrap();
+    assert_eq!(snapshot.pages[0].annotations[1].color, vec![1.0, 0.9, 0.2]);
+    let empty = run(&mut snapshot, "set-annotation", vec![("page", number(1.0)), ("object", text("p0:a0")), ("text", text("x")), ("x", number(1.0)), ("y", number(1.0)), ("width", number(0.0)), ("height", number(5.0))]);
+    assert!(empty.is_err());
+    let prefix = run(&mut snapshot, "set-annotation-style", vec![("page", number(1.0)), ("object", text("p7:a0")), ("text", text("color")), ("red", number(1.0)), ("green", number(0.0)), ("blue", number(0.0))]);
+    assert!(prefix.is_err());
+    let appearance = run(&mut snapshot, "set-annotation-appearance", vec![("page", number(1.0)), ("object", text("p7:a0")), ("text", text(""))]);
+    assert!(appearance.is_err());
+    assert!(run(&mut snapshot, "set-form-field", vec![("object", text("")), ("text", text("")), ("extra", text(""))]).is_err());
+}
+
+/// 🔢 The rail asks only for the numbers a handler needs: `set-annotation-markup` takes a title without a meaningless X, while `set-graphics-state` keeps its two required alphas.
+#[test]
+fn form_requires_only_the_numbers_the_handler_requires() {
+    let actions = edit_action_definitions();
+    let required = |action: &str, arg: &str| actions.iter().find(|item| item.id == action).unwrap().args.iter().find(|item| item.id == arg).unwrap().required;
+    for (action, arg) in [("set-annotation-markup", "x"), ("set-annotation-style", "red"), ("set-annotation-border", "x"), ("set-annotation-kind", "width"), ("create-annotation", "blue"), ("set-resource-detail", "x"), ("set-glyph", "height")] {
+        assert!(!required(action, arg), "{action}.{arg}");
+    }
+    assert!(required("set-graphics-state", "x") && required("set-graphics-state", "y") && required("set-annotation", "width"));
+}

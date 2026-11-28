@@ -93,3 +93,43 @@ The ticket's labels migration (other agent) changed the descriptor decoder and t
 So the former `Refused: None` is a GUEST TRAP: the interpreter refuses an out-of-bounds linear-memory access by the note guest, deterministically in turn 12. It is not a budget. The guest also executes about 5.4 G instructions (401 k host-import calls, 245 `memory.grow` to 177 MB) before it traps, which is why the open is slow at all: no interpreter speed-up can make 5.4 G instructions take a few seconds, so the next lead is the guest itself (a runaway loop that ends in an out-of-bounds access, or a shadow-stack overflow of the 8 MiB `-zstack-size` in the prototype component). To localise it, the interpreter's out-of-bounds refusal now names `opcode`, `address`, `width`, `extent`, `function` index and `pc` (source change in `plan_memory_address`; the probe binary above predates that message, a rebuild is needed and was blocked by host memory admission: `semio_os_mcp_plugin_runtime` needs 6.1 GB while other agents held the host). The component carries no `name` section, so a function index needs mapping through the component's exports or a debug build.
 
 Not compiled after the last edit: the out-of-bounds message in `plan_memory_address`. The law tests added above were not run either (the host had no room for `cargo test`); only `cargo build -p semio-os-mcp` of the sources before that message was verified.
+
+## Guest trap differential
+
+### Faulting site
+
+The rebuilt binary names it: `opcode 0x36 (i32.store) address 4294967307 width 4 extent 94044160 at function 246519 pc 209`. Function 246519 of the 107 MB core module is the dlmalloc `free` unlink path (`F = p->fd; F->bk = B` with `F == 0xFFFFFFFF`): the allocator's free list is corrupt, so the guest frees a chunk whose neighbour header was already overwritten. The core module has no name section; the function was identified by disassembling its body (a throwaway wasm body walker; 8 i32 locals, `i32.store off=12` after `i32.load off=8`).
+
+### Differential (third-party engine)
+
+Instead of Wasmtime (which cannot drive the owned `semio_owned_*_v1` ABI any more: `execute_turn` against the component answers `expected 19 values, received 2`, and cold compilation of the 107 MB module is refused below 5.1 GB free) the core module was run in V8 (`node`), which is an independent engine:
+
+1. `🟨️core-differential.mjs`: V8 `semio_owned_prepare_actor_v1` leaves 308 pages whose bytes are identical to every page of the interpreter's prepared image (`📦️actor.semio`). The interpreter is bit-exact for the whole install of the plugin bundle.
+2. A temporary recorder (now removed) logged every export call (function, arguments, input bytes) and every host import (name, arguments, results) of the interpreter during a real `artifact_create`. `🟨️core-replay.mjs` replays that log in V8, serving the imports from the log and comparing the arguments of each import call. Result: no divergence in 1.33 M import calls, 53 k export calls; memory reaches the same 1435 pages. V8 replays the whole 770 s interpreter session in 3.4 s (guest code about 1.5 s of it).
+3. On the log of the trapping run V8 traps at the same export call (`close-actor-output`, `memory access out of bounds`). So the interpreter is correct and the guest traps given this host call sequence: hypothesis A (interpreter bug) is refuted, B (wrong import data) is refuted (imports are served from the log), C is a host protocol bug, not a guest bug.
+4. Replaying the same log but skipping the host's `dealloc` of the Poll output buffer: no trap in V8.
+
+### Root cause
+
+`GuestPoll` (`🖥️host/🔁️poll/🦀️.rs`) walks `Decode -> ParserClose -> ReleaseOutput -> CloseOutput`. `ReleaseOutput` calls `semio_owned_dealloc_v1(output_pointer, output_length)`. The Poll output is a RESIDENT buffer (`ORIGINAL_OWNED_OUTPUT.encoded`, a guest `Vec<u8>`) and `semio_owned_dealloc_v1` hands back only headers (`release_resident_receipt`), so the pointer falls through to a real `free`; the following `close-actor-output` retires the same `Vec` and frees it a second time. Every turn double-frees one 748-752 byte buffer; dlmalloc survives eleven of them and corrupts its free list in the twelfth (the fd of the next free chunk becomes 0xFFFFFFFF), which is the trap after 5.4 G fuel.
+
+### Fix
+
+`Phase::after_decoded_output(resident)` in `🖥️host/🔁️poll/🦀️.rs`: a resident output goes straight from Decode/ParserClose to `CloseOutput`; only a non-resident output is still deallocated. Verified with the real note guest: after the change the open runs past turn 12 (89 admitted inputs, 18 436 polls) without any trap.
+
+### Tests
+
+- `releasing_one_retired_buffer_twice_traps_in_the_interpreter_and_in_wasmtime` (`🧠️interpreter/🧪️tests/🔬️core-laws/🦀️.rs`, fixture `🧪️tests/🧫️fixtures/🧯️double-release.json`, language neutral): a retire-once guest buffer that is freed through `dealloc` and `close` traps in both engines, and `close` alone does not. Passed (1 test).
+- `a_resident_poll_output_is_closed_by_the_guest_and_never_deallocated_by_the_host` (`🖥️host/🔁️poll/🧪️tests/🦀️.rs`, fixture `🧫️output-release.json`). NOT RUN: the crate `semio-plugin-host-poll` already exceeds its Rust source boundary before my edits (273 584 of 262 144 bytes counted with its tests), so `repo cargo test -p semio-plugin-host-poll` is refused before the compiler. The non-test build compiles.
+
+### Result of the probe
+
+Note create still does NOT succeed within 210 s. With the trap gone and the open budget raised to 900 s for diagnosis the open ran 770 s and then failed in a second, unrelated place: `plugin.command-cursor-mismatch: pageIndex is 0, the retained owner's is 1` (guest answered `CommandPending(CommandPageCursor { owner: 1, ... page_index: 0 })` while the gateway drives instance 0 seq 1). The wall budget is back at 210 s.
+
+### Where the time goes (next lead)
+
+The guest is cheap: V8 executes the whole 770 s session in 3.4 s, about 5 G wasm instructions in a flat profile (no hot function, opt-level `s` plus checks). The interpreter needs 25-30 M instructions per second, 200-500 times slower than V8. A 10 s sample of the interpreter shows the instruction loop `CoreInstanceOpening::advance_scalar` at about 40 percent, `fuel_remaining`/return-budget at 12 percent, `control::admit` and `OriginalControlPlan::advance` at 9 percent, `memmove` 6 percent: the byte-by-byte decode and the per-control-instruction settle. Reaching 210 s needs at least a 4x faster core loop (predecoded instruction stream with resolved branch targets and locals in one slice, fuel settled per basic block), or fewer guest instructions per turn: 18 436 polls and 372 k `operation-clock-us` crossings in the log show a per-poll cost of about 280 k instructions that does not shrink with the work done.
+
+### Final probe (binary with the double-free fix and the coordinator's `CursorShape::Pending`, recorder removed, 210 s budget)
+
+`artifact_create s.note.note`: no reply within the 600 s probe timeout (the earlier 770 s run had answered with the cursor mismatch, so the open itself now passes the guest turns, but the call does not finish inside 210 s). Binary: `🗑️generated/semio-os-mcp`. Open items: interpreter throughput of at least 4x (see "Where the time goes"), and the `semio-plugin-host-poll` source-boundary split so `a_resident_poll_output_is_closed_by_the_guest_and_never_deallocated_by_the_host` can run.

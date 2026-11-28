@@ -184,6 +184,41 @@ async fn shape_rect_drag_commits_with_the_per_window_utility_map_alone() {
     retire_owned_fixture_view(utility_meta);
 }
 
+/// 📥️ `importSvg` without text asks the host for an `.svg` file; with text it replaces the drawing by the parsed, still editable SVG layers.
+#[semio_framework_async_macros::async_test]
+async fn import_svg_requests_a_file_and_replaces_the_document_with_the_parsed_svg() {
+    use semio_os_kernel::os_pack::snapshot::ArtifactPack;
+    let (mut app, meta) = inline_selection_app().await;
+    let (result, receipt) = settled(&mut app, DrawingCommand::ImportSvg(import_svg::ImportSvg::default()), &meta).await;
+    assert!(result.mutations.is_empty(), "a file request is not a document operation");
+    assert!(receipt.effects.iter().any(|effect| matches!(effect, Effect::RequestFileOpen { import_action, read_as, .. } if import_action == "importSvg" && read_as.as_deref() == Some("text"))), "{:?}", receipt.effects);
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30" viewBox="0 0 40 30"><rect x="2" y="3" width="10" height="8" fill="#ff0000"/><circle cx="20" cy="15" r="6" fill="#0000ff"/></svg>"##;
+    let (_, receipt) = settled(&mut app, DrawingCommand::ImportSvg(import_svg::ImportSvg { payload: svg.into(), name: Some("two.svg".into()) }), &meta).await;
+    let pack = receipt.effects.iter().find_map(|effect| match effect { Effect::LoadDocument { pack, .. } => Some(pack), _ => None }).expect("the import replaces the document through a load effect");
+    let imported = <DrawingSnapshot as ArtifactPack>::decode_pack(pack).expect("the published pack decodes");
+    let mut painted = 0;
+    for _layer in semio_s_artifact_draw_drawing_model::flatten_drawing_layers(&imported.layers) { painted += 1; }
+    assert!(painted >= 2, "the rectangle and the circle both import as layers, found {painted}");
+    artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+}
+
+/// 🖼️ `exportDocument` with `png` (explicit pixel extent and background), `dxf` and `dwg` hands the host one segmented download each, carrying the format's own magic.
+#[semio_framework_async_macros::async_test]
+async fn export_document_downloads_png_dxf_and_dwg_with_their_own_media_types() {
+    let (mut app, meta) = inline_selection_app().await;
+    for (format, extension, media, magic) in [("png", ".png", "image/png", &b"\x89PNG\r\n\x1a\n"[..]), ("dxf", ".dxf", "image/vnd.dxf", &b"  0\nSECTION"[..]), ("dwg", ".dwg", "image/vnd.dwg", &b"AC10"[..])] {
+        let payload = export_document::ExportDocument { format: format.into(), width: (format == "png").then_some(64), height: (format == "png").then_some(32), transparent: (format == "png").then_some(false) };
+        let (result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(payload), &meta).await;
+        assert!(result.mutations.is_empty(), "an export is not a document operation");
+        let [download] = receipt.downloads.as_slice() else { panic!("one segmented {format} download required") };
+        assert!(download.filename.ends_with(extension), "{}", download.filename);
+        assert_eq!(download.mime_type, media);
+        let bytes = base64_codec::base64_standard_decode(std::str::from_utf8(&download.data).unwrap()).expect("base64 body");
+        assert!(bytes.starts_with(magic), "{format} magic: {:?}", &bytes[..bytes.len().min(16)]);
+    }
+    artifact_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+}
+
 /// 📤️ `exportDocument` (palette default `pdf`) hands the host one `DownloadMediaExport` whose base64
 /// body is a PDF that `s.stdio.pdf`'s 1.4 reader opens on the artboard page — no document operation.
 #[semio_framework_async_macros::async_test]

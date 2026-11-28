@@ -1,15 +1,21 @@
 /// 📚️ Archive load, reload and revert: the test archive load, the child persist and reload cycle, the child content view across undo, group undo and revert to command.
 
     /// 📥️ Drives one stepped document archive load on `app` to its terminal status and acknowledges it.
-    use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+    use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 async fn drive_test_archive_load(app: &mut VcsArtifactApp<TestApp, TestMembers>, operation: u64, archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> protocol::DocumentArchiveLoadStatus {
         semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(app, operation, archive, cx).expect("the runtime admits the archive");
-        let status = loop {
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
+        let mut settled = None;
+        for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("renew the archive load turn");
             let status = PluginApp::poll_document_archive_load(app, operation, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("poll");
             if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
-                break status;
+                settled = Some(status);
+                break;
             }
-        };
+            PluginApp::maintenance_step(app, cx, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().maintenance).expect("the archive load maintenance step");
+        }
+        let status = settled.expect("the archive load settles within its authored turn bound");
         PluginApp::acknowledge_document_archive_load(app, operation).expect("acknowledge");
         status
     }

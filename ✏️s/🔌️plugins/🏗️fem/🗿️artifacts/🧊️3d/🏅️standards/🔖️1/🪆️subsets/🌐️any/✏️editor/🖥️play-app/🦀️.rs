@@ -638,6 +638,7 @@ impl Fem3dPlayApp {
                 }
             }
             window_results::FEM3D_BODY_RESULTS => {
+                if let Some(captured) = cfg.window.filter(|snapshot| snapshot.window_kind_id() == window_results::FEM3D_WINDOW_RESULTS) { window_results::config::remember(captured.window_id(), &window_results::config::current(cfg)); }
                 let window = window_results::config::effective(&window_results::config::current(cfg), clock.as_ref());
                 match preview {
                     Some(preview) => window_results::render_pending(preview, &window, &interaction, doc.render_operation(), cfg.window.map(|window| window.authority()), &semio_s_artifact_fem_3d_editor_session::editor::fem3d::session::Fem3dMountedLive, labels, view_state.locale),

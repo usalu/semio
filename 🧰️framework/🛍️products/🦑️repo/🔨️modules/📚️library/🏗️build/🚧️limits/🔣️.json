@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "lines": {
+    "maximum": 4000,
+    "warnBasisPoints": 8500,
+    "extensions": [".rs", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".py", ".go"]
+  },
+  "memory": {
+    "ceilingMegabytes": 1536,
+    "warnBasisPoints": 8500,
+    "maximumAgeDays": 7,
+    "rustExtensions": [".rs", "Cargo.toml", "build.rs"]
+  },
+  "roots": ["🧰️framework", "✏️s"],
+  "excludedSegments": ["target", "node_modules", ".cache", ".git", "dist", "🤖️generated", "🗑️generated"],
+  "limits": {
+    "maximumFiles": 400000,
+    "maximumFileBytes": 8388608,
+    "maximumRows": 200
+  },
+  "store": {
+    "directory": ["v1", "origins"],
+    "memoryFile": "memory.json"
+  }
+}

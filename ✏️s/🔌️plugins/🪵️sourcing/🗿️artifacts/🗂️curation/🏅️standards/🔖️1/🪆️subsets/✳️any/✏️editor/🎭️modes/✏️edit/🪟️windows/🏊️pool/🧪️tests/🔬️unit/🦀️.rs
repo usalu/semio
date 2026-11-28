@@ -3,7 +3,7 @@ use crate::schema::{available_modules, filtered_stock};
 use crate::{CurationSnapshot, ObjectKind};
 use crate::editor::sourcing::config::SourcingCurationConfig;
 use semio_plugin::SurfaceKind;
-use crate::editor::sourcing::modes::edit::windows::pool::{SOURCING_CURATION_BODY_POOL, definition, filter_bar, pool_kinds, pool_row, render};
+use crate::editor::sourcing::modes::edit::windows::pool::{SOURCING_CURATION_BODY_POOL, definition, filter_bar, pool_kinds, pool_kinds_in, pool_row, render};
 use crate::editor::sourcing::SourcingCurationCommand;
 use crate::editor::sourcing::config::SetContributionsEdit;
 use crate::editor::sourcing::commands::{curation_add, set_contributions, set_filter_query, sort_table, stock_from_catalogue};
@@ -87,6 +87,17 @@ async fn pool_render_respects_query_filter() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn pool_query_matches_the_display_names_of_the_locale() {
+    let document = crate::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let cfg = SourcingCurationConfig { filters: Filters { query: "stahl".into(), ..Default::default() }, ..Default::default() };
+    let german: Vec<String> = pool_kinds_in(&document, &cfg, semio_ui_locale::Locale::De).into_iter().map(|kind| kind.id).collect();
+    assert_eq!(german, vec!["beam-steel-ipe200".to_string(), "beam-steel-hea160".to_string()]);
+    assert!(pool_kinds_in(&document, &cfg, semio_ui_locale::Locale::En).is_empty(), "English display names carry no Stahl");
+    let english = SourcingCurationConfig { filters: Filters { query: "steel".into(), ..Default::default() }, ..Default::default() };
+    assert_eq!(pool_kinds_in(&document, &english, semio_ui_locale::Locale::De).len(), 2, "the document name still matches in German");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn pool_row_carries_the_drag_payload_and_a_stepper_bounded_by_availability() {
     let document = crate::standards::v1::subsets::any::io::text::snapshot::default_document();
     let kind = crate::stock_of(&document).remove(0);
@@ -158,6 +169,19 @@ async fn the_filter_bar_binds_each_control_to_its_own_command() {
         assert!(ids.iter().any(|id| id == expected), "{expected} missing from {ids:?}");
     }
     assert!(ids.iter().any(|id| id.starts_with("sourcing-filter-module-")), "one toggle per available module in {ids:?}");
+}
+
+/// ⚖️ LAW: the Restock button carries the declared `stockFromCatalogue` description, in each locale, as its accessible description.
+#[semio_framework_async_macros::async_test]
+async fn the_restock_button_describes_what_it_does_in_each_locale() {
+    let _arena = arena();
+    for (locale, expected) in [(semio_ui_locale::Locale::En, crate::editor::sourcing::editor_vocabulary::STOCK_FROM_CATALOGUE_DESCRIPTION.0), (semio_ui_locale::Locale::De, crate::editor::sourcing::editor_vocabulary::STOCK_FROM_CATALOGUE_DESCRIPTION.1)] {
+        let labels = crate::editor::sourcing::terminology::sourcing_curation_labels(&semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native));
+        let bar = filter_bar(&SourcingCurationConfig::default(), labels, locale).expect("bounded filter bar");
+        let restock = bar.children.iter().find(|child| child.key.as_str() == "sourcing-pool-restock").expect("restock button");
+        assert_eq!(restock.accessibility.description.as_ref().map(|description| description.0.as_str()), Some(expected));
+    }
+    assert_ne!(crate::editor::sourcing::editor_vocabulary::STOCK_FROM_CATALOGUE_DESCRIPTION.0, crate::editor::sourcing::editor_vocabulary::STOCK_FROM_CATALOGUE_DESCRIPTION.1);
 }
 
 #[semio_framework_async_macros::async_test]

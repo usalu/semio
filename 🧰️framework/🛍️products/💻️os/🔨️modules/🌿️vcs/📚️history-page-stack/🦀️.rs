@@ -525,8 +525,8 @@ mod retained_push_laws{
     let(turn,allocated,released)=crate::test_allocation::observe_backing(||stack.push_retained(&mut input,denied,work));assert_eq!((allocated,released),(0,0));assert_eq!(turn.result.unwrap(),Default::default());assert_eq!(turn.work,0);assert_eq!(stack.len(),length);assert_eq!(input.as_ref().unwrap().as_ptr(),pointer);
    }
    let(turn,allocated,released)=crate::test_allocation::observe_backing(||stack.push_retained(&mut input,grant,0));assert_eq!((allocated,released),(0,0));assert_eq!(turn.work,0);assert_eq!(turn.result.unwrap(),Default::default());assert!(input.is_some());
-   let(turn,allocated,released)=crate::test_allocation::observe_backing(||stack.push_retained(&mut input,grant,work));let progress=turn.result.unwrap();assert_eq!(allocated,demand.capacity_bytes);assert_eq!(released,0);assert_eq!(progress.retained_capacity_bytes,allocated);assert_eq!(turn.work,work);assert!(input.is_none());assert_eq!(stack.get(length).unwrap().as_ptr(),pointer);
-   let mut close=semio_framework_value::retirement::controlled::ControlledRetirement::new(stack).ok().unwrap();for _ in 0..100000{if close.terminal_is_empty(){break}close.step(grant).unwrap();}assert!(close.terminal_is_empty());
+   let(turn,allocated,released)=crate::test_allocation::observe_backing(||stack.push_retained(&mut input,grant,work));let progress=turn.result.unwrap();assert_eq!(allocated,demand.capacity_bytes);assert_eq!(released,0);assert_eq!(progress.retained_capacity_bytes,allocated);assert_eq!(turn.work,u128::from(work));assert!(input.is_none());assert_eq!(stack.get(length).unwrap().as_ptr(),pointer);
+   let mut close=semio_framework_value::retirement::controlled::ControlledRetirement::new(stack).ok().unwrap();let mut source=crate::effect_harness::bank();for _ in 0..100000{if close.terminal_is_empty(){break}crate::effect_harness::paid(&mut source,grant,|e,r,recover|if recover{close.recover_step_into(4096,e,r)}else{close.step_into(4096,e,r)});}assert!(close.terminal_is_empty());
   }
  }
 }

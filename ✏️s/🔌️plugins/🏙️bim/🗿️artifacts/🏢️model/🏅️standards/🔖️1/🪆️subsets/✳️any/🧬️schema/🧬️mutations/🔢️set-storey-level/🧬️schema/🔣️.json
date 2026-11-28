@@ -32,14 +32,15 @@
     "level": {
       "type": "integer",
       "x-semio-ui": {
-        "widget": "integer",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Level",
           "de": "Ebene"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "step": 1
       }
     }
   }

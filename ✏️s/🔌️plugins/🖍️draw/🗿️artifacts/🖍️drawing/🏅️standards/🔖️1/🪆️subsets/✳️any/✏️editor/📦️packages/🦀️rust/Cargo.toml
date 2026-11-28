@@ -9,6 +9,11 @@ description = ""
 [package.metadata.semio]
 role = "library"
 
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 393216
+maxSourceFiles = 32
+maxActiveLines = 4000
+
 [lints]
 workspace = true
 
@@ -52,6 +57,7 @@ semio-s-artifact-draw-drawing-host = { workspace = true }
 semio-s-artifact-draw-drawing-host-arena = { workspace = true }
 semio-s-artifact-draw-drawing-io = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
+semio-s-artifact-draw-drawing-read = { workspace = true }
 semio-s-artifact-draw-drawing-mutations = { workspace = true }
 semio-s-artifact-draw-drawing-scene = { workspace = true }
 semio-s-artifact-draw-drawing-scene-mounted = { workspace = true }

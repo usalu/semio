@@ -163,6 +163,15 @@ test("a stalled event loop is reported with its length and the open files, in bo
  expect(lines.length).toBe(1);expect(lines[0]).toContain("stalled for 9000 ms");expect(lines[0]).toContain("830 files open");expect(lines[0]).toContain("stand 9000 ms still");
 });
 
+test("the loop lag watch says once per summary period how late the loop was at worst and how many ticks were later than 100 ms, also when nothing stalled",async()=>{
+ const {createLoopLagWatchV1}=await import("../🧰️shared/🟦️.ts");
+ let clock=0;const lines:string[]=[],watch=createLoopLagWatchV1({intervalMilliseconds:1000,thresholdMilliseconds:1500,summaryMilliseconds:5000,now:()=>clock,report:line=>lines.push(line)});
+ for(const gap of [1010,1030,1250,1000,1005]){clock+=gap;watch.tick();}
+ expect(lines.length).toBe(1);expect(lines[0]).toContain("worst lateness 250 ms, 1 of 5 ticks later than 100 ms");expect(lines[0]).toContain("größte Verspätung 250 ms, 1 von 5 Takten später als 100 ms");
+ for(const gap of [1000,1000,1000,1000,1000]){clock+=gap;watch.tick();}
+ expect(lines.length).toBe(2);expect(lines[1]).toContain("worst lateness 0 ms, 0 of 5 ticks");
+});
+
 test("a server that answers hundreds of requests a second wakes its restart check only when a restart waits for the last request, and at most once a second",async()=>{
  const {createActivityWakeV1}=await import("../🧰️shared/🟦️.ts");
  let clock=0,wakes=0;const work={busy:false,restartPending:false,wake:()=>{wakes++;}},activity=createActivityWakeV1(work,{now:()=>clock});

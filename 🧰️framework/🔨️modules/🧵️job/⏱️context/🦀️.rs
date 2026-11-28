@@ -232,18 +232,18 @@ impl<'a> StepContext<'a> {
     }
     /// 🛫️ Loans and commits this original Job caller’s work to the supplied encoder without replacing its physical owner.
     pub fn with_native_encoder_work<T,E:From<ValueError>>(&mut self,native:&mut semio_framework_value::NativeEncodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>)->Result<T,E>)->Result<T,E>{
-        let fuel=self.fuel_remaining;let deadline=self.deadline_us;let now=self.now_us;let cancel=&self.cancel;let mut ready=move||!cancel.is_cancelled_now()&&now().is_some_and(|value|value<deadline);
+        let fuel=self.fuel_remaining;let deadline=self.deadline_us;let now=self.now_us;let cancel=&self.cancel;let mut stride=self.clock.get().recalibrating();let mut ready=move||!cancel.is_cancelled_now()&&stride.before_deadline(now,deadline);
         let before=native.actual_work();
         let mut authority=semio_framework_value_control_contract::OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let result=authority.with_loan(&mut semio_framework_job_receiving::OriginalJobWorkRecipient::new(&fuel,&mut ready),|work_loan|native.with_work_recipient(work_loan,operation)).map_err(E::from)?;
         let performed=native.actual_work().saturating_sub(before);self.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));result
     }
     /// 🛫️ Snapshots fuel, deadline, clock and cancellation so a later encoder hop without the context still commits under its original Work loan.
-    pub fn native_encoder_work(&self)->NativeEncoderWork{NativeEncoderWork{fuel:self.fuel_remaining,deadline:self.deadline_us,now:self.now_us,cancel:self.cancel_token(),performed:0}}
+    pub fn native_encoder_work(&self)->NativeEncoderWork{NativeEncoderWork{fuel:self.fuel_remaining,deadline:self.deadline_us,now:self.now_us,stride:self.clock.get().recalibrating(),cancel:self.cancel_token(),performed:0}}
     /// ♻️ Loans retirement-only authority after cancellation while retaining the original deadline, fuel and physical credits.
     pub fn with_native_retirement<T>(&mut self,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<T,ValueError>)->Result<T,ValueError>{
         if self.fuel_remaining==0{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original retirement turn has no fuel"));}
-        let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,..}=self;let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||now().is_some_and(|value|value<*original_deadline);let mut deadline=||*retirement||now().is_some_and(|value|value<*original_deadline);let mut ready=||*retirement||now().is_some_and(|value|value<*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,operation))
+        let grant=self.retained_grant();let mut observed=0;let source=self.original_source_turn_identity();let Self{original_decoder,deadline_us,now_us,original_retirement,fuel_remaining,clock,..}=self;let owner=original_decoder.as_deref_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native retirement requires the original Job decoder issuer"))?;let retirement=&*original_retirement;let original_deadline=&*deadline_us;let now=*now_us;let seed=clock.get().recalibrating();let(mut callback_stride,mut deadline_stride,mut ready_stride)=(seed,seed,seed);let mut callback=|_:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|*retirement||callback_stride.before_deadline(now,*original_deadline);let mut deadline=||*retirement||deadline_stride.before_deadline(now,*original_deadline);let mut ready=||*retirement||ready_stride.before_deadline(now,*original_deadline);let mut work=OriginalJobWorkRecipient::new(fuel_remaining,&mut ready).with_source(source);semio_framework_job_receiving::native_call_result(owner.retire(grant,&mut callback,&mut deadline,&mut work,&mut observed,operation))
     }
     /// 🌉️ Runs one non-suspending unit step and retains every original receiving refusal.
     pub fn with_native_receiving_ready(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,step:impl AsyncFnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
@@ -396,8 +396,8 @@ impl<'a> StepContext<'a> {
     pub fn with_original_source_effect<R>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut Self,&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->R)->Result<Option<(R,u128)>,ValueError>{let turn=self.original_source_turn_identity().ok_or_else(||ValueError::invariant("original Source turn is absent"))?;self.with_original_effect_at(Some(turn),grant,run)}
     fn with_original_effect_at<R>(&mut self,source:Option<OriginalSourceTurnIdentity>,grant:RetainedCloneGrant,run:impl FnOnce(&mut Self,&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->R)->Result<Option<(R,u128)>,ValueError>{
         use semio_framework_value_control_contract::{OriginalWork,OriginalWorkAuthority,OriginalWorkSink,RetainedAllocationEffect};
-        let fuel=self.fuel_remaining;let maximum=fuel;let retirement=self.original_retirement;let deadline=self.deadline_us;let now=self.now_us;
-        let mut ready=move||retirement||now().is_some_and(|value|value<deadline);
+        let fuel=self.fuel_remaining;let maximum=fuel;let retirement=self.original_retirement;let deadline=self.deadline_us;let now=self.now_us;let mut stride=self.clock.get().recalibrating();
+        let mut ready=move||retirement||stride.before_deadline(now,deadline);
         let mut authority=OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let result=authority.with_loan(&mut semio_framework_job_receiving::OriginalJobWorkRecipient::new(&fuel,&mut ready).with_source(source),|loan|{
             let mut loan=loan.reborrow();let mut work=OriginalWork::empty();work.recipient=Some(&mut loan);let mut action=None;let mut proof=None;
@@ -589,8 +589,13 @@ impl<'a> StepContext<'a> {
     /// 🏠️ Marks this Source's return budget as served by a host that never hands published headers back, so settled return rows are acknowledged locally.
     pub fn acknowledge_return_rows_locally(&mut self){if let Some(budget)=self.return_budget.as_mut(){budget.get_mut().local_acknowledgement=true}}
     /// 🔬️ Temporary: the escrow table summary of this Source's return budget.
+    pub fn last_return_summary(&mut self)->String{let current=self.original_return_origin_current().ok();match self.return_budget.as_ref(){Some(budget)=>{let budget=budget.get();format!("origin_current={current:?} {} table[{}]",budget.debug_summary(),budget.table().map_or_else(||"absent".to_string(),|table|table.debug_summary()))},None=>"no budget".to_string()}}
     /// 🔬️ Temporary: why the last sized return claim answered false.
     pub fn last_claim_reason(&self)->&'static str{crate::original_job_continuation::source::claim_reason()}
+    /// 🔬️ Temporary: records where a funded admission turn silently made no progress.
+    pub fn zero_why(reason:&'static str){crate::original_job_continuation::source::zero_why(reason)}
+    /// 🔬️ Temporary: the last recorded silent no-progress site, cleared on read.
+    pub fn take_zero_reason()->String{crate::original_job_continuation::source::take_zero_reason()}
     /// 🏁️ The aggregate physical progress of the context when this call's external recipient was bound, before any birth or refresh paid for the call.
     pub fn original_call_start_progress(&self)->Option<RetainedCloneProgress>{self.original_physical_recipient.as_ref().map(|(_,start)|*start)}
     pub fn reserved_return_work(&self)->u64{self.reserved_return_work}
@@ -703,11 +708,11 @@ mod original_failure_context;
 pub use semio_framework_job_return_escrow_publication::OriginalEscrowHeaderLoanCell;
 
 /// 🛫️ An owned snapshot of an original Job caller's Work for detached encoder hops; [`NativeEncoderWork::performed`] is charged back with `StepContext::consume_fuel`.
-pub struct NativeEncoderWork{fuel:u64,deadline:u64,now:fn()->Option<u64>,cancel:CancelToken,performed:u64}
+pub struct NativeEncoderWork{fuel:u64,deadline:u64,now:fn()->Option<u64>,stride:ClockStride,cancel:CancelToken,performed:u64}
 impl NativeEncoderWork{
     /// 🪢️ Loans the snapshot's Work to the supplied encoder for one hop and records the work the hop performed.
     pub fn lend<T,E:From<ValueError>>(&mut self,native:&mut semio_framework_value::NativeEncodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>)->Result<T,E>)->Result<T,E>{
-        let fuel=self.fuel.saturating_sub(self.performed);let deadline=self.deadline;let now=self.now;let cancel=&self.cancel;let mut ready=move||!cancel.is_cancelled_now()&&now().is_some_and(|value|value<deadline);
+        let fuel=self.fuel.saturating_sub(self.performed);let deadline=self.deadline;let now=self.now;let cancel=&self.cancel;let mut stride=self.stride;let mut ready=move||!cancel.is_cancelled_now()&&stride.before_deadline(now,deadline);
         let before=native.actual_work();
         let mut authority=semio_framework_value_control_contract::OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let result=authority.with_loan(&mut semio_framework_job_receiving::OriginalJobWorkRecipient::new(&fuel,&mut ready),|work_loan|native.with_work_recipient(work_loan,operation)).map_err(E::from)?;

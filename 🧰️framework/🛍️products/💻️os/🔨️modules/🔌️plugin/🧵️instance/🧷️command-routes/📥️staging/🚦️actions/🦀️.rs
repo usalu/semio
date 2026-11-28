@@ -156,6 +156,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if self.host_events.resumes.in_flight(){return Ok(None)}
         if let Some(meta)=source_meta.as_ref(){meta.admit_document_revision(&self.stores.store.content_revision_now(),self.tools.live_runtime_instance_id)?;}
         if self.host_events.delivering{if let Some(turn)=self.drive_host_events(action,source,source_meta,identity,cx).await?{return Ok(turn)}}
+        if self.original_emission.abandoned_by(action){cx.with_original_retirement(|cx|self.original_emission.close_step(cx))?;return Ok(None)}
         if self.original_emission.host_active(){
             let kind=self.tools.registry.get(action).ok_or_else(||Fault::from("original host classification lost its registered action"))?.kind;
             return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await;

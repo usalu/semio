@@ -39,6 +39,7 @@ export async function registerSettleContinuationsTests(vitest: PluginRuntimeVite
         expect(settleYieldsToQueuedCommandV1(true, 1), "an owed acknowledgement is never dropped").toBe(false);
         let release: () => void = () => undefined;
         const held = serializeCommandIngressForActor("law-actor#1", () => new Promise<void>((resolve) => { release = resolve; }));
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
         expect(commandIngressQueuedV1("law-actor#1"), "the running call is not queued").toBe(0);
         const waiting = serializeCommandIngressForActor("law-actor#1", async () => "poll");
         expect(commandIngressQueuedV1("law-actor#1"), "the poll is queued behind the running settle").toBe(1);

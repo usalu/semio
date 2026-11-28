@@ -1,0 +1,47 @@
+/** 🧭️ Law: a change runs only the journeys it affects — the selection over the real generation3d suite matches every vector and the independent Python oracle; a label renamed in a catalogue selects exactly the journeys that show a label of that catalogue; the suite and its matrix agree (one journey per row plus mount, every label resolves in both languages, no label is spelled); and Ajv admits the real suite like the in-repo validator.
+ * @see ../🟦️.ts */
+import Ajv2020 from "ajv/dist/2020.js";
+import { describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { findWorkspaceRoot } from "@semio-tech/process/routing";
+import { admitMatrixLabelsV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
+import { productLabelCataloguesV1 } from "../../🏷️catalogues/🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import { parseJourneySuiteV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
+
+const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), { suite, matrix } = readJourneySuiteV1(workspace, vectors.suite);
+
+describe("affected journeys", () => {
+  test("the Python oracle agrees with every vector", () => {
+    const oracle = spawnSync("python3", ["-I", join(here, "🐍️.py"), workspace], { encoding: "utf8" });
+    expect(oracle.status, oracle.stderr).toBe(0);
+    expect(JSON.parse(oracle.stdout).failures).toEqual([]);
+  });
+  for (const row of vectors.cases) test(row.name, () => {
+    expect(selectAffectedJourneysV1(vectors.suite, suite, matrix, row.changed).map(journey => journey.id)).toEqual(row.selected);
+  });
+  test("no change list selects every journey", () => {
+    expect(selectAffectedJourneysV1(vectors.suite, suite, matrix, undefined).map(journey => journey.id)).toEqual(vectors.all);
+  });
+});
+
+describe("generation3d journey suite", () => {
+  test("Ajv admits the real suite and the in-repo parser admits it with its matrix", () => {
+    const value = JSON.parse(readFileSync(join(workspace, vectors.suite), "utf8"));
+    expect(new Ajv2020({ strict: false }).compile(schema)(value)).toBe(true);
+    expect(() => parseJourneySuiteV1({ ...value, journeys: value.journeys.slice(1) }, JSON.parse(readFileSync(join(workspace, value.matrix), "utf8")))).toThrow("one journey per matrix row");
+  });
+  test("every label resolves in English and German and none is spelled", () => {
+    const labels = admitMatrixLabelsV1(matrix, productLabelCataloguesV1(workspace, suite.catalogues));
+    expect(Object.keys(labels).length).toBeGreaterThan(0);
+    for (const pair of Object.values(labels)) expect(pair.en.length * pair.de.length).toBeGreaterThan(0);
+    expect(JSON.stringify(matrix.mount) + JSON.stringify(matrix.rows.map(row => row.steps))).not.toMatch(/"name":\{|"text":\{|"(?:selector|css|xpath|testId)"/u);
+  });
+  test("every journey file declares exactly its own journey", () => {
+    for (const journey of suite.journeys) expect(readFileSync(join(workspace, journey.file), "utf8")).toContain(`osDevJourneyTestsV1("${vectors.suite}", "${journey.id}")`);
+  });
+});

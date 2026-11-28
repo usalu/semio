@@ -318,7 +318,7 @@ fn write_identity(out: &mut Vec<u8>, graph: GraphLoan<'_>, first: &mut bool) {
     }
 }
 
-fn next_free(graph: GraphLoan<'_>, mut number: u32, first: usize) -> u32 {
+pub(crate) fn next_free(graph: GraphLoan<'_>, mut number: u32, first: usize) -> u32 {
     for index in first..graph.len() {
         let Some(object) = graph.object(index) else { return 0; };
         if object.id.num < number { continue; }
@@ -337,7 +337,7 @@ pub(crate) fn try_write(sink: &mut dyn Write, bytes: &[u8], grant: usize, remain
     Ok(done)
 }
 
-fn append_entry(out: &mut Vec<u8>, first: &mut bool, key: &str, value: &PdfObject) {
+pub(crate) fn append_entry(out: &mut Vec<u8>, first: &mut bool, key: &str, value: &PdfObject) {
     if !std::mem::replace(first, false) { out.push(b' '); }
     write_name(out, key);
     if !matches!(value, PdfObject::Name(_) | PdfObject::Array(_) | PdfObject::Dict(_) | PdfObject::Str(_) | PdfObject::Stream { .. }) {

@@ -366,4 +366,4 @@ pub(crate) fn write_str_bin(out: &mut Vec<u8>, s: &str) {
 }
 
 dsl::original_decoded_operation_receiving!(crate::Iso16757Mutation);
-dsl::artifact_persisted_binary_operation!(crate::Iso16757Mutation);
+dsl::artifact_persisted_encoded_binary_operation!(crate::Iso16757Mutation);

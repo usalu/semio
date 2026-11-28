@@ -27,9 +27,9 @@ const canonical = (value: SnapshotValue): string => typeof value === "bigint" ? 
 
 function decodePointer(path: string): string[] {
   if (path === "") return [];
-  if (!path.startsWith("/")) return fail("snapshot-edit.invalid-pointer", [], "an RFC 6901 pointer must start with '/'");
+  if (!path.startsWith("/")) return fail("stdio.snapshot-edit.invalid-pointer", [], "an RFC 6901 pointer must start with '/'");
   return path.slice(1).split("/").map((segment) => {
-    if (/~(?![01])/u.test(segment)) return fail("snapshot-edit.invalid-pointer", [], "invalid RFC 6901 escape");
+    if (/~(?![01])/u.test(segment)) return fail("stdio.snapshot-edit.invalid-pointer", [], "invalid RFC 6901 escape");
     return segment.replaceAll("~1", "/").replaceAll("~0", "~");
   });
 }
@@ -37,8 +37,8 @@ function decodePointer(path: string): string[] {
 function index(segment: string, length: number, insert: boolean, path: string[]): number {
   if (insert && segment === "-") return length;
   const value = Number(segment);
-  if (!/^(0|[1-9][0-9]*)$/u.test(segment) || !Number.isSafeInteger(value)) return fail("snapshot-edit.invalid-index", path, "invalid array index");
-  if (insert ? value > length : value >= length) return fail("snapshot-edit.index-out-of-bounds", path, "array index out of bounds");
+  if (!/^(0|[1-9][0-9]*)$/u.test(segment) || !Number.isSafeInteger(value)) return fail("stdio.snapshot-edit.invalid-index", path, "invalid array index");
+  if (insert ? value > length : value >= length) return fail("stdio.snapshot-edit.index-out-of-bounds", path, "array index out of bounds");
   return value;
 }
 
@@ -47,7 +47,7 @@ function at(snapshot: SnapshotValue, path: string[]): SnapshotValue {
   for (const segment of path) {
     if (Array.isArray(value)) value = value[index(segment, value.length, false, path)];
     else if (dictionary(value) && Object.hasOwn(value, segment)) value = value[segment];
-    else return fail("snapshot-edit.path-missing", path, "the addressed field does not exist");
+    else return fail("stdio.snapshot-edit.path-missing", path, "the addressed field does not exist");
   }
   return value;
 }
@@ -66,16 +66,16 @@ function memberIndex(snapshot: SnapshotValue, path: string[]): number | undefine
   const parent = at(snapshot, path.slice(0, -1));
   if (!dictionary(parent)) return undefined;
   const position = Object.keys(parent).indexOf(path.at(-1)!);
-  return position < 0 ? fail("snapshot-edit.path-missing", path, "the addressed object key does not exist") : position;
+  return position < 0 ? fail("stdio.snapshot-edit.path-missing", path, "the addressed object key does not exist") : position;
 }
 
 function validatePatch(patch: SnapshotPatch, budget = SNAPSHOT_PATCH_MAX_BYTES): void {
   const pointers = patch.operation === "move" ? [patch.from, patch.path] : [patch.path];
-  for (const path of pointers) if (decodePointer(path).length > SNAPSHOT_PATCH_MAX_SEGMENTS) throw new SnapshotEditError("snapshot-edit.patch-limit", path, "a snapshot patch pointer permits 128 segments");
+  for (const path of pointers) if (decodePointer(path).length > SNAPSHOT_PATCH_MAX_SEGMENTS) throw new SnapshotEditError("stdio.snapshot-edit.patch-limit", path, "a snapshot patch pointer permits 128 segments");
   const positions = patch.operation === "splice" ? [patch.offset, patch.remove] : (patch.operation === "insert" || patch.operation === "move") && patch.index !== undefined ? [patch.index] : [];
-  if (positions.some((position) => !Number.isSafeInteger(position) || position < 0 || position > MAX_INDEX)) throw new SnapshotEditError("snapshot-edit.invalid-index", patch.path, "a snapshot patch position exceeds the portable integer range");
+  if (positions.some((position) => !Number.isSafeInteger(position) || position < 0 || position > MAX_INDEX)) throw new SnapshotEditError("stdio.snapshot-edit.invalid-index", patch.path, "a snapshot patch position exceeds the portable integer range");
   if ("value" in patch) snapshotEditSource(patch.value);
-  if (byteLength(canonical(patch as unknown as SnapshotValue)) > Math.min(budget, SNAPSHOT_PATCH_MAX_BYTES)) throw new SnapshotEditError("snapshot-edit.patch-limit", "", "snapshot patch exceeds the native publication item limit");
+  if (byteLength(canonical(patch as unknown as SnapshotValue)) > Math.min(budget, SNAPSHOT_PATCH_MAX_BYTES)) throw new SnapshotEditError("stdio.snapshot-edit.patch-limit", "", "snapshot patch exceeds the native publication item limit");
 }
 
 const PATCH_MEMBERS: Readonly<Record<SnapshotPatch["operation"], { required: readonly string[]; optional: readonly string[] }>> = {
@@ -91,16 +91,16 @@ const PATCH_MEMBERS: Readonly<Record<SnapshotPatch["operation"], { required: rea
  * operation, string pointers and key, an optional non-negative safe-integer `index` — then the same pointer, index and size
  * bounds the operations enforce. */
 export function parseSnapshotPatch(value: unknown): SnapshotPatch {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) throw new SnapshotEditError("snapshot-edit.invalid-patch", "", "a snapshot patch is an object");
+  if (value === null || typeof value !== "object" || Array.isArray(value)) throw new SnapshotEditError("stdio.snapshot-edit.invalid-patch", "", "a snapshot patch is an object");
   const record = value as Record<string, unknown>;
   const members = PATCH_MEMBERS[record.operation as SnapshotPatch["operation"]];
-  if (typeof record.operation !== "string" || members === undefined) throw new SnapshotEditError("snapshot-edit.invalid-patch", "", "unknown snapshot patch operation");
-  for (const key of Object.keys(record)) if (key !== "operation" && !members.required.includes(key) && !members.optional.includes(key)) throw new SnapshotEditError("snapshot-edit.invalid-patch", "", `unknown snapshot patch member ${key}`);
-  for (const key of members.required) if (!Object.hasOwn(record, key)) throw new SnapshotEditError("snapshot-edit.invalid-patch", "", `missing snapshot patch member ${key}`);
-  for (const key of ["path", "from", "key"]) if (Object.hasOwn(record, key) && typeof record[key] !== "string") throw new SnapshotEditError("snapshot-edit.invalid-patch", "", `snapshot patch member ${key} is a string`);
-  for (const key of ["index", "offset", "remove"]) if (Object.hasOwn(record, key) && (typeof record[key] !== "number" || !Number.isSafeInteger(record[key]) || (record[key] as number) < 0)) throw new SnapshotEditError("snapshot-edit.invalid-index", String(record.path ?? ""), `snapshot patch ${key} is a non-negative integer`);
-  if (Object.hasOwn(record, "continued") && typeof record.continued !== "boolean") throw new SnapshotEditError("snapshot-edit.invalid-patch", "", "snapshot patch member continued is a boolean");
-  if (record.operation === "splice" && (record.value === null || (typeof record.value !== "object" && typeof record.value !== "string"))) throw new SnapshotEditError("snapshot-edit.splice-mismatch", String(record.path), "a splice inserts array items, text or object members");
+  if (typeof record.operation !== "string" || members === undefined) throw new SnapshotEditError("stdio.snapshot-edit.invalid-patch", "", "unknown snapshot patch operation");
+  for (const key of Object.keys(record)) if (key !== "operation" && !members.required.includes(key) && !members.optional.includes(key)) throw new SnapshotEditError("stdio.snapshot-edit.invalid-patch", "", `unknown snapshot patch member ${key}`);
+  for (const key of members.required) if (!Object.hasOwn(record, key)) throw new SnapshotEditError("stdio.snapshot-edit.invalid-patch", "", `missing snapshot patch member ${key}`);
+  for (const key of ["path", "from", "key"]) if (Object.hasOwn(record, key) && typeof record[key] !== "string") throw new SnapshotEditError("stdio.snapshot-edit.invalid-patch", "", `snapshot patch member ${key} is a string`);
+  for (const key of ["index", "offset", "remove"]) if (Object.hasOwn(record, key) && (typeof record[key] !== "number" || !Number.isSafeInteger(record[key]) || (record[key] as number) < 0)) throw new SnapshotEditError("stdio.snapshot-edit.invalid-index", String(record.path ?? ""), `snapshot patch ${key} is a non-negative integer`);
+  if (Object.hasOwn(record, "continued") && typeof record.continued !== "boolean") throw new SnapshotEditError("stdio.snapshot-edit.invalid-patch", "", "snapshot patch member continued is a boolean");
+  if (record.operation === "splice" && (record.value === null || (typeof record.value !== "object" && typeof record.value !== "string"))) throw new SnapshotEditError("stdio.snapshot-edit.splice-mismatch", String(record.path), "a splice inserts array items, text or object members");
   const patch = record as unknown as SnapshotPatch;
   validatePatch(patch);
   return patch;
@@ -113,15 +113,15 @@ function steps(snapshot: SnapshotValue, patch: SnapshotPatch): Step[] {
     case "remove": return [{ path: decodePointer(patch.path), edit: { operation: "remove" } }];
     case "move": {
       const from = decodePointer(patch.from), path = decodePointer(patch.path);
-      if (from.length === 0 || path.length === 0 || (path.length > from.length && from.every((segment, i) => path[i] === segment))) return fail("snapshot-edit.invalid-move", path, "a move cannot address the root or a descendant of its source");
+      if (from.length === 0 || path.length === 0 || (path.length > from.length && from.every((segment, i) => path[i] === segment))) return fail("stdio.snapshot-edit.invalid-move", path, "a move cannot address the root or a descendant of its source");
       if (pointer(from) === pointer(path)) return [];
       const value = at(snapshot, from);
       return [{ path: from, edit: { operation: "remove" } }, { path, edit: patch.index === undefined ? { operation: "insert", value } : { operation: "insertAt", value, index: patch.index } }];
     }
     case "rename": {
       const path = decodePointer(patch.path), parent = path.slice(0, -1);
-      if (path.length === 0) return fail("snapshot-edit.root-operation", path, "cannot rename the document root");
-      if (!dictionary(at(snapshot, parent))) return fail("snapshot-edit.not-object", path, "only an object key can be renamed");
+      if (path.length === 0) return fail("stdio.snapshot-edit.root-operation", path, "cannot rename the document root");
+      if (!dictionary(at(snapshot, parent))) return fail("stdio.snapshot-edit.not-object", path, "only an object key can be renamed");
       if (path.at(-1) === patch.key) return [];
       return [{ path, edit: { operation: "remove" } }, { path: [...parent, patch.key], edit: { operation: "insertAt", value: at(snapshot, path), index: memberIndex(snapshot, path)! } }];
     }
@@ -130,13 +130,13 @@ function steps(snapshot: SnapshotValue, patch: SnapshotPatch): Step[] {
 }
 
 function spliceRange(offset: number, remove: number, length: number, path: string[]): [number, number] {
-  return offset + remove <= length ? [offset, offset + remove] : fail("snapshot-edit.index-out-of-bounds", path, "the splice range exceeds the container");
+  return offset + remove <= length ? [offset, offset + remove] : fail("stdio.snapshot-edit.index-out-of-bounds", path, "the splice range exceeds the container");
 }
 
 function textBytes(text: string, start: number, end: number, path: string[]): Uint8Array {
   const bytes = encoder.encode(text);
   const boundary = (at: number) => at === bytes.length || (bytes[at]! & 0xc0) !== 0x80;
-  if (end > bytes.length || !boundary(start) || !boundary(end)) return fail("snapshot-edit.char-boundary", path, "a text splice must address UTF-8 character boundaries");
+  if (end > bytes.length || !boundary(start) || !boundary(end)) return fail("stdio.snapshot-edit.char-boundary", path, "a text splice must address UTF-8 character boundaries");
   return bytes;
 }
 
@@ -150,14 +150,14 @@ function spliceRemoved(container: SnapshotValue, offset: number, remove: number,
     return decoder.decode(textBytes(container, start, end, path).slice(start, end));
   }
   if (dictionary(container)) return Object.fromEntries(Object.entries(container).slice(...spliceRange(offset, remove, Object.keys(container).length, path)));
-  return fail("snapshot-edit.not-container", path, "a splice addresses an array, text or an object");
+  return fail("stdio.snapshot-edit.not-container", path, "a splice addresses an array, text or an object");
 }
 
 function spliceUnits(container: SnapshotValue, value: SnapshotValue, path: string[]): number {
   if (Array.isArray(container) && Array.isArray(value)) return value.length;
   if (typeof container === "string" && typeof value === "string") return byteLength(value);
   if (dictionary(container) && dictionary(value)) return Object.keys(value).length;
-  return fail("snapshot-edit.splice-mismatch", path, "the splice value is not of the addressed container's kind");
+  return fail("stdio.snapshot-edit.splice-mismatch", path, "the splice value is not of the addressed container's kind");
 }
 
 function applySplice(container: SnapshotValue, offset: number, remove: number, value: SnapshotValue, path: string[]): SnapshotValue {
@@ -174,7 +174,7 @@ function applySplice(container: SnapshotValue, offset: number, remove: number, v
   const entries = Object.entries(container as Record<string, SnapshotValue>);
   const [start, end] = spliceRange(offset, remove, entries.length, path);
   const removed = new Set(entries.slice(start, end).map(([key]) => key));
-  for (const key of Object.keys(value as object)) if (!removed.has(key) && entries.some(([existing]) => existing === key)) return fail("snapshot-edit.key-exists", [...path, key], "the object key already exists");
+  for (const key of Object.keys(value as object)) if (!removed.has(key) && entries.some(([existing]) => existing === key)) return fail("stdio.snapshot-edit.key-exists", [...path, key], "the object key already exists");
   return Object.fromEntries([...entries.slice(0, start), ...Object.entries(structuredClone(value as Record<string, SnapshotValue>)), ...entries.slice(end)]);
 }
 
@@ -186,13 +186,13 @@ function applyStep(snapshot: SnapshotValue, step: Step): SnapshotValue {
   }
   const descend = (value: SnapshotValue, depth: number): SnapshotValue => {
     if (depth === path.length) {
-      if (step.edit.operation !== "set") return fail("snapshot-edit.root-operation", path, "only replacement can address the document root");
+      if (step.edit.operation !== "set") return fail("stdio.snapshot-edit.root-operation", path, "only replacement can address the document root");
       return structuredClone(step.edit.value);
     }
     const key = path[depth];
     const leaf = depth + 1 === path.length;
     if (Array.isArray(value)) {
-      if (leaf && step.edit.operation === "insertAt") return fail("snapshot-edit.not-object", path, "positioned insertion requires an object parent");
+      if (leaf && step.edit.operation === "insertAt") return fail("stdio.snapshot-edit.not-object", path, "positioned insertion requires an object parent");
       const position = index(key, value.length, leaf && step.edit.operation === "insert", path);
       const next = value.slice();
       if (!leaf) next[position] = descend(value[position], depth + 1);
@@ -201,14 +201,14 @@ function applyStep(snapshot: SnapshotValue, step: Step): SnapshotValue {
       else next[position] = structuredClone((step.edit as { value: SnapshotValue }).value);
       return next;
     }
-    if (!dictionary(value)) return fail("snapshot-edit.not-container", path, "the addressed parent is a scalar");
+    if (!dictionary(value)) return fail("stdio.snapshot-edit.not-container", path, "the addressed parent is a scalar");
     const exists = Object.hasOwn(value, key);
     const insert = step.edit.operation === "insert" || step.edit.operation === "insertAt";
-    if ((!leaf || !insert) && !exists) return fail("snapshot-edit.path-missing", path, "the addressed field does not exist");
-    if (leaf && insert && exists) return fail("snapshot-edit.key-exists", path, "the object key already exists");
+    if ((!leaf || !insert) && !exists) return fail("stdio.snapshot-edit.path-missing", path, "the addressed field does not exist");
+    if (leaf && insert && exists) return fail("stdio.snapshot-edit.key-exists", path, "the object key already exists");
     if (leaf && step.edit.operation === "insertAt") {
       const entries = Object.entries(value);
-      if (step.edit.index > entries.length) return fail("snapshot-edit.index-out-of-bounds", path, "object insertion index is out of range");
+      if (step.edit.index > entries.length) return fail("stdio.snapshot-edit.index-out-of-bounds", path, "object insertion index is out of range");
       entries.splice(step.edit.index, 0, [key, structuredClone(step.edit.value)]);
       return Object.fromEntries(entries);
     }
@@ -355,7 +355,7 @@ class InversePlanner {
   readonly parts: SnapshotPatch[] = [];
   constructor(readonly budget: number) {}
 
-  private limit(): never { throw new SnapshotEditError("snapshot-edit.inverse-limit", "", "the exact inverse exceeds its bounded number of parts"); }
+  private limit(): never { throw new SnapshotEditError("stdio.snapshot-edit.inverse-limit", "", "the exact inverse exceeds its bounded number of parts"); }
 
   private push(part: SnapshotPatch): void {
     if (this.parts.length >= SNAPSHOT_PATCH_MAX_INVERSE_PARTS) this.limit();
@@ -383,7 +383,7 @@ class InversePlanner {
         return this.place(snapshot, segments.slice(0, -1), segments.at(-1)!, position, 0, inverse.value);
       }
       case "splice": return this.append(decodePointer(inverse.path), inverse.offset, inverse.remove, unitsOf(inverse.value) ?? this.limit());
-      default: throw new SnapshotEditError("snapshot-edit.patch-limit", "", "a pointer-only inverse exceeds the patch budget");
+      default: throw new SnapshotEditError("stdio.snapshot-edit.patch-limit", "", "a pointer-only inverse exceeds the patch budget");
     }
   }
 
@@ -476,7 +476,7 @@ class InversePlanner {
         }
         value = Object.fromEntries(batch);
       }
-      if (next === first && remove === 0) throw new SnapshotEditError("snapshot-edit.patch-limit", text, "a unit of the inverse cannot be split within the patch budget");
+      if (next === first && remove === 0) throw new SnapshotEditError("stdio.snapshot-edit.patch-limit", text, "a unit of the inverse cannot be split within the patch budget");
       this.push({ operation: "splice", path: text, offset: start, remove, value, continued: true });
       start += next - first;
       remove = 0;

@@ -39,7 +39,28 @@ impl Fem3dNumericalChild {
         (terminal, RetainedCloneProgress { copied_items, released_bytes, ..Default::default() })
     }
 
+    /// 🏃️ Most context-free close rungs one close turn runs back to back while it still holds release bytes, fuel and wall budget: every rung stays one owner item or backing under the same grant, the turn just no longer stops after the first one. The turn reports the first rung's item and the summed released bytes, so it still fits its grant.
+    const CLOSE_RUNGS_PER_TURN: usize = 65_536;
+
+    /// 🧹️ One close turn: the context-free rungs repeat inside the turn under the remaining release grant, the rungs that borrow the turn's context (child jobs) stay one per turn.
     pub fn close_step(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), semio_framework_job::OriginalTurnFailure> {
+        let lane = self.close_lane;
+        let (mut terminal, mut progress) = self.close_step_once(cx, grant)?;
+        for _ in 1..Self::CLOSE_RUNGS_PER_TURN {
+            if self.close_lane != lane { break; }
+            let borrows_context = matches!(self.close_lane, 0 | 2 | 4 | 5 | 7 | 8) || self.rejected_pcg_matrix.is_some() || self.rejected_pcg_rhs.is_some() || self.buckling_secondary.is_some();
+            let remaining = grant.maximum_release_bytes.saturating_sub(progress.released_bytes);
+            if terminal || borrows_context || remaining == 0 || progress == RetainedCloneProgress::default() || cx.should_yield() || cx.fuel_remaining() == 0 { break; }
+            cx.consume_fuel(1);
+            let (next_terminal, next) = self.close_step_once(cx, RetainedCloneGrant { maximum_release_bytes: remaining, ..grant })?;
+            terminal = next_terminal;
+            progress.released_bytes += next.released_bytes;
+            if next == RetainedCloneProgress::default() { break; }
+        }
+        Ok((terminal, progress))
+    }
+
+    fn close_step_once(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), semio_framework_job::OriginalTurnFailure> {
         let maximum_bytes = grant.maximum_release_bytes;
         let child = RetainedCloneGrant { maximum_items: 1, ..grant };
         if self.terminal_is_empty() { return Ok(Self::close_rung((true, 0, 0))); }

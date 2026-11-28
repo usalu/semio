@@ -24,3 +24,20 @@ Reproduced with the real plist writer and `launchctl` (`launchd-bootstrap-repro.
 ## Not done
 - A resident service restart is needed for the service-side notice and the launchd change (the client change is picked up per run). I did not restart services while pid 20374 runs.
 - The service closure still changes the implementation on every edit; making generations less frequent (a stable launcher that execs the current code) is a larger change not made here.
+
+## Addendum: the silent abort after a hold (`a9-s-react.log`)
+
+### What the log shows
+`holds this request (3034 s, 3276 s)`, `Planning 1 targets`, `holds this request (806 s)`, `process lives but answers nothing for 121 s ... keeps waiting`, then `silent: The graph service sent nothing for 120 s ... last phase slice`, exit 1. Every window of silence does go through the probe in the exchange (the probe runs at every watch tick, also the second one), and a silence that the probe judges `answered` or `dead` is the plan-lost branch: the client asks again (`reattachMaximum` 5, or a follow of a successor, 64). The final line therefore means one of: reattach budget used up, no successor to follow, or a silence that was none. The old line did not say which.
+
+### Defects found and fixed (`🚪️client/🛰️plan/🟨️.mjs`)
+1. **The client's own stall counted as the service's silence.** The watch is a timer of the client. A client process that the host swaps out (these runs sit for minutes under `swap crowded`) wakes up with `heardAt` 120 s old while the frames of the service wait unread in the socket buffer; the timers phase runs before the data events, so the watch declared silence before it read them. That fits "starved, kept waiting (121 s)" followed at once by "silent". The watch now measures its own lateness: a tick that comes later than one interval after the previous credits the stalled time to `heardAt` and judges nothing in that tick, so the data that arrived meanwhile is read first.
+2. **A reconnect that fails after a silence hid the silence.** When the retry after a silent window could not reach any service (`down`), the thrown error was the bare `down`, and the silence that caused the retry (and its branch) was lost. The error now carries `afterSilence` and the text of the silence ("Before that / Davor: ...").
+3. **The branch that decided was not told.** The final silent verdict now names it, in both languages: `before-welcome` (accepted the connection, no welcome), `hold-expired` (the 30 min hold for a service that answers nothing), `probe-answered` (a fresh connection was answered at once: the service lives but no longer holds this plan), `probe-dead` (no answer and the process is gone), with the service pid and whether the process lives, the seconds of quiet, the generation (first 12 hex digits of the implementation) and how often the client asked again and followed a successor ("Decided by: ... (service pid N, process gone; quiet for S s; generation G; asked again R times, followed a successor F times)"). The structure is `error.planSilence.decision` and `.counts`.
+- No other 120 s timer exists on the slice phase: `planSilenceMilliseconds` is read by the client exchange only; the service sends its own keepalive and the pool heartbeat.
+
+### Tests (`🏡️resident/🧪️tests/🫥️quiet-service`, now 11 pass)
+- hold, then a second silence, then the service is gone, then follow: a fake service whose process (a real `sleep`) lives and answers nothing is held with the bilingual line; the process is killed and the listener closed; at the next silence the probe says dead and the client follows the successor (identify names it) and receives the plan.
+- the final verdict names the branch in both languages with pid and "process gone" when no successor can be followed (`probe-dead`, `pidAlive:false`).
+- a client that is stalled itself (busy loops of 260 ms every 100 ms) with a service that answers after 400 ms is not declared silent.
+- `🚪️client/🔇️silence` 1, `💓️keepalive` 8, `🔐️capability-token` 6, `🚪️client` 8, `🌐️host` 39 still pass.

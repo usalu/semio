@@ -105,3 +105,15 @@ fn a_node_nudge_drags_the_selected_points_and_rebinds_them() {
     let rebound=points::point_id("path",&points::geometry_id(&path.segments).unwrap(),1,semio_s_artifact_draw_drawing_geometry::editing::PathPoint::Anchor).unwrap();
     assert!(emit.effects.contains(&point_selection_effect(&[rebound])),"the point selection follows the moved geometry");
 }
+
+/// ⌨️ Eight nudges planned back to back against the SAME stale base are relative leaves: applied in order to the live document they sum to 8 × step, so a rerun or a rebase never loses one.
+#[test]
+fn eight_back_to_back_nudges_move_the_selection_by_eight_steps() {
+    let base=document();let mut live=base.clone();
+    let mut session=semio_s_artifact_draw_drawing_editor::identity_test::session("selectDirect","nudge-seed");session.interaction.ids=vec!["parent".into()];
+    let plans:Vec<_>=(0..8).map(|_|plan(&base,&session,[10.0,-5.0]).unwrap()).collect();
+    for emit in plans {assert_eq!(emit.artifact_mutations.len(),1);for mutation in emit.artifact_mutations {semio_s_artifact_draw_drawing_mutations::text::apply_drawing_mutation(&mut live,&mutation).unwrap();}}
+    let original=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&base)[0].transform;
+    let moved=semio_s_artifact_draw_drawing_scene::preparation::testkit::scene_nodes(&live)[0].transform;
+    assert!((moved[4]-original[4]-80.0).abs()<1e-9 && (moved[5]-original[5]+40.0).abs()<1e-9,"final position is the original plus 8 steps: {moved:?} from {original:?}");
+}

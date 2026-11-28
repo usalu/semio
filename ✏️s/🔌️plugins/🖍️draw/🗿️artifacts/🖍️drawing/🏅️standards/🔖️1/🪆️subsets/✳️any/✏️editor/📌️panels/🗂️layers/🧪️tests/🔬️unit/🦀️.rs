@@ -107,6 +107,19 @@ fn domain_bound_rows_carry_granularity_and_one_tree_binding() {
     assert!(json.contains("addLayer"), "the add rows keep their own action: {json}");
 }
 
+/// ↕️ Law (d2): the layer tree owns ONE `moveLayer` drop binding and every layer row — nested ones included —
+/// is a reorder source carrying `{layerId}` under the tree-row reorder MIME, so the host can dispatch
+/// `moveLayer` with the released edge and the target row.
+#[test]
+fn layer_rows_are_reorder_sources_under_one_move_layer_drop_binding() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let json = window_body(&oversized_document(3, 2), Vec::new());
+    assert_eq!(json.matches("\"trigger\":\"drop\"").count(), 1, "exactly one tree-level drop binding exists: {json}");
+    assert!(json.contains("moveLayer"), "the drop binding dispatches moveLayer: {json}");
+    assert_eq!(json.matches(DRAWING_LAYER_REORDER_MIME).count(), 5, "every layer row, nested ones included, carries the reorder payload: {json}");
+    assert_eq!(layer_reorder_payload("shape-1"), "{\"layerId\":\"shape-1\"}");
+}
+
 /// 🪢️ Law (e): a row is picked under its own key, so every topology identity is the key of its row; a key the
 /// topology does not know is pruned from the stored selection and reaches neither copy nor delete.
 #[test]

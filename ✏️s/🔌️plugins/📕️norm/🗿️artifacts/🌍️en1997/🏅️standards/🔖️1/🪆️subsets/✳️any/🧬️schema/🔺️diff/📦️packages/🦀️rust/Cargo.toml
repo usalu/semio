@@ -16,6 +16,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1997-diff-rows-foundations = { workspace = true }
+semio-s-artifact-norm-en1997-diff-rows-retention = { workspace = true }
+semio-s-artifact-norm-en1997-diff-rows-ground = { workspace = true }
 serde = { workspace = true, optional = true }
 semio-s-artifact-norm-en1997-diff-proto = { workspace = true }
 semio-s-artifact-norm-en1997-diff-json-schema = { workspace = true }
@@ -35,9 +38,12 @@ semio-s-artifact-norm-en1997-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-en1997-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-en1997-diff-rows-foundations/test-support", "semio-s-artifact-norm-en1997-diff-rows-retention/test-support", "semio-s-artifact-norm-en1997-diff-rows-ground/test-support", "semio-s-artifact-norm-en1997-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 
 [dev-dependencies]
+semio-s-artifact-norm-en1997-diff-rows-foundations = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1997-diff-rows-retention = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1997-diff-rows-ground = { workspace = true, features = ["test-support"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["compliance-testing"] }
 serde = { workspace = true }

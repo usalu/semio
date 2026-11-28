@@ -1,0 +1,61 @@
+{
+ "toolSlotReserve": 16,
+ "cases": [
+  {
+   "name": "a repeat of an owned job is answered with nothing",
+   "freeSlots": 100,
+   "tool": false,
+   "owned": true,
+   "answer": "alreadyOwned"
+  },
+  {
+   "name": "a repeat is nothing even with no slot left",
+   "freeSlots": 0,
+   "tool": true,
+   "owned": true,
+   "answer": "alreadyOwned"
+  },
+  {
+   "name": "a solve with room admits",
+   "freeSlots": 17,
+   "tool": false,
+   "owned": false,
+   "answer": "admit"
+  },
+  {
+   "name": "a solve at the reserve is refused by name",
+   "freeSlots": 16,
+   "tool": false,
+   "owned": false,
+   "answer": "refuse:fixed replay seed slots are reserved for tool jobs"
+  },
+  {
+   "name": "a tool job takes the reserve",
+   "freeSlots": 16,
+   "tool": true,
+   "owned": false,
+   "answer": "admit"
+  },
+  {
+   "name": "a tool job takes the last slot",
+   "freeSlots": 1,
+   "tool": true,
+   "owned": false,
+   "answer": "admit"
+  },
+  {
+   "name": "nothing admits with no slot",
+   "freeSlots": 0,
+   "tool": true,
+   "owned": false,
+   "answer": "refuse:fixed replay seed slots are exhausted"
+  },
+  {
+   "name": "a solve with no slot is exhausted",
+   "freeSlots": 0,
+   "tool": false,
+   "owned": false,
+   "answer": "refuse:fixed replay seed slots are exhausted"
+  }
+ ]
+}

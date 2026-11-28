@@ -57,7 +57,7 @@
     "boundary": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/SpaceBoundary",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Boundary",
@@ -91,18 +91,25 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "reference",
+            "ref": {
+              "kind": "zone"
+            },
+            "role": "value",
+            "label": {
+              "en": "Zone (empty = none)",
+              "de": "Zone (leer = keine)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "reference",
         "role": "value",
         "label": {
           "en": "Zone (empty = none)",
           "de": "Zone (leer = keine)"
-        },
-        "ref": {
-          "kind": "zone"
         },
         "group": "value",
         "order": 60
@@ -119,18 +126,25 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "reference",
+            "ref": {
+              "kind": "material"
+            },
+            "role": "value",
+            "label": {
+              "en": "Floor finish (empty = none)",
+              "de": "Bodenbelag (leer = keiner)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "reference",
         "role": "value",
         "label": {
           "en": "Floor finish (empty = none)",
           "de": "Bodenbelag (leer = keiner)"
-        },
-        "ref": {
-          "kind": "material"
         },
         "group": "value",
         "order": 70
@@ -147,18 +161,25 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "reference",
+            "ref": {
+              "kind": "material"
+            },
+            "role": "value",
+            "label": {
+              "en": "Wall finish (empty = none)",
+              "de": "Wandbelag (leer = keiner)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "reference",
         "role": "value",
         "label": {
           "en": "Wall finish (empty = none)",
           "de": "Wandbelag (leer = keiner)"
-        },
-        "ref": {
-          "kind": "material"
         },
         "group": "value",
         "order": 80
@@ -175,18 +196,25 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "reference",
+            "ref": {
+              "kind": "material"
+            },
+            "role": "value",
+            "label": {
+              "en": "Ceiling finish (empty = none)",
+              "de": "Deckenbelag (leer = keiner)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "reference",
         "role": "value",
         "label": {
           "en": "Ceiling finish (empty = none)",
           "de": "Deckenbelag (leer = keiner)"
-        },
-        "ref": {
-          "kind": "material"
         },
         "group": "value",
         "order": 90

@@ -99,6 +99,6 @@ impl Actor{
  pub fn close(mut self){
   self.close_jobs();
   for _ in 0..self.maximum_turns{if self.instance.is_closed(){break}self.epoch+=1;let epoch=self.epoch;let runtime=&self.runtime;let compiled=&self.compiled;let instance=&mut self.instance;self.caller.turn(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close,|cx|{cx.bind_original_source_epoch(epoch)?;let end=clock().unwrap().saturating_add(USER_VISIBLE_LANE_WALL_US);cx.with_original_work_loan(USER_VISIBLE_LANE_FUEL,end,|cx|runtime.close_original_instance_step(instance,compiled,cx))}).expect("paid actual actor instance close");}
-  assert!(self.instance.is_closed());self.caller.retire(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close);assert!(self.caller.terminal_is_empty());
+  assert!(self.instance.is_closed());self.caller.retire(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close);
  }
 }

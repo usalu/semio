@@ -1,5 +1,5 @@
 {
   "mutation": "changeDiaphragmBuildingId",
   "id": "dia-1",
-  "newBuildingId": "bldg-office2"
+  "newBuildingId": "bldg-office-2"
 }

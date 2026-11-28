@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { isTestLevel, TEST_LEVEL_BUDGET_MS } from "../🎚️budget/🟦️.ts";
-import { runBudgetedTestCommand } from "../🎛️execution/🟦️.ts";
+import { runBudgetedTestCommand, type TestCommandOptions } from "../🎛️execution/🟦️.ts";
 
 const schema=JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json",import.meta.url),"utf8"));
 function admit(policy:VitestPolicyV1):VitestPolicyV1{
@@ -35,7 +35,7 @@ export function vitestArgumentsV1(policy:VitestPolicyV1,args:readonly string[],c
 }
 
 /** ⏱️ Runs the supplied test tool with cancellation and its exact wall-clock budget. */
-export async function runVitestV1(policy:VitestPolicyV1,args:readonly string[],config:string,environment:Readonly<Record<string,string|undefined>>,signal?:AbortSignal):Promise<void>{
+export async function runVitestV1(policy:VitestPolicyV1,args:readonly string[],config:string,environment:Readonly<Record<string,string|undefined>>,signal?:AbortSignal,captureStdout?:TestCommandOptions["captureStdout"]):Promise<void>{
   const coverage=environment.SEMIO_COVERAGE==="1";
-  await runBudgetedTestCommand(coverage?policy.coverageRuntime:policy.runtime,vitestArgumentsV1(policy,args,config,coverage),{cwd:policy.cwd,env:environment,budgetMs:policy.budgetMs,signal,throwOnFailure:true});
+  await runBudgetedTestCommand(coverage?policy.coverageRuntime:policy.runtime,vitestArgumentsV1(policy,args,config,coverage),{cwd:policy.cwd,env:environment,budgetMs:policy.budgetMs,signal,throwOnFailure:true,...(captureStdout?{captureStdout}:{})});
 }

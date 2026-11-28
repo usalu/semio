@@ -19,7 +19,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️Transient
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_os_kernel::DslArtifact, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, by_value_projection)]
 #[artifact(extension = "generation3dview.transient")]
 #[dsl(layout = "lines")]
 pub struct Generation3dViewTransient {

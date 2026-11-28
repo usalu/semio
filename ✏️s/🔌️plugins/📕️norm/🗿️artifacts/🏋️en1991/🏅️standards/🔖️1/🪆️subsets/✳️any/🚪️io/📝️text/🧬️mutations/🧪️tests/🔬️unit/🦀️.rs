@@ -14,3 +14,9 @@ async fn op_text_binary_roundtrip_law() {
         assert_eq!(decoded, mutation, "encode_op/decode_op round-trip mismatch");
     }
 }
+
+#[test]
+fn every_demo_case_resolves_its_ids_and_is_accepted() {
+    let failures = semio_os_store_test_support::mutation_demo_case_failures(&demo_mutation_base(), demo_mutation_cases());
+    assert!(failures.is_empty(), "{} demo case breach(es): {failures:#?}", failures.len());
+}

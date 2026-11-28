@@ -1,0 +1,26 @@
+import {test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {mkdtempSync,writeFileSync,readdirSync,readFileSync,realpathSync,mkdirSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {findRustc} from "../lib4.ts";
+
+const A0="pub struct S{pub x:u32}\nfn private_helper(x:u32)->u32{ x+1 }\npub fn plain(x:u32)->u32{ private_helper(x)*2 }\npub fn uses_vec()->u32{ let mut v:Vec<S>=Vec::new(); v.push(S{x:1}); v.len() as u32 }\npub fn tail()->u32{ 7 }\n";
+const A3=A0.replace("fn private_helper(x:u32)->u32{ x+1 }","fn private_helper(x:u32)->u32{ let f=|v:u32|v+1; f(x) }");
+test("probe ls kinds and nm",async()=>{
+ const rustc=findRustc(),env={...process.env,RUSTC_BOOTSTRAP:"1",RUSTC_WRAPPER:""} as NodeJS.ProcessEnv,out:string[]=[];
+ const dir=realpathSync(mkdtempSync(join(tmpdir(),"h171-probe-")));
+ const build=(name:string,text:string,flags:string[])=>{const d=join(dir,name);mkdirSync(d);writeFileSync(join(d,"a.rs"),text);const r=spawnSync(rustc,["--edition","2021","--crate-name","a","--crate-type","lib","--emit","dep-info,metadata,link","-Zembed-metadata=no","-C","metadata=a","-C","extra-filename=-a","--out-dir",d,...flags,join(d,"a.rs")],{encoding:"utf8",env});if(r.status!==0)out.push("build fail "+r.stderr.slice(0,200));return d;};
+ for(const [label,flags] of [["d2",["-C","opt-level=0","-Zshare-generics=no"]],["d1",["-C","opt-level=0","-Zshare-generics=yes"]],["o3",["-C","opt-level=3"]]] as [string,string[]][]){
+  const d0=build(label+"0",A0,flags),d3=build(label+"3",A3,flags);
+  for(const kind of ["items","root"]){
+   const a=spawnSync(rustc,["-Z","ls="+kind,join(d0,"liba-a.rmeta")],{encoding:"utf8",env}),b=spawnSync(rustc,["-Z","ls="+kind,join(d3,"liba-a.rmeta")],{encoding:"utf8",env});
+   out.push(label+" ls="+kind+" status "+a.status+" len "+a.stdout.length+" equal(a0,a3)="+(a.stdout===b.stdout)+" head: "+a.stdout.replace(/\s+/gu," ").slice(0,380)+(a.stderr?" ERR "+a.stderr.slice(0,100):""));
+  }
+  const nm=(d:string)=>spawnSync("nm",["-gU",join(d,"liba-a.rlib")],{encoding:"utf8"}).stdout.split("\n").filter(l=>/ [TtDdSsBb] /u.test(l)).map(l=>l.split(" ").pop()!).sort();
+  const n0=nm(d0);out.push(label+" nm symbols a0: "+n0.length+" "+n0.join(" ").slice(0,400));
+  const strip=(s:string[])=>s.length;
+  out.push(label+" nm a3 count "+strip(nm(d3)));
+ }
+ throw new Error("\n=====H171\n"+out.join("\n")+"\n=====END");
+},200000);

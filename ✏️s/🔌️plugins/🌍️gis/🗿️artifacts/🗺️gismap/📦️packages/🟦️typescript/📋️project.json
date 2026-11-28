@@ -254,6 +254,10 @@
   },
   "metadata": {
     "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../../../../../🧑‍💻dev/🎭️variants/🌍️gis/💡️services/🧪️tests/🎚️config/🧵️gis-inference-bridge/🟦️.ts",
+        "{projectRoot}/../../../../../../🧑‍💻dev/🎭️variants/🌍️gis/🧩️service-composition/🎚️config/🟦️.ts"
+      ],
       "artifactPackage": {
         "kind": "typescript-artifact-package",
         "source": "../../🟦️.ts",

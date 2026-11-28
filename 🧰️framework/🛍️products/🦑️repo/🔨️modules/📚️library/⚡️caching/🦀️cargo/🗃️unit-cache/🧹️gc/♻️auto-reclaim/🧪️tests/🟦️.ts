@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
-import {autoReclaimDemandBytesV1,autoReclaimDueV1,autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
+import {autoReclaimDemandBytesV1,autoReclaimDueV1,autoReclaimTextV1,collectRustImageV1,readReclaimPhaseV1,requestRustImageReclaimV1,RUST_IMAGE_RECLAIM_POLICY_V1,rustImageReclaimRuleV1,type RustImageReclaimRequestV1} from "../🟦️.ts";
 import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../../💾️storage/🧾️ledger/🟦️.ts";
 import {admitImageHeadroomV1,createHonestMeasureV1} from "../../🏦️headroom/🟦️.ts";
 import {incrementalLockPathV1} from "../../🌱️incremental/🟦️.ts";
@@ -89,7 +89,7 @@ test("the collection is followed by one in-place kick that returns its freed blo
   free=2*GIB;const failed=await requestRustImageReclaimV1(base(root,[],{measure:()=>volume(free),collect:async()=>{free=5*GIB;},kick:async()=>{throw Error("kick failed");}}));
   expect(failed).toEqual({outcome:"reclaimed",availableBytes:5*GIB,freedBytes:3*GIB});
   free=2*GIB;const stop=new AbortController();
-  await expect(requestRustImageReclaimV1(base(root,[],{signal:stop.signal,measure:()=>volume(free),collect:async()=>{},kick:async()=>{stop.abort();throw Error("cancelled");}}))).rejects.toBeDefined();
+  await expect(requestRustImageReclaimV1(base(root,[],{signal:stop.signal,now:()=>Date.now()+hour,measure:()=>volume(free),collect:async()=>{},kick:async()=>{stop.abort();throw Error("cancelled");}}))).rejects.toBeDefined();
  }finally{rmSync(join(root,".."),{recursive:true,force:true});}
 });
 test("concurrent requests of many agents in this process share one reclaim",async()=>{
@@ -177,4 +177,31 @@ test("the honest measure never promises more than the host holds under the image
   expect(measure(inside,96*GIB).freeBytes).toBe(7*GIB);expect(measure(scratchRoot,96*GIB).freeBytes).toBe(50*GIB);
   expect(createHonestMeasureV1(()=>volume(5*GIB),{host:()=>50*GIB})(inside,96*GIB).freeBytes).toBe(5*GIB);
  }finally{rmSync(scratchRoot,{recursive:true,force:true});}
+});
+
+test("a waiter is bounded: it names the holder and its phase, proceeds at once when the image has room and after the wait limit when it has not, and never waits for a holder that keeps the claim",async()=>{
+ const root=join(scratch(),"u");mkdirSync(join(root,"k"),{recursive:true});
+ try{
+  const locks=join(root,RUST_IMAGE_RECLAIM_POLICY_V1.claim?"k":"k");
+  writeFileSync(join(locks,RUST_IMAGE_RECLAIM_POLICY_V1.phaseFile),JSON.stringify({pid:30496,phase:"units:scan",atMs:1000}));
+  let clock=0,called=0;const lines:string[]=[],holder=()=>({pid:30496,startMs:1,atMs:1000,command:"script.ts cargo test --manifest-path x"});
+  const stuck=await requestRustImageReclaimV1(base(root,lines,{measure:()=>volume(GIB),claim:()=>undefined,holder,now:()=>clock,sleep:async ms=>{clock+=ms*40;},collect:async()=>{called++;}}));
+  expect(stuck.outcome).toBe("proceeded");expect(called).toBe(0);expect(clock).toBeGreaterThanOrEqual(RUST_IMAGE_RECLAIM_POLICY_V1.joinMaximumMilliseconds);
+  const waiting=lines.find(line=>line.includes("already reclaiming"))!;expect(waiting).toContain("pid 30496");expect(waiting).toContain("phase units:scan");expect(lines.some(line=>line.includes("wait limit is reached"))).toBe(true);
+  const german:string[]=[];clock=0;
+  const roomy=await requestRustImageReclaimV1({...base(root,german,{measure:()=>volume(8*GIB),claim:()=>undefined,holder,now:()=>clock,sleep:async()=>{},collect:async()=>{called++;}}),language:"de"});
+  expect(roomy.outcome).toBe("proceeded");expect(german.some(line=>line.includes("PID 30496")&&line.includes("Phase units:scan"))).toBe(true);expect(german.some(line=>line.includes("das Image hat Platz"))).toBe(true);expect(called).toBe(0);
+ }finally{rmSync(join(root,".."),{recursive:true,force:true});}
+});
+
+test("a reclaim that leaves the image due is not started again by any process within the cooldown, so the holder cannot take the claim over and over; the phase is published while it runs",async()=>{
+ const root=join(scratch(),"u");mkdirSync(join(root,"k"),{recursive:true});
+ try{
+  let clock=1_000_000,called=0,released=0;const lines:string[]=[],claim=()=>({path:"x",waitedMs:0,release(){released++;}});
+  const options=base(root,lines,{measure:()=>volume(GIB),now:()=>clock,claim,collect:async request=>{called++;request.progress("units:scan",1,2);expect(readReclaimPhaseV1(join(root,"k"))?.phase).toBe("units:scan");}});
+  expect((await requestRustImageReclaimV1(options)).outcome).toBe("nothing");
+  const other=await requestRustImageReclaimV1({...options,measure:()=>volume(2*GIB)});expect(other.outcome).toBe("cooling");expect(called).toBe(1);
+  clock+=RUST_IMAGE_RECLAIM_POLICY_V1.stillDueCooldownMilliseconds+1;
+  expect((await requestRustImageReclaimV1(options)).outcome).toBe("nothing");expect(called).toBe(2);expect(released).toBe(2);
+ }finally{rmSync(join(root,".."),{recursive:true,force:true});}
 });

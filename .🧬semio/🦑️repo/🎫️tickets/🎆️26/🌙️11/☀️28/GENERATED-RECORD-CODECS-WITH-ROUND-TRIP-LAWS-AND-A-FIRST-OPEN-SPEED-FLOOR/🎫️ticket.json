@@ -1,11 +1,17 @@
 {
   "title": "Generated Record Codecs With Round-Trip Laws and a First-Open Speed Floor",
   "emoji": "🔁",
-  "status": "open",
+  "status": "closed",
   "description": "Make saved-data mismatches and slow paths visible in seconds (wave-4 worker feedback, ticket 26/11/13 FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION, wave-1127/proposal-review-worker-speedups-4.md). (1) Generate both sides (writer and reader) of each persisted data format from one schema declaration, plus a round-trip law test (save -\u003e load -\u003e equal) per format; start with the format behind the most recent save/load mismatch (host-capacity grant record: row + .stats + .format sidecars, writer/reader skew 2026-11-28, H110). (2) A speed floor benchmark: a real plugin's first open measured against a declared minimum speed, run in CI, reusing `repo bench`, so an unoptimised slow path cannot pass for a broken feature. Done = one format generated from its declaration with a passing round-trip law, and the first-open benchmark wired with a floor; written up in the ticket folder.",
+  "summary": "Worker feedback wave 5. (1) Speed floor:\n- I ran the live first-open probe twice on fleet workers through the test-file remote port.\n  - g1-m01: refused because of my proof's own environment (fixed).\n  - g1-m15: the build is refused upstream, because semio-plugin-interpreter exceeds its source boundary (263281 of 262144 bytes; a peer grew it today). The floor therefore still has no real measurement.\n- Staged per-step time limits with a fail-fast probe and handed them to the train via wave-1127/handover-open-steps.md.\n  - Steps: build, compile, instantiate, each turn (limit derived from the floor), and one codec genesis answer.\n  - Rust panics at the end of an overrun step. The TS runner kills a running overrun step on an injected clock.\n  - Python oracle, fixture and Ajv cover limits, overruns and progress lines.\n  - Proven 11/11 on worker g1-m15. The Rust part has not been compiled; the train's Rust check is blocked by the same crate boundary.\n- Function names in prototype builds: investigated, not changed, because there is no evidence yet. wasm-opt stripping runs only in release mode.\n(2) Codec: the next format, the waiter row (no format identity; older readers reclaim newer rows), is planned and must stack on stage-grant-record.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2804"
+  },
   "goal": "🎯aioptimizedrepo",
   "sessions": [
-    "3cd93264-fa55-4925-9961-500dd599644f"
+    "3cd93264-fa55-4925-9961-500dd599644f",
+    "0fa6fbca-0ef4-438e-b84e-45e5aedca463",
+    "8a6d7f00-bf76-4423-8aaa-632d9709139d"
   ],
   "interactions": [
     {
@@ -17,6 +23,74 @@
       "checkpoint": "",
       "prompt": "Make saved-data mismatches and slow paths visible in seconds (wave-4 worker feedback, ticket 26/11/13 FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION, wave-1127/proposal-review-worker-speedups-4.md). (1) Generate both sides (writer and reader) of each persisted data format from one schema declaration, plus a round-trip law test (save -\u003e load -\u003e equal) per format; start with the format behind the most recent save/load mismatch (host-capacity grant record: row + .stats + .format sidecars, writer/reader skew 2026-11-28, H110). (2) A speed floor benchmark: a real plugin's first open measured against a declared minimum speed, run in CI, reusing `repo bench`, so an unoptimised slow path cannot pass for a broken feature. Done = one format generated from its declaration with a passing round-trip law, and the first-open benchmark wired with a floor; written up in the ticket folder.",
       "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 04:21:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "(1) A new domain-neutral persisted-record generator is live: 🧬️schema/💾️persistence. It takes one schema declaration per record and generates both its writer and its reader. A generic round-trip law and a freshness check come with it. Its tests (9) use a Python oracle and Ajv and pass in 0.4 s. The grant record of host-capacity (the format behind the 2026-11-28 save/load mismatch) now has a GrantRecord declaration and a generated codec, 💾️grant-record/🤖️generated. All five writers and all readers, including seven raw row reads that ignored the format identity, were moved onto the codec. Protocol.grantFormat and Protocol.formatSuffix were deleted. A new 🔁️round-trip law test (5 tests, 0.6 s) covers it. This is staged in stage-grant-record: repo land check was green, but the landing is blocked only by a peer's type error in native-build/component-pass:248, so it is handed to the landing train. (2) The speed floor is live: repo bench has a new probe kind `open` and the blocking objective first-open-dag-editor-fuel-rate-min, which requires at least 8 M guest fuel/s on the first open of the shipped dag editor. The floor is declared in the SLO JSON. CI job first-open-floor runs it. Its tests (8) and the bench core tests (49) pass. Unverified: the Rust probe has not compiled because semio-framework-job is broken upstream, and there is no real measurement yet.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🗃️💻️os🗃️🔨️modules🗃️🔌️plugin🗃️🖥️host🗃️🧪️tests🗃️🔬️ownedinstanceopen💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📏️incremental🗃️🏎️bench🗃️🎯️slo⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📏️incremental🗃️🏎️bench🗃️🏃️runner💻🟦️"
+        },
+        {
+          "path": "🛅github🗃️workflows⚙️buildsystem"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📏️incremental🗃️🏎️bench🗃️⌨️command💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📏️incremental🗃️🏎️bench💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️📏️incremental🗃️🏎️bench🗃️🧬️schema⚙️🔣️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-28 18:15:48",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Fleet coordinator: the component-pass peer error is fixed live. Re-check the stage-grant-record bases against live, rebase onto peer changes, and hand it to the H129 landing train via wave-1127/handover-grant-codec.md (no repo land check on this Mac)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 18:48:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "stage-grant-record is rebased onto live and handed to landing train H129 via fleet ticket wave-1127/handover-grant-codec.md (first line \"ready to land: \u003cpath\u003e\").\n\nFour bases had drifted. They were merged three-way, with one conflict, in decision, resolved by keeping both sides.\n\nA peer added Grant.wantedMegabytes without raising the format, so the stage:\n- raises GrantRecord.format.version to 2 (fingerprint b3e3f7ec…) and regenerates the codec\n- covers the new field in the round-trip samples\n- shifts the foreign-row fixture and adds an older-format row\n- stages five tests that hard-coded format 1\n\nOverlay checks:\n- tsc is clean.\n- Passing: round-trip 5/5, foreign-row 4/4, grant-record 4/4, plan-booking 3/3, gate 34/0.\n- The rest of the host-capacity suite fails only on load flakes and environment failures that also occur live.\n\nrepo land check was not run, as asked."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-28 19:38:24",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Fleet coordinator, new worker feedback: (1) finish the first-open speed floor (compile the Rust probe, measure on a real plugin, calibrate), then add time limits for key hot paths (e.g. processing one answer) enforced by native benchmark tests, keep function names in prototype builds so browser profiles are readable, and make the probe fail fast when a step exceeds its limit instead of waiting out a 20-minute window. (2) Generate both sides of each saved-data format from one declaration (top item, confirmed twice). No repo land check or heavy builds on this Mac; prove on fleet workers; hand stages to the landing train via a `ready to land:` handover in wave-1127."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 20:17:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "Worker feedback wave 5. (1) Speed floor:\n- I ran the live first-open probe twice on fleet workers through the test-file remote port.\n  - g1-m01: refused because of my proof's own environment (fixed).\n  - g1-m15: the build is refused upstream, because semio-plugin-interpreter exceeds its source boundary (263281 of 262144 bytes; a peer grew it today). The floor therefore still has no real measurement.\n- Staged per-step time limits with a fail-fast probe and handed them to the train via wave-1127/handover-open-steps.md.\n  - Steps: build, compile, instantiate, each turn (limit derived from the floor), and one codec genesis answer.\n  - Rust panics at the end of an overrun step. The TS runner kills a running overrun step on an injected clock.\n  - Python oracle, fixture and Ajv cover limits, overruns and progress lines.\n  - Proven 11/11 on worker g1-m15. The Rust part has not been compiled; the train's Rust check is blocked by the same crate boundary.\n- Function names in prototype builds: investigated, not changed, because there is no evidence yet. wasm-opt stripping runs only in release mode.\n(2) Codec: the next format, the waiter row (no format identity; older readers reclaim newer rows), is planned and must stack on stage-grant-record."
     }
   ]
 }

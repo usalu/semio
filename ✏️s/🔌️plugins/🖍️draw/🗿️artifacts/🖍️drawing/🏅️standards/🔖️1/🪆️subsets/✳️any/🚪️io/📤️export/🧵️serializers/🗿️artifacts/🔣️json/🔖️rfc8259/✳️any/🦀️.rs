@@ -12,14 +12,19 @@ use semio_s_artifact_stdio_json::JsonSnapshot;
 
 pub const JSON_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.json", standard: StandardId("rfc8259"), subset: SubsetId::ANY };
 
+/// 🔣️ The pretty RFC 8259 text of one drawing document, shared by the borrowed serializer and the owned export job.
+pub fn drawing_snapshot_json_text(from: &DrawingSnapshot) -> String {
+    let value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(from));
+    write_json_pretty(&JsonSnapshot::from_value(value).value)
+}
+
 pub struct DrawingIntoJson;
 
 impl Serializer<DrawingSnapshot> for DrawingIntoJson {
     const INTO: Dialect = JSON_DIALECT;
     const FIDELITY: IoFidelity = IoFidelity::Exact;
+    const OWNED_FACTORY: Option<semio_os_kernel::io::io_mechanism::OwnedSerializerFactory> = Some(crate::owned::JSON_FACTORY);
     async fn serialize(from: &DrawingSnapshot, _: &ArchiveChildren, _control: &mut semio_os_kernel::io::io_mechanism::IoRunControl<'_, '_>) -> IoResult<IoPayload> {
-        let value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(from));
-        let json = JsonSnapshot::from_value(value);
-        Ok(IoOutcome::clean(IoPayload::Text(write_json_pretty(&json.value))))
+        Ok(IoOutcome::clean(IoPayload::Text(drawing_snapshot_json_text(from))))
     }
 }

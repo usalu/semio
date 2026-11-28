@@ -210,7 +210,7 @@ test("objectives are selected by id, probe, kind or all, probes are paired with 
  expect(python("select",fixture.selection.map(row=>({set:row.set,ids:row.ids,tools:row.tools})))!.map((row:any)=>row.pairs)).toEqual(fixture.selection.map(row=>row.pairs));
  const all=benchSelectV1(set,"all",["nx","bazel"]);
  expect(all[0]!.probe.cold).toBe(true);
- const fleet=set.probes.filter(row=>row.kind==="fleet").length;
+ const fleet=set.probes.filter(row=>row.kind==="fleet"||row.kind==="open").length;
  expect(all.filter(pair=>pair.tool==="neutral").length).toBe(1+fleet);
  const single=set.probes.filter(row=>row.kind==="planning").length;
  expect(all.length).toBe((set.probes.length-single-fleet)*2-1+single+fleet);

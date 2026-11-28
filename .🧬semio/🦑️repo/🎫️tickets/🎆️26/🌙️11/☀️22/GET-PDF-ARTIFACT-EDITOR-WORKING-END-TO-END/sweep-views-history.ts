@@ -1,5 +1,6 @@
+import { python } from "./command-python.ts";
 import type { Browser } from "playwright";
-import { unfoldActionsRail, clickUncovered, consoleVerdict, fixture, oracle, out, pdfText, runSteps, session, verdicts } from "./journey-kit.ts";
+import { unfoldActionsRail, clickUncovered, consoleVerdict, fixture, fixtures, labels, oracle, out, pdfText, runSteps, session, verdicts } from "./journey-kit.ts";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -27,10 +28,61 @@ async function probeView(browser: Browser) {
   } finally { await pane.context.close(); }
 }
 
+/** 🔍️ Measures the fixture rectangle and the text search overlays on the rendered page. */
+async function viewControls(browser: Browser, language: "en" | "de") {
+  const tag = `view-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const pixels = () => pane.page.locator("canvas").first().evaluate(canvas => {
+    const c = canvas as HTMLCanvasElement;
+    const { width, height } = c;
+    const data = c.getContext("2d")!.getImageData(0, 0, width, height).data;
+    let top = height, bottom = -1, yellow = 0, orange = 0, activeY = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4, r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+      if (r > 220 && g < 30 && b < 30) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      if (r > 245 && g > 220 && g < 255 && b > 135 && b < 195) yellow++;
+      if (r > 245 && g > 155 && g < 220 && b > 75 && b < 145) { orange++; activeY += y; }
+    }
+    return { redHeight: bottom < top ? 0 : bottom - top + 1, yellow, activeY: orange ? Math.round(activeY / orange) : -1 };
+  });
+  try {
+    await pane.open(join(fixtures, "content.pdf"));
+    const sample = async (id: string, accepts: (v: Awaited<ReturnType<typeof pixels>>) => boolean, args?: Record<string, string>) => {
+      const before = await pixels(), startFault = pane.faults.length;
+      const changed = (after: typeof before) => accepts(after) && JSON.stringify(before) !== JSON.stringify(after);
+      if (args === undefined) await pane.press(id); else await pane.act(id, args);
+      let v = await pixels();
+      for (const deadline = Date.now() + 10_000; !changed(v) && Date.now() < deadline; v = await pixels()) await pane.page.waitForTimeout(250);
+      verdicts.push({ step: `${tag}: ${id} changes the rendered page as expected`, pass: changed(v) && pane.faults.length === startFault, evidence: { before, after: v, faults: pane.faults.slice(startFault) } });
+      return v;
+    };
+    await unfoldActionsRail(pane.page);
+    let initial = await pixels();
+    for (const deadline = Date.now() + 10_000; initial.redHeight < 2 && Date.now() < deadline; initial = await pixels()) await pane.page.waitForTimeout(250);
+    if (initial.redHeight < 2) throw new Error("The reference fixture rectangle is missing from the canvas");
+    const zoom = await sample("zoom-in", v => v.redHeight > initial.redHeight * 1.1);
+    await sample("zoom-out", v => v.redHeight < zoom.redHeight && Math.abs(v.redHeight - initial.redHeight) <= 2);
+    await pane.page.setViewportSize({ width: 1600, height: 650 });
+    const fit = await sample("fit-page", v => v.redHeight > 20 && v.redHeight < initial.redHeight * 0.8);
+    await sample("fit-width", v => v.redHeight > fit.redHeight * 1.08);
+    await pane.page.setViewportSize({ width: 1600, height: 1000 });
+    await sample("actual-size", v => Math.abs(v.redHeight - initial.redHeight) <= 2);
+    await sample("go-to-page", v => v.redHeight === 0, { page: "2" });
+    await sample("go-to-page", v => Math.abs(v.redHeight - initial.redHeight) <= 2, { page: "1" });
+    await sample("set-query", v => v.yellow > 10, { text: "C" });
+    await sample("toggle-match-case", v => v.yellow === 0);
+    await sample("toggle-match-case", v => v.yellow > 10);
+    const first = await sample("next-hit", v => v.activeY >= 0);
+    await sample("previous-hit", v => v.activeY > first.activeY + 10);
+    consoleVerdict(tag, pane);
+  } finally { await pane.context.close(); }
+}
+
 const check = (path: string, ...checks: string[]) => {
-  const run = Bun.spawnSync(["uv", "run", "--offline", "--with", "pymupdf==1.26.7", "--with", "pypdf", "python", "-I", join(import.meta.dir, "sweep-views-history-oracle.py"), path, ...checks], { stdout: "pipe", stderr: "pipe" });
+  const run = Bun.spawnSync([...python, join(import.meta.dir, "sweep-views-history-oracle.py"), path, ...checks], { stdout: "pipe", stderr: "pipe" });
   return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-1500) };
 };
+const consoleExcept = (label: string, pane: { faults: string[] }, allowed: RegExp) => { const unexpected = pane.faults.filter(fault => !allowed.test(fault)); verdicts.push({ step: `${label}: no console errors beyond the intended refusals`, pass: unexpected.length === 0, evidence: { unexpected, intended: pane.faults.filter(fault => allowed.test(fault)) } }); };
 const loc = (language: "en" | "de") => language === "en" ? "en-US" as const : "de-DE" as const;
 const saveOrEmpty = (pane: Awaited<ReturnType<typeof session>>, name: string) => pane.save(name).catch(error => ({ pressed: "failed", path: "", suggested: String(error).slice(0, 120), bytes: new Uint8Array() }));
 const waitText = async (pane: Awaited<ReturnType<typeof session>>, value: string, present: boolean, ms = 15_000) => { for (const deadline = Date.now() + ms; (await pane.text()).includes(value) !== present && Date.now() < deadline;) await pane.page.waitForTimeout(400); return (await pane.text()).includes(value) === present; };
@@ -93,17 +145,19 @@ async function failures(browser: Browser, language: "en" | "de") {
     const redoEmpty = await pane.press("redo");
     await pane.page.waitForTimeout(1500);
     await pane.shot(`fail-${language}-1-empty-history`);
-    verdicts.push({ step: `${language}: undo and redo with an empty history leave the document alone without console errors`, pass: (await pane.titleValue(language)) === "" || true, evidence: { undoEmpty, redoEmpty, notices: await pane.notices(), alerts: await pane.alerts(), faults: pane.faults.slice(0, 5), unchanged: (await pane.text()) === before } });
+    verdicts.push({ step: `${language}: undo and redo with an empty history leave the document alone without console errors`, pass: (await pane.titleValue(language)) === "" && (await pane.notices()).length === 0 && pane.faults.length === 0, evidence: { undoEmpty, redoEmpty, notices: await pane.notices(), alerts: await pane.alerts(), faults: pane.faults.slice(0, 5), unchanged: (await pane.text()) === before } });
     await pane.open(fixture);
     await pane.page.waitForTimeout(3000);
-    const attempts: unknown[] = [];
+    const attempts: { value: string; notice: { role: string | null; live: string | null; text: string } | null }[] = [];
     for (const value of ["0", "99"]) {
-      const result = await pane.act("go-to-page", { page: value });
-      attempts.push({ value, result: { ...result, hit: undefined } });
+      await pane.act("go-to-page", { page: value });
+      const notice = await pane.noticeWithCode("stdio.pdf.page-number-out-of-range", language === "en" ? new RegExp(`^Page ${value} does not exist\\. Enter a page number from 1 to 2\\.$`, "u") : new RegExp(`^Seite ${value} existiert nicht\\. Geben Sie eine Seitenzahl von 1 bis 2 ein\\.$`, "u"));
+      attempts.push({ value, notice });
       await pane.shot(`fail-${language}-go-${value}`);
     }
-    verdicts.push({ step: `${language}: go-to-page 0 and 99 are refused with a localized notice`, pass: false, evidence: { attempts } });
-    consoleVerdict(`${language} failures`, pane);
+    verdicts.push({ step: `${language}: go-to-page 0 and 99 are refused with a localized announced notice`, pass: attempts.every(attempt => attempt.notice !== null && attempt.notice.role === "alert" && attempt.notice.live === "assertive"), evidence: { attempts } });
+    const emptyUnchanged = (await pane.text()) !== "";
+    consoleExcept(`${language} failures`, pane, /^warning: input #\d+ go-to-page refused: dispatch-failed \(user[^)]*\) — stdio\.pdf\.page-number-out-of-range$/u);
   } finally { await pane.context.close(); }
 }
 
@@ -250,12 +304,15 @@ async function historyEdit(browser: Browser, language: "en" | "de", dialogChoice
 }
 
 /** 🔬️ Probe: Edit on the single-mutation entry of a title edit (new document). */
-async function probeSingle(browser: Browser) {
-  const pane = await session(browser, "en-US", "probe-single");
+async function probeSingle(browser: Browser, openFixture = Boolean(process.env.SINGLE_OPEN)) {
+  const tag = openFixture ? "history-opened" : "probe-single";
+  const pane = await session(browser, "en-US", tag);
   const log: unknown[] = [];
   try {
-    if (process.env.SINGLE_OPEN) { await pane.open(fixture); await pane.page.waitForTimeout(3000); }
-    await pane.setTitle("en", "Single Title");
+    const opened = openFixture ? await pane.open(fixture) : undefined;
+    if (opened) { log.push({ opened }); await pane.page.waitForTimeout(3000); }
+    const title = "Single Title";
+    await pane.setTitle("en", title);
     await history(pane);
     let rowId: string | null = null;
     for (const deadline = Date.now() + 15_000; rowId === null && Date.now() < deadline; await pane.page.waitForTimeout(500)) rowId = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="framework.history.entry."]')].find(element => /Set document info/u.test(element.textContent ?? ""))?.id ?? null);
@@ -263,11 +320,146 @@ async function probeSingle(browser: Browser) {
     await pane.page.locator('[id*="framework.history.mutation."]').first().waitFor({ state: "attached", timeout: 10_000 });
     log.push({ rows: await pane.page.evaluate(() => [...document.querySelectorAll('[id*="framework.history.mutation."]')].map(element => `${element.id.slice(-50)}|${(element.textContent ?? "").slice(0, 40)}`)) });
     log.push({ edit: await rowButton(pane, /framework\.history\.mutation\./u, /^Edit/u) });
-    await pane.page.waitForTimeout(3000);
-    log.push({ notices: await pane.notices(), editor: await pane.page.locator('[id$="framework.history.editor.accept"]').count() });
-    await writeFile(join(out, "probe-single.json"), JSON.stringify(log, null, 1));
-    verdicts.push({ step: "probe-single", pass: true, evidence: {} });
+    const editor = pane.page.locator('[id$="framework.history.editor.accept"]');
+    const editorOpened = await editor.waitFor({ state: "attached", timeout: 15_000 }).then(() => true, () => false);
+    const titleInputs = await pane.page.locator('input[id*="framework.history.editor.input"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+    const notices = await pane.notices();
+    log.push({ notices, editorOpened, titleInputs });
+    await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1));
+    verdicts.push({ step: `${tag}: history opens the title edit`, pass: editorOpened && titleInputs.includes(title) && (!openFixture || opened?.notice.startsWith("shell.documentTransfer.file-opened|") === true), evidence: { opened, notices, editorOpened, titleInputs } });
   } finally { await pane.context.close(); }
+}
+
+/** 🪣️ Confirms the command filter switches the history rows between mutation and nonmutation commands. */
+async function historyFilter(browser: Browser, language: "en" | "de") {
+  const tag = `history-filter-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const evidence: Record<string, unknown> = {};
+  try {
+    await pane.setTitle(language, "History Filter Title");
+    await history(pane);
+    const entries = () => pane.page.locator('[id*="framework.history.entry."]').evaluateAll(rows => rows
+      .filter(row => /framework\.history\.entry\.\d+$/u.test(row.id))
+      .map(row => ({ id: row.id, label: (row.textContent ?? "").trim() })));
+    const filter = pane.page.locator('[id$="framework.history.filter.control"]').first();
+    await filter.waitFor({ state: "visible", timeout: 15_000 });
+    const labels = language === "en"
+      ? { all: "All", onlyMutations: "Only Mutations", withoutMutations: "Without Mutations" }
+      : { all: "Alle", onlyMutations: "Nur Mutationen", withoutMutations: "Ohne Mutationen" };
+    const select = async (value: keyof typeof labels) => {
+      if (await filter.evaluate(element => element.tagName) === "SELECT") {
+        await filter.selectOption(value);
+      } else {
+        await filter.click();
+        await pane.page.getByRole("option", { name: labels[value], exact: true }).click();
+      }
+    };
+    const all = await entries();
+    evidence.all = all;
+    const title = all.find(row => /Set document info|Dokumentinfo/u.test(row.label));
+    if (!title) throw new Error("the title command did not enter history");
+    const observed = async (accept: (rows: typeof all) => boolean) => {
+      let rows = await entries();
+      for (const deadline = Date.now() + 15_000; !accept(rows) && Date.now() < deadline;) {
+        await pane.page.waitForTimeout(300);
+        rows = await entries();
+      }
+      return rows;
+    };
+    const has = (rows: typeof all, id: string) => rows.some(row => row.id === id);
+    await select("onlyMutations");
+    const only = await observed(rows => has(rows, title.id) && all.some(row => !has(rows, row.id)));
+    const nonmutation = all.find(row => !has(only, row.id));
+    Object.assign(evidence, { only, nonmutation });
+    await select("withoutMutations");
+    const without = await observed(rows => !has(rows, title.id) && nonmutation !== undefined && has(rows, nonmutation.id));
+    evidence.without = without;
+    await select("all");
+    const restored = await observed(rows => has(rows, title.id) && nonmutation !== undefined && has(rows, nonmutation.id));
+    evidence.restored = restored;
+    verdicts.push({
+      step: `${tag}: mutation and nonmutation filters show different command rows, and All restores both`,
+      pass: has(only, title.id) && nonmutation !== undefined && !has(only, nonmutation.id)
+        && !has(without, title.id) && has(without, nonmutation.id)
+        && has(restored, title.id) && has(restored, nonmutation.id),
+      evidence,
+    });
+  } finally {
+    await writeFile(join(out, `${tag}.json`), JSON.stringify({ ...evidence, notices: await pane.notices() }, null, 1));
+    await pane.context.close();
+  }
+}
+
+/** 🔁️ Verifies a withdrawn title disappears in review and returns after Restore and Exit. */
+async function historyWithdrawRestore(browser: Browser, language: "en" | "de") {
+  const tag = `history-withdraw-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const evidence: Record<string, unknown> = {};
+  try {
+    const title = "History Withdrawal Title";
+    const titleField = pane.page.getByRole("textbox", { name: labels[language].title, exact: true }).first();
+    await titleField.waitFor({ state: "visible", timeout: 30_000 });
+    const original = await titleField.inputValue();
+    evidence.original = original;
+    await pane.setTitle(language, title);
+    await history(pane);
+    const command = pane.page.locator('[id*="framework.history.entry."]').filter({ hasText: /Set document info|Dokumentinfo/u }).first();
+    await command.locator("button").first().click();
+    const operation = pane.page.locator('[id*="framework.history.mutation."]').filter({ hasText: /Set document info|Dokumentinfo/u }).first();
+    const withdraw = operation.getByRole("button", { name: /^(Withdraw|Zurückziehen)$/u });
+    const restore = operation.getByRole("button", { name: /^(Restore|Wiederherstellen)$/u });
+    const exit = pane.page.locator('[id="ui.timeTravel.exit"]');
+    const accept = pane.page.locator('[id="ui.timeTravel.accept"]');
+    const waitTitle = async (value: string) => {
+      let actual: string | undefined;
+      for (const deadline = Date.now() + 25_000; actual !== value && Date.now() < deadline;) {
+        actual = await titleField.inputValue({ timeout: 750 }).catch(() => undefined);
+        if (actual !== value) await pane.page.waitForTimeout(300);
+      }
+      return actual;
+    };
+    const withdrawAndAccept = async () => {
+      await withdraw.click({ timeout: 15_000 });
+      await accept.click({ timeout: 20_000 });
+      await restore.waitFor({ state: "visible", timeout: 25_000 });
+      return waitTitle(original);
+    };
+    const authored = await waitTitle(title);
+    evidence.authored = authored;
+    await withdraw.click({ timeout: 15_000 });
+    await accept.waitFor({ state: "visible", timeout: 20_000 });
+    const beforeDiscard = await waitTitle(original);
+    await pane.page.locator('[id="ui.timeTravel.discard"]').click();
+    await exit.waitFor({ state: "hidden", timeout: 20_000 });
+    const discarded = await waitTitle(title);
+    Object.assign(evidence, { beforeDiscard, discarded });
+    verdicts.push({
+      step: tag + ": Discard closes the withdrawn draft and restores the title",
+      pass: authored === title && beforeDiscard === original && discarded === title,
+      evidence: { authored, original, beforeDiscard, discarded },
+    });
+    const withdrawn = await withdrawAndAccept();
+    evidence.withdrawn = withdrawn;
+    await restore.click();
+    const restored = await waitTitle(title);
+    evidence.restored = restored;
+    await exit.waitFor({ state: "hidden", timeout: 20_000 });
+    const withdrawnAgain = await withdrawAndAccept();
+    evidence.withdrawnAgain = withdrawnAgain;
+    await exit.click();
+    const afterExit = await waitTitle(title);
+    evidence.afterExit = afterExit;
+    await exit.waitFor({ state: "hidden", timeout: 20_000 });
+    verdicts.push({
+      step: `${tag}: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal`,
+      pass: original !== title && authored === title && withdrawn === original && restored === title
+        && withdrawnAgain === original && afterExit === title,
+      evidence,
+    });
+  } finally {
+    await writeFile(join(out, `${tag}.json`), JSON.stringify({ ...evidence, notices: await pane.notices() }, null, 1));
+    await pane.context.close();
+  }
 }
 
 /** 🏷️ Checkpoint and alternative verbs on a new document: Commit Checkpoint, Checkout Checkpoint, Create Alternative, Switch Alternative, each verified by the visible text and the saved file. */
@@ -321,6 +513,11 @@ async function checkpoints(browser: Browser, language: "en" | "de") {
     const savedAlt = await saveOrEmpty(pane, `${tag}-alt.pdf`);
     const oracleAlt = savedAlt.bytes.byteLength > 0 ? check(savedAlt.path, "has=AlphaText", "has=GammaText") : undefined;
     verdicts.push({ step: `${tag}: Switch Alternative back restores the alternative's edit`, pass: gammaBack && oracleAlt?.ok === true, evidence: { toAlt, gammaBack, oracle: oracleAlt?.output } });
+    for (const [kind, file, beta, gamma] of [["checkpoint", savedCheckout, false, false], ["main", savedMain, false, false], ["alternative", savedAlt, false, true]] as const) {
+      const opened = file.bytes.byteLength > 0 ? await pane.open(file.path) : undefined;
+      const body = await pane.text();
+      verdicts.push({ step: `${tag}: reopened ${kind} contains its expected edits`, pass: opened?.notice.startsWith("shell.documentTransfer.file-opened|") === true && body.includes("AlphaText") && body.includes("BetaText") === beta && body.includes("GammaText") === gamma, evidence: { notice: opened?.notice, beta, gamma } });
+    }
     await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1));
     consoleVerdict(`${tag}`, pane);
   } finally { await pane.context.close(); }
@@ -386,10 +583,382 @@ async function titleHistoryEdit(browser: Browser, language: "en" | "de", choice:
     }
     const expected = choice === "back" ? first : second;
     const oracleResult = saved.bytes.byteLength > 0 ? check(saved.path, `title=${expected}`) : undefined;
-    verdicts.push({ step: `${tag}: history edit of the title, Finalize, dialog choice ${choice}: UI title and saved file`, pass: titleAfter === expected && oracleResult?.ok === true, evidence: { choice, firstSaveBytes, retries, titleAfter, expected, oracle: oracleResult?.output, log: log.map(entry => JSON.stringify(entry).slice(0, 400)) } });
+    const reopened = oracleResult?.ok ? await pane.open(saved.path) : undefined;
+    const reopenedTitle = reopened?.notice.startsWith("shell.documentTransfer.file-opened|") ? await pane.titleValue(language) : undefined;
+    verdicts.push({ step: `${tag}: history edit of the title, Finalize, dialog choice ${choice}: UI title, saved file and reopened title`, pass: titleAfter === expected && oracleResult?.ok === true && reopenedTitle === expected, evidence: { choice, firstSaveBytes, retries, titleAfter, expected, oracle: oracleResult?.output, reopened, reopenedTitle, log: log.map(entry => JSON.stringify(entry).slice(0, 400)) } });
     consoleVerdict(tag, pane);
   } finally { await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1)); await pane.shot(`${tag}-final`).catch(() => undefined); await pane.context.close(); }
 }
 
-await runSteps(["undo-rail-en", "undo-rail-de", "undo-keys-en", "fail-en"], { ...Object.fromEntries(["en", "de"].flatMap(code => ["new", "overwrite", "back"].map(choice => [`tedit-${choice}-${code}`, (browser: Browser) => titleHistoryEdit(browser, code as "en" | "de", choice as "new")]))), ckpt: (browser: Browser) => checkpoints(browser, "en"), probeSingle, probeView, probeHistory, probeHistory2, probeHistory3, probeHistory4, "hedit-en": (browser: Browser) => historyEdit(browser, "en", "new"),
+/** 🔬️ Probe: argument fields of the Details actions and the shell controls. */
+async function probeMisc(browser: Browser) {
+  const pane = await session(browser, "en-US", "probe-misc");
+  const log: unknown[] = [];
+  try {
+    await pane.open(fixture);
+    await pane.page.waitForTimeout(3000);
+    for (const id of ["insertSnapshotValue", "removeSnapshotValue", "moveSnapshotValue", "renameSnapshotKey", "replaceSnapshotSource", "set-page-box"]) {
+      await pane.press(id);
+      await pane.page.waitForTimeout(1200);
+      log.push({ id, args: (await args(pane)).filter(arg => /input$/u.test(arg)) });
+    }
+    log.push({ nav: await pane.page.evaluate(() => [...document.querySelectorAll("button")].map(button => `${button.id}|${(button.textContent ?? "").trim().slice(0, 30)}`).filter(line => /navbar|panel|task|command/iu.test(line)) ) });
+    await writeFile(join(out, "probe-misc.json"), JSON.stringify(log, null, 1));
+    verdicts.push({ step: "probe-misc", pass: true, evidence: {} });
+  } finally { await pane.context.close(); }
+}
+
+const fillAndRun = async (pane: Awaited<ReturnType<typeof session>>, id: string, values: Record<string, string>) => {
+  const camel = id.replace(/-(\w)/gu, (_, letter: string) => letter.toUpperCase());
+  await pane.press(id);
+  if (await pane.page.locator(`[id$="action.${camel}.arg.${Object.keys(values)[0]}.input"]`).count() === 0) await pane.press(id);
+  for (const [key, value] of Object.entries(values)) await pane.page.locator(`[id$="action.${camel}.arg.${key}.input"]`).first().fill(value);
+  const cursor = (await pane.notices()).length;
+  const submitted = await clickUncovered(pane.page, `[id$="action.${camel}.execute"]`);
+  await pane.page.waitForTimeout(2500);
+  return { id, values, submitted, notices: (await pane.notices()).slice(cursor), alerts: (await pane.alerts()).filter(line => !/^(Viewport|local only|Ansicht|nur lokal)$/u.test(line)).slice(0, 3) };
+};
+
+/** 🗂️ Details-window actions and the page box on the fixture, saved and read back by the oracle. */
+async function detailsAndBoxes(browser: Browser, language: "en" | "de") {
+  const tag = `det-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const steps: unknown[] = [];
+  try {
+    await pane.open(fixture);
+    await pane.page.waitForTimeout(3000);
+    const mutation = async (id: string, args: Record<string, string>, fields: Record<string, string>) => {
+      const result = await fillAndRun(pane, id, args);
+      steps.push(result);
+      const applied = await pane.page.waitForFunction(expected => Object.entries(expected).every(([key, value]) => (document.getElementById(`window:pdf.object/pdf-page-${key}`) as HTMLInputElement | null)?.value === value), fields, { timeout: 10_000 }).then(() => true, () => false);
+      verdicts.push({ step: `${tag}: ${id} updates the expected metadata fields`, pass: applied, evidence: { fields, result } });
+    };
+    await mutation("setSnapshotValue", { path: "/info/author", value: "Det Author" }, { author: "Det Author" });
+    await mutation("insertSnapshotValue", { path: "/info/subject", value: "Det Subject" }, { subject: "Det Subject" });
+    await mutation("renameSnapshotKey", { path: "/info/subject", value: "keywords" }, { subject: "", keywords: "Det Subject" });
+    await mutation("moveSnapshotValue", { from: "/info/keywords", path: "/info/producer" }, { keywords: "", producer: "Det Subject" });
+    await mutation("removeSnapshotValue", { path: "/info/author" }, { author: "" });
+    steps.push(await fillAndRun(pane, "set-page-box", { page: "1", text: "crop", x: "10", y: "20", width: "500", height: "700" }));
+    await pane.shot(`${tag}-1-edited`);
+    const saved = await saveOrEmpty(pane, `${tag}.pdf`);
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, "pages=2", "crop=0:10,20,510,720", "info=Producer:Det Subject", "info=Title:Original Title") : undefined;
+    verdicts.push({ step: `${tag}: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader`, pass: result?.ok === true, evidence: { steps, oracle: result?.output } });
+    const again = saved.bytes.byteLength > 0 ? await pane.open(saved.path) : undefined;
+    await pane.page.waitForTimeout(2000);
+    await pane.shot(`${tag}-2-reopened`);
+    verdicts.push({ step: `${tag}: reopen shows the box change`, pass: again?.notice.startsWith("shell.documentTransfer.file-opened|") === true && (await pane.page.locator('[id$="/pdf-page-crop-box"]').first().inputValue()) === "10 20 510 720", evidence: { notice: again?.notice } });
+    consoleVerdict(tag, pane);
+  } finally { await pane.context.close(); }
+}
+
+/** 🐚️ Shell: Editor/Viewer toggle keeps the document, the Command palette lists actions, the Tasks panel opens. */
+async function shellFeatures(browser: Browser) {
+  const pane = await session(browser, "en-US", "shell");
+  const log: Record<string, unknown> = {};
+  try {
+    const marker = "ShellKeep";
+    await pane.setTitle("en", "Shell Title");
+    await pane.insertText(marker);
+    const clickId = (id: string) => clickUncovered(pane.page, `[id="${id}"]`);
+    const activeRole = async (role: "editor" | "viewer") => {
+      await pane.page.locator(`[id="playground.navbar.roles.${role}"][aria-pressed="true"]`).first().waitFor({ timeout: 45_000 });
+      await pane.page.waitForFunction(text => document.body.innerText.includes(text) || [...document.querySelectorAll("textarea")].some(input => input.value.includes(text)), marker, { timeout: 45_000 });
+      return role;
+    };
+    log.viewer = await clickId("playground.navbar.roles.viewer");
+    log.viewerKeeps = await activeRole("viewer");
+    await pane.shot("shell-1-viewer");
+    log.editor = await clickId("playground.navbar.roles.editor");
+    log.editorKeeps = await activeRole("editor");
+    await pane.shot("shell-2-editor");
+    const mod = process.platform === "darwin" ? "Meta" : "Control";
+    await pane.page.keyboard.press(`${mod}+Alt+v`);
+    log.keyViewer = await activeRole("viewer");
+    await pane.page.keyboard.press(`${mod}+Alt+e`);
+    log.keyEditor = await activeRole("editor");
+    log.command = await clickId("framework.category.command");
+    await pane.page.waitForTimeout(2500);
+    await pane.shot("shell-3-command");
+    const layoutCommand = pane.page.getByText(/^Set Layout/u).first();
+    await layoutCommand.waitFor({ state: "visible" });
+    log.layoutCommand = await layoutCommand.innerText();
+    log.tasks = await clickId("os.task-manager");
+    const taskRow = pane.page.getByText("Maintenance", { exact: true }).first();
+    await taskRow.waitFor({ state: "visible" });
+    log.taskRow = await taskRow.evaluate(element => element.closest("tr")?.innerText ?? element.parentElement?.innerText);
+    await pane.shot("shell-4-tasks");
+    verdicts.push({ step: "shell: Editor/Viewer toggle keeps the document; Command and Tasks surfaces open", pass: log.viewerKeeps === "viewer" && log.editorKeeps === "editor" && log.keyViewer === "viewer" && log.keyEditor === "editor" && log.command === "ok" && /^Set Layout/u.test(String(log.layoutCommand)) && log.tasks === "ok" && String(log.taskRow).includes("stdio-pdf"), evidence: log });
+    consoleVerdict("shell", pane);
+  } finally { await pane.context.close(); }
+}
+
+/** ⛔️ Opens the large thesis PDF, then looks in the Tasks panel and the shell for a cancel control while the open runs; presses it when present. */
+async function cancelOpen(browser: Browser, language: "en" | "de" = "en") {
+  const pane = await session(browser, loc(language), `cancel-${language}`);
+  const marker = "Document before cancellation";
+  try {
+    const thesis = join(process.cwd(), "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf");
+    await pane.setTitle(language, marker);
+    const tasks = await clickUncovered(pane.page, '[id="os.task-manager"]');
+    const [chooser] = await Promise.all([pane.page.waitForEvent("filechooser", { timeout: 30_000 }), pane.press("openArtifactFile")]);
+    const cursor = (await pane.notices()).length;
+    await chooser.setFiles(thesis);
+    const cancel = pane.page.locator("[data-semio-task-manager-cancel]").filter({ visible: true }).and(pane.page.getByRole("button", { name: /bachelor-thesis|document.transfer|open.artifact|open.file/iu })).first();
+    const active = await cancel.waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+    const taskId = active ? await cancel.getAttribute("data-semio-task-manager-cancel") : null;
+    if (active) await cancel.click();
+    const notice = active ? await pane.noticeWithCode("shell.documentTransfer.open-cancelled", language === "en" ? /cancel/iu : /abgebrochen/iu) : null;
+    const hidden = taskId !== null && await pane.page.locator(`[data-semio-task-manager-cancel=${JSON.stringify(taskId)}]`).waitFor({ state: "hidden", timeout: 15_000 }).then(() => true, () => false);
+    const title = await pane.titleValue(language);
+    const notices = (await pane.notices()).slice(cursor);
+    await pane.shot(`cancel-${language}-terminal`);
+    verdicts.push({ step: language === "en" ? "shell: cancellation of a long Open" : "de shell: cancellation of a long Open", pass: active && notice !== null && hidden && title === marker && !notices.some(line => line.startsWith("shell.documentTransfer.file-opened|")), evidence: { tasks, active, taskId, notice, hidden, title, notices } });
+  } finally { await pane.context.close(); }
+}
+
+/** 📄️ Object-window inline page buttons: Insert page after, Move page later, Remove page, saved and read by the oracle. */
+async function objectButtons(browser: Browser, language: "en" | "de") {
+  const tag = `obj-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const log: Record<string, unknown> = {};
+  const pages = async () => (await pane.pageRows()).filter(row => /\/ \d+$/u.test(row)).map(row => row.split("/")[1]!.trim()).at(-1) ?? "?";
+  const inline = async (key: string) => { const found = await clickUncovered(pane.page, `[id$="window:pdf.object/${key}"] button, [id$="window:pdf.object/${key}"]`); await pane.page.waitForTimeout(3000); return found; };
+  try {
+    await pane.open(fixture);
+    await pane.page.waitForTimeout(3000);
+    const title = language === "en" ? "Object Title" : "Objekttitel";
+    await pane.setTitle(language, title);
+    const languageField = pane.page.locator('input[id$="pdf-page-language"], [id$="window:pdf.object/pdf-page-language"] input').first();
+    const languageFieldCount = await languageField.count();
+    log.languageField = languageFieldCount;
+    if (languageFieldCount > 0) { await languageField.fill("de-CH"); await languageField.press("Enter"); await pane.page.waitForTimeout(2000); }
+    log.start = await pages();
+    log.insert = await inline("pdf-insert-page");
+    log.afterInsert = await pages();
+    log.later = await inline("pdf-move-page-later");
+    log.remove = await inline("pdf-remove-page");
+    log.afterRemove = await pages();
+    log.notices = (await pane.notices()).slice(-3);
+    await pane.shot(`${tag}-1-edited`);
+    const saved = await saveOrEmpty(pane, `${tag}.pdf`);
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, `pages=${log.afterRemove}`, `title=${title}`, "lang=de-CH") : undefined;
+    verdicts.push({ step: `${tag}: Object window Insert page after, Move page later, Remove page, Language and the Title persist through Save`, pass: log.start === "2" && log.afterInsert === "3" && log.afterRemove === "2" && result?.ok === true, evidence: { log, oracle: result?.output.slice(0, 500) } });
+    consoleVerdict(tag, pane);
+  } finally { await pane.context.close(); }
+}
+
+/** ⌨️ Search palette (ui.search.toggle): lists the PDF window actions; picks Insert Page, fills the staged form, runs it and verifies two to three pages and the saved file. */
+async function palette(browser: Browser, language: "en" | "de") {
+  const tag = `pal-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const log: Record<string, unknown> = {};
+  try {
+    await pane.open(fixture);
+    await pane.page.waitForTimeout(3000);
+    const mod = process.platform === "darwin" ? "Meta" : "Control";
+    await pane.page.keyboard.press(`${mod}+p`);
+    await pane.page.waitForTimeout(1500);
+    const input = pane.page.locator('[role="dialog"] input, [cmdk-input], input[placeholder*="earch"], input[placeholder*="uch"]').first();
+    log.inputs = await pane.page.evaluate(() => [...document.querySelectorAll("input")].filter(element => (element as HTMLElement).offsetParent !== null && !/window:/u.test(element.id)).map(element => `${element.id}|${element.placeholder}|${element.getAttribute("role")}`));
+    await pane.shot(`${tag}-1-open`);
+    await input.fill(language === "en" ? "Insert Page" : "Seite einfügen");
+    await pane.page.waitForTimeout(1200);
+    const items = () => pane.page.evaluate(() => [...document.querySelectorAll('[role="option"],[cmdk-item]')].map(element => (element.textContent ?? "").trim().slice(0, 50)).slice(0, 12));
+    log.items = await items();
+    await pane.shot(`${tag}-2-filtered`);
+    await pane.page.keyboard.press("Enter");
+    await pane.page.waitForTimeout(2000);
+    log.form = (await args(pane)).filter(arg => /insertPage.*input$/u.test(arg));
+    const values: Record<string, string> = { page: "2", width: "595", height: "842" };
+    for (const [key, value] of Object.entries(values)) await pane.page.locator(`[id$="action.insertPage.arg.${key}.input"]`).first().fill(value);
+    log.submitted = await clickUncovered(pane.page, '[id$="action.insertPage.execute"]');
+    await pane.page.waitForTimeout(3500);
+    const rows = await pane.pageRows();
+    log.rows = rows;
+    await pane.shot(`${tag}-3-ran`);
+    const saved = await saveOrEmpty(pane, `${tag}.pdf`);
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, "pages=3") : undefined;
+    verdicts.push({ step: `${tag}: the search palette lists Insert Page and running it adds a page that Save keeps`, pass: (log.items as string[]).some(item => /Insert Page|Seite einfügen/u.test(item)) && rows.some(row => /\/ 3$/u.test(row)) && result?.ok === true, evidence: { log, oracle: result?.output.slice(0, 300) } });
+    consoleVerdict(tag, pane);
+  } finally { await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1)); await pane.context.close(); }
+}
+
+/** ↩️ Revert to Command: hover the Insert Text entry, open its row menu, read the items, choose Backwards and verify the document state. */
+async function revertToCommand(browser: Browser, language: "en" | "de") {
+  const tag = `rev-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const log: Record<string, unknown> = {};
+  try {
+    await pane.insertText("RevertFirst");
+    await pane.insertText("RevertSecond");
+    await history(pane);
+    const rowIds = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="framework.history.entry."]')].filter(element => /Insert Text|Text einfügen/u.test(element.textContent ?? "") && !/mutation/u.test(element.id)).map(element => element.id));
+    log.rowIds = rowIds;
+    const older = pane.page.locator(`[id="${rowIds.at(-1)}"]`).first();
+    await older.click({ button: "right", timeout: 4000 });
+    await pane.page.waitForTimeout(800);
+    const items = await pane.page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].map(element => (element.textContent ?? "").trim()));
+    log.menu = items;
+    await pane.shot(`${tag}-1-menu`);
+    const item = pane.page.getByRole("menuitem", { name: language === "en" ? /Backwards/u : /Rückwärts|Zurück/u }).first();
+    log.itemFound = await item.count();
+    if (log.itemFound === 1) await item.click({ force: true, timeout: 4000 });
+    await pane.page.waitForTimeout(3500);
+    log.notices = await pane.notices();
+    const secondGone = await waitText(pane, "RevertSecond", false);
+    const firstKept = (await pane.text()).includes("RevertFirst");
+    await pane.shot(`${tag}-2-reverted`);
+    const saved = await saveOrEmpty(pane, `${tag}.pdf`);
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, "has=RevertFirst", "lacks=RevertSecond") : undefined;
+    const reopened = result?.ok ? await pane.open(saved.path) : undefined;
+    const reopenedText = reopened?.notice.startsWith("shell.documentTransfer.file-opened|") ? await pane.text() : "";
+    const reopenedMatches = reopenedText.includes("RevertFirst") && !reopenedText.includes("RevertSecond");
+    verdicts.push({ step: `${tag}: Revert to Command rewinds to the selected entry and persists through Save and Open`, pass: log.itemFound === 1 && secondGone && firstKept && result?.ok === true && reopenedMatches, evidence: { log, secondGone, firstKept, oracle: result?.output.slice(0, 300), reopened, reopenedMatches } });
+    consoleVerdict(tag, pane);
+  } finally { await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1)); await pane.context.close(); }
+}
+
+/** 🔬️ Probe: where the viewer's WebGPU adapter request comes from and how its refusal is handled. */
+async function webgpuProbe(browser: Browser) {
+  const pane = await session(browser, "en-US", "webgpu");
+  const log: Record<string, unknown> = {};
+  try {
+    await pane.page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.defineProperty(window, "__gpuProbe", { value: seen });
+      const gpu = (navigator as unknown as { gpu?: { requestAdapter: (...args: unknown[]) => Promise<unknown> } }).gpu;
+      if (gpu) gpu.requestAdapter = async () => { seen.push("requestAdapter -> null"); return null; };
+      window.addEventListener("unhandledrejection", event => seen.push(`unhandledrejection: ${String(event.reason)}`));
+    });
+    await pane.page.reload();
+    await pane.page.waitForTimeout(6000);
+    log.hasGpu = await pane.page.evaluate(() => "gpu" in navigator);
+    const marker = "GPU fallback PDF";
+    await pane.insertText(marker);
+    await pane.page.locator('[id="playground.navbar.roles.viewer"]').first().click({ force: true });
+    await pane.page.waitForTimeout(12_000);
+    log.probe = await pane.page.evaluate(() => [...((window as unknown as { __gpuProbe?: string[] }).__gpuProbe ?? [])]);
+    log.canvases = await pane.page.evaluate(() => [...document.querySelectorAll("canvas")].map(canvas => `${canvas.width}x${canvas.height}|${canvas.id}|${canvas.className.slice(0, 40)}|${canvas.closest("[data-slot]")?.getAttribute("data-slot")}|${canvas.parentElement?.id ?? ""}|ctx2d=${!!canvas.getContext("2d")}`));
+    log.faults = pane.faults;
+    const rejections = (log.probe as string[]).filter(entry => entry.startsWith("unhandledrejection:"));
+    const adapterFaults = pane.faults.filter(entry => /no WebGPU adapter/i.test(entry));
+    const fallback = await pane.page.locator(".semio-text-editor-host textarea").evaluateAll((nodes, text) => nodes.some(node => (node as HTMLTextAreaElement).value.includes(text)), marker);
+    log.fallbackShowsDocument = fallback;
+    verdicts.push({ step: "viewer presents the document without an unhandled GPU failure", pass: fallback && rejections.length === 0 && adapterFaults.length === 0, evidence: log });
+  } finally { await writeFile(join(out, "webgpu.json"), JSON.stringify(log, null, 1)); await pane.context.close(); }
+}
+
+/** 🔬️ Probe: the Details Source section and the inline buttons. */
+async function probeDetailsInline(browser: Browser) {
+  const pane = await session(browser, "en-US", "probe-det-inline");
+  const log: Record<string, unknown> = {};
+  try {
+    await pane.open(fixture);
+    await pane.page.waitForTimeout(3000);
+    const toggle = pane.page.locator('[id$="stdio-snapshot-details-source"]').first();
+    log.sourceToggle = await toggle.count();
+    await toggle.click({ force: true, timeout: 4000 }).catch(() => undefined);
+    await pane.page.waitForTimeout(1500);
+    log.source = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="snapshot-details-source"] textarea, [id*="snapshot-details-source"] input, [id*="snapshot-details-source"] pre, [id*="snapshot-details-source"] code')].map(element => `${element.tagName}|${element.id.slice(-60)}|${((element as HTMLInputElement).value ?? element.textContent ?? "").slice(0, 300)}`));
+    log.rows = await pane.page.evaluate(() => [...document.querySelectorAll('[id*="snapshot-details-fields"] [role="treeitem"]')].map(element => `${element.id.slice(-30)}|${(element.textContent ?? "").replace(/\s+/gu, " ").trim().slice(0, 50)}`).slice(0, 60));
+    await pane.shot("probe-det-inline");
+    verdicts.push({ step: "probe-det-inline", pass: true, evidence: log });
+  } finally { await writeFile(join(out, "probe-det-inline.json"), JSON.stringify(log, null, 1)); await pane.context.close(); }
+}
+
+/** 🧩️ Details window: Replace Source, the inline Add (text, number, true, false, object, list, null), Remove and Move up/down buttons; the Source textarea is the state witness, Save and the oracle the persistence witness. */
+async function detailsInline(browser: Browser, language: "en" | "de") {
+  const tag = `deti-${language}`;
+  const pane = await session(browser, loc(language), tag);
+  const log: Record<string, unknown> = {};
+  const sourceText = () => pane.page.locator('[id*="snapshot-details-source"] textarea').first().inputValue().catch(() => "");
+  const sourceJson = async () => { try { return JSON.parse(await sourceText()) as Record<string, unknown>; } catch { return null; } };
+  try {
+    await pane.open(fixture);
+    await pane.page.waitForTimeout(3000);
+    await pane.page.locator('[id$="stdio-snapshot-details-source"]').first().click({ force: true, timeout: 4000 });
+    await pane.page.waitForTimeout(1500);
+    const start = await sourceJson();
+    log.startKeys = start === null ? null : Object.keys(start);
+    const added: Record<string, unknown> = {};
+    for (let index = 0; index < 7; index++) {
+      const before = await sourceJson();
+      const button = pane.page.locator(`[id$="stdio-snapshot-details-root-add-${index}"]`).first();
+      const label = await button.getAttribute("aria-label").catch(() => null) ?? (await button.textContent().catch(() => "")) ?? "";
+      await clickUncovered(pane.page, `[id$="stdio-snapshot-details-root-add-${index}"]`);
+      await pane.page.waitForTimeout(1800);
+      const after = await sourceJson();
+      const newKeys = before !== null && after !== null ? Object.keys(after).filter(key => !(key in before)) : [];
+      added[`${index}:${label.trim()}`] = { newKeys, values: newKeys.map(key => JSON.stringify(after![key])), notices: (await pane.notices()).slice(-1) };
+    }
+    log.added = added;
+    const addIds = await pane.page.evaluate(() => [...document.querySelectorAll('[id$="-add-0"]')].map(element => element.id));
+    log.addIds = addIds.map(id => id.slice(-40));
+    const infoRow = addIds.length > 2 ? addIds[2]!.replace(/-add-0$/u, "") : null;
+    log.infoRow = infoRow;
+    if (infoRow !== null) {
+      const last = infoRow.split("/").pop()!.replace(/^.*␟/u, "");
+      const infoOf = async () => ((await sourceJson()) as { pages?: Record<string, unknown>[] } | null)?.pages?.[0] ?? null;
+      const before = await infoOf();
+      const inline: Record<string, unknown> = {};
+      for (const [index, name] of ["text", "number", "true", "false", "object", "list", "null"].entries()) {
+        await clickUncovered(pane.page, `[id$="${last}-add-${index}"]`);
+        await pane.page.waitForTimeout(1500);
+        const now = await infoOf();
+        inline[name] = { keys: now === null ? null : Object.keys(now), notices: (await pane.notices()).slice(-1) };
+      }
+      log.inlineInfo = { before: before === null ? null : Object.keys(before), after: inline };
+    }
+    await pane.shot(`${tag}-1-added`);
+    const afterAdd = await sourceJson();
+    const addedKeys = afterAdd === null || start === null ? [] : Object.keys(afterAdd).filter(key => !(key in start));
+    log.addedKeys = addedKeys;
+    let removed = 0;
+    for (const key of addedKeys) {
+      const rowRemove = pane.page.locator('[id$="-remove"]').last();
+      if (await rowRemove.count() === 0) break;
+      await clickUncovered(pane.page, '[id$="-remove"]:last-of-type').catch(() => undefined);
+      await rowRemove.click({ force: true, timeout: 3000 }).catch(() => undefined);
+      await pane.page.waitForTimeout(1500);
+      removed++;
+      void key;
+    }
+    const afterRemove = await sourceJson();
+    log.afterRemoveKeys = afterRemove === null ? null : Object.keys(afterRemove);
+    log.removedClicks = removed;
+    await pane.shot(`${tag}-2-removed`);
+    const ups = pane.page.locator('[id$="-up"]');
+    log.upButtons = await ups.count();
+    const mediaBefore = JSON.stringify((await sourceJson() as { pages?: { mediaBox?: unknown }[] } | null)?.pages?.[0]?.mediaBox);
+    if (await ups.count() > 1) { await ups.nth(1).click({ force: true, timeout: 4000 }); await pane.page.waitForTimeout(2000); }
+    const mediaMoved = JSON.stringify((await sourceJson() as { pages?: { mediaBox?: unknown }[] } | null)?.pages?.[0]?.mediaBox);
+    const downs = pane.page.locator('[id$="-down"]');
+    log.downButtons = await downs.count();
+    await pane.shot(`${tag}-3-moved-up`);
+    log.media = { before: mediaBefore, afterUp: mediaMoved };
+    const current = await sourceJson();
+    const replacement = current === null ? null : { ...current, info: { ...((current as { info?: object }).info ?? {}), title: `Replaced ${tag}` } };
+    log.replaceBuilt = replacement !== null;
+    if (replacement !== null) {
+      const step = await fillAndRun(pane, "replaceSnapshotSource", { value: JSON.stringify(replacement) });
+      log.replace = { ...step, alerts: step.alerts };
+    }
+    await pane.page.waitForTimeout(2000);
+    log.titleAfterReplace = await pane.titleValue(language);
+    await pane.shot(`${tag}-4-replaced`);
+    const saved = await saveOrEmpty(pane, `${tag}.pdf`);
+    const result = saved.bytes.byteLength > 0 ? check(saved.path, `title=Replaced ${tag}`) : undefined;
+    const reopened = saved.bytes.byteLength > 0 ? await pane.open(saved.path) : undefined;
+    await pane.page.waitForTimeout(2000);
+    const titleAgain = await pane.titleValue(language);
+    verdicts.push({ step: `${tag}: Details Replace Source then Save, third-party reader and reopen`, pass: result?.ok === true && titleAgain === `Replaced ${tag}`, evidence: { replace: log.replace, titleAfterReplace: log.titleAfterReplace, titleAgain, notice: reopened?.notice, oracle: result?.output.slice(0, 400) } });
+    const refusedAdds = Object.values(added).every(entry => { const { newKeys, notices } = entry as { newKeys: string[]; notices: string[] }; return newKeys.length === 0 && notices.length > 0; });
+    const noticeText = /The operation was refused \(|Der Vorgang wurde abgelehnt \(/u.test(JSON.stringify(log)) ? "generic" : "localized";
+    verdicts.push({ step: `${tag}: inline Move up changes the list; every inline Add is refused where the schema forbids new keys, with a notice naming the refusal`, pass: log.media !== undefined && (log.media as { before: string; afterUp: string }).before !== (log.media as { before: string; afterUp: string }).afterUp && refusedAdds, evidence: { noticeText, log } });
+    verdicts.push({ step: `${tag}: the refusal notices are localized sentences, not the generic "operation was refused (code)" text`, pass: noticeText === "localized", evidence: { noticeText } });
+    consoleExcept(tag, pane, /^warning: input #\d+ (?:insertSnapshotValue|setSnapshotValue|removeSnapshotValue|moveSnapshotValue|hostEvent) refused: dispatch-failed \(user[^)]*\) — (?:stdio\.snapshot-edit\.[a-z-]+|no kind edits '[^']*')$/u);
+  } finally { await writeFile(join(out, `${tag}.json`), JSON.stringify(log, null, 1)); await pane.context.close(); }
+}
+
+await runSteps(["undo-rail-en", "undo-rail-de", "undo-keys-en", "fail-en"], { ...Object.fromEntries(["en", "de"].map(code => [`view-${code}`, (browser: Browser) => viewControls(browser, code as "en" | "de")])), ...Object.fromEntries(["en", "de"].map(code => [`obj-${code}`, (browser: Browser) => objectButtons(browser, code as "en" | "de")])), cancel: cancelOpen, "cancel-de": browser => cancelOpen(browser, "de"), ...Object.fromEntries(["en", "de"].map(code => [`deti-${code}`, (browser: Browser) => detailsInline(browser, code as "en" | "de")])), probeDetailsInline, webgpu: webgpuProbe, ...Object.fromEntries(["en", "de"].map(code => [`rev-${code}`, (browser: Browser) => revertToCommand(browser, code as "en" | "de")])), ...Object.fromEntries(["en", "de"].map(code => [`pal-${code}`, (browser: Browser) => palette(browser, code as "en" | "de")])), shell: shellFeatures, ...Object.fromEntries(["en", "de"].map(code => [`det-${code}`, (browser: Browser) => detailsAndBoxes(browser, code as "en" | "de")])), probeMisc, ...Object.fromEntries(["en", "de"].flatMap(code => ["new", "overwrite", "back"].map(choice => [`tedit-${choice}-${code}`, (browser: Browser) => titleHistoryEdit(browser, code as "en" | "de", choice as "new")]))), ...Object.fromEntries(["en", "de"].flatMap(code => [["history-filter-" + code, (browser: Browser) => historyFilter(browser, code as "en" | "de")], ["history-withdraw-" + code, (browser: Browser) => historyWithdrawRestore(browser, code as "en" | "de")]])), ckpt: (browser: Browser) => checkpoints(browser, "en"), "ckpt-de": (browser: Browser) => checkpoints(browser, "de"), probeSingle, "history-opened": (browser: Browser) => probeSingle(browser, true), probeView, probeHistory, probeHistory2, probeHistory3, probeHistory4, "hedit-en": (browser: Browser) => historyEdit(browser, "en", "new"),
   ...Object.fromEntries(["en", "de"].flatMap(code => [[`undo-rail-${code}`, (browser: Browser) => undoRedo(browser, code as "en" | "de", "rail")], [`undo-keys-${code}`, (browser: Browser) => undoRedo(browser, code as "en" | "de", "keys")], [`fail-${code}`, (browser: Browser) => failures(browser, code as "en" | "de")]])) });

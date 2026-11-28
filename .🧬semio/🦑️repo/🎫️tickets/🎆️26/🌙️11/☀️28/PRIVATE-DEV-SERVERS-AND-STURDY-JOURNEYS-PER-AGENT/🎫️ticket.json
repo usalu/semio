@@ -1,0 +1,208 @@
+{
+  "title": "Private Dev Servers and Sturdy Journeys per Agent",
+  "emoji": "🧭",
+  "status": "closed",
+  "description": "Stop agents from breaking each other's browser runs and make journeys sturdier. (1) private dev server per agent: each agent leases its own serve instance (port, state dir); a rebuild reloads only the changed component in that instance without restarting it or touching others. (2) journeys select elements by stable schema IDs and take expected labels from the product's text catalogue (en/de), so a display-name rename can't break German steps. (3) only journeys affected by a change run, split across isolated hosts (reuse fleet test offload). (4) rebuild -\u003e stage -\u003e serve -\u003e journey pipeline as one repo command per app (generation3d first). Done = two agents run journeys concurrently on their own servers without interference, a label rename keeps all journeys green, one command runs an app's affected journeys. Coordinate with ticket 26/11/27 FAIL-FAST-MOUNT-HARNESS-AND-ACCESSIBLE-BROWSER-MATRIX-SUITE. Source: wave-1127 proposal-review-worker-speedups-3.md.",
+  "summary": "Follow-up staged (not live): serve instance leases name their holder {pid,startMs} judged by processHolderAliveV1; exclusive machine-wide port claims with dead-holder reclaim and en/de refusals naming the live holder; served-build record (servedBuildV1) and probeServeInstanceV1 verdicts; journeys run only on a trusted instance. Instance tests passed on worker g1-m10 inside the land overlay; typecheck left to the train gate. Handover: fleet ticket wave-1127/result-serve-claim.md (ready to land: SP/serve-claim/stage).",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2805"
+  },
+  "goal": "🎯aioptimizedrepo",
+  "sessions": [
+    "9fbe595c-d89c-4b61-a960-6ebb716e0425",
+    "46639820-c61c-464e-8db2-b64246e21645"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-28 02:26:27",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Stop agents from breaking each other's browser runs and make journeys sturdier. (1) private dev server per agent: each agent leases its own serve instance (port, state dir); a rebuild reloads only the changed component in that instance without restarting it or touching others. (2) journeys select elements by stable schema IDs and take expected labels from the product's text catalogue (en/de), so a display-name rename can't break German steps. (3) only journeys affected by a change run, split across isolated hosts (reuse fleet test offload). (4) rebuild -\u003e stage -\u003e serve -\u003e journey pipeline as one repo command per app (generation3d first). Done = two agents run journeys concurrently on their own servers without interference, a label rename keeps all journeys green, one command runs an app's affected journeys. Coordinate with ticket 26/11/27 FAIL-FAST-MOUNT-HARNESS-AND-ACCESSIBLE-BROWSER-MATRIX-SUITE. Source: wave-1127 proposal-review-worker-speedups-3.md.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 04:38:30",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "Per-agent private serve instances (lease, OS port, own receipt/modules/extensions; a rebuild stages one component into one instance: one built event, no reload, other agents untouched; live two-server Chromium law 7/0). Journeys locate by stable schema id and read labels from product catalogues via \u003ccatalogue\u003e:\u003cpath\u003e references (new labels and catalogues members; matrix and locator extended; generation3d acceptance and shell-interaction journeys migrated label-for-label; rename laws green; compute-status chip uses ui.common texts). Affected-journey selection includes catalogue sources and runs through repo test-file with a fleet relay. One command per app: journeys \u003csuite\u003e; target @semio-tech/s-dev-composition:journeys-generation3d landed via repo land (rollback stage-journeys-20261128T030609-ab2e58). Not run end to end on this host (no memory for the graph read or the wasm build); see report.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/PRIVATE-DEV-SERVERS-AND-STURDY-JOURNEYS-PER-AGENT/report.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🏭️build-owners/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🚀️activation-vite-plugin/🏭️runtime/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🚀️activation-vite-plugin/🧬️options/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🏃️execution/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🚶️journey/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🧪️tests/🧫️fixtures/🚶️shell-interaction/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/📖️texts/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/♿️accessible/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/♿️accessible/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/♿️accessible/🧪️tests/🔣️.json"
+        },
+        {
+          "path": "🏢️semio-tech/🎡️play/🧪️tests/🧮️matrix/🟦️.ts"
+        },
+        {
+          "path": "🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🟦️.ts"
+        },
+        {
+          "path": "🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🧊️generation3d/🔣️.json"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/📋️project.json"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🏔️mount/🟦️.ts"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📚️examples/🟦️.ts"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🔍️inspection/🟦️.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-28 19:50:41",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Follow-up from the fleet coordinator: dev servers that cannot go stale. Exclusive machine-wide port claim with a holder record (pid + creation time via 🏃️process/🔖️identity, reclaimed when the holder is dead), lease holder judged by the same identity rule, and a served-build record (source digests of the served components, digest) that a probe reads before it trusts the server; journeys probe before running. Staged only (no live edits), proven on fleet workers, handed to the landing train via wave-1127/result-serve-claim.md."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 20:04:37",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "Follow-up staged (not live): serve instance leases name their holder {pid,startMs} judged by processHolderAliveV1; exclusive machine-wide port claims with dead-holder reclaim and en/de refusals naming the live holder; served-build record (servedBuildV1) and probeServeInstanceV1 verdicts; journeys run only on a trusted instance. Instance tests passed on worker g1-m10 inside the land overlay; typecheck left to the train gate. Handover: fleet ticket wave-1127/result-serve-claim.md (ready to land: SP/serve-claim/stage).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️28/PRIVATE-DEV-SERVERS-AND-STURDY-JOURNEYS-PER-AGENT/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/wave-1127/result-serve-claim.md"
+        }
+      ]
+    }
+  ]
+}

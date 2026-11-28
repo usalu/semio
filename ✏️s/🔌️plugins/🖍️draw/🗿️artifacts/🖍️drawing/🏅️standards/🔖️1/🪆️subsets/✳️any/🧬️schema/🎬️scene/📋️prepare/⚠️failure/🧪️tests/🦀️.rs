@@ -20,7 +20,7 @@ fn fixture(source:&str,bank:&mut wallet::Wallet)->DocumentSceneError{
   "stroke"=>PathRasterError::Stroke(StrokeOutlineError::Incomplete).into(),
   "pixels"=>PathRasterError::Pixels(PixelEditError::Cancelled).into(),
   "retirement"=>PathRasterError::Retirement{kind:"ownershipLimit",message:MESSAGE,posting_refusal:Some("original retained refusal")}.into(),
-  "ownedRetirement"=>{let message=text(MESSAGE,bank);let cause=PathRasterRetirementCause{kind:"ownershipLimit",message,posting_refusal:Some("original retained refusal")};PathRasterError::OwnedRetirement(bank.turn_effect(1,|work,effect|work.arc_new(cause,effect.actual()).unwrap())).into()},
+  "ownedRetirement"=>{let message=text(MESSAGE,bank);let cause=PathRasterRetirementCause{kind:"ownershipLimit",message,posting_refusal:Some("original retained refusal")};PathRasterError::OwnedRetirement(bank.turn_effect(1,|work,effect|work.arc_new(cause,effect.actual()).unwrap()).into()).into()},
   "incomplete"=>DocumentSceneError::Incomplete,"cancelled"=>DocumentSceneError::Cancelled,
   "rasterInvalid"=>PathRasterError::Invalid(MESSAGE).into(),"rasterIncomplete"=>PathRasterError::Incomplete.into(),"rasterCancelled"=>PathRasterError::Cancelled.into(),_=>panic!("unknown neutral source")
  }

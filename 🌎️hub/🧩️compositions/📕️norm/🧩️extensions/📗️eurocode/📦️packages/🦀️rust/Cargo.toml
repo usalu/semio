@@ -24,6 +24,14 @@ name = "compliance_gate"
 path = "../../🧪️tests/🚦️compliance-gate/🦀️.rs"
 
 [dependencies]
+semio-hub-norm-eurocode-en1990-editor = { workspace = true }
+semio-hub-norm-eurocode-en1990-viewer = { workspace = true }
+semio-hub-norm-eurocode-en1991-editor = { workspace = true }
+semio-hub-norm-eurocode-en1991-viewer = { workspace = true }
+semio-hub-norm-eurocode-en1997-editor = { workspace = true }
+semio-hub-norm-eurocode-en1997-viewer = { workspace = true }
+semio-hub-norm-eurocode-en1998-editor = { workspace = true }
+semio-hub-norm-eurocode-en1998-viewer = { workspace = true }
 semio-s-artifact-norm-en1990-viewer = { workspace = true }
 semio-s-artifact-norm-en1990-model = { workspace = true }
 semio-s-artifact-norm-en1990-editor = { workspace = true }

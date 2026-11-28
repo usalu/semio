@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { BundleScript } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { completeCargoPreparationObservationV1, observeCargoPreparationInputV1, observeCargoPreparationOutputV1 } from "../../../🏃️process/🦀️cargo-workspace/🟦️.ts";
 import { writeGeneratedFileIfChanged } from "../../../🏃️process/📦️packages/🟦️typescript/📦️artifacts/🗂️files/🟦️.ts";
 import { entityKindIndexByEmoji } from "../../🟦️.ts";
 import { GENERATOR_ID, REFRESH_COMMAND, readEntityCatalog } from "../📥️source/🟦️.ts";
@@ -24,10 +25,12 @@ export class PreviewGeneratedScript extends BundleScript {
 export class GenerateScript extends BundleScript {
   run(_segments: string[]): void {
     const repoRoot = this.repoRoot;
-    const source = readEntityCatalog(repoRoot);
+    const source = readEntityCatalog(repoRoot, (path, bytes) => observeCargoPreparationInputV1(path, "file", bytes));
     for (const target of generatedTargets(source)) {
       writeGeneratedFileIfChanged(target.path, target.content);
+      observeCargoPreparationOutputV1(target.path, target.content);
     }
+    completeCargoPreparationObservationV1();
     const shadowed = source.kinds.length - entityKindIndexByEmoji(source.kinds).size;
     console.log(`entity catalog refreshed (${source.kinds.length} entity kinds, ${shadowed} emoji-shadowed, sha256 ${source.sha256}) -> 🤖️generated/🏷️entity-kinds/🟦️.ts, 🤖️generated/🏷️entity-kinds/🦀️.rs`);
   }

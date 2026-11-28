@@ -111,6 +111,20 @@
       },
       "fidelity": "Lossy",
       "sniffs": false
+    },
+    {
+      "from": {
+        "artifactKind": "s.draw.drawing",
+        "standard": "1",
+        "subset": "*"
+      },
+      "into": {
+        "artifactKind": "s.stdio.txt",
+        "standard": "utf-8",
+        "subset": "*"
+      },
+      "fidelity": "Lossy",
+      "sniffs": false
     }
   ],
   "invalidEntries": [

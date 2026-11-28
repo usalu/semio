@@ -57,6 +57,7 @@ function reportWorkerFault(source, value, event) {
     stack: described.stack,
     filename: event && typeof event.filename === "string" ? event.filename : undefined,
     lineno: event && typeof event.lineno === "number" ? event.lineno : undefined,
+    fault: reason && typeof reason === "object" && reason.fault && typeof reason.fault.code === "string" ? reason.fault : undefined,
   });
 }
 

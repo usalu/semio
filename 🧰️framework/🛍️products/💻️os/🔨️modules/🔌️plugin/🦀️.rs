@@ -61,7 +61,7 @@ pub use semio_plugin_ownership::bounded_ownership::{PluginLifecycleFailure,Plugi
 pub use semio_plugin_ownership::bounded_ownership::{plugin_self_funded_grant,PLUGIN_SELF_FUNDED_BODY_BYTES};
 //#region 🏛️OwnershipFacet
 pub use semio_framework_job::StepContext;
-pub use semio_framework_job::{begin_supersede, supersede_epoch};
+pub use semio_framework_job::{begin_supersede, supersede_epoch, SpawnAck, SpawnRefusal, SPAWN_REFUSAL_LIMIT, SPAWN_REFUSED_CODE, notify_spawn_refused, register_spawn_refusal_observer};
 // 🧭️ Mount hubs: the module mounts that used to follow live in one file per work package of PLAN-PLUGIN-CRATES.md,
 // spliced into this crate root, so every `crate::<module>` path is unchanged.
 include!("🪝️mounts/🌱️wp1-foundation/🦀️.rs");
@@ -75,6 +75,7 @@ include!("🪝️mounts/🧵️wp7-instance-tier2/🦀️.rs");
 //#region 🏛️OwnershipFacet
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 pub use semio_plugin_abi::wasip2;
+pub use semio_plugin_abi::{guest_fault, pure};
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 #[doc(hidden)]
 pub use semio_plugin_abi::__semio_export_component_guest;
@@ -110,7 +111,7 @@ pub mod app {
         pub use semio_plugin_testing_acceptance::{__EditorApp, acceptance_changes, assert_mounted_history_overwrite, block_on_acceptance};
     }
     pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
-    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth};
+    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::viewer_copy_emit};
     pub use semio_plugin_decl_views::{NoConfigGenesisOwner,NoDraftGenesisOwner};
     pub use crate::{MountedOwnerPhaseV1, MountedOwnerTurnV1};
     pub use super::child_emit_preparation::{ChildEmitPreparation,ChildEmitPreparationStep,OwnedChildEmit};
@@ -403,7 +404,7 @@ pub use app::{
     ArtifactMime,
     ArtifactOutputChunks,
     ArtifactOwnedDisposer,
-    ArtifactColdClose,
+    ArtifactColdClose, close_cold_to_terminal,
     ArtifactOwnedToolJobFactory,
     ArtifactOwnedToolJobInputs, ArtifactOwnedToolJobRequest,
     ArtifactOriginalToolCommand,
@@ -566,7 +567,7 @@ pub use app::{
     RUNTIME_COMMAND_WIRE_MAXIMUM,
 };
 pub use app::{
-    take_arena_unbuilt_rows, tree_window_indexed_item, tree_window_indexed_section, tree_window_item, tree_window_section, tree_window_section_or_placeholder, ui_node_list, TreeSlice, TreeWindows, TREE_WINDOW_BODY_NODE_BUDGET,
+    retire_unplaced, take_arena_unbuilt_rows, tree_window_indexed_item, tree_window_indexed_section, tree_window_item, tree_window_section, tree_window_section_or_placeholder, ui_node_list, TreeSlice, TreeWindows, TREE_WINDOW_BODY_NODE_BUDGET,
     TREE_WINDOW_DEFAULT_ROWS, TREE_WINDOW_FIXED_NODE_HEADROOM, TREE_WINDOW_PATH_SEPARATOR,
 };
 pub use engagement::{engagement_token_matches, strip_engagement_prefix};
@@ -590,7 +591,7 @@ pub use semio_ui_contract::{
 pub use world3d_host::{
     apply_world3d_projection_action, apply_world3d_sun_action, default_world3d_selection, merge_world_selection_ids, mesh_kind_from_json, scene_lane_hash, world3d_camera_projection_json, world3d_default_camera, world3d_environment_json,
     world3d_mesh_id_from_url, world3d_meshes_json_from_kinds, world3d_meshes_json_from_kinds_and_urls, world3d_meshes_json_from_urls, world3d_projection_action_moves_pose, world3d_projection_measures, world3d_projection_pose,
-    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_with_granularity, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
+    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
     World3dAngle, World3dAnnotation, World3dAnnotationLayer, World3dColorRamp, World3dDimension, World3dHighlight, World3dLeader, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dPickGranularity, World3dPickTargets, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange, World3dSection, World3dSectionCap, World3dSubElementStyle, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX, WorldSunConfig, WORLD3D_SCENE_LANE_BODY_KEYS, WORLD3D_SCENE_LANE_FIELDS, WORLD3D_SCENE_LANE_KEY_PREFIX, WORLD3D_SCENE_LANE_NAMES, WORLD3D_SCENE_LANE_OPTIONAL,
 };
 /// 📐️ The renderer-neutral window, engagement, measure, context-menu and panel-tab vocabulary plugins name through this

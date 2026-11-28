@@ -57,3 +57,24 @@ describe("the Open file catalog the Worker routes by", () => {
     expect(await io(JSON.stringify({ op: "sha256-hex", text: "abc" }), null)).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 });
+
+describe("the file-open door's bounded pick", () => {
+  const pickWith = async (picked: readonly File[], maxFileBytes: number): Promise<string> => {
+    const input: Record<string, unknown> = { remove() {}, click() { (input as { files: readonly File[] }).files = picked; (input.onchange as () => void)(); } };
+    const stub = { createElement: () => input };
+    (globalThis as { document?: unknown }).document = stub;
+    try {
+      return await createWgpuPageHostIo()(JSON.stringify({ op: "request-file-open", accept: ".step", readAs: "text", multiple: false, maxFileBytes }), null);
+    } finally {
+      delete (globalThis as { document?: unknown }).document;
+    }
+  };
+
+  it("answers an oversized file as a named refusal, never as an empty pick", async () => {
+    expect(JSON.parse(await pickWith([file("big.step", "x".repeat(11))], 10))).toEqual({ refusal: { notice: "import-size-limit", file: "big.step" } });
+  });
+
+  it("answers a file within the bound as the picked files", async () => {
+    expect(JSON.parse(await pickWith([file("ok.step", "x".repeat(10))], 10))).toEqual([{ name: "ok.step", contents: "x".repeat(10) }]);
+  });
+});

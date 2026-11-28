@@ -31,13 +31,14 @@ impl DocumentStream {
             write.encryption = snapshot.encryption.clone();
         }
         let version = if snapshot.declared_version.is_empty() { "1.7".to_string() } else { snapshot.declared_version.clone() };
-        let seed = snapshot.document_id.as_ref().map(|id| id[0].clone()).unwrap_or_default();
-        let (mut writer, mut out) = PdfWriter::begin(&version, &write, &seed, &seed);
+        let document_id = snapshot.document_id.clone().or_else(|| write.encryption.as_ref().map(|_| crate::standards::v1_7::subsets::base::modules::writer::derive_document_id(&lowered.objects)));
+        let (mut writer, mut out) = PdfWriter::begin(&version, &write, document_id.as_ref().map_or(&[], |id| id[0].as_slice()))?;
         for object in lowered.objects.iter().filter(|object| object.id != pages_ref && object.id != lowered.root) {
-            out.extend_from_slice(&writer.object(object));
+            out.extend_from_slice(&writer.object(object)?);
         }
         let next_number = lowered.objects.iter().map(|object| object.id.num).max().unwrap_or(0).max(page_refs.iter().map(|r| r.num).max().unwrap_or(0)) + 1;
         let mut headless = snapshot.clone();
+        headless.document_id = document_id;
         headless.pages.clear();
         headless.trailer.clear();
         Ok((Self { writer, lowered, pages_ref, page_refs, written_pages: 0, next_number, snapshot: headless, options: options.lower, root_resources, annotation_refs: Vec::new() }, out))
@@ -60,7 +61,7 @@ impl DocumentStream {
         let mut out = Vec::new();
         for object in &objects {
             self.next_number = self.next_number.max(object.id.num + 1);
-            out.extend_from_slice(&self.writer.object(object));
+            out.extend_from_slice(&self.writer.object(object)?);
         }
         self.written_pages += 1;
         Ok(out)
@@ -71,12 +72,12 @@ impl DocumentStream {
         let mut out = Vec::new();
         let kids: Vec<PdfObject> = self.page_refs.iter().take(self.written_pages).map(|r| PdfObject::Ref(*r)).collect();
         let pages = PdfObject::Dict(vec![PdfDictEntry::new("Type", PdfObject::name("Pages")), PdfDictEntry::new("Kids", PdfObject::Array(kids)), PdfDictEntry::new("Count", PdfObject::Int(self.written_pages as i64)), PdfDictEntry::new("Resources", self.root_resources.clone())]);
-        out.extend_from_slice(&self.writer.object(&PdfIndirectObject { id: self.pages_ref, value: pages }));
+        out.extend_from_slice(&self.writer.object(&PdfIndirectObject { id: self.pages_ref, value: pages })?);
         let mut acro_form: Option<ObjRef> = None;
         if let Some((objects, reference)) = lower_acro_form_standalone(&self.snapshot, self.next_number, self.options.clone(), &self.lowered.refs, std::mem::take(&mut self.annotation_refs), self.lowered.field_refs.clone())? {
             for object in &objects {
                 self.next_number = self.next_number.max(object.id.num + 1);
-                out.extend_from_slice(&self.writer.object(object));
+                out.extend_from_slice(&self.writer.object(object)?);
             }
             acro_form = Some(reference);
         }
@@ -84,10 +85,10 @@ impl DocumentStream {
             if let (Some(reference), PdfObject::Dict(entries)) = (acro_form, &mut catalog.value) {
                 entries.push(PdfDictEntry::new("AcroForm", PdfObject::Ref(reference)));
             }
-            out.extend_from_slice(&self.writer.object(&catalog));
+            out.extend_from_slice(&self.writer.object(&catalog)?);
         }
         let trailer = DocumentTrailer { root: self.lowered.root, info: self.lowered.info, id: self.snapshot.document_id.clone(), extra: Vec::new() };
-        out.extend_from_slice(&self.writer.finish(&trailer));
+        out.extend_from_slice(&self.writer.finish(&trailer)?);
         Ok(out)
     }
 }

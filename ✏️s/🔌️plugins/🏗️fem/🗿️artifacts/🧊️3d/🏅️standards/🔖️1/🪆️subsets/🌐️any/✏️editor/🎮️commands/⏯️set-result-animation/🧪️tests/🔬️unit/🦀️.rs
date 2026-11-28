@@ -156,3 +156,23 @@ async fn set_result_animation_honours_the_window_a_control_tagged() {
     assert!(handle_window(&tagged("model-left"), &doc, &cfg, &split).is_err(), "a tag naming a model window is refused");
     assert!(handle_window(&tagged("results-gone"), &doc, &cfg, &split).is_err(), "a tag naming a closed window is refused");
 }
+
+/// 🪞️ LAW: a Loop or Waveform pick from a panel that is not bound to the results window is remembered, so the Results panel reads the choice back instead of the state of the last display edit.
+#[test]
+fn a_loop_or_waveform_pick_is_remembered_for_the_panel_3d() {
+    let snapshot = crate::context::Retiring::new(semio_s_artifact_fem_3d_io::standards::v1::subsets::any::io::fem3d_boot_snapshot().expect("boot snapshot"));
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&*snapshot, &history);
+    let config = NoConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let view = ViewModel {
+        window_id: Some("results-remember".into()),
+        window_instances: vec![ViewWindowInstance { id: "results-remember".into(), window_kind_id: results::FEM3D_WINDOW_RESULTS.into() }],
+        ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+    };
+    for (field, value) in [("loopMode", "pingPong"), ("waveform", "sine")] {
+        handle_window(&SetResultAnimation { field: Some(field.into()), value: Some(value.into()), window_id: Some("results-remember".into()), ..blank() }, &doc, &cfg, &view).expect("pick");
+    }
+    let remembered = results::config::remembered("results-remember").expect("remembered").animation;
+    assert_eq!((remembered.loop_mode, remembered.waveform), (FemLoopMode::PingPong, FemWaveform::Sine));
+}

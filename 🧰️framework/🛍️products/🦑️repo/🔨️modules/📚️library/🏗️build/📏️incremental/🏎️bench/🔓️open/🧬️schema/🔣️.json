@@ -1,0 +1,220 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "First-Open Speed Floor of the Bench",
+  "description": "The probe that opens a real shipped plugin actor on the repository's own WebAssembly interpreter, counts the guest fuel (instructions) the first open spends and divides it by the wall time of the turns: an unoptimised build of the interpreter runs several times below a declared floor, so a slow path can no longer pass for a broken feature. The scenarios, the floor in the objective table and the line the Rust probe prints follow this one document.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    }
+  },
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "marker": "FIRST-OPEN",
+        "progressMarker": "FIRST-OPEN-PROGRESS",
+        "cargo": [
+          "test",
+          "-p",
+          "semio-plugin-host-guest-laws",
+          "--lib"
+        ],
+        "filter": "first_open_speed_probe_of_a_real_plugin",
+        "harness": [
+          "--",
+          "--ignored",
+          "--nocapture"
+        ],
+        "variables": {
+          "manifest": "SEMIO_FIRST_OPEN_MANIFEST",
+          "dist": "SEMIO_FIRST_OPEN_DIST",
+          "app": "SEMIO_FIRST_OPEN_APP",
+          "fuelCap": "SEMIO_FIRST_OPEN_FUEL_CAP",
+          "quantum": "SEMIO_FIRST_OPEN_QUANTUM"
+        },
+        "maximumFuelCap": 4000000000,
+        "maximumOutputBytes": 16777216
+      }
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "LocalizedText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Metric": {
+      "enum": [
+        "fuelPerSecond",
+        "fuelSpent",
+        "wallMs"
+      ]
+    },
+    "Scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "plugin",
+        "manifest",
+        "dist",
+        "app",
+        "fuelCap",
+        "quantum",
+        "minimumFuel"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "title": {
+          "$ref": "#/definitions/LocalizedText"
+        },
+        "plugin": {
+          "$ref": "#/definitions/Id"
+        },
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "dist": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "app": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fuelCap": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quantum": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minimumFuel": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Scenarios": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "scenarios"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Scenario"
+          }
+        }
+      }
+    },
+    "Line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fuel",
+        "wallMs",
+        "turns",
+        "settled",
+        "fuelPerSecond"
+      ],
+      "properties": {
+        "fuel": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wallMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "settled": {
+          "type": "boolean"
+        },
+        "fuelPerSecond": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Values": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fuelPerSecond": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fuelSpent": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wallMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "scenario",
+        "values"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "scenario": {
+          "$ref": "#/definitions/Id"
+        },
+        "values": {
+          "$ref": "#/definitions/Values"
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

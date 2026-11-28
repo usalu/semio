@@ -4,8 +4,8 @@ import { NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Sever
 import { decodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalMediaDescriptorMatchesV1, openNaturalFileOwnerV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { naturalFileMediaInputV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
@@ -518,11 +518,14 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         const bytes = await readBlobBytesBoundedV1(picked, {
           signal: task.signal, maximumBytes: input.maximumBytes, chunkBytes: NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, progress: task.progress,
         });
-        return openNaturalFileOwnerV1({
+        return openNaturalFileWithSecretV1({
+          name: picked.name,
           signal: task.signal,
           create: () => owner.handle.createApp(owner.app.id),
-          importBytes: (freshInstanceId) => importMedia(freshInstanceId, input.port, input.descriptor, bytes, task.signal),
+          importBytes: (freshInstanceId, secret, signal) => importMedia(freshInstanceId, input.port, input.descriptor, secret === null ? bytes : withOpenSecretV1(secret, bytes), signal),
           retire: (freshInstanceId) => owner.handle.destroyApp(freshInstanceId),
+          requestSecret: core.openSecretPrompts.request,
+          cancel: task.cancel,
         });
       },
       commit: async (owner, instanceId, task) => {

@@ -61,33 +61,41 @@ impl protocol::InferenceSpec<CurationSnapshot> for CurationInference {
 //#endregion 🔖️Inference
 
 //#region 🔖️PuzzleCatalogFragment
-/// 🌉️ Maps this app's stock (its `"catalogue.kinds"`-shaped rows) into the `s/plugin/puzzle` 3d catalog
-/// shape (`objectKinds`/`vortexKinds`/`cableKinds`/`attractionKinds`/`kindCompatibility` — see
-/// `block_3d::puzzle3d_catalog_fragment`, the sibling producer this mirrors byte-for-byte in shape), the
-/// seam puzzle imports through its `Kit×Type` `kit:in` media port. Sourcing's `ObjectKind` carries no
-/// `GeometryRecipe::Glb` rows carry the same `/mesh/…` routes as puzzle 3d and cad; procedural recipes
-/// leave `meshUrl` null. Sourcing has no vortex templates, so `vortices` stays empty.
+/// 🌉️ Maps this app's CURATED kinds into the `s/plugin/puzzle` 3d catalog shape (`objectKinds`/`vortexKinds`/
+/// `cableKinds`/`attractionKinds`/`kindCompatibility` — see `block_3d::puzzle3d_catalog_fragment`, the sibling
+/// producer this mirrors in shape), the seam puzzle imports through its `Kit×Type` `kit:in` media port.
+/// `objectKinds` lists exactly the curated kinds in curation order (a curated id the stock no longer holds is
+/// dropped); the sibling `curated` rows `{id, count}` carry how many of each the curation holds, a key the
+/// importer never reads. `GeometryRecipe::Glb` rows carry the same `/mesh/…` routes as puzzle 3d and cad;
+/// procedural recipes leave `meshUrl` null. Sourcing has no vortex templates, so `vortices` stays empty.
 pub fn sourcing_catalog_fragment(document: &CurationSnapshot) -> semio_framework_value::DslValue {
-    let object_kinds: Vec<semio_framework_value::DslValue> = crate::stock_of(document)
+    use semio_framework_value::DslValue;
+    let stock = crate::stock_of(document);
+    let (object_kinds, curated): (Vec<DslValue>, Vec<DslValue>) = document
+        .curated
         .iter()
-        .map(|kind| {
-            let mesh_url = crate::schema::geometry_mesh_url(&kind.geometry).map(|url| semio_framework_value::DslValue::String(url.to_string())).unwrap_or(semio_framework_value::DslValue::Null);
-            semio_framework_value::DslValue::object([
-                ("id".to_string(), semio_framework_value::DslValue::String(kind.id.clone())),
-                ("name".to_string(), semio_framework_value::DslValue::String(kind.name.clone())),
-                ("label".to_string(), semio_framework_value::DslValue::String(kind.name.clone())),
+        .filter_map(|item| stock.iter().find(|kind| kind.id == item.object_id).map(|kind| (kind, item.count)))
+        .map(|(kind, count)| {
+            let mesh_url = crate::schema::geometry_mesh_url(&kind.geometry).map(|url| DslValue::String(url.to_string())).unwrap_or(DslValue::Null);
+            let row = DslValue::object([
+                ("id".to_string(), DslValue::String(kind.id.clone())),
+                ("name".to_string(), DslValue::String(kind.name.clone())),
+                ("label".to_string(), DslValue::String(kind.name.clone())),
                 ("meshUrl".to_string(), mesh_url),
-                ("vortices".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-            ])
+                ("vortices".to_string(), DslValue::Array(Vec::new())),
+            ]);
+            let tally = DslValue::object([("id".to_string(), DslValue::String(kind.id.clone())), ("count".to_string(), DslValue::Number(semio_framework_value::Number::UInt(u64::from(count))))]);
+            (row, tally)
         })
-        .collect();
-    semio_framework_value::DslValue::object([
-        ("schema".to_string(), semio_framework_value::DslValue::String("manifest".to_string())),
-        ("objectKinds".to_string(), semio_framework_value::DslValue::Array(object_kinds)),
-        ("vortexKinds".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-        ("cableKinds".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-        ("attractionKinds".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
-        ("kindCompatibility".to_string(), semio_framework_value::DslValue::Array(Vec::new())),
+        .unzip();
+    DslValue::object([
+        ("schema".to_string(), DslValue::String("manifest".to_string())),
+        ("objectKinds".to_string(), DslValue::Array(object_kinds)),
+        ("curated".to_string(), DslValue::Array(curated)),
+        ("vortexKinds".to_string(), DslValue::Array(Vec::new())),
+        ("cableKinds".to_string(), DslValue::Array(Vec::new())),
+        ("attractionKinds".to_string(), DslValue::Array(Vec::new())),
+        ("kindCompatibility".to_string(), DslValue::Array(Vec::new())),
     ])
 }
 //#endregion 🔖️PuzzleCatalogFragment

@@ -121,7 +121,7 @@ async fn chunk_layout_and_pad_bytes_are_visible_details_and_an_unaddressed_path_
     assert_eq!(published(&event, &snapshot).data_pad_byte, 0x5A);
     let schema = editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) };
     let refused = <WavEditor as editing::SnapshotEditingEditor>::snapshot_edit_emit(&schema, &snapshot).err().expect("no kind edits the schema identity");
-    assert_eq!(refused.code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(refused.code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[semio_framework_async_macros::async_test]

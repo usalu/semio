@@ -81,12 +81,12 @@
             }))),
          &mut identity, cx)
         .await;
-        let admitted = app.handle_action("undo", None, &meta(), &mut identity).await.expect("admit chrome undo");
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut app, "undo", None, &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit chrome undo");
         assert!(
             admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)),
             "first turn must admit Isolated framework.reserved.tool"
         );
-        let (settled, steps) = semio_plugin_instance_app::plugin_app_impl::drive_framework_reserved_spawn_like_host(&mut app, admitted).await.expect("host-like Isolated drive");
+        let (settled, steps) = semio_plugin_instance_app::plugin_app_impl::drive_framework_reserved_spawn_like_host(&mut app, admitted, cx).await.expect("host-like Isolated drive");
         assert!(steps > 1, "the reserved dummy job is a multi-turn bounded job; every turn is one funded step ({steps})");
         assert_eq!(
             settled.requested_effects,
@@ -137,10 +137,14 @@
         let meta=ActionMeta{ expected_document_revision:None,actor:"local".into(),instance_id:1,view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock()))};
         let cell=runtime.instances.borrow().get(1).cloned().expect("original mounted receiver");
         let mut original_args=Some(DslValue::Object(std::mem::take(&mut invocation.arguments).into_iter().collect()));let mut original_fault=None;
-        let mut admitted=None;
+        let mut admitted=None;let mut original_meta=Some(meta.clone());
+        semio_framework_job::testkit::issue_initiating_event(cx,semio_plugin_testing_caller::OriginalFixtureCaller::event_stock()).expect("the addressed event is issued its stock");
+        let (fresh_fuel,fresh_grant)=(semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
         for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){
+            artifact_app_laws::fixture_renew_turn(cx,fresh_fuel,fresh_grant).expect("renew the addressed turn");
+            semio_framework_job::testkit::renew_payload_page_grant(cx);
             let mut instance=cell.host_instance().expect("original exclusive receiver");
-            admitted=instance.app.handle_action_invocation(&invocation.address,&mut original_args,&mut original_fault,Some("edit"),&meta,&mut identity,cx).await.expect("actual original addressed receiver");
+            admitted=instance.app.handle_action_invocation(&invocation.address,&mut original_args,&mut original_fault,Some("edit"),&mut original_meta,&mut identity,cx).await.expect("actual original addressed receiver");
             if admitted.is_some(){break}
             instance.app.maintenance_step(cx,cx.retained_grant()).expect("original receiving maintenance");
         }

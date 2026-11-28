@@ -44,7 +44,7 @@ fn truncated(value: &serde_json::Value) -> String {
 }
 
 /// 📏️ The catalog's fixed bound on each descriptor form (`CATALOG_DESCRIPTOR_MAX_BYTES`); a larger pair is refused before it is ever committed.
-const CATALOG_DESCRIPTOR_MAX_BYTES: usize = 4 * 1024 * 1024;
+const CATALOG_DESCRIPTOR_MAX_BYTES: usize = CanonicalDescriptorValue::CATALOG_MAX_BYTES;
 
 /// 📤️ Writes the described pair beside the test target, where the settle step of the descriptor emitter (`settleComponentDescriptorV1`) can take it, and answers its directory.
 fn emitted(json: &str, pack: &[u8]) -> std::path::PathBuf {
@@ -58,7 +58,7 @@ fn emitted(json: &str, pack: &[u8]) -> std::path::PathBuf {
 #[test]
 fn the_committed_descriptor_pair_is_the_pair_the_assembly_describes() {
     let value = semio_framework_value::ToValue::to_value(&described());
-    let json = format!("{}\n", semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::from_dsl_value(&value)));
+    let json = CanonicalDescriptorValue::catalog_json(&value);
     let pack = semio_os_kernel::pack_rt::encode_wire_value(CanonicalDescriptorValue::new(value).value());
     let directory = emitted(&json, &pack);
     assert!(json.len() <= CATALOG_DESCRIPTOR_MAX_BYTES && pack.len() <= CATALOG_DESCRIPTOR_MAX_BYTES, "the described stdio-pdf descriptor exceeds the catalog bound ({} JSON bytes, {} pack bytes, limit {CATALOG_DESCRIPTOR_MAX_BYTES}); written to {}", json.len(), pack.len(), directory.display());

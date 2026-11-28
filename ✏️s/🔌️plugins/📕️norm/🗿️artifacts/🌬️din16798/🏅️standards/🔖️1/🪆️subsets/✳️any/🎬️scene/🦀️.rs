@@ -8,7 +8,7 @@ extern crate semio_s_plugin_norm_structural_scene as scene;
 
 #[path = "🧰️kit/🦀️.rs"]
 mod kit;
-pub use kit::{CheckRoute, EntityKindSpec, DOCUMENT_CHECKS, ENTITY_KINDS, binding, entities_of, entity_dependencies, entity_kind_of, focus_of_outcome, owner_entity, route_of};
+pub use kit::{CheckRoute, EntityKindSpec, DOCUMENT_CHECKS, ENTITY_KINDS, binding, bindings, entities_of, entity_dependencies, entity_kind_of, focus_of_outcome, owner_entity, route_of};
 
 #[path = "📍️layout/🦀️.rs"]
 pub mod layout;
@@ -55,8 +55,9 @@ pub fn full_scene_of(document: &Din16798Snapshot, report: &CheckReport) -> Struc
 /// 🧩️ The part of the scene of `input` that belongs to `part`; `input.report` may be restricted to the rows the part reads.
 pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
     let layout = Layout::of(input.document);
+    let bindings = bindings(input.document, input.report);
     let mut out = Out::scoped(part);
-    rooms::project(input, &layout, &mut out);
+    rooms::project(input, &layout, &bindings, &mut out);
     scene::projection_kit::highlight_owners(out.into_fragment(), input.report, part)
 }
 

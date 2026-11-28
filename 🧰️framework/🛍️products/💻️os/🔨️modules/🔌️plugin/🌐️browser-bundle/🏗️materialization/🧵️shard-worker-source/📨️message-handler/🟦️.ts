@@ -81,7 +81,7 @@ self.addEventListener("message", async (event) => {
   let leaveTurn;
   try {
     if (kind === "activate") {
-      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules);
+      const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true);
       entry.pendingAssets = msg.assets ?? [];
       reply(requestId, undefined);
       return;
@@ -96,6 +96,10 @@ self.addEventListener("message", async (event) => {
       return;
     }
     if (!actor) throw new Error(\`shard worker: actor \${actorId} not activated\`);
+    if (kind === "guest-trace") {
+      reply(requestId, typeof actor.api.guestTrace === "function" ? actor.api.guestTrace() : null);
+      return;
+    }
     if (["turn", "codec", "frame"].includes(kind) && actor.activationGeneration !== msg.activationGeneration) {
       throw new Error("actor-lifecycle.activation-mismatch");
     }
@@ -248,6 +252,11 @@ self.addEventListener("message", async (event) => {
     if (retryableLifecycle) console.log(\`shard worker: retryable lifecycle deadline on \${faultPhase} for actor \${actorId}; receipt retained, replaying next tick\`);
     else reportWorkerFault("handler", error, null);
     replyError(requestId, error, msg.events, retryableLifecycle);
+    const traced = actors.get(actorId);
+    if (!retryableLifecycle && typeof traced?.api?.guestTrace === "function") {
+      const trace = traced.api.guestTrace();
+      if (trace) self.postMessage({ kind: "guest-trace", actorId, activationGeneration: traced.activationGeneration, trace });
+    }
   } finally {
     if (leaveTurn) leaveTurn();
     endRequest();

@@ -148,7 +148,7 @@ fn paged_native_drawing_snapshot_sparse_path_patch_preserves_semantics_and_nativ
     assert!(segments.allocated_bytes() > 0);
     let (mut retirement, allocation) = observe(|| ControlledRetirement::new(segments).unwrap_or_else(|_| panic!("native path owner supports controlled retirement")));
     assert_eq!((allocation.requested_bytes, allocation.released_bytes), (0, 0));
-    let (step, allocation) = observe(|| retirement.step(RetainedCloneGrant::default()).unwrap());
+    let (step, allocation) = observe(|| effect_turn(RetainedCloneGrant::default(), 4096, |effect| settle_close_poll(retirement.step(4096, effect))).unwrap());
     assert_eq!(step.progress(), Default::default());
     assert_eq!((allocation.requested_bytes, allocation.released_bytes), (0, 0));
     let mut turns = 0;

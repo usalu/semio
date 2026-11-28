@@ -17,9 +17,11 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeCaseText where Op:
 impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeCaseText where Op: protocol::ColdMutation<En1997Snapshot, ReferenceDiff = semio_s_artifact_norm_en1997_diff::En1997Diff> + From<crate::change_case_text::ChangeCaseText> {
     fn diff(&self, base: &En1997Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1997Snapshot>>::ReferenceDiff> { crate::change_case_text::diff::diff(self, base) }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({ crate::change_case_text::inverse::inverse(self, base)? 
-    })
-}
+        Ok(match crate::change_case_text::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
+    }
 }
 
 //#region 🪢️Mounts

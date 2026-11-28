@@ -52,7 +52,7 @@ pub const NATIVE_RETIREMENT_STEP_WORK:u64=4096;
 pub fn retired_native(cx:&mut StepContext<'_>,demand:RetirementDemand,advance:impl FnOnce(&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll)->Result<(),OriginalTurnFailure>{
  if cx.retirement_should_yield()||!retained_clone_grant_admits(cx.retained_grant(),demand){return Ok(())}
  let units=receiving_units(cx.fuel_remaining()).min(NATIVE_RETIREMENT_STEP_WORK);let(mut scope,mut ran)=(None,None);
- cx.with_native_retirement_receiving(&mut scope,{let(grant,work)=StepContext::native_retirement_quote(demand,units);semio_framework_value::invocation_extent(grant,work)?},|native,_|{ran=native.with_original_effect(demand,units,|effect|{let poll=advance(effect);(poll,effect.performed_work())})?;Ok(())})?;
+ cx.with_native_retirement_receiving(&mut scope,{let(grant,work)=StepContext::native_retirement_quote(demand,units);semio_framework_value::invocation_extent(grant,work)?},|native,_,_|{ran=native.with_original_effect(demand,units,|effect|{let poll=advance(effect);(poll,effect.performed_work())})?;Ok(())})?;
  if let Some(scope)=&scope{scope_refusal(scope)?}
  let Some((poll,performed))=ran else{return Ok(())};
  let turn=match RetirementPollExit::settled(poll){Ok(turn)=>turn,Err(RetirementPollExit::Pending(work))=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},Err(RetirementPollExit::Failed(failure))=>RetainedWorkOutcome{result:Err(failure),work:0}};

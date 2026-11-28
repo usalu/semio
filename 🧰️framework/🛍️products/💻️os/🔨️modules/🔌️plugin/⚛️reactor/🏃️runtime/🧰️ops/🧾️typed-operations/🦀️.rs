@@ -89,7 +89,7 @@ fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u
     let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let original=cx.retained_grant();let recipient=cx.original_recipient_identity();
     ::semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(identity,cx))?;
     if let Some((grant,progress))=app.take_local_interaction_query_receipt(){
-        let remaining=cx.retained_grant();let covered=grant.maximum_items<=remaining.maximum_items&&grant.maximum_copy_bytes<=remaining.maximum_copy_bytes&&grant.maximum_capacity_bytes<=remaining.maximum_capacity_bytes&&grant.maximum_release_bytes<=remaining.maximum_release_bytes&&grant.maximum_depth<=remaining.maximum_depth&&progress.fits(grant);cx.consume_retained(progress)?;
+        let remaining=cx.retained_grant();let covered=progress.fits(grant)&&progress.fits(remaining);cx.consume_retained(progress)?;
         if !covered{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original interaction receipt exceeds its caller grant").with_retained_progress(progress).into())}
         return Ok((PluginExchangeOutput::default(),None));
     }
@@ -242,9 +242,13 @@ impl TypedOperationGrant {
             units: TYPED_OPERATION_UNITS_PER_TURN.min(u32::try_from(cx.fuel_remaining()).unwrap_or(u32::MAX)),
             max_frames: budget.max_frames as usize,
             max_effects: budget.max_effects as usize,
-            deadline_us:Some(cx.deadline_us()),
+            deadline_us:Some(Self::slice_deadline_us((cx.clock_source())(), cx.deadline_us())),
             clock:cx.clock_source(),
         }
+    }
+    /// ⏱️ The wall instant a turn stops driving silent typed-operation units: [`TYPED_OPERATION_SLICE_MS`] after `now_us`, never later than the turn's own `turn_deadline_us`. A lost clock keeps the turn deadline.
+    pub fn slice_deadline_us(now_us: Option<u64>, turn_deadline_us: u64) -> u64 {
+        now_us.map_or(turn_deadline_us, |now_us| now_us.saturating_add(TYPED_OPERATION_SLICE_MS.saturating_mul(1_000)).min(turn_deadline_us))
     }
     /// 🛑️ Whether the collected output has reached what one turn may carry. An EMPTY collection
     /// never counts as reached, so a budget declaring zero frames still drives units rather than
@@ -670,3 +674,16 @@ pub fn media_export_handle_from_wire(handle: protocol::MediaExportHandleWire) ->
 }
 #[doc(hidden)]
 pub fn media_export_handle_into_wire(handle:ArtifactMediaExportHandle)->protocol::MediaExportHandleWire{protocol::MediaExportHandleWire{app_instance_id:handle.app_instance_id,parent_document_id:handle.parent_document_id,operation_id:handle.operation_id.0,base_revision:handle.base_revision.0,generation:handle.generation.0}}
+
+#[cfg(test)]
+mod slice_deadline_laws {
+    use super::{TypedOperationGrant, TYPED_OPERATION_SLICE_MS};
+    #[test]
+    fn a_silent_typed_operation_run_is_bounded_by_the_executor_slice_and_never_by_the_whole_turn() {
+        let slice = TYPED_OPERATION_SLICE_MS * 1_000;
+        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + slice);
+        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(4_999_000), 5_000_000), 5_000_000);
+        assert_eq!(TypedOperationGrant::slice_deadline_us(None, 5_000_000), 5_000_000);
+        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(u64::MAX), 7), 7);
+    }
+}

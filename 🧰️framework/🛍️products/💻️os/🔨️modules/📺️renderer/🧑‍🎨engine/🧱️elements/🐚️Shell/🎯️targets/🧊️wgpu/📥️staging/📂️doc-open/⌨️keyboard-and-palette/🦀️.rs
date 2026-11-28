@@ -9,13 +9,13 @@ impl OpeningState {
     /// 📤️ One file-open round trip: opens a REAL browser picker, then hands the picked files to an [`ImportTransfer`] whose
     /// chunks the drain dispatches in order through the normal action path — so each chunk's own effects, mutations and
     /// history patch are folded in exactly as a user-pressed action's are, and a person can cancel it between chunks.
-    /// A cancelled picker dispatches nothing and is not an error.
+    /// A cancelled picker dispatches nothing and is not an error; a refused file (too large, unreadable) is told to the person.
     #[cfg(target_arch = "wasm32")]
-    pub async fn run_file_open_request(&mut self, request: PendingFileOpen, docs: &DocumentState) {
+    pub async fn run_file_open_request(&mut self, request: PendingFileOpen, docs: &DocumentState, chrome: &mut ChromeState, locale: Locale) {
         let PendingFileOpen { controller_id, accept, read_as, import_action, args, multiple, max_file_bytes } = request;
-        let opened = request_file_open(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
+        let FileOpenAnswer { opened, refusal } = request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
         debug_log(&format!("[TRACE] wgpu-shell file open accept={accept} action={import_action} files={} bytes={}", opened.len(), opened.iter().map(|file| file.contents.len()).sum::<usize>()));
-        self.begin_import_transfer(PickedImport { controller_id, import_action, opened, args, multiple }, docs);
+        self.begin_import_transfer(PickedImport { controller_id, import_action, opened, args, multiple, refusal }, docs, chrome, locale);
     }
 
     pub fn push_uri(&mut self, uri: String) {

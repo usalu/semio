@@ -56,6 +56,9 @@ function rewriteJobV1(path:string,job:SpoolJobV1):boolean{
 
 const scriptOf=()=>{const path=fileURLToPath(new URL("../../📜️script.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));return existsSync(path)?path:undefined;};
 
+/** 📌️ How the detached upload worker is spawned: from the cache root, never from the directory of the build that started it (a build script runs inside a registry source tree on the mounted cargo image, and a worker that lives for hours with that directory as its working directory keeps the image busy, so it can be neither detached nor shrunk), without a descriptor of its parent. */
+export function uploaderSpawnOptionsV1(root:string,env:Record<string,string>):Readonly<{cwd:string;env:Record<string,string>;detached:true;stdio:"ignore";windowsHide:true}>{return Object.freeze({cwd:root,env,detached:true,stdio:"ignore",windowsHide:true});}
+
 /** 🚀️ Starts the upload worker when none is alive (`true` when it started one) and registers the root with the machine's sidecar, which starts the worker again whenever the spool holds jobs and none lives (a build that ends, a worker that is killed or crashes, a machine that restarts): one detached process per machine (a lock file with a heartbeat names it), without any inherited descriptor, so Cargo never waits for it and the compiler's exit is not delayed by uploads. A start storm is throttled per cache identity: the stamp names the identity of the last start, so a build whose credential, endpoint or generation changed within `uploader.spawnThrottleMilliseconds` of that start still hands the spool over to a successor at once, and the drainer of the old identity (which lives as long as any job waits) never keeps the lock. */
 export function startUploaderV1(root:string,environment:Environment):boolean{
  try{
@@ -70,7 +73,7 @@ export function startUploaderV1(root:string,environment:Environment):boolean{
   writeFileSync(stamp,mine??"");if(mine!==undefined)writeFileSync(identityFile,mine);
   const script=scriptOf(),env:Record<string,string>={};
   for(const [name,value] of Object.entries(environment)){if(value!==undefined&&!/^(CARGO_MAKEFLAGS|MAKEFLAGS|MFLAGS)$/u.test(name))env[name]=value;}
-  const child=spawn(process.execPath,[...(script?[script]:[]),"--semio-unit-cache","fleet-upload","--root",root,...succeeding?["--takeover"]:[]],{env,detached:true,stdio:"ignore",windowsHide:true});
+  const child=spawn(process.execPath,[...(script?[script]:[]),"--semio-unit-cache","fleet-upload","--root",root,...succeeding?["--takeover"]:[]],uploaderSpawnOptionsV1(root,env));
   child.on("error",()=>{});child.unref();return true;
  }catch{return false;}
 }

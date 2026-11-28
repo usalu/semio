@@ -15,6 +15,12 @@ pub async fn interaction_registry() -> AppActionRegistry {
     /// `interaction_declared_refresh_scope` derives a verb's refresh scope from.
     #[doc(hidden)]
 pub async fn interaction_app_definition() -> AppDefinition {
+        interaction_app_definition_with(HierarchyProvider::Topology).await
+    }
+
+    /// 🕹️ [`interaction_app_definition`] with the declared domain's hierarchy chosen by the law — a `Flat` domain still has its entities enumerated by `TestApp::interaction_topology` for `selectAll`.
+    #[doc(hidden)]
+pub async fn interaction_app_definition_with(hierarchy: HierarchyProvider) -> AppDefinition {
         let builder = App::builder(test_app_surface_id().await, LocalizedLabel::data("Synthetic"))
                 .await
                 .document(["state"])
@@ -26,7 +32,7 @@ pub async fn interaction_app_definition() -> AppDefinition {
                     id: "items".into(),
                     label: LocalizedLabel::data("Items"),
                     granularities: vec![GranularityDefinition { id: "item".into(), label: LocalizedLabel::data("Item"), icon_id: IconName::AppWindow }],
-                    hierarchy: HierarchyProvider::Topology,
+                    hierarchy,
                     hover: HoverSpec::default(),
                     selection: SelectionSpec {
                         modes: vec![SelectionMode::Multiple, SelectionMode::Single],
@@ -41,6 +47,11 @@ pub async fn interaction_app_definition() -> AppDefinition {
                 .await;
         let app = App::from_builder(declare_test_app_verbs(builder).interactive_jobs(InteractiveJobClassification::Migrated).await).await;
         app.definition
+    }
+
+    #[doc(hidden)]
+pub async fn flat_interaction_app_under_test(mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> ContractApp {
+        contract_app_with(AppActionRegistry::from_definition(&interaction_app_definition_with(HierarchyProvider::Flat).await), mounted_policy, identity).await
     }
 
     #[doc(hidden)]
@@ -77,8 +88,19 @@ pub fn interaction_target_args(extra: Value, id: &str) -> DslValue {
 pub const INGRESS_TURNS_PER_COMMAND: usize = 512;
     
     #[doc(hidden)]
-pub fn command_page_authority_budget() -> Budget {
-        Budget::from_retained(semio_plugin_testing_laws::artifact_app_laws::fixture_retained_turn(), 64, 16, 65536, 16)
+pub fn command_page_authority_budget(cx: &mut semio_framework_job::StepContext<'_>) -> Budget {
+        Budget::from_retained(reactor_native_retained_turn(cx), 64, 16, 65536, 16)
+    }
+
+    #[doc(hidden)]
+    /// 🚚️ One native ingress turn through the real `poll_kernel`: the persistent host caller runs it as its own renewed host turn, with the command page (and event) the host hands the guest on that turn.
+pub async fn reactor_native_command_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: &mut Option<Event>, command_page: &mut Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
+        thread_local! { static COMMAND_ARENA: semio_plugin_testing_laws::FixtureUiArena = semio_plugin_testing_laws::FixtureUiArena::admit(); }
+        COMMAND_ARENA.with(|_| ());
+        host.host_turn(|cx| {
+            let budget = command_page_authority_budget(cx);
+            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, events, command_page, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
+        }).expect("one native ingress turn")
     }
 
     #[doc(hidden)]
@@ -146,12 +168,204 @@ pub async fn publish_presence_roster(app: &mut VcsArtifactApp<TestApp>, seq: u64
     }
     //#endregion 🔖️InteractionViewPeersTests
 
+    /// 📦️ A member opens its typed snapshot by decoding the whole original pack through its own `ArtifactPack` codec, one funded chunk per turn.
+    #[doc(hidden)]
+    pub struct PackMemberSnapshotOpen<P: ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + 'static> {
+        pub request: std::mem::ManuallyDrop<Option<store::MemberOpenRequest>>,
+        pub snapshot: std::mem::ManuallyDrop<Option<P>>,
+        pub active: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
+        pub input: Vec<u8>,
+        pub expected_bytes: Option<usize>,
+        pub diagnostic: Option<store::MemberOpenDiagnostic>,
+        pub terminal: bool,
+    }
+
+    impl<P: ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + 'static> PackMemberSnapshotOpen<P> {
+        pub fn reject(&mut self, diagnostic: store::MemberOpenDiagnostic) -> store::MemberSnapshotOpenStep {
+            self.diagnostic.get_or_insert(diagnostic);
+            store::MemberSnapshotOpenStep::Rejected(self.diagnostic.expect("pack member snapshot diagnostic"))
+        }
+    }
+
+    impl<P: ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + 'static> store::MemberSnapshotOpenOperation for PackMemberSnapshotOpen<P> {
+        type Snapshot = P;
+        fn begin_birth_bytes(request: &store::MemberOpenRequest) -> Result<usize, store::MemberOpenDiagnostic> { request.admitted_expected().map(|_| 0) }
+
+        fn begin(request: store::MemberOpenRequest) -> Result<Self, store::MemberOpenAdmissionError> {
+            if let Err(diagnostic) = request.admitted_expected() {
+                return Err(store::MemberOpenAdmissionError { diagnostic, request });
+            }
+            Ok(Self {
+                request: std::mem::ManuallyDrop::new(Some(request)),
+                snapshot: std::mem::ManuallyDrop::new(None),
+                active: std::mem::ManuallyDrop::new(None),
+                input: Vec::new(),
+                expected_bytes: None,
+                diagnostic: None,
+                terminal: false,
+            })
+        }
+
+        fn step(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<store::MemberSnapshotOpenStep, semio_framework_job::OriginalTurnFailure> {
+            Ok(self.advance(cx, grant))
+        }
+
+        fn take_ready(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<(Self::Snapshot, store::MemberOpenRequest)>, semio_framework_job::OriginalTurnFailure> {
+            Ok(self.take_ready_snapshot(cx))
+        }
+    }
+
+    impl<P: ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + 'static> PackMemberSnapshotOpen<P> {
+        fn advance(&mut self, cx: &mut semio_framework_job::StepContext<'_>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> store::MemberSnapshotOpenStep {
+            if let Some(diagnostic) = self.diagnostic {
+                return store::MemberSnapshotOpenStep::Rejected(diagnostic);
+            }
+            if self.terminal {
+                return store::MemberSnapshotOpenStep::Rejected(store::MemberOpenDiagnostic::Stale);
+            }
+            if let Err(diagnostic) = self.request.as_ref().expect("pack member snapshot retains request").check_step_authority(cx) { return self.reject(diagnostic); }
+            if grant.maximum_items == 0 || grant.maximum_depth == 0 || cx.should_yield() { return store::MemberSnapshotOpenStep::Pending(store::MemberSnapshotOpenProgress { opening: store::MemberOpenProgress { phase: store::MemberOpenPhase::Snapshot, completed: self.input.len() as u64, total: self.expected_bytes.unwrap_or(0) as u64 }, retained_progress: Default::default() }); }
+            let frame = match self.request.as_mut().expect("pack member snapshot retains request").step_input(cx) {
+                store::MemberOpenInputStep::Framed(frame) => frame,
+                store::MemberOpenInputStep::Pending(progress) => return store::MemberSnapshotOpenStep::Pending(store::MemberSnapshotOpenProgress { opening: progress, retained_progress: semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, ..Default::default() } }),
+                store::MemberOpenInputStep::Rejected(diagnostic) => return self.reject(diagnostic),
+            };
+            let expected_bytes = frame.snapshot_range().1;
+            if self.expected_bytes.is_none() {
+                let mut retained = None;
+                let result = store::admit_member_input_buffer(&mut retained, expected_bytes, grant);
+                if let Some(input) = retained { self.input = input; self.expected_bytes = Some(expected_bytes); }
+                return match result {
+                    Ok(progress) => { let progress = progress.unwrap_or_default(); cx.consume_fuel(progress.copied_items as u64); store::MemberSnapshotOpenStep::Pending(store::MemberSnapshotOpenProgress { opening: store::MemberOpenProgress { phase: store::MemberOpenPhase::Snapshot, completed: 0, total: expected_bytes as u64 }, retained_progress: progress }) }
+                    Err(_) => self.reject(store::MemberOpenDiagnostic::Capacity),
+                };
+            }
+            if self.input.len() < expected_bytes {
+                let mut chunk = [0u8; 256];
+                let maximum = chunk.len().min(expected_bytes - self.input.len()).min(grant.maximum_copy_bytes / 2).min(usize::try_from(cx.fuel_remaining() / 2).unwrap_or(usize::MAX));
+                let copied = match self.request.as_ref().expect("pack member snapshot retains request").copy_snapshot_chunk(self.input.len(), &mut chunk[..maximum], cx) {
+                    Ok(copied) => copied,
+                    Err(diagnostic) => return self.reject(diagnostic),
+                };
+                self.input.extend_from_slice(&chunk[..copied]);
+                cx.consume_fuel(copied as u64);
+                return store::MemberSnapshotOpenStep::Pending(store::MemberSnapshotOpenProgress { opening: store::MemberOpenProgress { phase: store::MemberOpenPhase::Snapshot, completed: self.input.len() as u64, total: expected_bytes as u64 }, retained_progress: semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: usize::from(copied != 0), copied_bytes: copied * 2, ..Default::default() } });
+            }
+            if self.snapshot.is_none() {
+                let snapshot = match <P as ArtifactPack>::decode_pack(&self.input) {
+                    Ok(snapshot) => snapshot,
+                    Err(_) => return self.reject(store::MemberOpenDiagnostic::Decode),
+                };
+                *self.snapshot = Some(snapshot);
+            }
+            store::MemberSnapshotOpenStep::Ready
+        }
+
+        fn take_ready_snapshot(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Option<(P, store::MemberOpenRequest)> {
+            if self.terminal || self.diagnostic.is_some() || self.request.as_ref()?.check_step_authority(cx).is_err() || self.input.len() != self.expected_bytes? {
+                return None;
+            }
+            let snapshot = self.snapshot.take()?;
+            let request = self.request.take()?;
+            drop(std::mem::take(&mut self.input));
+            self.expected_bytes = None;
+            self.terminal = true;
+            Some((snapshot, request))
+        }
+
+        pub fn close_demands(&self, maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+            if let Some(active) = self.active.as_ref() {
+                return store::os_store::snapshot_read::artifact_retirement_box_demands(active, maximum_copy_bytes);
+            }
+            if self.snapshot.is_some() {
+                return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.snapshot);
+            }
+            if self.request.is_some() {
+                return semio_framework_value_retirement_owner::retirement_owner_demands(&self.request, maximum_copy_bytes);
+            }
+            Ok(semio_framework_value::RetirementDemand { release_bytes: self.input.capacity(), depth: usize::from(!self.terminal), ..Default::default() })
+        }
+    }
+
+    impl<P: ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + 'static> store::ErasedSnapshotRetirement for PackMemberSnapshotOpen<P> {
+     fn next_demand(&self,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{self.close_demands(maximum_body_bytes)}
+
+        fn close_step(&mut self, body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
+            use semio_framework_value::RetirementPollExit as Exit;
+            let grant = effect.grant();
+            let result = (|| -> Result<store::RetainedCloneStep, Exit> {
+                let empty = store::RetainedCloneProgress::default();
+                if self.terminal {
+                    return Ok(store::RetainedCloneStep::Complete(empty));
+                }
+                if grant.maximum_items == 0 {
+                    return Ok(store::RetainedCloneStep::Progress(empty));
+                }
+                let demand = self.close_demands(grant.maximum_copy_bytes)?;
+                if grant.maximum_depth < demand.depth {
+                    return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "pack member snapshot retirement exceeds admitted depth").into());
+                }
+                if grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes {
+                    return Ok(store::RetainedCloneStep::Progress(empty));
+                }
+                self.diagnostic.get_or_insert(store::MemberOpenDiagnostic::Cancelled);
+                if self.active.is_some() {
+                    return Exit::resume(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.active, body, effect));
+                }
+                if self.snapshot.is_some() {
+                    return Ok(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.snapshot, &mut self.active, effect).result?);
+                }
+                if self.request.is_some() {
+                    let step = Exit::resume(semio_framework_value_retirement_owner::retirement_owner_close(&mut self.request, effect))?;
+                    return Ok(store::RetainedCloneStep::Progress(step.progress()));
+                }
+                if self.input.capacity() != 0 {
+                    let released_bytes = self.input.capacity();
+                    drop(std::mem::take(&mut self.input));
+                    self.expected_bytes = None;
+                    return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, released_bytes, ..empty }));
+                }
+                self.expected_bytes = None;
+                self.terminal = true;
+                Ok(store::RetainedCloneStep::Complete(store::RetainedCloneProgress { copied_items: 1, ..empty }))
+            })();
+            Exit::settle(effect, result)
+        }
+
+        fn terminal_is_empty(&self) -> bool {
+            self.terminal && self.request.is_none() && self.snapshot.is_none() && self.active.is_none() && self.input.capacity() == 0 && self.expected_bytes.is_none()
+        }
+
+        fn next_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
+            Ok(self.close_demands(0)?.copy_bytes)
+        }
+
+        fn next_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> {
+            Ok(self.close_demands(maximum_copy_bytes)?.capacity_bytes)
+        }
+
+        fn next_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
+            Ok(self.close_demands(0)?.release_bytes)
+        }
+
+        fn next_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
+            Ok(self.close_demands(0)?.depth)
+        }
+    }
+
+    impl<P: ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + 'static> Drop for PackMemberSnapshotOpen<P> {
+        fn drop(&mut self) {
+            assert!(std::thread::panicking() || store::ErasedSnapshotRetirement::terminal_is_empty(self), "pack member snapshot decoder dropped before exact handoff or bounded retirement");
+        }
+    }
+
+
     /// 🧭️ Stateless member selection of the fixture child: the cold document family opened through its own pack codec, behind the one-item preparation the fixture app publishes with.
     #[derive(Clone, Copy)]
     pub struct TestMemberStoreProducer;
 
     impl store::os_store::document_store_owners::MemberStoreProducer<TestSnapshot, TestMutation> for TestMemberStoreProducer {
-        type SnapshotOpen = store::UnsupportedMemberSnapshotOpen<TestSnapshot>;
+        type SnapshotOpen = PackMemberSnapshotOpen<TestSnapshot>;
 
         fn member_store_owners_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
             Ok(0)
@@ -173,7 +387,7 @@ pub async fn publish_presence_roster(app: &mut VcsArtifactApp<TestApp>, seq: u64
                 store::ArtifactStoreCursorDisposer::<TestSnapshot, TestMutation>::new(),
                 test_document_preparation_factory(),
             )).map(|(mut owners, progress)| {
-                owners.operation_wire = owners.operation_wire.with_original_binary_receiving();
+                owners.operation_wire = <TestMutation as store::ArtifactPersistedOperation>::install_persisted_receiving(owners.operation_wire);
                 (owners, progress)
             })
         }
@@ -203,6 +417,14 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         let mut children: Vec<String> = app.stores.test_snapshot().await.slot.iter().map(|child| child.target.to_uri()).collect();
         children.push(ArtifactRef { artifact_id: child_id.into(), dialect: test_child_dialect().await }.to_uri());
         apply_test_mutations(app.stores.test_store_mut().await, vec![TestMutation::SetSlotChildren(SetSlotChildren { children })]).await.expect("the parent declares the member it is about to own");
+    }
+
+    /// 🧪️ [`new_bare_test_child`] under the slot owner its parent declares for it, as every product path admits a member.
+    #[doc(hidden)]
+pub async fn new_owned_bare_test_child(app: &VcsArtifactApp<TestApp, TestMembers>, child_id: &str) -> Result<TestMembers, store::VcsError> {
+        let mut child = new_bare_test_child(child_id).await?;
+        semio_os_kernel::ReferenceSpaceMember::set_owner(&mut child, Some(store::OwnerRef { parent: ArtifactRef { artifact_id: app.stores.store.envelope().id.clone(), dialect: <TestApp as ArtifactApp>::DIALECT.into() }, slot: "slot".into(), child_id: child_id.into() })).await;
+        Ok(child)
     }
 
     /// 🤝️ [`declare_test_child`], then the RUNTIME's half: a fresh [`new_test_child`] registered as that declared member.

@@ -63,7 +63,7 @@
       {
         "id": "dia-1",
         "patch": {
-          "buildingId": "bldg-office2",
+          "buildingId": "bldg-office-2",
           "storeyId": null,
           "material": null,
           "thicknessM": null,

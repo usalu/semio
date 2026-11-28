@@ -49,7 +49,7 @@ fn admit_job(&mut self,cx:&mut semio_framework_job::StepContext<'_>,admission:&m
         type TransientMutation = NoTransientMutation;
         type Command = TestCommand;
 
-        fn reference_birth()->Option<fn()->Result<TestSnapshot,semio_plugin::Fault>>{Some(||{
+        fn reference_birth()->Option<fn()->Result<TestSnapshot,semio_framework::Fault>>{Some(||{
             Ok(TestSnapshot::default())
         })}
 
@@ -73,10 +73,10 @@ fn admit_job(&mut self,cx:&mut semio_framework_job::StepContext<'_>,admission:&m
         }
     }
 
-    /// 🧵️ Source text of the mounted artifact instance: its module tree, the parent file followed by every staged impl slice in declaration order, read at run time from the manifest folder of the hosting crate.
+    /// 🧵️ Source text of the mounted artifact instance: its module tree and its command-route crate's, each the parent file followed by every staged impl slice in declaration order, read at run time from the manifest folder of the hosting crate.
     #[doc(hidden)]
 pub fn instance_source() -> String {
-        semio_plugin_test_support::read_module_tree_source(&fixture_path!("../../../../🧵️instance/🦀️.rs")).expect("the instance module tree reads")
+        ["../../../../🧵️instance/🦀️.rs", "../../../../🧵️instance/🧷️command-routes/🦀️.rs", "../../../../🧵️instance/📨️dispatch/🦀️.rs"].iter().map(|root| semio_plugin_test_support::read_module_tree_source(&fixture_path!(*root)).expect("the instance module tree reads")).collect::<Vec<_>>().join("\n")
     }
 
     /// 🧭️ The bijection has exactly two named residues, and both are asserted as exact sets so a
@@ -112,7 +112,7 @@ pub fn instance_source() -> String {
         let registry = contract_registry().await;
         let declared = registry.test_migrated_tool_ids();
         let controller_id = registry.test_controller_id().to_string();
-        let mut app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_NONE>>::with_registry_on_bus(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), registry.clone(), platform.action_bus.clone(), protocol::ActorId(LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
+        let mut app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_NONE>>::with_registry_on_bus(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), registry, platform.action_bus.clone(), protocol::ActorId(LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
         let registered: std::collections::BTreeSet<String> = app.tools.test_registered_tool_keys()
             .into_iter()
@@ -142,20 +142,20 @@ pub fn instance_source() -> String {
         assert_eq!(registered.difference(&declared).cloned().collect::<std::collections::BTreeSet<_>>(), framework_registered_without_declaration, "an activated factory without a manifest declaration must be one of the framework's own reserved surface verbs");
         assert_eq!(declared.difference(&registered).cloned().collect::<std::collections::BTreeSet<_>>(), framework_directly_routed_migrated, "a migrated declaration with no activated factory is a dead action unless the framework routes it directly");
         assert!(
-            instance_source().split_whitespace().collect::<String>().contains("ifaction==CANCEL_TYPED_OPERATION_ACTION_ID{returnself.dispatch_operation_cancellation(args,meta).await;}"),
+            instance_source().split_whitespace().collect::<String>().contains("ifaction==CANCEL_TYPED_OPERATION_ACTION_ID{returnself.tools.dispatch_operation_cancellation(args,meta)"),
             "the only reason `cancelTypedOperation` may carry no factory is its direct `dispatch_operation_cancellation` arm at the head of `dispatch_action`"
         );
         let runtime_source: String = instance_source().split_whitespace().collect();
         assert!(
-            runtime_source.contains("ifInstanceExtensions::claims_action(action){returnBox::pin(InstanceExtensions::dispatch_action(self,action,args,meta,identity,cx)).await"),
+            runtime_source.contains("ifX::claims_action(action){returnBox::pin(X::dispatch_action(&mutself.as_extension(),action,args,meta,identity,cx)).await"),
             "the only reason the history-edit verbs may carry no factory is their boxed instance-extension route at the head of `dispatch_action`"
         );
         assert!(
-            instance_source().split_whitespace().collect::<String>().contains("ifaction==semio_framework::HOST_EVENT_ACTION_ID{returnBox::pin(self.dispatch_host_event_action(args,meta,identity)).await;}"),
-            "the only reason `hostEvent` may carry no factory is its host-driven, boxed arm at the head of `dispatch_action`"
+            instance_source().split_whitespace().collect::<String>().contains("letis_action=action==semio_framework::HOST_EVENT_ACTION_ID;"),
+            "the only reason `hostEvent` may carry no factory is its host-driven route through the instance host-event ingress"
         );
         assert!(
-            instance_source().split_whitespace().collect::<String>().contains("ifmatches!(action,semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::EXPORT_MEDIA_FILE_ACTION_ID|semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID|semio_framework::NODE_GRAPH_FIT_ACTION_ID){returnErr(Fault::new(FaultOrigin::Framework,FaultCode::new(\"framework.document-transfer.shell-owned\")"),
+            instance_source().split_whitespace().collect::<String>().contains("ifmatches!(action,semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID|semio_framework::EXPORT_MEDIA_FILE_ACTION_ID|semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID|semio_framework::NODE_GRAPH_FIT_ACTION_ID){returnErr((Fault::new(FaultOrigin::Framework,FaultCode::new(\"framework.document-transfer.shell-owned\")"),
             "the only reason the document transfer verbs may carry no factory is their shell-owned refusal at the head of `dispatch_action`"
         );
         assert!(semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(semio_framework::EXPORT_MEDIA_FILE_ACTION_ID));
@@ -198,6 +198,8 @@ pub fn instance_source() -> String {
         let registry = contract_registry().await;
         let controller_id = registry.test_controller_id().to_string();
         let app = VcsArtifactApp::<TestApp<false, TEST_APP_TOOLS_NONE>>::with_registry_on_bus(TestApp::<false, TEST_APP_TOOLS_NONE>::default(), registry, platform.action_bus.clone(), protocol::ActorId(LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
+        let mut app = app;
+        semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
         type UnprovedFrameworkOwner = TestApp<false, TEST_APP_TOOLS_NONE>;
         let expected: [(&str, &str, std::any::TypeId, &'static str, usize); 12] = [
             ("copy", "framework.reserved.copy.v1", std::any::TypeId::of::<FrameworkCopyJobFactory<UnprovedFrameworkOwner>>(), std::any::type_name::<FrameworkCopyJobFactory<UnprovedFrameworkOwner>>(), 8_192),
@@ -228,7 +230,7 @@ pub fn instance_source() -> String {
         let joined = platform.action_bus.keys().into_iter().filter(|key| key.controller_id == controller_id).map(|key| key.tool_id).collect::<std::collections::BTreeSet<_>>();
         let registrations = app.tools.test_framework_tool_registrations();
         for (tool_id, schema_id, factory_type_id, factory_type_name, maximum) in expected {
-            let (key, registered_schema_id, registered_factory_type_id, registered_factory_type_name, contract) = registrations.get(tool_id).expect("shared framework registration");
+            let (key, registered_schema_id, registered_factory_type_id, registered_factory_type_name, contract) = registrations.get(tool_id).unwrap_or_else(|| panic!("shared framework registration for {tool_id}"));
             assert_eq!(key, &ToolFactoryKey::new(&controller_id, tool_id));
             assert_eq!(registered_schema_id, schema_id);
             assert_eq!(*registered_factory_type_id, factory_type_id);
@@ -241,7 +243,6 @@ pub fn instance_source() -> String {
             assert_eq!(admission.factory_type_name, factory_type_name);
             assert!(platform.action_bus.admit_exact_wire(&controller_id, tool_id, schema_id, &vec![0_u8; maximum + 1]).is_err());
         }
-        let mut app = app;
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
@@ -254,6 +255,7 @@ pub fn instance_source() -> String {
         let proofs = TestApp::<false>::bounded_first_step_tool_proofs();
         assert!(!proofs.is_empty());
         let mut builder = App::builder(proofs[0].controller_id, LocalizedLabel::data("Cancellation")).await
+            .document(["state"])
             .window_kind("main", LocalizedLabel::data("Main"), "fixture.main", SurfaceKind::Canvas2d, IconName::AppWindow).await
             .mode("edit", LocalizedLabel::data("Edit"), "pencil").await;
         for proof in &proofs {
@@ -268,13 +270,13 @@ pub fn instance_source() -> String {
             action.semantics.execution.cancellable = case["initial"].as_bool().unwrap();
             if case["proof"] == "absent-unrelated" { action.id = "unrelated".into(); }
             let id = action.id.clone();
-            if case["surface"] == "window" { definition.window_kinds[0].actions.push(action); }
+            if case["surface"] == "window" { definition.window_kinds.first_mut().actions.push(action); }
             else if case["surface"] == "command" || case["surface"] == "mode-command" {
                 let mut command = CommandDefinition::bounded_catalog(&id, LocalizedLabel::data(&id), "fixture", ActionKind::Mutation);
                 command.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
                 command.semantics.execution.cancellable = case["initial"].as_bool().unwrap();
                 if case["surface"] == "command" { definition.commands.push(command); }
-                else { definition.modes[0].commands.push(command); }
+                else { definition.modes.first_mut().commands.push(command); }
             } else { definition.actions.retain(|candidate| candidate.id != id); definition.actions.push(action); }
             match case["proof"].as_str().unwrap() {
                 "wrong-owner" => rows[0].owner = semio_plugin_decl_app::tool_contract::ToolOwnerWitness::of::<CopyDrawApp>(),
@@ -282,12 +284,9 @@ pub fn instance_source() -> String {
                 "wrong-controller" => rows[0].controller_id = "foreign.controller",
                 "wrong-registry-controller" => definition.controller_id = "foreign.controller".into(),
                 "registry-less" => {
-                    definition.window_kinds.clear();
-                    definition.commands.clear();
-                    definition.modes.clear();
-                    definition.interactions.clear();
-                    definition.controller_id.clear();
-                    assert!(AppActionRegistry::from_definition(&definition).is_registry_less());
+                    assert!(AppActionRegistry::default().is_registry_less(), "{case}");
+                    assert!(!AppActionRegistry::from_definition(&definition).is_registry_less(), "a declared definition always owns its non-empty window kinds and modes: {case}");
+                    continue;
                 },
                 "duplicate" => rows.push(rows[0]),
                 "missing-migrated" => { rows.remove(0); },

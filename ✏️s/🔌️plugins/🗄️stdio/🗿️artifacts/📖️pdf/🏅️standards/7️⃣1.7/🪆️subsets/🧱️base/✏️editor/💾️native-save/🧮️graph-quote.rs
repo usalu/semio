@@ -21,7 +21,7 @@ const MAX_DEPTH: usize = 16;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GraphRefusal {
     SourceChanged, ObjectRoster, MissingReference, InvalidVersion, UnsupportedStream,
-    ControlExtent, OutputExtent, NotQuoted,
+    ControlExtent, OutputExtent, EntropyUnavailable, NotQuoted,
 }
 
 /// 🧭️ Builds the ascending object-number view over a retained roster that keeps its file order.

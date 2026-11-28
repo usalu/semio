@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-po
 import { FOCUS_ROW_CONTROL_ACTION_ID, FOCUS_ROW_CONTROL_ARG_ROW, type LocalizedLabel, panelTabKindId, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID } from "@semio-tech/framework";
 import { focusedRowKeyV1, isFocusRowControlKeyV1 } from "../../🎯️focus-row-control/🟦️.ts";
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
-import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, resolveKeybindingTargetWindowV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
+import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, hoveredWindowIdV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, resolveKeybindingTargetWindowV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
 import { SHELL_KEYBINDINGS, formatKeybindingShortcut, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -98,7 +98,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
         for (const chord of effectiveChordsV1(binding.keys, binding.action.action, uiKeybindingOverrides)) {
           if (!keyboardEventMatchesChord(event, chord)) continue;
           if (reservedChords.has(chord)) continue;
-          const target = resolveKeybindingTargetWindowV1({ kinds: scopeKinds, mounted, focusedWindowId, actionId: binding.action.action });
+          const target = resolveKeybindingTargetWindowV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action });
           event.preventDefault();
           if (target.windowId === null) {
             const anyDefinition = keyApp.windowKinds.flatMap((kind) => resolveWindowActions(keyApp, kind)).find((action) => action.id === binding.action.action);

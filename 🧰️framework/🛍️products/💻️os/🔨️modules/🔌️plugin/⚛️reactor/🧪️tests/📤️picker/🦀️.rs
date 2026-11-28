@@ -11,7 +11,7 @@ use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 use semio_plugin_runtime_ops::ops_raw_media::continue_original_picker_effects;
 use semio_plugin_testing_caller::OriginalFixtureCaller;
 use semio_plugin_testing_laws::artifact_app_laws;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{contract_app_raw, TestApp};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{contract_app_raw, TestApp};
 use serde_json::Value;
 
 struct IdlePicker {

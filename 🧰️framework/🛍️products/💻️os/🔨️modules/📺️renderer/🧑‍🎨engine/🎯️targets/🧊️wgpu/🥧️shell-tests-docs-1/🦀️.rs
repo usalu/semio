@@ -34,7 +34,7 @@ use semio_renderer_wgpu_shell_prefs::{
 };
 use semio_renderer_wgpu_shell_session::{IMPORT_ABORT_ACTION_ID, SessionCtx, ShellShortcut, fold_history_patch, time_travel_transition};
 use semio_renderer_wgpu_shell_state::ShellState;
-use semio_renderer_wgpu_shell_surfaces::{OpenedFile, PickedImport};
+use semio_renderer_wgpu_shell_surfaces::{FileOpenRefusal, OpenedFile, PickedImport};
 use semio_renderer_wgpu_shell_view_chrome::ShellChromeChildCursor;
 use semio_renderer_wgpu_shell_view_overlays::{
     BAND_FIXED_LABEL_KEYS, CHROME_BAND_FRAME_STEPS, HISTORY_REPROJECTION_PROGRESS_ID, HISTORY_REPROJECTION_STATUS_ID, OverlaysViewCtx, TIME_TRAVEL_BAND_PROGRESS_ID, chrome_dialog_paint_ops, chrome_status_accessibility_node,

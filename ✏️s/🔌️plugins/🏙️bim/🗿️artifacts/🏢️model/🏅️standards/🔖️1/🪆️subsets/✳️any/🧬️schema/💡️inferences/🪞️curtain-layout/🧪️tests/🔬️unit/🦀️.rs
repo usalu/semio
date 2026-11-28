@@ -29,6 +29,7 @@ fn curtain(storey: &str, top: serde_json::Value, base_offset: f64, length: f64) 
         "axis": { "Line": { "start": { "x": 0.0, "y": 10.0 }, "end": { "x": length, "y": 10.0 } } },
         "base_offset": base_offset,
         "top": top,
+        "phase": "New",
         "name": "Curtain"
     })
 }

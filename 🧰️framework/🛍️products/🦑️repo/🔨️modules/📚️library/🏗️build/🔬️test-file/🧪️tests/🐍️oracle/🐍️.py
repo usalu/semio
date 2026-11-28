@@ -115,6 +115,28 @@ def owner(file, entries):
     return {REFUSE: "oracle.orphan"}
 
 
+def glob_selection(request):
+    import glob
+    import tempfile
+    base = tempfile.mkdtemp()
+    root = os.path.join(base, "p", "q", "root")
+    os.makedirs(root)
+    for file in request["files"]:
+        path = os.path.normpath(os.path.join(root, file))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w").close()
+    here = os.getcwd()
+    os.chdir(root)
+    try:
+        found = set()
+        for pattern in request["include"]:
+            for hit in glob.glob(pattern, recursive=True):
+                found.add(os.path.normpath(os.path.join(root, hit)))
+        return [os.path.normpath(os.path.join(root, file)) in found for file in request["files"]]
+    finally:
+        os.chdir(here)
+
+
 def main():
     mode = sys.argv[1]
     if mode == "oracle-arguments":
@@ -125,6 +147,9 @@ def main():
         return
     if mode == "oracle-owners":
         print(json.dumps([owner(r["file"], set(r["entries"])) for r in json.load(sys.stdin)], ensure_ascii=False))
+        return
+    if mode == "glob-selection":
+        print(json.dumps(glob_selection(json.load(sys.stdin)), ensure_ascii=False))
         return
     if mode == "arguments":
         vectors = json.load(sys.stdin)

@@ -9,7 +9,7 @@ use semio_framework_value::{
 use std::mem::ManuallyDrop;
 use semio_framework_value::{factory_retire_framed, FactoryProducerReply, FactoryProducerReplyComplete, OriginalRetirementFailure, OriginalRetirementPoll, RetainedAllocationEffect, RetirementPollExit};
 use store::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, SnapshotRetirementFactory};
-use semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage;
+use semio_framework_value::retirement::arc_custody::original::{SharedOriginalRelease, SharedOriginalStorage};
 
 //#region 📦️OwnedFrontier
 #[derive(Default)]
@@ -168,7 +168,7 @@ impl ErasedSnapshotRetirement for InteractionRetirement {
             Move::HoverIdsRelease(_) => owned.hover.as_mut().expect("quoted hover owner").ids = Vec::new(),
             Move::HoverChannel => owned.text = owned.hover.as_mut().map(|hover| std::mem::take(&mut hover.channel)),
             Move::HoverDone => owned.hover = None,
-            Move::Unshare => owned.state = owned.shared.take().expect("quoted shared owner").try_owner().ok().and_then(|mut original| original.take_value()),
+            Move::Unshare => owned.state = match owned.shared.take().expect("quoted shared owner").try_owner() { Ok(mut original) => original.take_value(), Err(alias) => match alias.retire() { SharedOriginalRelease::Original(mut original) => original.take_value(), SharedOriginalRelease::Alias => None } },
             Move::StateSelection => {
                 let (domain, selection) = owned.state.as_mut().and_then(|state| state.selection.pop_first()).expect("quoted selection entry");
                 owned.text = Some(domain);

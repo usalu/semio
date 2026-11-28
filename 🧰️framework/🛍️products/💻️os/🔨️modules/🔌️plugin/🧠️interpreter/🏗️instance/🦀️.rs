@@ -1,14 +1,23 @@
 //! 🏗️ Original caller phases reserve, initialize and retire Core resource storage before any guest instruction starts.
-use super::*;
+use semio_plugin_interpreter::{*, machine::*};
 use semio_framework_job::{OriginalCallerSourceLoan,OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
 use std::mem::{ManuallyDrop,size_of};
+use std::sync::Arc;
 use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize,Ordering};
-#[path="🧊️prepared/🦀️.rs"]
-mod prepared_instance;
-pub use prepared_instance::PreparedCoreInstance;
-use prepared_instance::{copy_image,copy_image_segment};
+
+/// 🏗️ The complete source of the instance opening and invocation layer, hashed into the owned engine identity.
+pub const INSTANCE_SOURCE: &str = concat!(
+    include_str!("🦀️.rs"),
+    include_str!("▶️invocation/🦀️.rs"),
+    include_str!("▶️invocation/🚀️burst/🦀️.rs"),
+    include_str!("▶️invocation/🧭️control/🦀️.rs"),
+    include_str!("▶️invocation/💾️memory/🦀️.rs"),
+    include_str!("▶️invocation/📞️host/🦀️.rs"),
+    include_str!("▶️invocation/📊️trace/🦀️.rs"),
+    include_str!("▶️invocation/📊️trace/🧪️observation/🦀️.rs"),
+);
 
 #[derive(Clone,Copy,PartialEq,Eq)]
 enum Phase{Vectors(u8),Memories(usize),Tables(usize),Globals(usize),Data(usize,usize),Elements(usize,usize),Ready,Closing}
@@ -146,6 +155,22 @@ fn charge_in(category:RetainedCategory,cx:&mut StepContext<'_>,copy:usize,capaci
 fn charge(cx:&mut StepContext<'_>,copy:usize,capacity:usize,release:usize)->Result<bool,OriginalTurnFailure>{charge_in(RetainedCategory::DataInstantiate,cx,copy,capacity,release)}
 /// ⚙️ One work unit, no retained item.
 fn pay_work(cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{Ok(cx.charge_work_unit())}
+/// ⛽️ Pure work granted in windows of at most `stride` units and posted to the ledger in one `consume_fuel` per window.
+pub(crate) struct Fuel{pub(crate) owed:u64,pub(crate) window:u64,stride:u64}
+impl Fuel{
+ pub(crate) fn new(stride:u64)->Self{Self{owed:0,window:0,stride}}
+ pub(crate) fn settle(&mut self,cx:&mut StepContext<'_>){if self.owed>0{cx.consume_fuel(self.owed);self.owed=0}self.window=0}
+ pub(crate) fn units(&mut self,cx:&mut StepContext<'_>,wanted:u64)->bool{
+  if self.window>=wanted{self.window-=wanted;self.owed+=wanted;return true}
+  self.settle(cx);let remaining=cx.fuel_remaining();let units=wanted.min(remaining.max(1));
+  if remaining<units||cx.deadline_exceeded(){return false}
+  self.window=remaining.min(self.stride.max(units))-units;self.owed=units;true
+ }
+ pub(crate) fn unit(&mut self,cx:&mut StepContext<'_>)->bool{self.units(cx,1)}
+ pub(crate) fn grant(&mut self,cx:&mut StepContext<'_>,room:u64)->u64{if self.window==0{self.settle(cx);self.window=cx.fuel_remaining().min(self.stride)}self.window.min(room)}
+ pub(crate) fn spend(&mut self,count:u64){self.window-=count;self.owed+=count}
+ pub(crate) fn bytes(&mut self,cx:&mut StepContext<'_>,bytes:usize)->bool{self.units(cx,work_units(bytes))}
+}
 /// 📍️ Retained plus work progress.
 fn progress(cx:&StepContext<'_>)->(RetainedCloneProgress,u128){(cx.retained_progress(),cx.original_work_units_spent())}
 fn retirement_charge(cx:&mut StepContext<'_>,copy:usize,capacity:usize,release:usize)->Result<bool,OriginalTurnFailure>{let paid=cx.charge_retirement_retained_item(copy,capacity,release)?;if paid{tally(RetainedCategory::Retirement,copy)}Ok(paid)}
@@ -189,12 +214,12 @@ fn grow_container<T>(stack:&mut Vec<Vec<T>>,count:usize){let mut grown=Vec::with
 /// 🏊️ Empties a vector into the last slot of its class.
 fn stow<T>(stacks:&mut [Vec<Vec<T>>],vector:&mut Vec<T>){if let Some(class)=floor_class(vector.capacity()){vector.clear();stacks[class].push(std::mem::take(vector))}}
 /// ♻️ Recycles a vector for one work unit, grows the pool stack through one paid step, or releases it when its class is full.
-fn recycle_vector<T>(vector:&mut Vec<T>,stacks:&mut [Vec<Vec<T>>],cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+fn recycle_vector<T>(vector:&mut Vec<T>,stacks:&mut [Vec<Vec<T>>],cx:&mut StepContext<'_>,fuel:&mut Fuel)->Result<bool,OriginalTurnFailure>{
  if vector.capacity()==0{return Ok(false)}
  match pool_move(vector.capacity(),stacks)?{
-  PoolMove::Recycle=>{if !pay_work(cx)?{return Ok(true)}stow(stacks,vector)}
-  PoolMove::Grow{old,new,count}=>{if !charge_in(RetainedCategory::PoolBirth,cx,old,new,old)?{return Ok(true)}grow_container(&mut stacks[floor_class(vector.capacity()).unwrap()],count)}
-  PoolMove::Release(_)=>return release_vector(vector,cx)
+  PoolMove::Recycle=>{if !fuel.unit(cx){return Ok(true)}stow(stacks,vector)}
+  PoolMove::Grow{old,new,count}=>{fuel.settle(cx);if !charge_in(RetainedCategory::PoolBirth,cx,old,new,old)?{return Ok(true)}grow_container(&mut stacks[floor_class(vector.capacity()).unwrap()],count)}
+  PoolMove::Release(_)=>{fuel.settle(cx);return release_vector(vector,cx)}
  }
  Ok(true)
 }
@@ -212,6 +237,24 @@ fn release_pool(pool:&mut FramePool,cx:&mut StepContext<'_>)->Result<bool,Origin
  release_stacks(&mut pool.types,cx)
 }
 fn release_vector<T>(vector:&mut Vec<T>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if vector.capacity()==0{return Ok(false)}let release=bytes_for::<T>(vector.capacity())?;if !retirement_charge(cx,size_of::<Vec<T>>(),0,release)?{return Ok(true)}drop(std::mem::take(vector));Ok(true)}
+fn copy_image<T:Copy>(target:&mut Vec<T>,source:&[T],cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+ let offset=target.len();
+ if offset==source.len(){return Ok(true)}
+ if target.capacity()<source.len(){reserve(target,source.len(),cx)?;return Ok(false)}
+ let count=copy_count(cx,source.len()-offset,size_of::<T>());
+ if count>0&&charge_in(RetainedCategory::CheckpointImage,cx,bytes_for::<T>(count)?,0,0)?{target.extend_from_slice(&source[offset..offset+count]);}
+ Ok(false)
+}
+
+fn copy_image_segment<T:Copy>(target:&mut Vec<Option<Vec<T>>>,index:usize,source:Option<&[T]>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+ if target.len()==index{
+  if charge_in(RetainedCategory::CheckpointImage,cx,size_of::<Option<Vec<T>>>(),0,0)?{target.push(source.map(|_|Vec::new()));}
+  return Ok(false)
+ }
+ let Some(source)=source else{return Ok(true)};
+ let destination=target[index].as_mut().ok_or_else(||refused("prepared Core passive segment lost its paid destination"))?;
+ copy_image(destination,source,cx)
+}
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;

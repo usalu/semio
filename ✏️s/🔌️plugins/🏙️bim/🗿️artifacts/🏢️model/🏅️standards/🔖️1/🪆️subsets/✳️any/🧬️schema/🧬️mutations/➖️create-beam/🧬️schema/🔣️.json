@@ -17,7 +17,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "text",
-        "role": "identity",
+        "role": "value",
         "label": {
           "en": "Beam id",
           "de": "Träger-Id"
@@ -29,7 +29,7 @@
     "beam": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Beam",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Beam",

@@ -31,6 +31,7 @@ export class ReservationDocumentBackbone {
   async bindDocumentBackbone(child: DocumentBrowserActorChild): Promise<void> {
     if (this.session.documentBinding !== null) return this.session.documentBinding.bind();
     const owner = { ...this.currentDocumentSource(), actorId: this.session.grant.actorId, activationGeneration: this.session.generation, instanceId: 0 } as const,
+      controlOutbound: Uint8Array[] = [],
       binding = new ActorDocumentBindingV1(owner, ++this.session.documentBindingGeneration, {
         current: () => {
           try { this.assertDocumentOwnerCurrent(); return true; } catch { return false; }
@@ -52,7 +53,9 @@ export class ReservationDocumentBackbone {
             error => { this.session.localEffectFailure = error instanceof Error ? error : new Error("actor-document-port.admission-refused"); },
           );
         },
+        takeControlOutbound: () => controlOutbound.splice(0),
         exchange: async command => {
+          controlOutbound.length = 0;
           const exchange = async () => {
             const events: BrowserActorChildValue[] = [{ tag: "message", val: { source: { tag: "shell", val: 0 }, payload: encodeDocumentBackboneControlV1(command) } }];
             for (let turn = 0; turn < DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT; turn += 1) {
@@ -63,7 +66,7 @@ export class ReservationDocumentBackbone {
               try {
                 if (browserActorColdStatus(result).kind !== "idle" || this.hub.patches.captureUiPatch(result, this.session.lifetime!) !== null) throw new Error("actor-document-control.unexpected-turn-output");
                 const routed = await this.hub.effects.routeTurnEffects(result, "control");
-                if (routed.mutations !== 0) throw new Error("actor-document-control.data-before-receipt");
+                controlOutbound.push(...routed.controlOutbound);
                 const more = browserActorRecord(browserActorTurnResult(result).status, "actor-document-control.invalid-status").tag === "more-work";
                 if (routed.receipts.length !== 0 || !more || command.operation !== "retire") return routed.receipts;
               } finally {

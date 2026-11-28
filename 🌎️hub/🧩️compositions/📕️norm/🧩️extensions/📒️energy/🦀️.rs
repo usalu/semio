@@ -10,11 +10,29 @@ use semio_plugin::PluginBuilder;
 
 //#region 🗃️Apps
 semio_framework_dispatch_macros::dyn_enum_close! {
-    /// 🗃️ Closed runtime app fleet of the Norm Energy editor/viewer pairs.
+    /// 🗃️ Closed runtime app fleet of the Norm Energy editor/viewer pairs; each app is instantiated once in its own crate.
     pub enum NormEnergyApps: PluginApp {
-        Din18599Editor(VcsArtifactApp<EditorApp<semio_s_artifact_norm_din18599_editor::Din18599PlayApp>, <semio_s_artifact_norm_din18599_editor::Din18599PlayApp as semio_plugin::ArtifactEditor>::Members>),
-        Din18599Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_norm_din18599_viewer::Din18599Viewer>, <semio_s_artifact_norm_din18599_viewer::Din18599Viewer as semio_plugin::ArtifactViewer>::Members>),
+        Din18599Editor(semio_hub_norm_energy_din18599_editor::Din18599EditorApp),
+        Din18599Viewer(semio_hub_norm_energy_din18599_viewer::Din18599ViewerApp),
     }
+}
+
+/// 🪄️ Implements `From<instance>` for the fleet, so the builder takes each editor and viewer instance and routes it into the app crate that instantiates it.
+macro_rules! apps_from_instance {
+    ($($variant:ident($wrapper:ty): $instance:ty),+ $(,)?) => {
+        $(
+            impl From<$instance> for NormEnergyApps {
+                fn from(app: $instance) -> Self {
+                    Self::$variant(<$wrapper>::from(app))
+                }
+            }
+        )+
+    };
+}
+
+apps_from_instance! {
+    Din18599Editor(semio_hub_norm_energy_din18599_editor::Din18599EditorApp): VcsArtifactApp<EditorApp<semio_s_artifact_norm_din18599_editor::Din18599PlayApp>, <semio_s_artifact_norm_din18599_editor::Din18599PlayApp as semio_plugin::ArtifactEditor>::Members>,
+    Din18599Viewer(semio_hub_norm_energy_din18599_viewer::Din18599ViewerApp): VcsArtifactApp<ViewerApp<semio_s_artifact_norm_din18599_viewer::Din18599Viewer>, <semio_s_artifact_norm_din18599_viewer::Din18599Viewer as semio_plugin::ArtifactViewer>::Members>,
 }
 //#endregion 🗃️Apps
 

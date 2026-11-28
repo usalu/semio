@@ -273,6 +273,9 @@ impl<T, const N: usize> PagedList<T, N> {
         let items = self.page_items();
         length.div_ceil(items).saturating_mul(items).min(N)
     }
+    /// 📃️ Rounds a logical extent up to whole pages, so an open list can later grow without reallocating its final page.
+    pub fn whole_page_extent(&self, extent: usize) -> usize { let page = self.page_items(); extent.div_ceil(page).saturating_mul(page).min(N) }
+
     fn page_items(&self) -> usize {
         if size_of::<T>() == 0 {
             N.max(1)
@@ -1013,6 +1016,10 @@ impl From<PagedListError> for ValueError {
 #[cfg(test)]
 #[path="🧪️tests/📏️final/🦀️.rs"]
 mod original_exact_final_extent_tests;
+
+#[cfg(test)]
+#[path="🧪️tests/📃️whole-page-extent/🦀️.rs"]
+mod whole_page_extent_tests;
 
 #[path="📤️discard/🦀️.rs"]
 mod tail_discard;

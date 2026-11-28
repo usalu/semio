@@ -1,0 +1,49 @@
+"""🐍️ Independent oracle of the serve instance vectors: owner keys and served-build digests by hashlib, lease and port claim admission by the closed rules of the schema file itself (local $ref resolved), and the probe verdict table by its own reading of the rule."""
+import hashlib, json, pathlib, re, sys
+
+here = pathlib.Path(__file__).parent
+schema = json.loads((here.parent / "🧬️schema" / "🔣️.json").read_text())
+vectors = json.loads((here / "🧫️fixtures" / "🔣️.json").read_text())
+definitions = schema["definitions"]
+length = definitions["Policy"]["const"]["ownerKeyLength"]
+
+def resolve(rule):
+    while "$ref" in rule: rule = definitions[rule["$ref"].rsplit("/", 1)[1]]
+    return rule
+
+def admitted(rule, value):
+    rule = resolve(rule)
+    if "const" in rule: return value == rule["const"]
+    if "enum" in rule: return value in rule["enum"]
+    kind = rule.get("type")
+    if kind == "object":
+        if not isinstance(value, dict) or set(value) - set(rule["properties"]) or set(rule["required"]) - set(value): return False
+        return all(admitted(rule["properties"][name], item) for name, item in value.items())
+    if kind == "string": return isinstance(value, str) and rule.get("minLength", 0) <= len(value) <= rule.get("maxLength", 10**9) and re.search(rule.get("pattern", ""), value) is not None
+    if kind == "integer": return isinstance(value, int) and not isinstance(value, bool) and rule.get("minimum", -10**18) <= value <= rule.get("maximum", 10**18)
+    return False
+
+def digest(components):
+    return hashlib.sha256(json.dumps(sorted(components), separators=(",", ":")).encode()).hexdigest()
+
+def verdict(facts):
+    if facts["lease"] == "absent": return "absent", []
+    if not facts["holderAlive"]: return "holder-dead", []
+    if facts["lease"] == "starting": return "starting", []
+    if not facts["portHeldByHolder"]: return "port-unclaimed", []
+    served = facts["served"]
+    if served is None: return "unrecorded", []
+    missing = sorted(name for name, source in served if source is None)
+    if missing: return "unrecorded", missing
+    if digest(served) == digest(facts["expected"]): return "trusted", []
+    have, want = dict(served), dict(facts["expected"])
+    return "stale", sorted(name for name in set(have) | set(want) if have.get(name) != want.get(name))
+
+failures = [row["owner"] for row in vectors["ownerKeys"] if hashlib.sha256(row["owner"].encode()).hexdigest()[:length] != row["key"]]
+failures += [row["name"] for row in vectors["leases"] if admitted(definitions["Lease"], row["value"]) != row["admitted"]]
+failures += [row["name"] for row in vectors["portClaims"] if admitted(definitions["PortClaim"], row["value"]) != row["admitted"]]
+failures += [row["name"] for row in vectors["servedBuilds"] if digest([[plugin["pluginId"], plugin.get("sourceContentSha256")] for plugin in row["plugins"]]) != row["digest"]]
+failures += [row["name"] for row in vectors["verdicts"] if list(verdict(row["facts"])) != [row["verdict"], row["components"]]]
+failures += [row["name"] for row in vectors["verdicts"] if row["verdict"] not in definitions["Verdict"]["enum"]]
+print(json.dumps({"failures": failures}))
+sys.exit(1 if failures else 0)

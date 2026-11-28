@@ -356,7 +356,7 @@
     {
       "id": "site-1",
       "memberId": "purlin-1",
-      "elementId": "alt",
+      "elementId": "shell-pass",
       "detailCategory": "40",
       "detailType": "buttWeld",
       "locationX": 1.5,

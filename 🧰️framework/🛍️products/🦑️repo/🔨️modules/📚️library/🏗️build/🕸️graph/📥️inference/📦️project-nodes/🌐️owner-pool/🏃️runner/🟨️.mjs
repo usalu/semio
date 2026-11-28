@@ -7,7 +7,7 @@ import { graphChildEnvironmentV1 } from "../../../../../🧠️memory/🐏️chi
 import { graphFleetClientV1 } from "../../../../../🪪️graph-state/🛰️exchange/🟦️.ts";
 import { graphFleetSettingsV1 } from "../../../../../🪪️graph-state/🧶️nx/🟦️.ts";
 import { remoteCacheFetchV1 } from "../../../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
-import { OWNER_POOL_POLICY_V1 as P, ownerPoolChildLimitsV1, ownerPoolAcceptsRevisionV1, ownerPoolChildMegabytesV1, ownerPoolKeepWaveV1, ownerPoolLiveChildrenV1, ownerPoolReopenMillisecondsV1, ownerPoolSizingV1, ownerPoolWaveOrderV1, ownerPoolWhyIdleV1, readOwnerPoolPointerV1, readOwnerPoolV1, writeOwnerPoolWaveFilesV1 } from "../🟦️.ts";
+import { OWNER_POOL_POLICY_V1 as P, ownerPoolWaveSourceV1, ownerPoolChildLimitsV1, ownerPoolAcceptsRevisionV1, ownerPoolChildMegabytesV1, ownerPoolKeepWaveV1, ownerPoolLiveChildrenV1, ownerPoolReopenMillisecondsV1, ownerPoolSizingV1, ownerPoolWaveOrderV1, ownerPoolWhyIdleV1, writeOwnerPoolWaveFilesV1 } from "../🟦️.ts";
 import { ownerPoolExitRecordV1, ownerPoolExitsAddV1 } from "../🚪️exits/🟦️.ts";
 import { ownerPoolDrainPickV1, ownerPoolMayStartV1, ownerPoolSharelessStepV1, ownerPoolStartDelayV1 } from "../🧮️lifecycle/🟦️.ts";
 import { ownerPoolProcessStartV1, ownerPoolSurvivorsV1, reapOwnerPoolOrphansV1, readOwnerPoolLeaseV1, writeOwnerPoolLeaseV1 } from "../🪦️reaper/🟦️.ts";
@@ -16,7 +16,7 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 
 const MEGABYTE = 1048576, T = schema.definitions.Texts.const, REASONS = { yielding: "reasonYielding", revision: "reasonRevision", "too-small": "reasonTooSmall", "no-wave": "reasonNoWave", "nothing-fits": "reasonNothingFits", pressure: "reasonPressure", waiting: "reasonWaiting", unshareable: "reasonUnshareable", starting: "reasonStarting", memory: "reasonMemory", cores: "reasonCores", off: "reasonOff", "no-current-wave": "reasonNoCurrentWave", "waves-done": "reasonWavesDone", "waves-backoff": "reasonWavesBackoff" };
 const originOf = fleetRoot => { try { return JSON.parse(readFileSync(machinePathV1(fleetRoot, ".cache", "f", "machine.json"), "utf8")).originId; } catch { return undefined; } };
-const sleep = (milliseconds, signal) => new Promise(done => { const timer = setTimeout(done, milliseconds); signal?.addEventListener("abort", () => { clearTimeout(timer); done(); }, { once: true }); });
+const defaultSleep = (milliseconds, signal) => new Promise(done => { const timer = setTimeout(done, milliseconds); signal?.addEventListener("abort", () => { clearTimeout(timer); done(); }, { once: true }); });
 const fill = (text, fields) => text.replace(/\{(\w+)\}/gu, (_all, name) => String(fields[name] ?? ""));
 
 /** 🔔️ One message of the pool texts, English and German in one line. */
@@ -26,14 +26,14 @@ export const ownerPoolTextV1 = (key, fields = {}) => ["en", "de"].map(language =
 export const defaultOwnerPoolCapacityV1 = async ({ children, childMegabytes }) => ownerPoolSizingV1({ host: { cores: availableParallelism(), totalMegabytes: Math.round(totalmem() / MEGABYTE), availableMegabytes: Math.round(freemem() / MEGABYTE), pressure: "normal", load: null, swapOutMegabytesPerSecond: null, foreground: { cpu: 1, unrealizedMegabytes: 0, waiters: 0 } }, children, childMegabytes });
 
 /** 🌐️ The supervisor of the pool of this machine: it follows the waves the pointer lists (a new wave is added, none replaces the one a child works on), writes each wave once to a private directory, and keeps as many CHILD PROCESSES running as the machine's capacity allows (`capacity` is asked every `targetPollMilliseconds`; at most two children start per look and one is drained per look, so a change of the host's load moves the pool smoothly). It claims, infers and publishes nothing itself: its memory stays small whatever the owners take, a child that passed its memory limit after an owner is replaced by the child itself, one that passed the hard limit is killed, and a supervisor that ends takes its children with it: it heartbeats a lease (the pool, the waves it works) that every child watches from a thread of its own, so a child ends within seconds of a pool that is gone, replaced or no longer working its wave, and a starting pool ends the children of the pools before it (records `child-<n>.json` with pid and process start time) before it measures the capacity; children that are still alive are counted in the load they cause but never as capacity the pool already uses. It schedules nothing and waits for nobody. */
-export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal, say = () => {}, capacity = defaultOwnerPoolCapacityV1, siblings = 0, fleetRoot = root, work, status, pollMilliseconds = P.pointerPollMilliseconds, targetPollMilliseconds = P.targetPollMilliseconds, once = false, driver, childEntry = fileURLToPath(new URL("../🧒️child/🟨️.mjs", import.meta.url)), spawn = Bun.spawn, now = Date.now, priority = P.childPriority, observe, revision, starved, ramp = true }) {
+export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal, say = () => {}, capacity = defaultOwnerPoolCapacityV1, siblings = 0, fleetRoot = root, work, status, pollMilliseconds = P.pointerPollMilliseconds, targetPollMilliseconds = P.targetPollMilliseconds, once = false, driver, childEntry = fileURLToPath(new URL("../🧒️child/🟨️.mjs", import.meta.url)), spawn = Bun.spawn, now = Date.now, sleep = defaultSleep, source, priority = P.childPriority, observe, revision, starved, ramp = true }) {
   const settings = environment[P.environmentOff] === "off" ? undefined : graphFleetSettingsV1(fleetRoot, environment);
   const reasonOf = (key, fields = {}, textKey = key) => ({ reason: key, reasonText: textKey === null || REASONS[textKey] === undefined ? null : { en: fill(T.en[REASONS[textKey]], fields), de: fill(T.de[REASONS[textKey]], fields) } });
   if (settings === undefined) { status?.update({ state: "off", ...reasonOf("off") }); return; }
   const total = totalMegabytes ?? Math.round(totalmem() / MEGABYTE);
   status?.update({ state: "idle", siblings, totalMegabytes: total, grantMegabytes: ownerPoolChildLimitsV1(total).hardMegabytes });
   if (total < P.minimumTotalMegabytes) { status?.update({ state: "too-small", ...reasonOf("too-small") }); say(ownerPoolTextV1("tooSmall", { megabytes: total, minimum: P.minimumTotalMegabytes })); return; }
-  const client = graphFleetClientV1(settings, { fetch: remoteCacheFetchV1(environment, { root: fleetRoot }) }), limits = ownerPoolChildLimitsV1(total), base = mkdtempSync(join(realpathSync(tmpdir()), OWNER_POOL_STAGING_POLICY_V1.prefix));
+  const feed = source ?? ownerPoolWaveSourceV1(graphFleetClientV1(settings, { fetch: remoteCacheFetchV1(environment, { root: fleetRoot }) })), limits = ownerPoolChildLimitsV1(total), base = mkdtempSync(join(realpathSync(tmpdir()), OWNER_POOL_STAGING_POLICY_V1.prefix));
   writeOwnerPoolStagingOwnerV1(base);
   ownerPoolStagingSweepV1({ parents: [realpathSync(tmpdir()), machinePathV1(fleetRoot, ".cache", "f", P.stagingFallbackDirectory)], own: base, io: ownerPoolStagingIoV1 });
   const kept = machinePathV1(fleetRoot, ".cache", "f", "owner-pool-waves"), waves = new Map(), children = new Set(), samples = [], finishedAt = [], totals = { claimed: 0, published: 0, stored: 0, held: 0, failed: 0, attempts: 0, recycled: 0 }, failures = {},  portTotals = { diverged: 0, resent: 0, kept: 0, shed: 0 };
@@ -44,7 +44,7 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
   const add = stats => { for (const key of ["claimed", "published", "stored", "held", "failed", "attempts"]) totals[key] += stats?.[key] ?? 0; };
   const live = () => { const sum = { ...totals }; for (const child of children) for (const key of ["claimed", "published", "stored", "held", "failed", "attempts"]) sum[key] += child.stats?.[key] ?? 0; return sum; };
   const loadWave = async wave => {
-    const manifest = await readOwnerPoolV1(client, wave.id);
+    const manifest = await feed.manifest(wave.id);
     if (manifest === undefined) return false;
     const dir = writeOwnerPoolWaveFilesV1([join(kept, wave.id.slice(0, 16)), join(base, wave.id.slice(0, 16))], { "head.json": JSON.stringify(manifest.head), "session.bin": manifest.session, "units.json": JSON.stringify(manifest.units) }, { mkdir: path => mkdirSync(path, { recursive: true }), write: writeFileSync, remove: path => rmSync(path, { recursive: true, force: true }) });
     Object.assign(wave, { dir, head: manifest.head, units: manifest.units.length, state: "open", children: 0, backoffUntil: 0 });
@@ -59,8 +59,8 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
     } catch {}
   };
   const refresh = async () => {
-    let pointer = await readOwnerPoolPointerV1(client, now);
-    for (let attempt = 0; pointer === "fault" && attempt < P.pointerRetryMilliseconds.length && !signal.aborted; attempt++) { await sleep(Math.max(P.pointerRetryMilliseconds[attempt], Math.min(client.breakerRemainingMilliseconds?.() ?? 0, P.pointerBreakerWaitMaximumMilliseconds)), signal); pointer = await readOwnerPoolPointerV1(client, now); }
+    let pointer = await feed.pointer(now);
+    for (let attempt = 0; pointer === "fault" && attempt < P.pointerRetryMilliseconds.length && !signal.aborted; attempt++) { await sleep(Math.max(P.pointerRetryMilliseconds[attempt], Math.min(feed.breakerRemainingMilliseconds?.() ?? 0, P.pointerBreakerWaitMaximumMilliseconds)), signal); pointer = await feed.pointer(now); }
     pointerOk = pointer !== "fault";
     if (pointer === "fault") { status?.update({ lastError: ownerPoolTextV1("cacheFault") }); return; }
     pointerWaves = pointer?.waves ?? [];
@@ -74,7 +74,7 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
   const ownPids = () => new Set([...children].map(child => child.proc.pid));
   const orphans = () => { try { return ownerPoolSurvivorsV1(kept, registry, ownPids()); } catch { return 0; } };
   const reap = async () => { try { return await reapOwnerPoolOrphansV1({ kept, registry, own: ownPids(), self: process.pid }); } catch { return []; } };
-  const heartbeat = () => { try { mkdirSync(registry, { recursive: true }); writeOwnerPoolLeaseV1(leaseFile, { version: 1, pid: process.pid, ...(selfStart === undefined ? {} : { startTime: selfStart }), beatMs: Date.now(), waves: [...waves.values()].filter(wave => wave.state !== "declined").map(wave => wave.id) }); } catch {} };
+  const heartbeat = () => { try { mkdirSync(registry, { recursive: true }); writeOwnerPoolLeaseV1(leaseFile, { version: 1, pid: process.pid, ...(selfStart === undefined ? {} : { startTime: selfStart }), beatMs: now(), waves: [...waves.values()].filter(wave => wave.state !== "declined").map(wave => wave.id) }); } catch {} };
   const launch = wave => {
     const file = join(wave.dir, `child-${++tick}.json`), puller = `${hostname()}:${process.pid}:${tick}:${now()}`;
     writeFileSync(file, JSON.stringify({ store: environment.SEMIO_FLEET_STORE_ROOT, origin: originOf(fleetRoot), dir: wave.dir, root, fleetRoot, puller, recycleMegabytes: limits.recycleMegabytes, grantMegabytes: limits.hardMegabytes, lifetimeMilliseconds: P.childLifetimeMilliseconds, driver: driver ?? null, presence: machinePathV1(fleetRoot, ".cache", "f", P.presenceDirectory, wave.id.slice(0, 16) + ".txt"), registry, waveId: wave.id, parentPid: process.pid, lease: leaseFile, exitFile: file.replace(/\.json$/u, ".exit.json") }));

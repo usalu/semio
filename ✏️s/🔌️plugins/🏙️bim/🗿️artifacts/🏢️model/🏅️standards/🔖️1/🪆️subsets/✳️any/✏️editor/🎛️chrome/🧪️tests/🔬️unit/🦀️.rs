@@ -55,7 +55,7 @@ fn ids(measures: &[WindowMeasure]) -> Vec<String> {
 #[semio_framework_async_macros::async_test]
 async fn each_window_kind_gets_its_own_measures_with_stable_ids() {
     assert_eq!(ids(&measures_of(plan::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.plan.view"]);
-    assert_eq!(ids(&measures_of(world::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.world.projection", "bim.measure.world.isolate", "bim.measure.world.phase", "bim.measure.world.storeys", "bim.measure.world.section", "bim.measure.world.section-axis", "bim.measure.world.section-offset", "bim.measure.world.analyse", "bim.measure.world.export"]);
+    assert_eq!(ids(&measures_of(world::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.world.projection", "bim.measure.world.isolate", "bim.measure.world.phase", "bim.measure.world.storeys", "bim.measure.world.section", "bim.measure.world.section-axis", "bim.measure.world.section-offset", "bim.measure.world.energy", "bim.measure.world.energy-mode", "bim.measure.world.show-all", "bim.measure.world.analyse", "bim.measure.world.export"]);
     assert_eq!(ids(&measures_of(section::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.section.view"]);
     assert!(measures_of("bim-edit-schedule", Locale::En).is_empty());
 }

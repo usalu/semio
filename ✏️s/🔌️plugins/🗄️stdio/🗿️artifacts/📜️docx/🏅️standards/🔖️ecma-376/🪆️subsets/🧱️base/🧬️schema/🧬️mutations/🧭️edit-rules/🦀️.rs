@@ -30,7 +30,7 @@ struct ContentTypeRow {
 pub const EDIT_RULES: EditRules = EditRules { entities: &[], inserts: &[], removes: &[] };
 
 fn refusal(path: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.schema-invalid", path, message)
+    SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message)
 }
 
 fn faulted(path: &str, error: ValueError) -> SnapshotEditError {
@@ -42,9 +42,9 @@ fn segments(path: &str) -> Vec<&str> {
 }
 
 fn row(segment: &str, length: usize, path: &str, insert: bool) -> Result<usize, SnapshotEditError> {
-    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("'{segment}' is no list position")))? };
+    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("'{segment}' is no list position")))? };
     if at > length || (!insert && at == length) {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("position {at} is outside the {length} rows")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("position {at} is outside the {length} rows")));
     }
     Ok(at)
 }
@@ -58,7 +58,7 @@ fn event_path(event: &SnapshotEditEvent) -> Option<&str> {
 
 fn node_at<'a>(root: &'a XmlNode, path: &[usize], pointer: &str) -> Result<&'a XmlNode, SnapshotEditError> {
     path.iter().try_fold(root, |node, index| match node {
-        XmlNode::Element { children, .. } => children.get(*index).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("child {index} is outside the {} children", children.len()))),
+        XmlNode::Element { children, .. } => children.get(*index).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("child {index} is outside the {} children", children.len()))),
         _ => Err(refusal(pointer, "the pointer descends through a node that is not an element")),
     })
 }
@@ -67,7 +67,7 @@ fn locate<'a>(tail: &'a [&'a str], pointer: &str) -> Result<(Vec<usize>, &'a [&'
     let mut node = Vec::new();
     let mut rest = tail;
     while rest.len() >= 3 && rest[0] == "children" {
-        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{}' is no child position", rest[1])))?);
+        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{}' is no child position", rest[1])))?);
         rest = &rest[2..];
     }
     Ok((node, rest))
@@ -176,9 +176,9 @@ fn binary_part_edit(event: &SnapshotEditEvent, pointer: &str, snapshot: &DocxSna
 /// 🔢️ The list position `segment` names in a list of `length` rows (`-` appends when `insert`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn opc_position(segment: &str, length: usize, pointer: &str, insert: bool) -> Result<usize, SnapshotEditError> {
-    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no list position")))? };
+    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no list position")))? };
     if at > length || (!insert && at == length) {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} rows")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} rows")));
     }
     Ok(at)
 }

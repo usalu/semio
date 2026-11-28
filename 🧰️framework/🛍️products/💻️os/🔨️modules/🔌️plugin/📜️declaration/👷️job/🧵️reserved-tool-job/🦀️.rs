@@ -72,6 +72,13 @@ pub const NATURAL_SOURCE_TOOL_SCHEMA: &str = "framework.reserved.import-natural-
 pub const NATURAL_SOURCE_TOOL_CONTRACT: semio_framework::ToolExecutionContract =
     semio_framework::ToolExecutionContract::resumable(1, 8_192, 4_096, 33_554_432, 7_500, 1, 1);
 
+/// 📐 The decode contract of a natural file: whichever route delivers its bytes, the retained decoded output is bounded by the natural-source contract, never by the smaller ordinary media ceiling.
+pub const fn natural_decode_contract(admitted: semio_framework::ToolExecutionContract) -> semio_framework::ToolExecutionContract {
+    let mut contract = admitted;
+    if contract.max_output_bytes < NATURAL_SOURCE_TOOL_CONTRACT.max_output_bytes { contract.max_output_bytes = NATURAL_SOURCE_TOOL_CONTRACT.max_output_bytes; }
+    contract
+}
+
 /// ✅ Checks the purpose-bound request metadata before the paged decoder receives its source.
 pub fn admits_paged_natural_request(
     tool_id: &str, schema: &str, contract: semio_framework::ToolExecutionContract, raw_wire_bytes: usize,

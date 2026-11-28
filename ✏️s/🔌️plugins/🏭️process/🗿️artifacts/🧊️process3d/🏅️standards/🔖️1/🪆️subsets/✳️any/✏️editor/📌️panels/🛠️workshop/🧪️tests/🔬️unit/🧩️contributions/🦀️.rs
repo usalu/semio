@@ -175,7 +175,7 @@ fn shipped_extensions_replay_mixed_capabilities_on_one_workpiece() {
 
     let tolerance = fixture["volumeToleranceCubicMetres"].as_f64().expect("volume tolerance");
     let assert_volume = |scene, prefix, expected: &serde_json::Value| {
-        let volume = processed_volume(scene, prefix).expect("workpiece replay");
+        let volume = processed_volume(scene, prefix).unwrap_or_else(|error| panic!("workpiece replay of prefix {prefix:?} failed: {error:?}; steps {:?}", scene.steps.iter().map(|step| (&step.measure, step.enabled)).collect::<Vec<_>>()));
         assert!((volume - expected.as_f64().expect("expected volume")).abs() < tolerance, "prefix {prefix:?} volume {volume}, expected {expected}");
     };
     let snapshot = app.snapshot().expect("saved mixed capability document");

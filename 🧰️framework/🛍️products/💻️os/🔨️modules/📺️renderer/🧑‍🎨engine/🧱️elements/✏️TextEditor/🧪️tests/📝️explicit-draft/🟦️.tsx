@@ -106,7 +106,7 @@ test("Source Apply settlement cannot clear the next mounted document draft", asy
 
 test("Source announces a localized syntax refusal with the native span and path", async () => {
   const settings = fixture.cases[0]!.settings;
-  const onAction = vi.fn(async () => ({ kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: true, diagnostic: { code: "snapshot-edit.invalid-source", message: "unexpected byte at byte 24", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name" } } } as const));
+  const onAction = vi.fn(async () => ({ kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: true, diagnostic: { code: "stdio.snapshot-edit.invalid-source", message: "unexpected byte at byte 24", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name" } } } as const));
   const view = render(createElement(TextEditorHost, { node: node(settings), onAction }));
   const control = view.getByRole("textbox") as HTMLTextAreaElement;
   typeDraft(control);

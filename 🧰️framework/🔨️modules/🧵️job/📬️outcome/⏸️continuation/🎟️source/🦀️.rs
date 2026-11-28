@@ -74,7 +74,12 @@ pub fn admit_original_return_table(cx:&mut StepContext<'_>)->Result<bool,Origina
 thread_local!{static CLAIM_REASON:std::cell::Cell<&'static str>=const{std::cell::Cell::new("")};}
 /// 🔬️ Temporary: why the last sized return claim answered `false`.
 pub fn claim_reason()->&'static str{CLAIM_REASON.with(|reason|reason.get())}
-fn claim_why(reason:&'static str)->Result<bool,OriginalTurnFailure>{CLAIM_REASON.with(|slot|slot.set(reason));Ok(false)}
+fn claim_why(reason:&'static str)->Result<bool,OriginalTurnFailure>{CLAIM_REASON.with(|slot|slot.set(reason));zero_why(reason);Ok(false)}
+thread_local!{static ZERO_REASON:std::cell::RefCell<String>=const{std::cell::RefCell::new(String::new())};}
+/// 🔬️ Temporary: records a silent no-progress site.
+pub fn zero_why(reason:&'static str){ZERO_REASON.with(|slot|{let mut slot=slot.borrow_mut();if slot.len()<900{if !slot.is_empty(){slot.push('|')}slot.push_str(reason)}})}
+/// 🔬️ Temporary: reads and clears the last silent no-progress site.
+pub fn take_zero_reason()->String{ZERO_REASON.with(|slot|std::mem::take(&mut *slot.borrow_mut()))}
 pub fn claim_original_return(cx:&mut StepContext<'_>,output:&mut Option<OriginalReturnClaimCredit>)->Result<bool,OriginalTurnFailure>{let destination=output as *mut _ as usize;claim_original_sized_return(cx,output,destination,0,0)}
 fn claim_stop_reason(cx:&StepContext<'_>)->Option<&'static str>{
  if cx.original_retirement_active(){if cx.retirement_should_yield(){return Some("retirement_should_yield")}}else{if cx.should_yield(){return Some("should_yield")}}

@@ -5,8 +5,13 @@
 mod owned_instance_open_tests;
 
 #[cfg(test)]
+#[path = "../🔬️guest-fault-trap/🦀️.rs"]
+mod guest_fault_trap_tests;
+
+#[cfg(test)]
 #[path = "../🔬️wasmtime-runtime/🦀️.rs"]
 mod wasmtime_runtime_tests;
+
 
 #[cfg(test)]
 #[path = "../../📥️ui-patch/🧪️tests/🧪️component/🦀️.rs"]

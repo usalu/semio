@@ -10,15 +10,37 @@ use semio_plugin::PluginBuilder;
 
 //#region 🗃️Apps
 semio_framework_dispatch_macros::dyn_enum_close! {
-    /// 🗃️ Closed runtime app fleet of the Norm Eurocode Materials editor/viewer pairs.
+    /// 🗃️ Closed runtime app fleet of the Norm Eurocode Materials editor/viewer pairs; each app is instantiated once in its own crate.
     pub enum NormEurocodeMaterialsApps: PluginApp {
-        En1995Editor(VcsArtifactApp<EditorApp<semio_s_artifact_norm_en1995_editor::En1995PlayApp>>),
-        En1995Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_norm_en1995_viewer::En1995Viewer>>),
-        En1996Editor(VcsArtifactApp<EditorApp<semio_s_artifact_norm_en1996_editor::En1996PlayApp>>),
-        En1996Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_norm_en1996_viewer::En1996Viewer>>),
-        En1999Editor(VcsArtifactApp<EditorApp<semio_s_artifact_norm_en1999_editor::En1999PlayApp>>),
-        En1999Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_norm_en1999_viewer::En1999Viewer>>),
+        En1995Editor(semio_hub_norm_eurocode_materials_en1995_editor::En1995EditorApp),
+        En1995Viewer(semio_hub_norm_eurocode_materials_en1995_viewer::En1995ViewerApp),
+        En1996Editor(semio_hub_norm_eurocode_materials_en1996_editor::En1996EditorApp),
+        En1996Viewer(semio_hub_norm_eurocode_materials_en1996_viewer::En1996ViewerApp),
+        En1999Editor(semio_hub_norm_eurocode_materials_en1999_editor::En1999EditorApp),
+        En1999Viewer(semio_hub_norm_eurocode_materials_en1999_viewer::En1999ViewerApp),
     }
+}
+
+/// 🪄️ Implements `From<instance>` for the fleet, so the builder takes each editor and viewer instance and routes it into the app crate that instantiates it.
+macro_rules! apps_from_instance {
+    ($($variant:ident($wrapper:ty): $instance:ty),+ $(,)?) => {
+        $(
+            impl From<$instance> for NormEurocodeMaterialsApps {
+                fn from(app: $instance) -> Self {
+                    Self::$variant(<$wrapper>::from(app))
+                }
+            }
+        )+
+    };
+}
+
+apps_from_instance! {
+    En1995Editor(semio_hub_norm_eurocode_materials_en1995_editor::En1995EditorApp): VcsArtifactApp<EditorApp<semio_s_artifact_norm_en1995_editor::En1995PlayApp>>,
+    En1995Viewer(semio_hub_norm_eurocode_materials_en1995_viewer::En1995ViewerApp): VcsArtifactApp<ViewerApp<semio_s_artifact_norm_en1995_viewer::En1995Viewer>>,
+    En1996Editor(semio_hub_norm_eurocode_materials_en1996_editor::En1996EditorApp): VcsArtifactApp<EditorApp<semio_s_artifact_norm_en1996_editor::En1996PlayApp>>,
+    En1996Viewer(semio_hub_norm_eurocode_materials_en1996_viewer::En1996ViewerApp): VcsArtifactApp<ViewerApp<semio_s_artifact_norm_en1996_viewer::En1996Viewer>>,
+    En1999Editor(semio_hub_norm_eurocode_materials_en1999_editor::En1999EditorApp): VcsArtifactApp<EditorApp<semio_s_artifact_norm_en1999_editor::En1999PlayApp>>,
+    En1999Viewer(semio_hub_norm_eurocode_materials_en1999_viewer::En1999ViewerApp): VcsArtifactApp<ViewerApp<semio_s_artifact_norm_en1999_viewer::En1999Viewer>>,
 }
 //#endregion 🗃️Apps
 

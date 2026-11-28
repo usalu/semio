@@ -1,7 +1,7 @@
 use semio_s_artifact_norm_vdi3805_inferences::*;
 use semio_s_plugin_norm_compliance::CheckStatus;
 use std::collections::BTreeSet;
-use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;
+use semio_s_artifact_norm_vdi3805_model::{all_conforming_blatt_examples, conforming_blatt_dataset, conforming_valve_dataset, nonconforming_blatt_dataset, nonconforming_valve_dataset, AccessoryLink, CatalogIndex, CompositionLink, EditionProfileChoice, GenericAttributes, RadiatorAttributes, RecordFamilyId, SheetAttributes, SheetId, Vdi3805Snapshot, ASSESSED_BLATT_SHEETS};
 
 #[semio_framework_async_macros::async_test]
 async fn evaluate_conforming_dataset_complies() {

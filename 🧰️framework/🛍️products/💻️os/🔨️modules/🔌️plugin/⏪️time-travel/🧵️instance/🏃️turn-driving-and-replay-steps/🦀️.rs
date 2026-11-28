@@ -178,7 +178,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             TimeTravelReplayStep::Faulted => TimeTravelEvent::ReplayFaulted { generation, code: TIME_TRAVEL_REPLAY_FAULTED_CODE.to_string() },
         };
         let mut dialogs = Vec::new();
+        let finished = matches!(event, TimeTravelEvent::ReplayCompleted { .. });
         self.apply_time_travel_event(event, None, &mut dialogs, identity,Some(cx)).await?;
+        if finished {
+            self.note_time_travel_changed(true, false);
+        }
         if completed != RetainedCloneProgress::default(){assert!(self.time_travel.command_receipt.is_none());self.time_travel.command_receipt=Some((grant,completed));}
         Ok(())
     }
@@ -191,7 +195,37 @@ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceE
   use semio_framework_time_travel::TimeTravelSession;
   let Some(outcome)=self.time_travel.finalize_outcome else{return Ok(())};if self.time_travel.authoring_finalization{let d=RetirementDemand{copy_bytes:size_of::<TimeTravelCommit>()+size_of::<bool>(),depth:1,..Default::default()};let mut done=false;semio_framework_job::close_original_retained_step(cx,d,|_|{self.time_travel.finalize_outcome=None;self.time_travel.authoring_finalization=false;done=true;semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work:1}})?;if done{self.history.invalidate_cache();self.note_time_travel_changed(matches!(outcome,TimeTravelCommit::Finalized{..}),true);}return Ok(())}let success=matches!(outcome,TimeTravelCommit::Finalized{..});let code=match outcome{TimeTravelCommit::Stale=>TimeTravelRefusal::Stale.code(),TimeTravelCommit::Blocked=>TimeTravelRefusal::Blocked.code(),_=>TIME_TRAVEL_COMMIT_FAILED_CODE};
   let d=RetirementDemand{copy_bytes:2*size_of::<TimeTravelSession>()+size_of::<ControlledRetirement<TimeTravelSession>>()+size_of::<TimeTravelCommit>()+if success{0}else{code.len()},capacity_bytes:if success{0}else{code.len()},depth:1,..Default::default()};
-  let mut performed=false;semio_framework_job::close_original_retained_step(cx,d,|_|{performed=true;let result=(||->Result<RetainedCloneStep,ValueError>{if success{if self.time_travel.session_retirement.is_some(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"completed time-travel Session retirement slot is occupied"))}let generation=self.time_travel.session.generation.wrapping_add(1);let base=self.time_travel.session.base;let original=std::mem::take(&mut self.time_travel.session);match ControlledRetirement::new(original){Ok(owner)=>self.time_travel.session_retirement=Some(owner),Err((error,original))=>{self.time_travel.session=original;return Err(error)}}self.time_travel.session.generation=generation;self.time_travel.session.base=base;}else{let generation=self.time_travel.session.generation;self.time_travel.session.apply(TimeTravelEvent::FinalizeFaulted{generation,code:code.to_owned()}).map_err(|_|ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original finalization result lost its matching Session stage"))?;}self.time_travel.finalize_outcome=None;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()}))})();semio_framework_value::RetainedWorkOutcome{result,work:1}})?;
-  if performed{self.history.invalidate_cache();self.note_time_travel_changed(success,true);}Ok(())
+  let mut completed = false;
+  semio_framework_job::close_original_retained_turn(cx,d,|_|{
+      let result = (|| -> Result<RetainedCloneStep, semio_framework_job::OriginalTurnPrimary> {
+          if success {
+              if self.time_travel.session_retirement.is_some() {
+                  return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"completed time-travel Session retirement slot is occupied").into());
+              }
+              self.settle_time_travel_owners_at(TimeTravelStage::Inactive)?;
+              let generation = self.time_travel.session.generation.wrapping_add(1);
+              let base = self.time_travel.session.base;
+              let original = std::mem::take(&mut self.time_travel.session);
+              match ControlledRetirement::new(original) {
+                  Ok(owner) => self.time_travel.session_retirement = Some(owner),
+                  Err((error, original)) => {
+                      self.time_travel.session = original;
+                      return Err(error.into());
+                  }
+              }
+              self.time_travel.session.generation = generation;
+              self.time_travel.session.base = base;
+          } else {
+              let generation = self.time_travel.session.generation;
+              self.time_travel.session.apply(TimeTravelEvent::FinalizeFaulted { generation, code: code.to_owned() }).map_err(|_| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original finalization result lost its matching Session stage"))?;
+          }
+          self.time_travel.finalize_outcome = None;
+          completed = true;
+          Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: d.copy_bytes, retained_capacity_bytes: d.capacity_bytes, ..Default::default() }))
+      })();
+      semio_framework_value::RetainedWorkOutcome { result, work: 1 }
+  })?;
+  if completed { self.history.invalidate_cache(); self.note_time_travel_changed(success,true); }
+  Ok(())
  }
 }

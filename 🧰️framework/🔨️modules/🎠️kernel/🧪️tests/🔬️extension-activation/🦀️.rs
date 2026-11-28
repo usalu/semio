@@ -109,6 +109,26 @@ fn generic_multi_page_owner_advances_only_after_each_exact_ack() {
 }
 
 #[test]
+fn command_pending_is_accepted_at_the_held_page_and_at_the_terminal_and_releases_nothing() {
+    let first = [3u8; COMMAND_PAGE_MAXIMUM_BYTES];
+    let mut driver = generic_driver(&first, b"tail");
+    let (held, _) = driver.next_page().unwrap().unwrap();
+    let retained = driver.remaining_bytes();
+    assert_eq!(driver.observe(&CommandIngressStatus::CommandPending(held.clone()), COMMAND_PAGE_MAXIMUM_BYTES).unwrap(), CommandBatchProgress::Waiting);
+    assert!(driver.next_page().unwrap().is_none());
+    assert_eq!(driver.remaining_bytes(), retained);
+    let mut terminal = held.clone();
+    terminal.page_index = 2;
+    assert_eq!(driver.observe(&CommandIngressStatus::CommandPending(terminal.clone()), COMMAND_PAGE_MAXIMUM_BYTES).unwrap(), CommandBatchProgress::Waiting);
+    let mut beyond = held.clone();
+    beyond.page_index = 3;
+    assert_eq!(driver.observe(&CommandIngressStatus::CommandPending(beyond), COMMAND_PAGE_MAXIMUM_BYTES).unwrap_err().code.0, "plugin.command-cursor-mismatch");
+    let mut between = held;
+    between.page_index = 1;
+    assert_eq!(driver.observe(&CommandIngressStatus::CommandComplete(between), COMMAND_PAGE_MAXIMUM_BYTES).unwrap_err().code.0, "plugin.command-cursor-mismatch");
+}
+
+#[test]
 fn generic_backpressure_retains_the_exact_page_and_retry_cursor() {
     let first = [3u8; COMMAND_PAGE_MAXIMUM_BYTES];
     let mut driver = generic_driver(&first, b"tail");

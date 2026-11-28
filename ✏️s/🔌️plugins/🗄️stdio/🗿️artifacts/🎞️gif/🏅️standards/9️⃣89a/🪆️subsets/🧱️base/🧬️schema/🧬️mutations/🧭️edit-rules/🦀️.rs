@@ -31,7 +31,7 @@ pub const EDIT_RULES: EditRules = EditRules {
 };
 
 fn refusal(path: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.schema-invalid", path, message)
+    SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message)
 }
 
 fn pointer_path(event: &SnapshotEditEvent) -> Option<&str> {
@@ -53,7 +53,7 @@ fn patched<T: FromValue>(tree: &DslValue, list: &str, row: usize, event: &Snapsh
     let prefix = format!("/{list}/{row}");
     let DslValue::Object(entries) = tree else { return Err(refusal(path, "the document is not a record")) };
     let DslValue::Array(rows) = &entries.iter().find(|(key, _)| key.as_str() == list).ok_or_else(|| refusal(path, format!("the document has no {list}")))?.1 else { return Err(refusal(path, format!("{list} is not a list"))) };
-    let current = rows.get(row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("{list} has no row {row}")))?;
+    let current = rows.get(row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("{list} has no row {row}")))?;
     T::from_value(edited_subtree(current, &prefix, event)?).map_err(|error| refusal(path, error.to_string()))
 }
 
@@ -93,7 +93,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &GifSnapshot) -> Result<Opti
                 return Ok(None);
             }
             let frame: GifFrame = patched(&tree, list, row, event, path)?;
-            let base = snapshot.frames.get(row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("frames has no row {row}")))?;
+            let base = snapshot.frames.get(row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("frames has no row {row}")))?;
             if *base == frame {
                 return Ok(Some(Vec::new()));
             }

@@ -206,6 +206,7 @@ async fn job_completed_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, job: u6
         dirty_background_surfaces(runtime, binding.instance, &mut *dirty).await?;
     }
     let outcome = semio_plugin_actor_host::outcome_to_result(result);
+    if let Err(fault) = &outcome { semio_framework_job::notify_spawn_refused(job, fault.message.as_bytes()); }
     if let Some(instance) = instance {
         if native_close_key(runtime, instance).is_ok() {
             let reserved_output = match &outcome {

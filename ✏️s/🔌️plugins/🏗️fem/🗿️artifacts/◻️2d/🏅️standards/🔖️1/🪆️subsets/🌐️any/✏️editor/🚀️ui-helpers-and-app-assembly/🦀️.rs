@@ -160,17 +160,7 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
             .action_with(fem2d_patch_action("patchLoadCase", LocalizedLabel::native("Patch Load Case", "Lastfall ändern")))
             .action_with(fem2d_patch_action("patchCombination", LocalizedLabel::native("Patch Combination", "Kombination ändern")))
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("setResultAnimation", LocalizedLabel::native("Set Result Animation", "Ergebnisanimation festlegen"), semio_plugin::ActionKind::View, "play") })
-            .action_args("setResultAnimation", vec![
-                ActionArgDef::slider("phase", LocalizedLabel::native("Phase", "Phase"), 0.0, 1.0),
-                ActionArgDef::toggle("playing", LocalizedLabel::native("Playing", "Läuft")),
-                ActionArgDef::number("speed", LocalizedLabel::native("Speed", "Geschwindigkeit")),
-                ActionArgDef::select("loopMode", LocalizedLabel::native("Loop", "Schleife"), vec![
-                    ActionArgOption::new("loop", LocalizedLabel::native("Loop", "Schleife")),
-                    ActionArgOption::new("pingPong", LocalizedLabel::native("Ping-Pong", "Ping-Pong")),
-                    ActionArgOption::new("once", LocalizedLabel::native("Once", "Einmal")),
-                ]),
-                ActionArgDef::select("waveform", LocalizedLabel::native("Waveform", "Wellenform"), vec![ActionArgOption::new("ramp", LocalizedLabel::native("Ramp", "Rampe")), ActionArgOption::new("sine", LocalizedLabel::native("Sine", "Sinus"))]),
-            ])
+            .action_args("setResultAnimation", set_result_animation::result_animation_arguments())
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("resultAnimationTick", LocalizedLabel::native("Result Animation Tick", "Ergebnisanimation Takt"), semio_plugin::ActionKind::View, "clock") })
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("focusEntity", LocalizedLabel::native("Focus Entity", "Element fokussieren"), semio_plugin::ActionKind::View, "focus") })
             .action_args("focusEntity", vec![ActionArgDef::text("id", LocalizedLabel::native("Entity", "Element")).required()])

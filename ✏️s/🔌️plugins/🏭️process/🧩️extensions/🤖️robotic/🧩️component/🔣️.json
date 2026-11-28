@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "process-extension-robotic",
-    "label": "Process Robotic Machines",
+    "label": {
+      "native": {
+        "en": "Process Robotic Machines",
+        "de": "Prozess Robotermaschinen"
+      },
+      "reuse": {
+        "en": "Process Robotic Machines",
+        "de": "Prozess Robotermaschinen"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

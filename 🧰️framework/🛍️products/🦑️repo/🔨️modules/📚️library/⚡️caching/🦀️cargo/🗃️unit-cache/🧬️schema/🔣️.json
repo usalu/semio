@@ -29,6 +29,7 @@
           "metadata": "lane.json",
           "size": "lane.size",
           "peaks": "lane.peaks",
+          "builds": "lane.builds",
           "destination": "lane.ledger",
           "volumeMetadata": [".fseventsd", ".Spotlight-V100", ".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"],
           "targetIdentityVersion": 1
@@ -240,9 +241,23 @@
           "protectMilliseconds": 900000,
           "temporaryMilliseconds": 3600000
         },
+        "laneUnits": {
+          "description": "The bound of the build units a lane keeps (`<profile>/build/<crate>/<hash>`). Peers edit sources constantly, so a crate collects several hash directories of one unit (same crate, same kind of target) and nothing else removes the ones no build uses any more while their lane is the lane of every build. The lane records when each of its last `recordedBuilds` builds started (`layout.builds`); a unit counts as referenced when a build since the start of the `referenceBuilds`-th most recent one used it (Cargo touches the fingerprint of every unit it plans, `-Z mtime-on-use`) or when anything used it within `graceMilliseconds`. A referenced unit of the same crate and kind that replaced it makes an unreferenced one superseded; before a build enters a lane that is at least `fillPercent` full, its superseded units are removed (oldest first), never those of a lane a build holds and never one a compiler locks or a build touched meanwhile. A lane without `referenceBuilds` recorded builds is not pruned, and a unit nothing replaced is never pruned here (it may be needed again). / Die Begrenzung der Build-Units einer Lane (`<Profil>/build/<Crate>/<Hash>`). Peers ändern Quellen laufend, daher sammelt ein Crate mehrere Hash-Verzeichnisse derselben Unit (gleiches Crate, gleiche Zielart), und nichts entfernt die, die kein Build mehr nutzt, solange ihre Lane die Lane jedes Builds ist. Die Lane vermerkt, wann ihre letzten `recordedBuilds` Builds begannen (`layout.builds`); eine Unit gilt als referenziert, wenn ein Build seit dem Beginn des `referenceBuilds`-letzten Builds sie nutzte (Cargo berührt den Fingerprint jeder geplanten Unit, `-Z mtime-on-use`) oder sie innerhalb von `graceMilliseconds` benutzt wurde. Eine referenzierte Unit desselben Crates und derselben Art, die sie ersetzt hat, macht eine unreferenzierte überholt; bevor ein Build eine Lane mit mindestens `fillPercent` Füllung betritt, werden ihre überholten Units entfernt (älteste zuerst), nie die einer Lane, die ein Build hält, und nie eine, die ein Compiler sperrt oder die ein Build zwischenzeitlich berührte. Eine Lane mit weniger als `referenceBuilds` vermerkten Builds wird nicht bereinigt, und eine Unit, die nichts ersetzt hat, wird hier nie entfernt (sie kann wieder gebraucht werden).",
+          "recordedBuilds": 8,
+          "referenceBuilds": 4,
+          "fillPercent": 60,
+          "graceMilliseconds": 900000
+        },
         "threads": {
           "description": "The front-end thread count of one compile unit. The repository's rustflags give every unit the parallel front end (`-Z threads=0`, all cores), which multiplies the front end's memory; a unit gets `constrained` threads instead when its measured peak (learned peak or carving measurement) is above the library budget of the admission policy, or when the host warden reports a level other than calm or less available memory than its guard line. The flag is appended after the unit key is taken and the outputs are identical for any thread count.",
           "constrained": 1
+        },
+        "stall": {
+          "description": "The compiler stall watchdog. A compiler whose whole process tree (it and every descendant) used less than `progressMilliseconds` of CPU for `idleMilliseconds`, while no process of the tree is stopped by the host warden, makes no progress and will not make any (observed: rustc blocked 2.5 h in the latch of the parallel front end while every gate sat behind it, its task ancestors stopped and orphaned). It is killed and the compilation fails with `exitStatus` and a message that names the process states of the tree and of its ancestors; it is never silently retried. The process table is sampled every `pollMilliseconds` (never more than a fifth of the window). `SEMIO_UNIT_CACHE_STALL_MILLISECONDS` overrides the window (`0` turns the watchdog off).",
+          "idleMilliseconds": 300000,
+          "pollMilliseconds": 5000,
+          "progressMilliseconds": 50,
+          "exitStatus": 124
         },
         "pool": {
           "maximumLanes": 16,
@@ -285,6 +300,10 @@
     },
     "Messages": {
       "const": {
+        "compilerStalled": {
+          "en": "[unit-cache] stalled: the compiler of {crate} (pid {pid}) made no CPU progress for {seconds} s with its whole process tree and was killed; process states (pid:state) of the tree {tree}, of its ancestors {ancestors}; the compilation fails instead of hanging",
+          "de": "[unit-cache] Stillstand: Der Compiler von {crate} (pid {pid}) hat mit seinem ganzen Prozessbaum {seconds} s lang keinen CPU-Fortschritt gemacht und wurde beendet; Prozesszustände (pid:Zustand) des Baums {tree}, seiner Vorfahren {ancestors}; die Kompilierung schlägt fehl, statt zu hängen"
+        },
         "overflow": {
           "en": "[repo cargo] {busy} of {total} pooled lanes are busy with other Cargo processes; using the new lane {lane} beyond the pool bound (starts empty and fills from the shared unit cache)",
           "de": "[repo cargo] {busy} von {total} gepoolten Lanes sind von anderen Cargo-Prozessen belegt; verwende die neue Lane {lane} über die Pool-Grenze hinaus (startet leer und füllt sich aus dem gemeinsamen Unit-Cache)"
@@ -384,6 +403,10 @@
         "laneFullGrows": {
           "en": "[repo cargo] lane {lane} is full: its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the observed peak is recorded and the image grows to {targetGib} GiB when no build holds it, so run the command again",
           "de": "[repo cargo] Lane {lane} ist voll: ihr Image belegt {usedGib} GiB von {capacityGib} GiB und nichts darin war freigebbar; der beobachtete Höchststand ist vermerkt und das Image wächst auf {targetGib} GiB, sobald kein Build es hält, den Befehl daher erneut starten"
+        },
+        "laneUnitsPruned": {
+          "en": "[repo cargo] lane {lane} is {fillPercent} % full: removed {units} build unit(s) of {kept} that no build since the last {builds} builds uses (superseded by a newer variant), {freedGib} GiB freed",
+          "de": "[repo cargo] Lane {lane} ist zu {fillPercent} % gefüllt: {units} Build-Unit(s) von {kept} entfernt, die seit den letzten {builds} Builds kein Build mehr nutzt (von einer neueren Variante ersetzt), {freedGib} GiB frei"
         },
         "laneFullCapped": {
           "en": "[repo cargo] lane {lane} is full and cannot grow ({reason}): its image holds {usedGib} GiB of {capacityGib} GiB and nothing in it was reclaimable; the lane is kept with its compiled units, narrow the crate set or raise the rust share of the machine budget",
@@ -819,7 +842,8 @@
             "manifest-fetch",
             "manifest-publish",
             "publish-skip",
-            "incomplete"
+            "incomplete",
+            "stall"
           ]
         },
         "crate": {
@@ -1133,6 +1157,73 @@
           ]
         },
         "createdMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LaneBuilds": {
+      "description": "The builds file beside a lane (`lane.builds`): when each of its last builds started, newest first, at most `laneUnits.recordedBuilds`; the evidence of which units a build since then used. / Die Builddatei neben einer Lane (`lane.builds`): wann ihre letzten Builds begannen, neueste zuerst, höchstens `laneUnits.recordedBuilds`; der Beleg, welche Units ein Build seither nutzte.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "startedMs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "startedMs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "LaneUnitsPrune": {
+      "description": "What one pruning of the superseded build units of a lane before a build answered: `below` the lane is less full than `fillPercent`, `no-evidence` fewer than `referenceBuilds` builds are recorded, `held` a build holds the lane, `clean` nothing is superseded, `planned` (a report run) or `pruned` the units that were or would be removed. / Was eine Bereinigung der überholten Build-Units einer Lane vor einem Build ergab: `below` die Lane ist weniger als `fillPercent` gefüllt, `no-evidence` weniger als `referenceBuilds` Builds sind vermerkt, `held` ein Build hält die Lane, `clean` nichts ist überholt, `planned` (Berichtslauf) oder `pruned` die entfernten oder zu entfernenden Units.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "fillPercent"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "below",
+            "no-evidence",
+            "held",
+            "clean",
+            "planned",
+            "pruned"
+          ]
+        },
+        "fillPercent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "builds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kept": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heldUnits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freedBytes": {
           "type": "integer",
           "minimum": 0
         }

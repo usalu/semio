@@ -16,7 +16,20 @@
       "const": "deleteDesignOption"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Design option",
+          "de": "Entwurfsvariante"
+        },
+        "ref": {
+          "kind": "design-option"
+        },
+        "group": "target",
+        "order": 10
+      }
     }
   }
 }

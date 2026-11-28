@@ -130,7 +130,7 @@ fn fem3d_retained_results_close_uses_original_retirement_and_preserves_foreign_a
     let mut registry = Registry::new();
     let app_instance_id = 7;
     let identity = Identity { app_instance_id, base_revision: RevisionId(11), generation: Generation(19), canonical_base_revision: [23; 32], operation: OperationId(29), job: 29 };
-    let original = Current { app_instance_id, shell: 3, identity, bound: RevisionBinding::of_identity(identity), fingerprint: 0 };
+    let original = Current { app_instance_id, shell: 3, identity, bound: RevisionBinding::of_identity(identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() };
     registry.app_slots.claim(app_instance_id).unwrap();
     let key = request_key(&Doc::default(), Fem3dResultRequest::default()).unwrap();
     let request = registry.requests.admit(app_instance_id, ConsumerKey::Model, key).unwrap().owner;
@@ -778,7 +778,7 @@ fn reserve_recovery_state(registry: &mut Registry, identity: Identity) -> (u16, 
     let request = registry.requests.admit(identity.app_instance_id, ConsumerKey::Model, request_key(&Doc::default(), Fem3dResultRequest::default()).unwrap()).unwrap().owner;
     let slot = request.index();
     registry.shell_request[shell as usize] = Some(request);
-    registry.current[slot] = Some(Current { app_instance_id: identity.app_instance_id, shell, identity, bound: RevisionBinding::of_identity(identity), fingerprint: 0 });
+    registry.current[slot] = Some(Current { app_instance_id: identity.app_instance_id, shell, identity, bound: RevisionBinding::of_identity(identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
     (shell, recovery)
 }
 

@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-norm-en1998-diff-rows-assets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "EN 1998 diff rows (assets)"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-norm-en1998-diff-rows-loads = { workspace = true }
+serde = { workspace = true, optional = true }
+semio-os-kernel = { workspace = true }
+semio-framework-schema = { workspace = true }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+semio-s-artifact-norm-en1998-model = { workspace = true }
+
+[features]
+test-support = ["dep:serde", "semio-s-artifact-norm-en1998-diff-rows-loads/test-support", "semio-s-artifact-norm-en1998-model/test-support"]

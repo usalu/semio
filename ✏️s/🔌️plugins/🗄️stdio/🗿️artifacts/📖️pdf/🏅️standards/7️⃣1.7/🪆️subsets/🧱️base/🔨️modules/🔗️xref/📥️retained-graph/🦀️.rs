@@ -4,8 +4,9 @@ use semio_framework_value::{ByteReadRange, ByteReadSource};
 use crate::standards::v1_7::subsets::base::io::text::snapshot::retained_text::{RetainedTextCursor, RetainedTextGrant, RetainedTextReceipt, RetainedTextStatus};
 use super::interpreted_streams::InterpretedStreamCursor;
 use crate::standards::v1_7::subsets::base::modules::lexer::{CosGrant, CosLimits, CosReceipt, CosStatus, PdfCosCursor, PdfHeader, PdfIndirectLengthCursor, PdfStreamDictionaryCursor, StreamSpan};
-use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfIndirectObject, PdfObject, PdfStreamBytes, PdfStreamFilter};
+use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfEncryption, PdfIndirectObject, PdfObject, PdfStreamBytes, PdfStreamFilter};
 use crate::standards::v1_7::subsets::base::modules::xref::{GraphMaterializationEvent, NormalProjection, NormalProjectionCursor, NormalProjectionEvent, ObjectStreamCursor, ObjectStreamEvent, PdfFileStructure, PdfFileStructureCursor, PdfFileStructureEvent, PdfFileStructureReceipt, RetainedGraphBuilder, StructuredTrailer, XrefEntry, XrefFileOrderCursor, XrefFileOrderEvent, XrefIndex, XrefIndexLookup, XrefIndexReceipt, XrefIndexStatus, XrefStreamError, XrefTrailerCursor, WRITER_TRAILER_KEYS};
+use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters::{DecodedStreamData, PdfDecodedStreamCursor, StreamDataGrant, StreamDataReceipt, StreamDataStatus};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum GraphImportEvent { More, Object, Complete, NeedsAllocation { bytes: usize }, NeedsRelease { bytes: usize }, Cancelled, Closed }
@@ -61,7 +62,7 @@ impl ImportedGraphRetirement {
     }
 }
 
-enum Phase { Reserve, Order, Schedule(u32), Normal, TakeNormal, CloseNormal, RawStream, StreamHeader, Member, Publish, CloseOrder, Complete, Closing, Closed }
+enum Phase { Reserve, Order, Schedule(u32), Normal, TakeNormal, CloseNormal, RawStream, DecodeObjectStream, StreamHeader, Member, Publish, CloseOrder, Complete, Closing, Closed }
 
 struct RawStream {
     span: StreamSpan,
@@ -79,6 +80,26 @@ struct ObjectStream {
     bytes: PdfStreamBytes,
     header: ObjectStreamHeader,
     members: Option<ObjectStreamCursor>,
+}
+
+struct EncryptedObjectStream {
+    dict: Vec<PdfDictEntry>,
+    encoded: PdfStreamBytes,
+    decoder: Option<PdfDecodedStreamCursor>,
+    decoded: Option<DecodedStreamData>,
+}
+
+impl EncryptedObjectStream {
+    fn retire_input(&mut self, grant: CosGrant) -> Option<GraphImportReceipt> {
+        if let Some(decoder) = self.decoder.as_mut() {
+            decoder.begin_close();
+            let step = decoder.close_step(stream_decode_grant(grant));
+            if step.status == Ok(StreamDataStatus::Closed) { self.decoder = None; }
+            return Some(stream_decode_receipt(step));
+        }
+        if !self.encoded.retained_bytes().terminal_is_empty() { return Some(release_paged(&mut self.encoded, grant)); }
+        None
+    }
 }
 
 struct ObjectStreamHeader {
@@ -107,6 +128,74 @@ impl ObjectStreamHeader {
 #[path = "📏️compressed-length/🦀️.rs"]
 mod compressed_length;
 use compressed_length::CompressedLength;
+mod security {
+    //! 🔑️ Authenticates the standard security dictionary before stream filters see any bytes.
+
+    use semio_framework_value::ByteReadSource;
+    use crate::standards::v1_7::subsets::base::{
+        modules::{encryption::{Decryptor, open_standard_security}, lexer::frame_indirect_with_length, xref::{PdfFileStructure, XrefEntry}},
+        schema::snapshot::{ObjRef, PdfDictEntry, PdfEncryption, PdfObject},
+    };
+
+    pub(super) enum AuthError { Password, Structure }
+
+    pub(super) struct GraphSecurity {
+        cipher: Decryptor,
+        pub(super) reference: Option<ObjRef>,
+    }
+
+    impl GraphSecurity {
+        const MAX_DICTIONARY_BYTES: usize = 4096;
+        pub(super) const AUTHENTICATION_FRAME: usize = 192 * 1024;
+
+        pub(super) fn authenticate(file: &PdfFileStructure, source: &(impl ByteReadSource + ?Sized), password: &str) -> Result<(Self, PdfEncryption), AuthError> {
+            let encryption = file.trailer.get_inheritable("Encrypt").ok_or(AuthError::Structure)?;
+            let id = file.trailer.get_inheritable("ID").and_then(PdfObject::as_array)
+                .and_then(|ids| ids.first()).and_then(PdfObject::as_str_bytes).unwrap_or(&[]);
+            if id.len() > Self::MAX_DICTIONARY_BYTES { return Err(AuthError::Structure); }
+            let reference = encryption.as_ref();
+            let parsed;
+            let dictionary = if let Some(reference) = reference {
+                let Some(&XrefEntry::Normal { offset, gen }) = file.index.get(&reference.num) else { return Err(AuthError::Structure) };
+                if gen != reference.gen { return Err(AuthError::Structure); }
+                let mut bytes = [0; Self::MAX_DICTIONARY_BYTES];
+                let length = source.read_bytes(file.origin.checked_add(offset).ok_or(AuthError::Structure)?, &mut bytes);
+                let object = frame_indirect_with_length(&bytes[..length], 0, &mut |_| None).map_err(|_| AuthError::Structure)?;
+                if object.id != reference || object.stream.is_some() { return Err(AuthError::Structure); }
+                parsed = object.value;
+                &parsed
+            } else { encryption };
+            let PdfObject::Dict(dictionary) = dictionary else { return Err(AuthError::Structure) };
+            if dictionary_capacity(dictionary) > Self::AUTHENTICATION_FRAME / 2 { return Err(AuthError::Structure); }
+            let (cipher, encryption) = open_standard_security(dictionary, id, password).map_err(|error| {
+                if super::super::protected_open::secret_refusal(&error) { AuthError::Password } else { AuthError::Structure }
+            })?;
+            Ok((Self { cipher, reference }, encryption))
+        }
+
+        pub(super) fn key_bytes(&self) -> usize { self.cipher.retained_key_bytes() }
+
+        pub(super) fn decrypt(&self, value: PdfObject, id: ObjRef) -> PdfObject {
+            self.cipher.decrypt_object(value, id.num, id.gen)
+        }
+    }
+
+    pub(super) fn capacity(value: &PdfObject) -> usize {
+        match value {
+            PdfObject::Str(bytes) => bytes.capacity(),
+            PdfObject::Array(values) => values.capacity() * size_of::<PdfObject>() + values.iter().map(capacity).sum::<usize>(),
+            PdfObject::Dict(entries) => dictionary_capacity(entries),
+            PdfObject::Stream { dict, data, .. } => dictionary_capacity(dict) + data.retained_bytes().allocated_bytes(),
+            _ => 0,
+        }
+    }
+
+    fn dictionary_capacity(entries: &Vec<PdfDictEntry>) -> usize {
+        entries.capacity() * size_of::<PdfDictEntry>()
+            + entries.iter().map(|entry| capacity(&entry.value)).sum::<usize>()
+    }
+}
+use security::{AuthError, GraphSecurity};
 
 struct RetiringValue {
     body: PdfStreamBytes,
@@ -152,8 +241,11 @@ pub struct GraphImportCursor {
     compressed_length: Option<CompressedLength>,
     raw: Option<RawStream>,
     stream: Option<ObjectStream>,
+    encrypted_stream: Option<EncryptedObjectStream>,
     current: ObjRef,
     pending: Option<PdfObject>,
+    pending_sealed: bool,
+    security: Option<GraphSecurity>,
     retiring: Option<RetiringValue>,
     maximum_stream_bytes: usize,
 }
@@ -162,8 +254,8 @@ impl GraphImportCursor {
     pub fn new(maximum_objects: usize, maximum_stream_bytes: usize) -> Self {
         Self {
             phase: Phase::Reserve, order: XrefFileOrderCursor::default(), builder: RetainedGraphBuilder::new(maximum_objects),
-            normal: None, length: None, length_reference: None, compressed_length: None, raw: None, stream: None, current: ObjRef { num: 0, gen: 0 },
-            pending: None, retiring: None, maximum_stream_bytes,
+            normal: None, length: None, length_reference: None, compressed_length: None, raw: None, stream: None, encrypted_stream: None, current: ObjRef { num: 0, gen: 0 },
+            pending: None, pending_sealed: false, security: None, retiring: None, maximum_stream_bytes,
         }
     }
 
@@ -195,11 +287,13 @@ impl GraphImportCursor {
             Phase::TakeNormal => self.take_normal(),
             Phase::CloseNormal => self.close_normal(grant),
             Phase::RawStream => self.raw_stream(source, grant),
+            Phase::DecodeObjectStream => self.decode_encrypted_object_stream(grant),
             Phase::StreamHeader => self.stream_header(),
             Phase::Member => self.member(grant),
             Phase::CloseOrder => {
                 if self.stream.is_some() { return self.retire_stream(grant); }
                 if self.normal.is_some() { return self.retire_normal(grant); }
+                if let Some(step) = self.close_security(grant) { return step; }
                 let step = self.order.close_step(grant);
                 if step.event == Ok(XrefFileOrderEvent::Closed) { self.phase = Phase::Complete; }
                 order(step)
@@ -213,6 +307,10 @@ impl GraphImportCursor {
             Some(XrefEntry::Normal { offset, gen }) => {
                 if self.stream.is_some() { return self.retire_stream(grant); }
                 self.current = ObjRef { num: number, gen };
+                if self.security.as_ref().is_some_and(|security| security.reference == Some(self.current)) {
+                    self.phase = Phase::Order;
+                    return more(1);
+                }
                 if let Some(cursor) = self.normal.as_mut() {
                     if !cursor.restart(self.current, offset, CosLimits::default()) { return failed("the PDF object projection is still in flight"); }
                     self.phase = Phase::Normal;
@@ -220,7 +318,8 @@ impl GraphImportCursor {
                 }
                 let bytes = std::mem::size_of::<NormalProjectionCursor>();
                 if bytes > grant.allocation_bytes { return report(Ok(GraphImportEvent::NeedsAllocation { bytes }), 0); }
-                let cursor = NormalProjectionCursor::new(self.current, offset, CosLimits::default(), self.maximum_stream_bytes).keep_object_streams();
+                let cursor = NormalProjectionCursor::new(self.current, offset, CosLimits::default(), self.maximum_stream_bytes)
+                    .keep_object_streams().keep_encrypted_streams(self.security.is_some());
                 let Some(cursor) = admit_box(cursor) else { return failed("unable to allocate the PDF object projection"); };
                 self.normal = Some(cursor);
                 self.phase = Phase::Normal;
@@ -315,7 +414,10 @@ impl GraphImportCursor {
     fn take_normal(&mut self) -> GraphImportReceipt {
         let cursor = self.normal.as_mut().expect("completed PDF object projection");
         match cursor.take() {
-            Some(NormalProjection::Value(value)) => self.pending = Some(value),
+            Some(NormalProjection::Value(value)) => {
+                self.pending = Some(value);
+                self.pending_sealed = self.security.is_some();
+            }
             Some(NormalProjection::ReferenceStream { dict, span }) => {
                 self.raw = Some(RawStream { span, dictionary: PdfStreamDictionaryCursor::new(dict, false), bytes: PdfStreamBytes::default() });
             }
@@ -377,6 +479,7 @@ impl GraphImportCursor {
             let mut raw = self.raw.take().expect("settled coded PDF stream");
             let dict = raw.dictionary.take_dictionary().expect("retained raw dictionary");
             self.pending = Some(PdfObject::Stream { dict, data: raw.bytes, filters: Vec::new() });
+            self.pending_sealed = self.security.is_some();
             self.phase = Phase::Publish;
         }
         cos(step)
@@ -405,6 +508,26 @@ impl GraphImportCursor {
     }
 
     fn build_graph(&mut self, grant: CosGrant) -> GraphImportReceipt {
+        if self.pending_sealed {
+            let value = self.pending.as_ref().expect("sealed PDF object awaiting decryption");
+            let before = security::capacity(value);
+            let needed = before.saturating_mul(4).saturating_add(4096);
+            if before > grant.release_bytes { return report(Ok(GraphImportEvent::NeedsRelease { bytes: before }), 0); }
+            if needed > grant.allocation_bytes { return report(Ok(GraphImportEvent::NeedsAllocation { bytes: needed }), 0); }
+            let security = self.security.as_ref().expect("authenticated PDF object cipher");
+            let value = security.decrypt(self.pending.take().expect("sealed PDF value"), self.current);
+            let after = security::capacity(&value);
+            self.pending = Some(value);
+            self.pending_sealed = false;
+            return GraphImportReceipt { allocated_bytes: after, released_bytes: before, ..more(1) };
+        }
+        if self.security.is_some() && self.pending.as_ref().is_some_and(|value| value.dict_get("Type").and_then(PdfObject::as_name) == Some("ObjStm")) {
+            let Some(PdfObject::Stream { dict, data, .. }) = self.pending.take() else { return failed("PDF object stream has no stream body") };
+            let decoder = PdfDecodedStreamCursor::new(self.maximum_stream_bytes, self.maximum_stream_bytes);
+            self.encrypted_stream = Some(EncryptedObjectStream { dict, encoded: data, decoder: Some(decoder), decoded: None });
+            self.phase = Phase::DecodeObjectStream;
+            return more(1);
+        }
         if let Some(value) = self.pending.take() {
             if let Err(object) = self.builder.offer(PdfIndirectObject { id: self.current, value }) {
                 self.pending = Some(object.value);
@@ -445,7 +568,15 @@ impl GraphImportCursor {
         use GraphImportEvent as Event;
         if matches!(self.phase, Phase::Closed) { return report(Ok(Event::Closed), 0); }
         if !matches!(self.phase, Phase::Closing) || grant.work == 0 { return more(0); }
+        if let Some(step) = self.close_security(grant) { return step; }
         if self.retiring.is_some() { return self.retire_value(grant); }
+        if let Some(stream) = self.encrypted_stream.as_mut() {
+            if let Some(step) = stream.retire_input(grant) { return step; }
+            let stream = self.encrypted_stream.take().expect("closing authenticated object stream");
+            let (data, filters) = stream.decoded.map_or_else(|| (PdfStreamBytes::default(), Vec::new()), |value| (value.bytes, value.filters));
+            self.retiring = Some(RetiringValue::new(PdfObject::Stream { dict: stream.dict, data, filters }));
+            return more(1);
+        }
         if let Some((_, length, _)) = self.length.as_mut() {
             let step = length.close_step(grant);
             if step.status == Ok(CosStatus::Closed) { self.length = None; }
@@ -472,6 +603,33 @@ impl GraphImportCursor {
             return GraphImportReceipt { event: Ok(Event::Closed), ..materialization(graph) };
         }
         materialization(graph)
+    }
+
+    fn close_security(&mut self, grant: CosGrant) -> Option<GraphImportReceipt> {
+        let bytes = self.security.as_ref()?.key_bytes();
+        if bytes > grant.release_bytes { return Some(report(Ok(GraphImportEvent::NeedsRelease { bytes }), 0)); }
+        self.security = None;
+        Some(released(bytes))
+    }
+
+    fn decode_encrypted_object_stream(&mut self, grant: CosGrant) -> GraphImportReceipt {
+        let stream = self.encrypted_stream.as_mut().expect("authenticated PDF object stream");
+        if stream.decoded.is_some() {
+            if let Some(step) = stream.retire_input(grant) { return step; }
+            let EncryptedObjectStream { dict, decoded, .. } = self.encrypted_stream.take().expect("settled PDF object stream");
+            let DecodedStreamData { bytes, filters } = decoded.expect("decoded PDF object stream");
+            self.stream = Some(ObjectStream { number: self.current.num, bytes, header: ObjectStreamHeader::new(dict), members: None });
+            self.retiring = Some(RetiringValue::new(PdfObject::Stream { dict: Vec::new(), data: PdfStreamBytes::default(), filters }));
+            self.phase = Phase::StreamHeader;
+            return more(1);
+        }
+        let decoder = stream.decoder.as_mut().expect("encrypted object stream decoder");
+        let step = decoder.advance(&stream.dict, &stream.encoded, stream_decode_grant(grant), false);
+        if step.status == Ok(StreamDataStatus::Complete) {
+            stream.decoded = decoder.take_output();
+            decoder.begin_close();
+        }
+        stream_decode_receipt(step)
     }
 
     fn retire_value(&mut self, grant: CosGrant) -> GraphImportReceipt {
@@ -530,6 +688,19 @@ fn release_paged(bytes: &mut PdfStreamBytes, grant: CosGrant) -> GraphImportRece
     }
 }
 
+fn stream_decode_grant(grant: CosGrant) -> StreamDataGrant {
+    StreamDataGrant { work: grant.work, allocation_bytes: grant.allocation_bytes, release_bytes: grant.release_bytes }
+}
+
+fn stream_decode_receipt(step: StreamDataReceipt) -> GraphImportReceipt {
+    let event = step.status.map_err(XrefStreamError::Decode).map(|status| match status {
+        StreamDataStatus::NeedsAllocation { bytes } => GraphImportEvent::NeedsAllocation { bytes },
+        StreamDataStatus::NeedsRelease { bytes } => GraphImportEvent::NeedsRelease { bytes },
+        _ => GraphImportEvent::More,
+    });
+    GraphImportReceipt { event, work: step.work, allocated_bytes: step.allocated_bytes, released_bytes: step.released_bytes }
+}
+
 fn release<T>(source: &mut Vec<T>, grant: CosGrant) -> GraphImportReceipt {
     let bytes = source.capacity() * std::mem::size_of::<T>();
     if bytes > grant.release_bytes { return report(Ok(GraphImportEvent::NeedsRelease { bytes }), 0); }
@@ -568,7 +739,7 @@ pub(crate) fn admit_box<T>(value: T) -> Option<Box<T>> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PdfByteGraphEvent {
     More, Object, NeedsAllocation { bytes: usize }, NeedsRelease { bytes: usize },
-    ReferenceRequired, NotPdf, Complete, Cancelled, Closed,
+    ReferenceRequired, SecretRejected, NotPdf, Complete, Cancelled, Closed,
 }
 
 pub struct PdfByteGraphReceipt {
@@ -583,9 +754,10 @@ pub struct PdfByteGraph {
     pub origin: usize,
     pub trailer: StructuredTrailer,
     pub graph: ImportedGraph,
+    pub encryption: Option<PdfEncryption>,
 }
 
-enum BytePhase { Structure, CloseStructure, AllocateProjection, Project, CloseIndex, Reference, NotPdf, Complete, Closing, Closed }
+enum BytePhase { Structure, CloseStructure, Authenticate, AllocateProjection, Project, CloseIndex, Reference, NotPdf, Complete, Closing, Closed }
 
 /// 🧩️ Composes bounded file structure and graph work while borrowing original unencrypted PDF bytes.
 pub struct PdfByteGraphCursor {
@@ -593,6 +765,8 @@ pub struct PdfByteGraphCursor {
     structure: PdfFileStructureCursor,
     file: Option<PdfFileStructure>,
     projection: Option<Box<GraphImportCursor>>,
+    security: Option<GraphSecurity>,
+    encryption: Option<PdfEncryption>,
     closing_trailer: Option<XrefTrailerCursor>,
     maximum_objects: usize,
     maximum_stream_bytes: usize,
@@ -602,7 +776,7 @@ impl PdfByteGraphCursor {
     pub fn new(maximum_objects: usize, maximum_stream_bytes: usize) -> Self {
         Self {
             phase: BytePhase::Structure, structure: PdfFileStructureCursor::new(maximum_stream_bytes),
-            file: None, projection: None, closing_trailer: None, maximum_objects, maximum_stream_bytes,
+            file: None, projection: None, security: None, encryption: None, closing_trailer: None, maximum_objects, maximum_stream_bytes,
         }
     }
 
@@ -611,6 +785,7 @@ impl PdfByteGraphCursor {
         let phase = match self.phase {
             BytePhase::Structure => "structure",
             BytePhase::CloseStructure => "close-structure",
+            BytePhase::Authenticate => "authenticate",
             BytePhase::AllocateProjection => "allocate-projection",
             BytePhase::Project => "project",
             BytePhase::CloseIndex => "close-index",
@@ -629,6 +804,7 @@ impl PdfByteGraphCursor {
                 Phase::TakeNormal => "take-normal",
                 Phase::CloseNormal => "close-normal",
                 Phase::RawStream => "raw-stream",
+                Phase::DecodeObjectStream => "decode-authenticated-object-stream",
                 Phase::StreamHeader => "stream-header",
                 Phase::Member => "member",
                 Phase::Publish => "publish",
@@ -652,6 +828,10 @@ impl PdfByteGraphCursor {
     }
 
     pub fn advance(&mut self, source: &(impl ByteReadSource + ?Sized), grant: CosGrant, cancelled: bool) -> PdfByteGraphReceipt {
+        self.advance_with_secret(source, grant, cancelled, None)
+    }
+
+    fn advance_with_secret(&mut self, source: &(impl ByteReadSource + ?Sized), grant: CosGrant, cancelled: bool, password: Option<&str>) -> PdfByteGraphReceipt {
         use PdfByteGraphEvent as Event;
         if cancelled { self.begin_close(); }
         match self.phase {
@@ -666,7 +846,7 @@ impl PdfByteGraphCursor {
                 match step.event {
                     Ok(PdfFileStructureEvent::Complete) => {
                         let Some(file) = self.structure.take() else { return byte_error("PDF structure could not transfer"); };
-                        let needs_reference = !file.intact || file.trailer.get_inheritable("Encrypt").is_some();
+                        let needs_reference = !file.intact || password.is_none() && file.trailer.get_inheritable("Encrypt").is_some();
                         self.structure.begin_close();
                         self.phase = if needs_reference { BytePhase::Reference } else { BytePhase::CloseStructure };
                         self.file = Some(file);
@@ -679,17 +859,38 @@ impl PdfByteGraphCursor {
             }
             BytePhase::CloseStructure => {
                 let step = self.structure.close_step(grant);
-                if matches!(step.event, Ok(PdfFileStructureEvent::Closed)) { self.phase = BytePhase::AllocateProjection; }
+                if matches!(step.event, Ok(PdfFileStructureEvent::Closed)) {
+                    self.phase = if self.file.as_ref().expect("PDF structure").trailer.get_inheritable("Encrypt").is_some() {
+                        BytePhase::Authenticate
+                    } else { BytePhase::AllocateProjection };
+                }
                 structure_receipt(step)
+            }
+            BytePhase::Authenticate => {
+                let bytes = GraphSecurity::AUTHENTICATION_FRAME;
+                if bytes > grant.allocation_bytes { return report_bytes(Ok(Event::NeedsAllocation { bytes }), 0); }
+                let file = self.file.as_ref().expect("protected PDF structure");
+                match GraphSecurity::authenticate(file, source, password.expect("protected PDF password input")) {
+                    Ok((security, parameters)) => {
+                        let allocated_bytes = security.key_bytes() + parameters.user_password.capacity();
+                        self.security = Some(security);
+                        self.encryption = Some(parameters);
+                        self.phase = BytePhase::AllocateProjection;
+                        PdfByteGraphReceipt { allocated_bytes, ..report_bytes(Ok(Event::More), 1) }
+                    }
+                    Err(AuthError::Password) => report_bytes(Ok(Event::SecretRejected), 1),
+                    Err(AuthError::Structure) => byte_error("PDF standard security dictionary is unsupported or malformed"),
+                }
             }
             BytePhase::AllocateProjection => {
                 let file = self.file.as_ref().expect("admitted PDF byte graph source");
                 if file.index.len() > self.maximum_objects { return byte_error("PDF cross-reference exceeds the admitted item count"); }
                 let bytes = Self::projection_bytes();
                 if bytes > grant.allocation_bytes { return report_bytes(Ok(Event::NeedsAllocation { bytes }), 0); }
-                let Some(cursor) = admit_box(GraphImportCursor::new(file.index.len(), self.maximum_stream_bytes)) else {
+                let Some(mut cursor) = admit_box(GraphImportCursor::new(file.index.len(), self.maximum_stream_bytes)) else {
                     return byte_error("unable to allocate the PDF graph projection");
                 };
+                cursor.security = self.security.take();
                 self.projection = Some(cursor);
                 self.phase = BytePhase::Project;
                 PdfByteGraphReceipt { allocated_bytes: bytes, ..report_bytes(Ok(Event::More), 1) }
@@ -723,7 +924,7 @@ impl PdfByteGraphCursor {
         self.projection = None;
         let file = self.file.take().expect("completed PDF byte graph retains its header and trailer");
         self.phase = BytePhase::Closed;
-        Some((PdfByteGraph { header: file.header, origin: file.origin, trailer: file.trailer, graph }, bytes))
+        Some((PdfByteGraph { header: file.header, origin: file.origin, trailer: file.trailer, graph, encryption: self.encryption.take() }, bytes))
     }
 
     pub fn begin_close(&mut self) {
@@ -738,6 +939,14 @@ impl PdfByteGraphCursor {
         use PdfByteGraphEvent as Event;
         if matches!(self.phase, BytePhase::Closed) { return report_bytes(Ok(Event::Closed), 0); }
         if !matches!(self.phase, BytePhase::Closing) || grant.work == 0 { return report_bytes(Ok(Event::More), 0); }
+        if self.security.is_some() || self.encryption.is_some() {
+            let bytes = self.security.as_ref().map_or(0, GraphSecurity::key_bytes)
+                + self.encryption.as_ref().map_or(0, |security| security.user_password.capacity());
+            if bytes > grant.release_bytes { return report_bytes(Ok(Event::NeedsRelease { bytes }), 0); }
+            self.security = None;
+            self.encryption = None;
+            return PdfByteGraphReceipt { released_bytes: bytes, ..report_bytes(Ok(Event::More), 1) };
+        }
         if let Some(projection) = self.projection.as_mut() {
             let step = projection.close_step(grant);
             if !matches!(step.event, Ok(GraphImportEvent::Closed)) || step.work != 0 { return graph_receipt(step); }
@@ -808,6 +1017,7 @@ pub struct PreparedPdfFile {
     pub header: PdfHeader,
     pub graph: ImportedGraph,
     pub trailer: Vec<PdfDictEntry>,
+    pub encryption: Option<PdfEncryption>,
 }
 
 enum PreparePhase { Allocate, Bytes, TakeBytes, ReleaseBytes, Trailer, TakeTrailer, AppendInherited, Text, Interpret, Ready, Closing, Closed }
@@ -817,6 +1027,7 @@ pub struct PdfFilePreparationCursor {
     phase: PreparePhase,
     bytes: Option<Box<PdfByteGraphCursor>>,
     header: Option<PdfHeader>,
+    encryption: Option<PdfEncryption>,
     graph: Option<ImportedGraph>,
     graph_retirement: ImportedGraphRetirement,
     dictionary: Option<PdfStreamDictionaryCursor>,
@@ -834,7 +1045,7 @@ pub struct PdfFilePreparationCursor {
 impl PdfFilePreparationCursor {
     pub fn new(maximum_objects: usize, maximum_stream_bytes: usize) -> Self {
         Self {
-            phase: PreparePhase::Allocate, bytes: None, header: None, graph: None, graph_retirement: Default::default(),
+            phase: PreparePhase::Allocate, bytes: None, header: None, encryption: None, graph: None, graph_retirement: Default::default(),
             dictionary: None, inherited: std::array::from_fn(|_| None), trailer: Vec::new(),
             trailer_replacement: Vec::new(), trailer_reverse: 0, trailer_entry_retirement: None, text: None, interpret: None, maximum_objects, maximum_stream_bytes,
         }
@@ -864,6 +1075,10 @@ impl PdfFilePreparationCursor {
     }
 
     pub fn advance(&mut self, source: &(impl ByteReadSource + ?Sized), grant: CosGrant, cancelled: bool) -> PdfByteGraphReceipt {
+        self.advance_with_password(source, grant, cancelled, None)
+    }
+
+    pub fn advance_with_password(&mut self, source: &(impl ByteReadSource + ?Sized), grant: CosGrant, cancelled: bool, password: Option<&str>) -> PdfByteGraphReceipt {
         use PdfByteGraphEvent as Event;
         if cancelled { self.begin_close(); }
         match self.phase {
@@ -885,7 +1100,7 @@ impl PdfFilePreparationCursor {
                 PdfByteGraphReceipt { allocated_bytes: bytes, ..report_bytes(Ok(Event::More), 1) }
             }
             PreparePhase::Bytes => {
-                let mut step = self.bytes.as_mut().expect("stable PDF source cursor").advance(source, grant, false);
+                let mut step = self.bytes.as_mut().expect("stable PDF source cursor").advance_with_secret(source, grant, false, password);
                 if matches!(step.event, Ok(Event::Complete)) {
                     self.phase = PreparePhase::TakeBytes;
                     step.event = Ok(Event::More);
@@ -959,7 +1174,9 @@ impl PdfFilePreparationCursor {
             matches!(file.phase, BytePhase::Project) && file.projection.as_ref().is_some_and(|graph|
                 graph.retiring.is_none() && graph.length.is_none() && graph.length_reference.is_none() && graph.compressed_length.is_none()
                     && (matches!(graph.phase, Phase::Normal) && graph.normal.as_ref().is_some_and(|stream| stream.decodes_body_bytes() || stream.frames_bytes())
-                        || matches!(graph.phase, Phase::RawStream) && graph.raw.as_ref().is_some_and(RawStream::copies_body_bytes))))
+                        || matches!(graph.phase, Phase::RawStream) && graph.raw.as_ref().is_some_and(RawStream::copies_body_bytes)
+                        || matches!(graph.phase, Phase::DecodeObjectStream) && graph.encrypted_stream.as_ref()
+                            .and_then(|stream| stream.decoder.as_ref()).is_some_and(PdfDecodedStreamCursor::decodes_body_bytes))))
     }
 
     /// 🧵️ Quotes the next unit when it reserves empty retained slots or a fresh Flate history.
@@ -967,7 +1184,9 @@ impl PdfFilePreparationCursor {
         matches!(self.phase, PreparePhase::Interpret) && self.interpret.as_ref().is_some_and(InterpretedStreamCursor::next_reserves_history)
             || matches!(self.phase, PreparePhase::Bytes) && self.bytes.as_ref().is_some_and(|file|
             matches!(file.phase, BytePhase::Project) && file.projection.as_ref().is_some_and(|graph|
-                matches!(graph.phase, Phase::Reserve) || matches!(graph.phase, Phase::Normal)
+                matches!(graph.phase, Phase::Reserve) || matches!(graph.phase, Phase::DecodeObjectStream) && graph.encrypted_stream.as_ref()
+                    .and_then(|stream| stream.decoder.as_ref()).is_some_and(PdfDecodedStreamCursor::next_reserves_history)
+                || matches!(graph.phase, Phase::Normal)
                     && graph.retiring.is_none() && graph.length.is_none() && graph.length_reference.is_none() && graph.compressed_length.is_none()
                     && graph.normal.as_ref().is_some_and(|stream| stream.next_reserves_history())))
     }
@@ -978,6 +1197,7 @@ impl PdfFilePreparationCursor {
         if bytes > grant.release_bytes { return report_bytes(Ok(Event::NeedsRelease { bytes }), 0); }
         let (file, _) = self.bytes.as_mut().expect("complete PDF bytes cursor").take(grant).expect("complete PDF byte graph");
         self.header = Some(file.header);
+        self.encryption = file.encryption;
         self.graph = Some(file.graph);
         let (trailer, inherited) = file.trailer.into_parts();
         self.inherited = inherited;
@@ -988,6 +1208,15 @@ impl PdfFilePreparationCursor {
 
     fn append_inherited(&mut self, grant: CosGrant) -> PdfByteGraphReceipt {
         use PdfByteGraphEvent as Event;
+        if let Some(cursor) = self.trailer_entry_retirement.as_mut() {
+            let step = cursor.close_step(grant);
+            if step.status == Ok(CosStatus::Closed) { self.trailer_entry_retirement = None; }
+            return graph_receipt(cos(step));
+        }
+        if let Some(entry) = self.inherited.iter_mut().find(|entry| entry.as_ref().is_some_and(|entry| entry.key == "Encrypt")) {
+            self.trailer_entry_retirement = entry.take().map(PdfCosCursor::retire_dictionary_entry);
+            return report_bytes(Ok(Event::More), 1);
+        }
         if self.trailer_replacement.capacity() != 0 {
             if let Some(entry) = self.trailer.pop() {
                 self.trailer_replacement.push(entry);
@@ -1023,7 +1252,7 @@ impl PdfFilePreparationCursor {
     pub fn take(&mut self) -> Option<PreparedPdfFile> {
         if !matches!(self.phase, PreparePhase::Ready) { return None; }
         let file = PreparedPdfFile {
-            header: self.header.take()?, graph: self.graph.take()?, trailer: std::mem::take(&mut self.trailer),
+            header: self.header.take()?, graph: self.graph.take()?, trailer: std::mem::take(&mut self.trailer), encryption: self.encryption.take(),
         };
         self.phase = PreparePhase::Closed;
         Some(file)
@@ -1041,6 +1270,12 @@ impl PdfFilePreparationCursor {
         use PdfByteGraphEvent as Event;
         if matches!(self.phase, PreparePhase::Closed) { return report_bytes(Ok(Event::Closed), 0); }
         if !matches!(self.phase, PreparePhase::Closing) || grant.work == 0 { return report_bytes(Ok(Event::More), 0); }
+        if let Some(encryption) = self.encryption.as_ref() {
+            let bytes = encryption.user_password.capacity();
+            if bytes > grant.release_bytes { return report_bytes(Ok(Event::NeedsRelease { bytes }), 0); }
+            self.encryption = None;
+            return PdfByteGraphReceipt { released_bytes: bytes, ..report_bytes(Ok(Event::More), 1) };
+        }
         if let Some(cursor) = self.bytes.as_mut() {
             let mut step = cursor.close_step(grant);
             if !matches!(step.event, Ok(Event::Closed)) || step.work != 0 {

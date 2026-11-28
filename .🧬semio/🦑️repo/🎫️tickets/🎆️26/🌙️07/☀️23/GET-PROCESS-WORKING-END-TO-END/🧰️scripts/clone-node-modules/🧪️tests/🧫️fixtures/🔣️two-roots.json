@@ -1,0 +1,1 @@
+{"schema":"clone-node-modules/two-roots/v1","scopes":["@semio-tech"],"packages":["ui","process"],"thirdParty":["left-pad"],"expect":{"sourceKeepsLinks":true,"cloneOwnsLinks":true,"storeUnchanged":true,"symlinkedCloneStoreRefused":true}}

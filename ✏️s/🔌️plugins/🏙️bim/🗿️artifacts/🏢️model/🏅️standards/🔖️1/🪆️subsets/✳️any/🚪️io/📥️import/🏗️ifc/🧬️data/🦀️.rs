@@ -259,7 +259,7 @@ pub fn read_attached(i: &mut Import<'_>) {
                 continue;
             }
             let mut rows = user_rows(&i.doc, set);
-            rows.cold_retain(|property, _| !derived.contains(&format!("{name}.{property}")));
+            rows.cold_retain(|property, value| !derived.contains(&format!("{name}.{property}")) && !(name == "Pset_ZoneCommon" && property == "Reference" && matches!(value, PropertyValue::Text { value: text } if *text == id)));
             if !rows.is_empty() {
                 if !i.model.properties.contains_key(&id) {
                     i.model.properties.cold_insert(id.clone(), Default::default());

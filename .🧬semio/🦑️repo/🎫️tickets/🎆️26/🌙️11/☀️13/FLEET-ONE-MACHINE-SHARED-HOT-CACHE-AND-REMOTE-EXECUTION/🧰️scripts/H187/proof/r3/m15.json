@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The final retirement of an oversized image needs a moment in which nothing holds its partition. The allocator announces the wait in a closed record beside the plan, polls for the moment within a bound, and reports who holds the partition; `repo doctor` reads the record. DE: Die endgültige Ausmusterung eines übergroßen Images braucht einen Moment, in dem nichts seine Partition hält. Der Allokator kündigt das Warten in einem geschlossenen Eintrag neben dem Plan an, fragt den Moment innerhalb einer Grenze ab und meldet, wer die Partition hält; `repo doctor` liest den Eintrag.",
+  "definitions": {
+    "Policy": { "const": { "version": 1, "maximumWaitMilliseconds": 600000, "pollMilliseconds": 5000, "staleAfterMilliseconds": 3600000, "holdersShown": 5, "file": "host-budget-quiet.json" } },
+    "Texts": { "const": {
+      "waiting": { "en": "[repo cache] image {image}: waiting up to {minutes} min for a moment in which nothing holds its partition; held by {holders}", "de": "[repo cache] Image {image}: warte bis zu {minutes} Min. auf einen Moment, in dem nichts seine Partition hält; gehalten von {holders}" },
+      "retired": { "en": "[repo cache] image {image}: retired after {seconds} s of waiting", "de": "[repo cache] Image {image}: ausgemustert nach {seconds} Sek. Wartezeit" },
+      "timedOut": { "en": "[repo cache] image {image}: still held after {minutes} min by {holders}; the next collection tries again", "de": "[repo cache] Image {image}: nach {minutes} Min. noch gehalten von {holders}; die nächste Sammlung versucht es erneut" },
+      "cancelled": { "en": "[repo cache] image {image}: waiting for a quiet partition cancelled", "de": "[repo cache] Image {image}: Warten auf eine ruhige Partition abgebrochen" },
+      "nobody": { "en": "nobody listed", "de": "niemand aufgelistet" }
+    } },
+    "Holder": { "type": "object", "additionalProperties": false, "required": ["kind", "name"], "properties": { "kind": { "enum": ["process", "lease", "command"] }, "name": { "type": "string", "maxLength": 200 }, "pid": { "type": "integer", "minimum": 1 } } },
+    "Record": {
+      "type": "object", "additionalProperties": false, "required": ["image", "state", "sinceMs", "atMs", "deadlineMs", "polls", "holders"],
+      "properties": { "image": { "type": "string", "minLength": 1, "maxLength": 100 }, "state": { "enum": ["waiting", "timed-out"] }, "sinceMs": { "type": "integer", "minimum": 0 }, "atMs": { "type": "integer", "minimum": 0 }, "deadlineMs": { "type": "integer", "minimum": 0 }, "polls": { "type": "integer", "minimum": 1 }, "holders": { "type": "array", "items": { "$ref": "#/definitions/Holder" }, "maxItems": 50 } }
+    },
+    "File": { "type": "object", "additionalProperties": false, "required": ["version", "waits"], "properties": { "version": { "const": 1 }, "waits": { "type": "object", "additionalProperties": { "$ref": "#/definitions/Record" } } } },
+    "Case": {
+      "type": "object", "additionalProperties": false, "required": ["name", "maximumWaitMs", "pollMs", "attempts", "expected"],
+      "properties": { "name": { "type": "string" }, "maximumWaitMs": { "type": "integer", "minimum": 0 }, "pollMs": { "type": "integer", "minimum": 1 }, "cancelAtMs": { "type": "integer", "minimum": 0 }, "attempts": { "type": "array", "items": { "enum": ["held", "retired", "refused", "not-due"] } },
+        "expected": { "type": "object", "additionalProperties": false, "required": ["kind", "polls", "waitedMs"], "properties": { "kind": { "enum": ["retired", "timed-out", "cancelled", "refused", "not-due"] }, "polls": { "type": "integer", "minimum": 1 }, "waitedMs": { "type": "integer", "minimum": 0 } } } }
+    }
+  }
+}

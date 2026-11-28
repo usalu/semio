@@ -1,0 +1,12 @@
+[
+  {
+    "alias": "node_modules",
+    "root": "node_modules",
+    "preserve": true
+  },
+  {
+    "alias": "w/0",
+    "root": "w/0/node_modules",
+    "preserve": true
+  }
+]

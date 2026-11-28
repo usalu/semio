@@ -1,4 +1,4 @@
-//! 🍌️ Companion test crate tests-05 of the plugin SDK partition: hosts the test roots `fixture_projection_retirement_tests`, `reactor_turn_test_hosts`, `plugin_runtime_plugin_builder_contract_support_1`.
+//! 🍌️ Companion test crate tests-05 of the plugin SDK partition: hosts the test roots `fixture_projection_retirement_tests`, `reactor_turn_test_hosts`.
 //!
 //! 🧭️ The test sources stay where they are and are mounted here with `#[path]`; every name they use from the former facade root is spelled with the crate that owns it.
 
@@ -13,8 +13,6 @@ extern crate semio_os_kernel as dsl;
 
 #[path = "../../🧪️tests/🌲️fixture-projection/🦀️.rs"]
 pub mod fixture_projection_retirement_tests;
-#[path = "../../🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🦀️.rs"]
-pub mod plugin_runtime_plugin_builder_contract_support_1;
 
 use semio_os_kernel::os_store::{self as semio_os_store_operation_wire, codec_registry as semio_os_store_codec_registry};
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -24,6 +22,3 @@ use std::sync::Arc;
 
 #[path = "../../🪟️window/🎚️config/🗄️store-owners/🌱️initialization/🎟️birth/🧪️tests/🧸️fixture/🦀️.rs"]
 pub mod publication_window_owner;
-
-#[path = "../../🧪️tests/🧬️mutation-fixtures-job-close/🦀️.rs"]
-pub(crate) mod job_close_fixture;

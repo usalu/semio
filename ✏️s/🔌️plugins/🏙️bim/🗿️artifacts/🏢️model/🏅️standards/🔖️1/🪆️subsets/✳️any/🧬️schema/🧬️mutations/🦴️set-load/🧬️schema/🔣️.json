@@ -14,25 +14,104 @@
     },
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Load",
+          "de": "Last"
+        },
+        "ref": {
+          "kind": "load"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "name": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 20
+      }
     },
     "load_case": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Load case",
+          "de": "Lastfall"
+        },
+        "ref": {
+          "kind": "load-case"
+        },
+        "group": "value",
+        "order": 30
+      }
     },
     "member": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Member",
+          "de": "Bauteil"
+        },
+        "ref": {
+          "kind": "element"
+        },
+        "group": "value",
+        "order": 40
+      }
     },
     "location": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralLocation"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralLocation",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Position on the member",
+          "de": "Lage am Bauteil"
+        },
+        "group": "value",
+        "order": 50
+      }
     },
     "force": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point3"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point3",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Force (N)",
+          "de": "Kraft (N)"
+        },
+        "group": "value",
+        "order": 60
+      }
     },
     "moment": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point3"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point3",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Moment (Nm)",
+          "de": "Moment (Nm)"
+        },
+        "group": "value",
+        "order": 70
+      }
     }
   }
 }

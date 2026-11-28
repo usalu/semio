@@ -1,5 +1,5 @@
 {
   "mutation": "changeSeismicSlopeGoverningLayerId",
-  "id": "en1998-slope-1",
-  "newGoverningLayerId": "L1"
+  "id": "sl-1",
+  "newGoverningLayerId": "l2"
 }

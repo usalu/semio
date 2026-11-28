@@ -38,20 +38,20 @@ pub fn complex_edit(event: &SnapshotEditEvent, snapshot: &IfcSnapshot) -> Result
     if index.to_string() != *position {
         return Ok(None);
     }
-    let entity = snapshot.entities.get(index).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, "complex entity does not exist"))?;
+    let entity = snapshot.entities.get(index).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, "complex entity does not exist"))?;
     let prefix = format!("/entities/{index}/complex");
     let value = if path == &prefix {
         match event {
             SnapshotEditEvent::SetValue { value, .. } => value.clone(),
             SnapshotEditEvent::InsertValue { value, .. } if entity.complex.is_empty() => value.clone(),
-            SnapshotEditEvent::InsertValue { .. } => return Err(SnapshotEditError::new("snapshot-edit.key-exists", path, "complex field already exists")),
+            SnapshotEditEvent::InsertValue { .. } => return Err(SnapshotEditError::new("stdio.snapshot-edit.key-exists", path, "complex field already exists")),
             SnapshotEditEvent::RemoveValue { .. } => DslValue::Array(Vec::new()),
-            _ => return Err(SnapshotEditError::new("snapshot-edit.unsupported-path", path, "the gesture does not replace the complex field")),
+            _ => return Err(SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", path, "the gesture does not replace the complex field")),
         }
     } else {
         edited_subtree(&entity.complex.to_value(), &prefix, event)?
     };
-    let complex = Vec::from_value(value).map_err(|error| SnapshotEditError::new("snapshot-edit.schema-invalid", path, error.to_string()))?;
+    let complex = Vec::from_value(value).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, error.to_string()))?;
     Ok(Some(if semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::ifc_complex_identical(&entity.complex, &complex) {
         Vec::new()
     } else {

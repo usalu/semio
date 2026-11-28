@@ -49,8 +49,8 @@
         let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
         let result = app.dispatch_typed(TestCommand::IncrementViaCommand, &meta(), &mut identity,cx).await.expect("incrementViaCommand");
         assert_eq!(result.mutations.len(), 1);
-        assert_eq!(result.mutations[0].diff.payload, ::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 1 })).unwrap());
-        assert_eq!(result.mutations[0].inverse.inverse_diff.payload, protocol::encode_ops_vec(&[::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 0 })).unwrap()]));
+        assert_eq!(result.mutations[0].diff.payload.to_vec_owner(), ::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 1 })).unwrap());
+        assert_eq!(result.mutations[0].inverse.inverse_diff.payload.to_vec_owner(), protocol::encode_ops_vec(&[::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 0 })).unwrap()]));
         assert_eq!(app.stores.test_snapshot().await.count, 1);
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
@@ -73,12 +73,12 @@
         use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
         let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
         let mut valid = CommandInvocation { address: CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into() }, command_id: "incrementViaCommand".into() }, arguments: Default::default() };
-        app.handle_command(&mut valid, None, Some("edit"), &meta(), &mut identity).await.expect("app-owned command");
+        artifact_app_laws::dispatch_fixture_command(&mut app.0, &valid.address, None, Some("edit"), &meta(), &mut identity, cx, app.1.maintenance).await.expect("app-owned command");
         settle_contract_app(&mut app,&mut identity,cx).await;
         assert_eq!(app.stores.test_snapshot().await.count, 1);
         let mut unknown = CommandInvocation { address: CommandAddress { command_id: "nope".into(), ..valid.address }, arguments: Default::default() };
-        let error = app.handle_command(&mut unknown, None, Some("edit"), &meta(), &mut identity).await.expect_err("undeclared app command");
-        assert!(error.message.contains("not owned by app"), "unexpected error: {}", error.message);
+        let error = artifact_app_laws::dispatch_fixture_command(&mut app.0, &unknown.address, None, Some("edit"), &meta(), &mut identity, cx, app.1.maintenance).await.expect_err("undeclared app command");
+        assert!(error.diagnostic().contains("not owned by app"), "unexpected error: {}", error.diagnostic());
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
     
@@ -103,11 +103,11 @@
             arguments: Default::default(),
         };
         let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
-        app.handle_command(&mut invocation, None, Some("edit"), &meta(), &mut identity).await.expect("active mode-owned command");
+        artifact_app_laws::dispatch_fixture_command(&mut app.0, &invocation.address, None, Some("edit"), &meta(), &mut identity, cx, app.1.maintenance).await.expect("active mode-owned command");
         settle_contract_app(&mut app,&mut identity,cx).await;
         assert_eq!(app.stores.test_snapshot().await.count, 1);
-        let error = app.handle_command(&mut invocation, None, None, &meta(), &mut identity).await.expect_err("inactive mode command");
-        assert!(error.message.contains("not owned by active mode edit"), "unexpected error: {}", error.message);
+        let error = artifact_app_laws::dispatch_fixture_command(&mut app.0, &invocation.address, None, None, &meta(), &mut identity, cx, app.1.maintenance).await.expect_err("inactive mode command");
+        assert!(error.diagnostic().contains("not owned by active mode edit"), "unexpected error: {}", error.diagnostic());
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
     
@@ -206,11 +206,12 @@
 
         let mut app = interaction_app_under_test(mounted_policy, &mut identity).await;
         app.dispatch_typed(TestCommand::SetLabel { value: "seed".into() }, &meta(), &mut identity,cx).await.expect("seed label");
+        app.dispatch_typed(TestCommand::SetLabel { value: "edited".into() }, &meta(), &mut identity,cx).await.expect("edit label");
         reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-1")), &mut identity, cx).await;
         assert_eq!(app.interaction_state().await.selection.get("items").map(|selection| selection.ids.clone()), Some(vec!["item-1".to_string()]));
 
         reserved_action(&mut app, "undo", None, &mut identity, cx).await;
-        assert_eq!(app.stores.test_snapshot().await.label, "", "undo must revert the document edit (seeding the label)");
+        assert_eq!(app.stores.test_snapshot().await.label, "seed", "undo must revert the last document edit, not the pick (a revert to the empty label would prune the pick: the topology has no item-1 then)");
         assert_eq!(app.interaction_state().await.selection.get("items").map(|selection| selection.ids.clone()), Some(vec!["item-1".to_string()]), "the pick itself must survive an unrelated document undo — lane discipline");
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");

@@ -67,6 +67,22 @@ async fn example_load_settles_through_the_host_document_archive_door() {
     assert_eq!(crate::stock_of(&app.snapshot().expect("loaded snapshot")), oracle);
 }
 
+/// 🏷️ A history-edit reference chip names a stock kind by its localized catalogue name; an unknown id stays unnamed.
+#[semio_framework_async_macros::async_test]
+async fn reference_chip_label_is_the_localized_catalogue_name() {
+    let mut app = new_app().await;
+    app.bind_instance_id(7).await;
+    crate::editor_unit_tests::context::dispatch_meta(&mut app, &SourcingCurationCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: DEMO_STOCK_EXAMPLE_ID.into() }), &semio_plugin::ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: 7, view_state: None }).await;
+    let receipt = crate::editor_unit_tests::context::settle_instance(&mut app, 7).await;
+    let (parent_pack, parent_spr) = receipt.effects.into_iter().find_map(|effect| match effect { semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some((pack, spr)), _ => None }).expect("example publishes a document load");
+    crate::editor_unit_tests::context::load_archive(&mut app, 91, protocol::DocumentArchivePack { parent_pack, parent_spr, members: Vec::new() }).await;
+    let snapshot = app.snapshot().expect("loaded snapshot");
+    let label = <SourcingCurationApp as ArtifactEditor>::entity_label(&snapshot, &[], "beam-kvh-c24").expect("a stock kind is named");
+    assert_eq!(label.resolve(semio_plugin::Terminology::Native, semio_plugin::Locale::En), "KVH C24 100×200");
+    assert_eq!(label.resolve(semio_plugin::Terminology::Native, semio_plugin::Locale::De), "Konstruktionsvollholz C24 100×200");
+    assert!(<SourcingCurationApp as ArtifactEditor>::entity_label(&snapshot, &[], "no-such-kind").is_none());
+}
+
 /// 💾️ What the shell persists is `document_archive()`; a curation's archive must carry its derived
 /// catalog member from the first frame (boot genesis) so a reload reopens it through the roster rather
 /// than re-deriving it — and the reloaded document keeps the edits made on top of the example.

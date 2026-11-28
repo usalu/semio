@@ -9,6 +9,10 @@ description = "Trinity rewriting artifact"
 [package.metadata.semio]
 role = "artifact"
 
+[package.metadata.semio.preparation]
+script = "📜️script.ts"
+command = ["graph-generate"]
+
 [features]
 testkit = ["semio-s-artifact-trinity-rewriting-model/testkit", "semio-s-artifact-trinity-rewriting-layout/testkit", "semio-s-artifact-trinity-rewriting-inferences/testkit", "semio-s-artifact-trinity-rewriting-schema/testkit", "semio-s-artifact-trinity-rewriting-mut-any/testkit", "semio-s-artifact-trinity-rewriting-operations/testkit", "semio-s-artifact-trinity-rewriting-tests-narrows-lhs/testkit", "semio-s-artifact-trinity-rewriting-editor/testkit", "semio-s-artifact-trinity-rewriting-v1/testkit"]
 [lints]

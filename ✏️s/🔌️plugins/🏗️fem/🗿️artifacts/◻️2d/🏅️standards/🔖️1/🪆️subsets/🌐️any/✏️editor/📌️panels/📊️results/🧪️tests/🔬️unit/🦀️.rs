@@ -100,3 +100,15 @@ async fn results_panel_without_a_captured_window_offers_a_toggle_and_a_focus_hin
     assert!(json.contains("fem2d-play-results.transport.play"), "{json}");
     assert!(json.matches(labels().focus_results_hint.as_str()).count() >= 2, "the toggle describes its unknown state: {json}");
 }
+
+/// 🔏️ LAW: a number row commits on blur or Enter, and the host dispatches such a field as `commit` (never `change`), so its binding must be a commit binding: a change binding would never fire and the typed Mode Index, Modal Count, Buckling Count or Deformation Scale would be silently dropped.
+#[semio_framework_async_macros::async_test]
+async fn results_panel_number_rows_bind_the_commit_trigger_2d() {
+    let json = panel_json(&Fem2dResultsWindowConfig::default());
+    for row in ["mode-index", "modal-count", "buckling-count", "deformation-scale"] {
+        let at = json.find(&format!("fem2d-play-results.{row}.control")).unwrap_or_else(|| panic!("missing {row}: {json}"));
+        let node = &json[at..json.len().min(at + 1500)];
+        let node = &node[..node.find("\"trigger\":\"").map_or(node.len(), |i| node.len().min(i + 40))];
+        assert!(node.contains("\"trigger\":\"commit\""), "{row} is not bound on commit: {node}");
+    }
+}

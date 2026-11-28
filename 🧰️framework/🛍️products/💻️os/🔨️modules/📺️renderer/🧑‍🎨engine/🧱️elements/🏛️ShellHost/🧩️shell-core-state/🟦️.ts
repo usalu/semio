@@ -63,6 +63,7 @@ import { readUiPreferences, resolveUiPreferences, subscribeUiPreferences } from 
 import { type TreeWindowContextValue } from "../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
 import { LocalDocumentOwnerRegistryV1, type LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { StagedActionHost } from "../📝️staging/session.ts";
+import { OpenSecretPromptHostV1 } from "../🔑️secret-prompt/🟦️.tsx";
 import { LocalSourceRevisionRegistryV1 } from "../../🛠️ShellHelpers/📝️source-revision/registry.ts";
 import { UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { parsePanelState, type SpawnedAppEntry } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
@@ -216,6 +217,8 @@ export function useShellCoreState({
   const [localSourceRevisions] = useState(() => new LocalSourceRevisionRegistryV1());
   const [stagedActions] = useState(() => new StagedActionHost());
   useEffect(() => () => { void stagedActions.close(); }, [stagedActions]);
+  const [openSecretPrompts] = useState(() => new OpenSecretPromptHostV1());
+  useEffect(() => () => openSecretPrompts.dispose(), [openSecretPrompts]);
   const localSourceOwnerRef = useRef<LocalDocumentOwnerV1 | null>(null);
   const localSourceRefreshRef = useRef<(plugin: PluginWasmHandle, instanceId: number) => void>(() => {});
   useEffect(() => () => {
@@ -681,7 +684,7 @@ export function useShellCoreState({
   return {
     catalog, pluginFilter, plugins, surfaceSessionFactories, backboneWorkerFactory, documentServices, hostPorts, appId, appRole,
     brand, suppressAutoIntroduction, navbarTrailingItems, scope, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
-    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, localSourceOwnerRef, localSourceRefreshRef, historyStore,
+    measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
     historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef, localHistoryOrderRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
     uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId,

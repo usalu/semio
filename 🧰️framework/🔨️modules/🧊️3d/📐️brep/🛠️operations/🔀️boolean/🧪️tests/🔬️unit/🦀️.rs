@@ -461,3 +461,19 @@ async fn coincident_bore_refill_retains_a_closed_owned_seam() {
     let volume = solid_volume(&body, filled, 1e-4).unwrap();
     assert!((volume - row["expectedVolume"].as_f64().unwrap()).abs() < 1e-3);
 }
+
+/// 🧪 A wide thin disc whose lateral surface clears the stock cuts a flat recess off the stock top: the disc's lower cap meets only the four side faces, so every surviving piece of that cap, including its ring outside the stock, needs an interior sample (process3d diamond-saw crosscut, 0.2 x 0.18 x 0.05 stock, 0.35 m blade, 4 mm kerf).
+#[semio_framework_async_macros::async_test]
+async fn wide_thin_disc_cuts_a_flat_recess_off_the_box_top() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let stock = make_box(&mut body, 0.2, 0.18, 0.05, &mut rec).unwrap();
+    let stock = translate_solid(&mut body, stock, Vec3::new(-0.1, -0.09, -0.025), &mut rec).unwrap();
+    let disc = make_cylinder(&mut body, 0.175, 0.004, &mut rec).unwrap();
+    let disc = translate_solid(&mut body, disc, Vec3::new(0.0, 0.0, 0.023), &mut rec).unwrap();
+    let recessed = boolean_solid(&mut body, stock, disc, BooleanOp::Cut, 1e-6, &mut rec).expect("flat recess");
+    let issues = validate_body(&body);
+    assert!(issues.is_empty(), "validate_body issues: {:?}", issues.iter().map(|i| format!("{}:{}:{}", i.entity, i.code, i.message)).collect::<Vec<_>>());
+    let vol = solid_volume(&body, recessed, 1e-4).unwrap();
+    assert!((vol - (0.2 * 0.18 * 0.048)).abs() < 1e-7, "recessed volume {vol}");
+}

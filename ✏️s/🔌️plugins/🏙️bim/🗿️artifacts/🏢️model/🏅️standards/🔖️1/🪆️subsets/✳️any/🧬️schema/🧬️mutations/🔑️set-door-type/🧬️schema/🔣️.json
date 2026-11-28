@@ -44,53 +44,65 @@
     "width": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Width (m)",
           "de": "Breite (m)"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "height": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Height (m)",
           "de": "Höhe (m)"
         },
         "group": "value",
-        "order": 40
+        "order": 40,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "frame_width": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Frame width (m)",
           "de": "Rahmenbreite (m)"
         },
         "group": "value",
-        "order": 50
+        "order": 50,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "frame_depth": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Frame depth (m)",
           "de": "Rahmentiefe (m)"
         },
         "group": "value",
-        "order": 60
+        "order": 60,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "leaves": {
@@ -103,7 +115,17 @@
           "de": "Flügel"
         },
         "group": "value",
-        "order": 70
+        "order": 70,
+        "options": {
+          "Single": {
+            "en": "Single leaf",
+            "de": "Einflügelig"
+          },
+          "Double": {
+            "en": "Double leaf",
+            "de": "Zweiflügelig"
+          }
+        }
       }
     },
     "swing": {
@@ -116,7 +138,17 @@
           "de": "Aufschlag"
         },
         "group": "value",
-        "order": 80
+        "order": 80,
+        "options": {
+          "Left": {
+            "en": "Left",
+            "de": "Links"
+          },
+          "Right": {
+            "en": "Right",
+            "de": "Rechts"
+          }
+        }
       }
     },
     "material": {

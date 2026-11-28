@@ -1,7 +1,7 @@
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{spawn}from"node:child_process";
-import{appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{join,resolve}from"node:path";
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
@@ -42,8 +42,9 @@ for(const row of corpus.cases)test("watchdog adoption preserves "+row.id,async()
    expect(record.watchdog,JSON.stringify(schema.definitions.Watchdog.required)).toBeDefined();
    return record.watchdog!;
   };
-  const originalLogTime=Math.floor(statSync(log).mtimeMs),first=await detach(700);
-  expect(first.stallAt).toBe(Math.max(startedMs,originalLogTime));
+  const adoptionBegan=Date.now(),first=await detach(700),adoptionEnded=Date.now();
+  expect(first.stallAt).toBeGreaterThanOrEqual(Math.max(startedMs,adoptionBegan));
+  expect(first.stallAt).toBeLessThanOrEqual(adoptionEnded);
   if("priorMegabytes" in row){
    const current=JSON.parse(readFileSync(file,"utf8")) as ReadyInflightV1;
    const owner=row.mode==="foreign"?"0".repeat(64):first.owner;
@@ -80,7 +81,7 @@ for(const row of corpus.cases)test("watchdog adoption preserves "+row.id,async()
   expect(third.phaseAt).toBe(second.phaseAt);
   if(row.mode!=="output")expect(third.phaseAt).toBe(first.phaseAt);
   const cpuAvailable=process.platform!=="win32";
-  const expected=db.query<{advances:number},[string,number]>("select (?1='output' or (?1='cpu' and ?2=1)) advances").get(row.mode,Number(cpuAvailable))!;
+  const expected=db.query<{advances:number},[string,number]>("select (?1='output' or ?1='foreign' or (?1='cpu' and ?2=1)) advances").get(row.mode,Number(cpuAvailable))!;
   expect(second.stallAt>first.stallAt).toBe(Boolean(expected.advances));
   expect(second.progressAt>first.progressAt).toBe(Boolean(expected.advances));
   if(row.mode==="output"){

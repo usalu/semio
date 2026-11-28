@@ -21,7 +21,24 @@ pub async fn settle_reserved(app: &mut VcsArtifactApp<TestApp>, admitted: semio_
     #[doc(hidden)]
 pub async fn reserved_action(app: &mut VcsArtifactApp<TestApp>, action: &str, args: Option<&DslValue>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> semio_framework::InvocationResult {
         let admitted = artifact_app_laws::dispatch_fixture_action(app, action, args.cloned(), &meta(), identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect(action);
-        settle_reserved(app, admitted, cx).await
+        let mut settled = settle_reserved(app, admitted, cx).await;
+        let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta().instance_id, artifact_app_laws::fixture_mounted_policy(), identity, cx).await.expect(action);
+        settled.requested_effects.extend(receipt.effects);
+        settled.events.extend(receipt.events);
+        if let Some(scope) = receipt.ui_scope { settled.ui_scope = scope; }
+        settled
+    }
+
+    /// 🛂️ Drives one reserved action through the real endpoint and its reserved-job settlement; a refusal at either step answers as the failure.
+    #[doc(hidden)]
+pub async fn try_reserved_action(app: &mut VcsArtifactApp<TestApp>, action: &str, args: Option<&DslValue>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework::InvocationResult, semio_framework_job::OriginalTurnFailure> {
+        let admitted = artifact_app_laws::dispatch_fixture_action(app, action, args.cloned(), &meta(), identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await?;
+        let mut settled = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(app, admitted, cx).await?;
+        let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta().instance_id, artifact_app_laws::fixture_mounted_policy(), identity, cx).await.map_err(semio_framework_job::OriginalTurnFailure::from)?;
+        settled.requested_effects.extend(receipt.effects);
+        settled.events.extend(receipt.events);
+        if let Some(scope) = receipt.ui_scope { settled.ui_scope = scope; }
+        Ok(settled)
     }
 
     /// 🧹️ Drains every maintenance stage, then closes. A law that deliberately leaves a child root, a

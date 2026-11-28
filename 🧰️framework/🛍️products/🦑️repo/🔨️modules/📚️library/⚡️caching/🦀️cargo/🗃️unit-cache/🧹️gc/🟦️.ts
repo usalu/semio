@@ -6,6 +6,7 @@ import {lanePathsV1,listLanesV1,removeLaneV1} from "../🧵️lane/🟦️.ts";
 import {ensureBallastV1,releaseBallastV1,tryClaimWithBallastV1} from "./🛟️ballast/🟦️.ts";
 import {collectIncrementalV1,type IncrementalReportV1} from "./🌱️incremental/🟦️.ts";
 import {collectTemporariesV1} from "./🗑️temporaries/🟦️.ts";
+import {collectStaleTargetsV1} from "./🎯️targets/🟦️.ts";
 import {collectUnitsV1,measureUnitsV1,unitProfilesV1,type UnitImagesV1} from "./🧱️units/🟦️.ts";
 import {NATIVE_IMAGE_RELIEF_V1,nativeImagePressureV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {recordFillSampleV1} from "./📈️fill/🟦️.ts";
@@ -134,14 +135,14 @@ export async function applyGcYieldingV1(root:string,plan:GcPlanV1,nowMs:number,o
 }
 
 /** 🌱️ What a collection removed: lanes, lane incremental sets, the incremental sessions of the build and target directories, the stale build units and the cache entries that are stale against the synchronized tree. */
-export type GcAppliedV1={lanes:number;incremental:number;sessions:number;units:number;retired?:number;temporaries?:number};
+export type GcAppliedV1={lanes:number;incremental:number;sessions:number;units:number;targets?:number;retired?:number;temporaries?:number};
 
 /** 🚰️ Collects once at a time: a second collector finds the claim taken and reports `running` instead of racing the first. Under need the compiler temporaries of every lane go first (garbage no compiler reads, no rebuild cost; kept while space is plentiful, debuggers read them), then the incremental sessions of every build, target and lane directory of the image go first (lock-aware, least recently used first, they regrow within hours), then lanes and objects are planned on what the image looks like afterwards. `demandBytes` is what waiting compiles need freed beyond the water marks: it raises the need of every stage, and the stages stop as soon as it is met. */
 export async function collectGarbageSingleFlightV1(root:string,capacityBytes:number,options:Readonly<{signal?:AbortSignal;progress?:(done:number,total:number)=>void;nowMs?:number;report?:IncrementalReportV1;volume?:(root:string,capacityBytes:number)=>VolumeFactsV1;demandBytes?:number}>={}):Promise<{running:true}|{running:false;plan:GcPlanV1;applied:GcAppliedV1}>{
  const measure=options.volume??measureVolumeV1,claim=tryClaimWithBallastV1(join(root,layout.locks),policy.collectorClaim);if(!claim)return{running:true};
  try{
   capacityBytes=gcCapacityBytesV1(root,capacityBytes);
-  const nowMs=options.nowMs??Date.now(),demand=Math.max(0,options.demandBytes??0),start=measure(root,capacityBytes),images=measureUnitImagesV1(root);let sessions=0,units=0,retired=0,temporaries=0;
+  const nowMs=options.nowMs??Date.now(),demand=Math.max(0,options.demandBytes??0),start=measure(root,capacityBytes),images=measureUnitImagesV1(root);let sessions=0,units=0,targets=0,retired=0,temporaries=0;
   if(basename(root)==="u")retired=await retireLocalStaleUnitsV1(root,nowMs,options.signal);
   if(basename(root)==="u")pruneSpillObjectsV1(root,{nowMs});
   if(basename(root)==="u"){
@@ -155,8 +156,10 @@ export async function collectGarbageSingleFlightV1(root:string,capacityBytes:num
     const result=await collectUnitsV1(dirname(root),{dryRun:false,needBytes:()=>remaining,budgetBytes:unitBudgetBytesV1(capacityBytes),satisfied:()=>remaining>0&&measure(root,capacityBytes).freeBytes-middle.freeBytes>=remaining,...images===undefined?{}:{images},nowMs,signal:options.signal,report:options.report}),after=measure(root,capacityBytes);
     units=result.removed.length;recordFillSampleV1(root,{atMs:nowMs,freeBytes:after.freeBytes,volumeBytes:after.volumeBytes,profiles:result.profiles});
    }
+   const settled=measure(root,capacityBytes),stillNeeded=Math.max(gcNeedBytesV1(settled.volumeBytes,settled.freeBytes),settled.imageNeedBytes??0,demand-(settled.freeBytes-before.freeBytes));
+   if(stillNeeded>0)targets=(await collectStaleTargetsV1(dirname(root),{dryRun:false,needBytes:()=>stillNeeded,satisfied:()=>measure(root,capacityBytes).freeBytes-settled.freeBytes>=stillNeeded,signal:options.signal,report:options.report})).removed.length;
   }
-  const measured=measureGcV1(root,capacityBytes,nowMs,measure),plan=planGcV1({...measured,demandBytes:Math.max(0,demand-(measured.freeBytes-start.freeBytes))}),applied={...await applyGcYieldingV1(root,plan,nowMs,options),sessions,units,retired,temporaries};recordEvictionV1(root,{sessions,units,retired});
+  const measured=measureGcV1(root,capacityBytes,nowMs,measure),plan=planGcV1({...measured,demandBytes:Math.max(0,demand-(measured.freeBytes-start.freeBytes))}),applied={...await applyGcYieldingV1(root,plan,nowMs,options),sessions,units,targets,retired,temporaries};recordEvictionV1(root,{sessions,units,retired});
   await pruneAdmissionsV1(root,nowMs,{retentionMs:policy.admissionRetentionMilliseconds,temporaryMs:policy.admissionTemporaryMilliseconds,maximumBytes:Math.floor(capacityBytes*policy.admissionShare)},options.signal);
   return{running:false,plan,applied};
  }finally{claim.release();ensureBallastV1(root);}
@@ -216,6 +219,8 @@ export async function reclaimUnitStorageV1(store:string,needBytes:number,options
   if(temporaries.removedFiles===0||gained()<needBytes)await collectIncrementalV1(store,{dryRun:false,volumeBytes:before.volumeBytes,needBytes:()=>Math.max(0,needBytes-gained()),satisfied:()=>gained()>=needBytes,signal:options.signal,report:options.report});
   const middle=measureVolumeV1(store,1).freeBytes-before.freeBytes;
   if(middle<needBytes||options.capacityBytes!==undefined)await collectUnitsV1(store,{dryRun:false,needBytes:()=>Math.max(0,needBytes-middle),budgetBytes:options.capacityBytes===undefined?undefined:unitBudgetBytesV1(options.capacityBytes),satisfied:()=>measureVolumeV1(store,1).freeBytes-before.freeBytes>=needBytes,signal:options.signal,report:options.report});
+  const settled=Math.max(0,measureVolumeV1(store,1).freeBytes-before.freeBytes);
+  if(settled<needBytes)await collectStaleTargetsV1(store,{dryRun:false,needBytes:()=>Math.max(0,needBytes-settled),satisfied:()=>gained()>=needBytes,signal:options.signal,report:options.report});
   return Math.max(0,measureVolumeV1(store,1).freeBytes-before.freeBytes);
  }finally{claim.release();}
 }

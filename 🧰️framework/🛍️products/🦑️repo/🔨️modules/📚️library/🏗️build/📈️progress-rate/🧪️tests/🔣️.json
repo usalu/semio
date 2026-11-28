@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {"name": "steady rate with a plan", "steps": [[0, 0, 100], [1000, 10, 100], [2000, 20, 100], [5000, 50, 100]]},
+    {"name": "anchor is the newest sample at or before the window edge", "steps": [[0, 0, 200], [5000, 50, 200], [12000, 60, 200], [20000, 90, 200]]},
+    {"name": "no advance for a window is rate zero, then stalled after the threshold", "steps": [[0, 5, 100], [4000, 5, 100], [10000, 5, 100], [29000, 5, 100], [40000, 5, 100]]},
+    {"name": "stalled stream recovers when it advances", "steps": [[0, 0, 100], [45000, 0, 100], [46000, 10, 100], [47000, 20, 100]]},
+    {"name": "history duration without a plan", "history": {"ms": 60000}, "steps": [[0, 0], [1000, 3]]},
+    {"name": "history item count with a measured rate", "history": {"ms": 60000, "items": 100}, "steps": [[0, 0], [2000, 20], [4000, 40]]},
+    {"name": "finished stream has ETA zero", "steps": [[0, 0, 10], [1000, 10, 10]]},
+    {"name": "one sample has no rate", "steps": [[0, 3, 10]]},
+    {"name": "span below the minimum has no rate", "steps": [[0, 0, 10], [100, 1, 10]]},
+    {"name": "eta above the cap is unknown", "steps": [[0, 0, 1000000000], [1000, 1, 1000000000]]},
+    {"name": "no plan and no history", "steps": [[0, 0], [1000, 5], [2000, 10]]}
+  ],
+  "renders": [
+    {"estimate": {"done": 37, "total": 100, "elapsedMs": 11000, "rate": 3.2, "etaMs": 23000, "source": "plan", "stalled": false, "stalledForMs": 0}, "label": "pin", "en": "pin 37/100 (37 %), 3.2 items/s, ETA 23 s", "de": "pin 37/100 (37 %), 3,2 Elemente/s, ETA 23 s"},
+    {"estimate": {"done": 5, "total": 100, "elapsedMs": 70000, "rate": 0, "etaMs": null, "source": "none", "stalled": true, "stalledForMs": 65000}, "label": "verify", "en": "verify 5/100 (5 %) - stalled for 1 min 05 s", "de": "verify 5/100 (5 %) - steht seit 1 min 05 s still"},
+    {"estimate": {"done": 12, "elapsedMs": 1000, "rate": 12.4, "etaMs": 3725000, "source": "history", "stalled": false, "stalledForMs": 0}, "label": "units", "en": "units 12, 12 items/s, ETA 1 h 02 min", "de": "units 12, 12 Elemente/s, ETA 1 Std. 02 min"},
+    {"estimate": {"done": 4, "total": 4, "elapsedMs": 1000, "rate": null, "etaMs": 0, "source": "plan", "stalled": false, "stalledForMs": 0}, "label": "done", "en": "done 4/4 (100 %)", "de": "done 4/4 (100 %)"},
+    {"estimate": {"done": 1, "elapsedMs": 100, "rate": null, "etaMs": null, "source": "none", "stalled": false, "stalledForMs": 0}, "label": "wait", "en": "wait 1, ETA unknown", "de": "wait 1, ETA unbekannt"}
+  ]
+}

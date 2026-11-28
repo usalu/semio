@@ -29,3 +29,31 @@ export async function compactOnIdleV1(input:Readonly<{partitions:readonly string
  }
  return Object.freeze(out);
 }
+
+/** 🪓️ What the retirement of one oversize image came to: `retired` (the next opener births it within the unmap limit), `kept` (its shards or the image are in use, `message` names the state and it retires at the next quiescent moment) or `refused` (retiring it was refused, as for an image a live link of the checkout points into, `message` is the reason); a refusal never stops the images after it. */
+export type OversizeRetirementV1=Readonly<{partition:string;result:"retired"|"kept"|"refused";message?:string}>;
+/** 🔌️ What the retirement of oversize images asks of the machine: the size rule, the dismantling of the shards (`busy` or `partial` keep the image) and the regrow, which answers `retired` or the reason it kept the image. */
+export type OversizeRetirementPortsV1=Readonly<{
+ oversize(partition:string):boolean;
+ dismantle(partition:string):Promise<"busy"|"partial"|string>;
+ regrow(partition:string):Promise<string>;
+}>;
+
+/** 🪓️ Retires every oversize image in the given order, each on its own: an image that is in use is kept and an image whose retirement is refused is reported with its reason, and in both cases the collection goes on with the next image; only cancellation ends the pass. @see ../⌨️command/🟦️.ts */
+export async function retireOversizeImagesV1(input:Readonly<{partitions:readonly string[];ports:OversizeRetirementPortsV1;signal?:AbortSignal}>):Promise<readonly OversizeRetirementV1[]>{
+ const out:OversizeRetirementV1[]=[];
+ for(const partition of input.partitions){
+  if(!input.ports.oversize(partition))continue;
+  input.signal?.throwIfAborted();
+  try{
+   const dismantled=await input.ports.dismantle(partition);
+   if(dismantled==="busy"||dismantled==="partial"){out.push({partition,result:"kept",message:dismantled});continue;}
+   const outcome=await input.ports.regrow(partition);
+   out.push(outcome==="retired"?{partition,result:"retired"}:{partition,result:"kept",message:outcome});
+  }catch(error){
+   if(input.signal?.aborted)throw error;
+   out.push({partition,result:"refused",message:String((error as Error)?.message??error).slice(0,400)});
+  }
+ }
+ return Object.freeze(out);
+}

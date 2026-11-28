@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "description": "Language-agnostic cases of persisted records: a neutral record `lease` (format identity, index row with nested and optional fields, optional unversioned statistics), declarations that must be refused, records to round-trip and file sets on disk with the verdict a reader must give. The TypeScript test generates the codec from `schema`, the Python oracle derives layout, order, fingerprint and verdicts on its own, and Ajv judges every file's shape.",
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "definitions": {
+      "LeaseFormat": {
+        "type": "object", "additionalProperties": false, "required": ["format"],
+        "description": "The format identity of a lease.",
+        "properties": {"format": {"type": "integer", "minimum": 1}}
+      },
+      "Lease": {
+        "type": "object", "additionalProperties": false, "required": ["id", "owner", "startedAtMs"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]{4,16}$"},
+          "owner": {"type": "integer", "minimum": 1},
+          "startedAtMs": {"type": "integer", "minimum": 0},
+          "observed": {"type": ["integer", "null"], "minimum": 0},
+          "mode": {"$ref": "#/definitions/Mode"},
+          "tags": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 4},
+          "holder": {"$ref": "#/definitions/Holder"},
+          "quiet": {"type": "boolean"}
+        }
+      },
+      "Mode": {"enum": ["shared", "exclusive"]},
+      "Holder": {
+        "type": "object", "additionalProperties": false, "required": ["pid", "label"],
+        "properties": {"pid": {"type": "integer", "minimum": 1}, "label": {"type": "string", "minLength": 1}}
+      },
+      "LeaseStats": {
+        "type": "object", "additionalProperties": false, "required": ["peak", "count"],
+        "description": "What a lease measured about itself; a reader that cannot read it drops it.",
+        "properties": {"peak": {"type": "integer", "minimum": 0}, "count": {"type": "integer", "minimum": 0}}
+      },
+      "LeaseRecord": {
+        "description": "The persisted record of a lease.",
+        "const": {
+          "id": "lease",
+          "title": {"en": "Lease record", "de": "Lease-Datensatz"},
+          "folder": "leases",
+          "key": "^[a-z0-9]{4,16}$",
+          "index": "row",
+          "format": {"part": "format", "field": "format", "version": 3, "fingerprint": "30547ba36147cf813248be3433a922f1f12e8459f9029bab3f33d0f1192c9d5c"},
+          "parts": [
+            {"name": "format", "suffix": ".format", "definition": "LeaseFormat", "presence": "required", "versioned": true},
+            {"name": "row", "suffix": ".json", "definition": "Lease", "presence": "required", "versioned": true},
+            {"name": "stats", "suffix": ".stats", "definition": "LeaseStats", "presence": "optional", "versioned": false}
+          ]
+        }
+      }
+    }
+  },
+  "definition": "LeaseRecord",
+  "closure": ["Holder", "Lease", "LeaseFormat", "LeaseStats", "Mode"],
+  "versionedClosure": ["Holder", "Lease", "LeaseFormat", "Mode"],
+  "writeOrder": ["format", "row", "stats"],
+  "removeOrder": ["stats", "row", "format"],
+  "samples": [
+    {"name": "smallest", "key": "abcd", "parts": {"row": {"id": "abcd", "owner": 1, "startedAtMs": 0}}},
+    {"name": "every field", "key": "full0001", "parts": {"row": {"id": "full0001", "owner": 4242, "startedAtMs": 1764288000000, "observed": null, "mode": "exclusive", "tags": ["build", "rust"], "holder": {"pid": 7, "label": "cargo · Straße"}, "quiet": false}, "stats": {"peak": 3100, "count": 12}}},
+    {"name": "observed and shared", "key": "seen0002", "parts": {"row": {"id": "seen0002", "owner": 9, "startedAtMs": 5, "observed": 812, "mode": "shared", "tags": [], "quiet": true}, "stats": {"peak": 0, "count": 0}}}
+  ],
+  "disk": [
+    {"name": "current with statistics", "key": "disk0001", "files": {"format": {"format": 3}, "row": {"id": "disk0001", "owner": 3, "startedAtMs": 10}, "stats": {"peak": 5, "count": 1}}, "kind": "current", "format": 3, "parts": {"row": {"id": "disk0001", "owner": 3, "startedAtMs": 10}, "stats": {"peak": 5, "count": 1}}},
+    {"name": "current, statistics of another shape are dropped", "key": "disk0002", "files": {"format": {"format": 3}, "row": {"id": "disk0002", "owner": 3, "startedAtMs": 10}, "stats": {"peak": 5}}, "kind": "current", "format": 3, "parts": {"row": {"id": "disk0002", "owner": 3, "startedAtMs": 10}}},
+    {"name": "statistics inline in the row (the 2026-11-28 incident shape)", "key": "disk0003", "files": {"format": {"format": 3}, "row": {"id": "disk0003", "owner": 3, "startedAtMs": 10, "peak": 5, "count": 1}}, "kind": "foreign", "format": 3},
+    {"name": "no format identity", "key": "disk0004", "files": {"row": {"id": "disk0004", "owner": 3, "startedAtMs": 10}}, "kind": "foreign", "format": null},
+    {"name": "an older format", "key": "disk0005", "files": {"format": {"format": 2}, "row": {"id": "disk0005", "owner": 3, "startedAtMs": 10}}, "kind": "foreign", "format": 2},
+    {"name": "a newer format", "key": "disk0006", "files": {"format": {"format": 4}, "row": {"id": "disk0006", "owner": 3, "startedAtMs": 10}}, "kind": "foreign", "format": 4},
+    {"name": "a malformed format identity", "key": "disk0007", "files": {"format": {"format": "3"}, "row": {"id": "disk0007", "owner": 3, "startedAtMs": 10}}, "kind": "foreign", "format": null},
+    {"name": "an unreadable row", "key": "disk0008", "files": {"format": {"format": 3}, "row": "{not json"}, "kind": "foreign", "format": 3},
+    {"name": "a row of another type", "key": "disk0009", "files": {"format": {"format": 3}, "row": [1, 2]}, "kind": "foreign", "format": 3}
+  ],
+  "keys": [
+    {"file": "abcd.json", "key": "abcd"},
+    {"file": "abcd.stats", "key": null},
+    {"file": "abcd.format", "key": null},
+    {"file": "ab.json", "key": null},
+    {"file": "../x1234.json", "key": null},
+    {"file": "ABCD.json", "key": null},
+    {"file": "abcd.json.123.tmp", "key": null}
+  ],
+  "refusedDeclarations": [
+    {"name": "missing title", "change": {"delete": "title"}, "reason": "declaration"},
+    {"name": "repeated part names", "change": {"part": 2, "set": {"name": "row"}}, "reason": "layout"},
+    {"name": "repeated suffixes", "change": {"part": 2, "set": {"suffix": ".json"}}, "reason": "layout"},
+    {"name": "format part written after the index", "change": {"swap": [0, 1]}, "reason": "layout"},
+    {"name": "optional index", "change": {"part": 1, "set": {"presence": "optional"}}, "reason": "layout"},
+    {"name": "unversioned format part", "change": {"part": 0, "set": {"versioned": false}}, "reason": "layout"},
+    {"name": "missing definition", "change": {"part": 2, "set": {"definition": "Absent"}}, "reason": "layout"},
+    {"name": "format field not an integer of its definition", "change": {"format": {"field": "id"}}, "reason": "layout"},
+    {"name": "unanchored key", "change": {"set": {"key": "[a-z]{4}"}}, "reason": "layout"},
+    {"name": "stale fingerprint", "change": {"format": {"fingerprint": "1111111111111111111111111111111111111111111111111111111111111111"}}, "reason": "fingerprint"}
+  ]
+}

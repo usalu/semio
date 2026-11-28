@@ -150,7 +150,7 @@ export function settleTextEditorExplicitDraft(state: TextEditorExplicitDraftStat
 /** 🗣️ Maps a stable native diagnostic code and coordinates through localized explicit-draft labels. */
 export function textEditorExplicitDraftFailureV1(settings: TextEditorExplicitDraftSettings, diagnostic: InputDiagnosticV1 | null): string {
   if (diagnostic === null) return settings.failedLabel;
-  const label = diagnostic.code === "snapshot-edit.invalid-source" ? settings.syntaxErrorLabel : diagnostic.code.startsWith("snapshot-edit.") ? settings.validationErrorLabel : settings.failedLabel;
+  const label = diagnostic.code === "stdio.snapshot-edit.invalid-source" ? settings.syntaxErrorLabel : diagnostic.code.startsWith("stdio.snapshot-edit.") ? settings.validationErrorLabel : settings.failedLabel;
   const location = diagnostic.span === undefined ? [] : [`${settings.lineLabel} ${diagnostic.span.line}`, `${settings.columnLabel} ${diagnostic.span.column}`];
   const path = diagnostic.params?.path;
   if (path) location.push(`${settings.pathLabel} ${path}`);

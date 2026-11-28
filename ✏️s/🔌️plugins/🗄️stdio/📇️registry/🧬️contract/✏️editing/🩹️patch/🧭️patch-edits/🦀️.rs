@@ -40,11 +40,11 @@ pub fn apply_snapshot_patch<S: ToValue + FromValue + Clone>(snapshot: &S, patch:
 }
 
 /// 🛂️ [`apply_snapshot_patch`] followed by the artifact's own whole-snapshot invariant `check` (package authority, cross-part
-/// coherence, …); a result the check rejects is refused as `snapshot-edit.schema-invalid` at the patch pointer.
+/// coherence, …); a result the check rejects is refused as `stdio.snapshot-edit.schema-invalid` at the patch pointer.
 pub fn apply_snapshot_patch_checked<S: ToValue + FromValue + Clone, E: std::fmt::Display>(snapshot: &S, patch: &SnapshotPatch, check: impl FnOnce(&S) -> Result<(), E>) -> Result<S, SnapshotEditError> {
     let next = apply_snapshot_patch(snapshot, patch)?;
     if !patch.continued() {
-        check(&next).map_err(|error| SnapshotEditError::new("snapshot-edit.schema-invalid", patch.path(), error.to_string()))?;
+        check(&next).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", patch.path(), error.to_string()))?;
     }
     Ok(next)
 }
@@ -57,7 +57,7 @@ fn schema_path<S: ToValue>(snapshot: &S, path: &[String]) -> Result<Vec<semio_fr
         result.push(match shape(snapshot, parent)? {
             ValueShape::Array { len } => SchemaFragmentPathSegment::Index(array_index(segment, len, &pointer(path), true)?),
             ValueShape::Object { .. } => SchemaFragmentPathSegment::Key(segment.clone()),
-            _ => return Err(path_error("snapshot-edit.not-container", parent, "the addressed parent is a scalar")),
+            _ => return Err(path_error("stdio.snapshot-edit.not-container", parent, "the addressed parent is a scalar")),
         });
     }
     Ok(result)
@@ -160,19 +160,19 @@ pub fn apply_validated_snapshot_patch<S: ToValue + FromValue + Clone>(snapshot: 
 
 /// 🧬️ Validates one path operation against the exact editor schema and its bounded post-edit context.
 pub fn apply_snapshot_patch_for_dialect<S: ToValue + FromValue + Clone>(snapshot: &S, patch: &SnapshotPatch, dialect: semio_framework_artifact_reference::Dialect, document_schema: &str) -> Result<S, SnapshotEditError> {
-    let identity = snapshot.value_at_path(&["schema"]).map_err(|error| path_error("snapshot-edit.path-missing", &["schema".into()], error))?;
+    let identity = snapshot.value_at_path(&["schema"]).map_err(|error| path_error("stdio.snapshot-edit.path-missing", &["schema".into()], error))?;
     validate_snapshot_schema_for_dialect(&DslValue::Object(vec![("schema".into(), identity.clone())]), dialect, document_schema)?;
     let id = snapshot_schema_descriptor_for_dialect(dialect, document_schema)?;
     let validators = SNAPSHOT_SCHEMA_VALIDATORS.get_or_init(|| std::sync::RwLock::new(HashMap::new()));
     if !validators.read().unwrap_or_else(|poisoned| poisoned.into_inner()).contains_key(&id) {
-        let validator = semio_framework_schema::structural_validator_for(&id, "snapshot").map_err(|error| SnapshotEditError::new("snapshot-edit.invalid-schema-contract", "", error.to_string()))?;
+        let validator = semio_framework_schema::structural_validator_for(&id, "snapshot").map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.invalid-schema-contract", "", error.to_string()))?;
         validators.write().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(id.clone(), validator);
     }
     let cached = validators.read().unwrap_or_else(|poisoned| poisoned.into_inner());
     let next = apply_validated_snapshot_patch(snapshot, patch, &cached[&id])?;
-    let next_identity = next.value_at_path(&["schema"]).map_err(|error| path_error("snapshot-edit.path-missing", &["schema".into()], error))?;
+    let next_identity = next.value_at_path(&["schema"]).map_err(|error| path_error("stdio.snapshot-edit.path-missing", &["schema".into()], error))?;
     if identity != next_identity {
-        return Err(SnapshotEditError::new("snapshot-edit.schema-identity", "/schema", "an edit cannot change the registered snapshot schema identity"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.schema-identity", "/schema", "an edit cannot change the registered snapshot schema identity"));
     }
     Ok(next)
 }
@@ -191,7 +191,7 @@ pub fn inverse_snapshot_patch<S: ToValue + FromValue + Clone>(snapshot: &S, patc
 /// ↩️ The exact inverse of `patch` as the parts a store row may carry: the one operation of [`inverse_snapshot_patch`] when it
 /// fits [`SNAPSHOT_PATCH_MAX_BYTES`], else at most [`SNAPSHOT_PATCH_MAX_INVERSE_PARTS`] parts that restore the prior value
 /// exactly (see [`inverse_snapshot_patches_within`]). A patch whose prior value exceeds that bound has no exact inverse and is
-/// refused (`snapshot-edit.inverse-limit`), so undo is never lossy.
+/// refused (`stdio.snapshot-edit.inverse-limit`), so undo is never lossy.
 pub fn inverse_snapshot_patches<S: ToValue + FromValue + Clone>(snapshot: &S, patch: &SnapshotPatch) -> Result<Vec<SnapshotPatch>, SnapshotEditError> {
     inverse_snapshot_patches_within(snapshot, patch, SNAPSHOT_PATCH_MAX_BYTES)
 }

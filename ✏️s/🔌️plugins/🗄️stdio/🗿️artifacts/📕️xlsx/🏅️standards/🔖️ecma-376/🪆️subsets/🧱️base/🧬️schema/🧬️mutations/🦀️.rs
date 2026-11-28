@@ -24,7 +24,7 @@ mod canonical_edit;
 #[path = "🧭️edit-rules/🦀️.rs"]
 pub mod edit_rules;
 #[path = "🔗opc-layer/🦀️.rs"]
-pub(crate) mod opc_layer;
+pub mod opc_layer;
 #[path = "📎set-relationship/🦀️.rs"]
 pub mod set_relationship;
 #[path = "🧷remove-relationship/🦀️.rs"]
@@ -255,7 +255,7 @@ pub fn xml_part_positions(base: &XlsxSnapshot, path: &str) -> Option<(usize, Opt
 /// `sample_mutations` (the last renamed for the same convention).
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(crate) fn fixture() -> XlsxSnapshot {
+pub fn fixture() -> XlsxSnapshot {
     opc_layer::with_demo_entries(semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }] }, XlsxSheet { name: "Sheet2".into(), cells: vec![] }],
         shared_strings: vec!["hello".into()],

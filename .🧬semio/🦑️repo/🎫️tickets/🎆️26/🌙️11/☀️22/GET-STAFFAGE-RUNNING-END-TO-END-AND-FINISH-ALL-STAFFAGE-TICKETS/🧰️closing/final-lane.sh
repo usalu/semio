@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 🏳️ Parallel lane of the final model-catalog pass: final-lane.sh <category,...|all> <assets per shard> <lane> — JSON and logs in <U>/🗑️generated/closing/final-<lane>/
+# 🏳️ Parallel lane of the final model-catalog pass: final-lane.sh <category,...|all> <assets per shard> <lane>, several copies may share one lane (each shard is claimed once) — JSON and logs in <U>/🗑️generated/closing/final-<lane>/
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 U="$(cd "$HERE/.." && pwd)"
@@ -24,6 +24,7 @@ PY
 for shard in "$F"/shards/*; do
   label="$(basename "$shard")"
   [ -f "$F/$label.json" ] && continue
+  mkdir "$F/$label.claim" 2>/dev/null || continue
   started=$(date +%s)
   (cd "$ROOT" && SEMIO_STAFFAGE_MODEL_ASSETS="$(cat "$shard")" repo capacity run --memory=3600 -- timeout 5400 "$BUN" node_modules/vitest/vitest.mjs run --configLoader native --maxWorkers=1 --reporter=default --reporter=json --outputFile.json="$F/$label.json" --config "$S/🧪️tests/🎚️config/🟦️.ts" /🧊️model-catalog/ --testTimeout=3600000 --hookTimeout=3600000) > "$F/$label.log" 2>&1
   echo "$label exit $? seconds $(( $(date +%s) - started ))" | tee -a "$F/summary.txt"

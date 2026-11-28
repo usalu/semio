@@ -76,6 +76,7 @@ fn prepared_original_core_opening_uses_exact_image_and_private_paid_storage(){
  let image=prepare();
  let other=prepare();
  let wrong_module=Arc::new(CoreModule::parse(&bytes).unwrap());
+ eprintln!("[DEBUG] opening={} instance={}",size_of::<CoreInstanceOpening>(),size_of::<CoreInstance>());
  let stock=grant();
  let slice=RetainedCloneGrant{maximum_copy_bytes:1024,maximum_capacity_bytes:WASM_PAGE_BYTES,..stock};
  let offset=fixture["offset"].as_u64().unwrap()as usize;
@@ -144,7 +145,7 @@ fn prepared_original_core_opening_uses_exact_image_and_private_paid_storage(){
 }
 #[test]
 fn original_core_opening_phases_actual_storage_and_paid_cancelled_retirement(){
- NOW.store(1000,Ordering::Release);let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../🏗️instance/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let bytes=binary();let module=Arc::new(CoreModule::parse(&bytes).unwrap());let(mut store,instance)=oracle(&bytes);let oracle_memory=instance.get_memory(&mut store,"memory").unwrap().data(&store).to_vec();let oracle_table=instance.get_table(&mut store,"table").unwrap().size(&store);let oracle_global=instance.get_global(&mut store,"value").unwrap().get(&mut store).i32().unwrap();
+ NOW.store(1000,Ordering::Release);let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let bytes=binary();let module=Arc::new(CoreModule::parse(&bytes).unwrap());let(mut store,instance)=oracle(&bytes);let oracle_memory=instance.get_memory(&mut store,"memory").unwrap().data(&store).to_vec();let oracle_table=instance.get_table(&mut store,"table").unwrap().size(&store);let oracle_global=instance.get_global(&mut store,"value").unwrap().get(&mut store).i32().unwrap();
  let stock=grant();let mut caller=OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),stock,clock,100000,100000);let mut epoch=1;let(owner,heap)=observed(||caller.turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;CoreInstanceOpening::begin(&module,cx)}).unwrap());assert_eq!(heap,(0,0));let mut owner=owner.unwrap();let mut born=0;let mut denied=false;let phase_grant=RetainedCloneGrant{maximum_copy_bytes:1024,maximum_capacity_bytes:65535,..stock};
  for _ in 0..200{let(done,heap)=observed_turn(&mut caller,&mut epoch,phase_grant,|cx|{owner.advance(&module,cx)});assert_eq!((caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes),heap);born+=heap.0;assert!(!done);if let Some(core)=owner.core.as_ref(){if core.memories.first().is_some_and(|memory|memory.bytes.capacity()==0)&&owner.phase==Phase::Memories(0){let before=core.memories[0].bytes.as_ptr();let(done,heap)=observed_turn(&mut caller,&mut epoch,phase_grant,|cx|{owner.advance(&module,cx)});assert!(!done);assert_eq!(heap,(0,0));assert_eq!(owner.core.as_ref().unwrap().memories[0].bytes.as_ptr(),before);denied=true;break}}}assert!(denied);
  let funded=RetainedCloneGrant{maximum_copy_bytes:1024,maximum_capacity_bytes:65536,..stock};let mut phases=0;while !owner.resources_ready(){let(done,heap)=observed_turn(&mut caller,&mut epoch,funded,|cx|{owner.advance(&module,cx)});assert_eq!((caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes),heap);born+=heap.0;phases+=1;assert!(phases<200);if done{break}}

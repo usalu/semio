@@ -50,6 +50,13 @@
       }
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "viewport-presence-check": {
       "executor": "repo:script",

@@ -1,11 +1,13 @@
 use protocol::{OpText, OpBinary};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::*;
-use protocol::command::DiffAlgebra;
-use protocol::MutationDiff;
+use protocol::command::ColdDiffAlgebra;
+use protocol::{ColdMutation, ColdMutationDiff};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxWorkbook};
 #[cfg(test)] use semio_framework_replication_mutation::Mutation;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
-#[cfg(test)] use semio_s_artifact_stdio_xml_snapshot::standards::v1_0::subsets::base::schema::snapshot::XmlNode;
+#[cfg(test)] use semio_s_artifact_stdio_xml_snapshot::standards::v1_0::subsets::base::schema::snapshot::{XmlAttr, XmlNode};
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxDiff;
 
@@ -176,7 +178,7 @@ async fn inverse_law() {
 
         let diff = ::semio_os_kernel::ColdMutation::diff(&mutation, &base);
         let next = protocol::apply_diff_cold(diff.diff(), &base).unwrap();
-        let inverse_diff = DiffAlgebra::inverse(diff.diff(), &base);
+        let inverse_diff = ColdDiffAlgebra::inverse(diff.diff(), &base);
         let restored = protocol::apply_diff_cold(&inverse_diff, &next).unwrap();
         assert_eq!(restored, base, "inverse_law (diff-level).await failed for {mutation:?}");
     }
@@ -188,7 +190,7 @@ async fn inverse_law() {
 fn assert_absorb_matches_sequential(base: &XlsxSnapshot, d1: &XlsxDiff, d2: &XlsxDiff) -> XlsxDiff {
     let sequential = protocol::apply_diff_cold(d2, &protocol::apply_diff_cold(d1, base).unwrap()).unwrap();
     let mut absorbed = d1.clone();
-    MutationDiff::absorb(&mut absorbed, d2.clone());
+    ColdMutationDiff::absorb(&mut absorbed, d2.clone());
     assert_eq!(protocol::apply_diff_cold(&absorbed, base).unwrap(), sequential, "absorb_law: apply(absorb(d1,d2), base) != sequential");
     absorbed
 }
@@ -264,13 +266,13 @@ async fn absorb_law() {
         let sequential = protocol::apply_diff_cold(d3.diff(), &mid2).unwrap();
 
         let mut left = d1.diff().clone();
-        MutationDiff::absorb(&mut left, d2.diff().clone());
-        MutationDiff::absorb(&mut left, d3.diff().clone());
+        ColdMutationDiff::absorb(&mut left, d2.diff().clone());
+        ColdMutationDiff::absorb(&mut left, d3.diff().clone());
 
         let mut d2_then_d3 = d2.diff().clone();
-        MutationDiff::absorb(&mut d2_then_d3, d3.diff().clone());
+        ColdMutationDiff::absorb(&mut d2_then_d3, d3.diff().clone());
         let mut right = d1.diff().clone();
-        MutationDiff::absorb(&mut right, d2_then_d3);
+        ColdMutationDiff::absorb(&mut right, d2_then_d3);
 
         assert_eq!(protocol::apply_diff_cold(&left, &base).unwrap(), sequential, "absorb associativity (left) failed");
         assert_eq!(protocol::apply_diff_cold(&right, &base).unwrap(), sequential, "absorb associativity (right) failed");
@@ -522,7 +524,7 @@ fn formulas_and_values(snapshot: &XlsxSnapshot) -> (std::collections::BTreeMap<S
 
 #[semio_framework_async_macros::async_test]
 async fn shared_formula_fixture_matches_openpyxl_and_formulas_through_every_edit_and_undo() {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_index;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/🔣️.json")).unwrap();
     let base = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
@@ -566,11 +568,11 @@ async fn shared_formula_fixture_matches_openpyxl_and_formulas_through_every_edit
 
 #[semio_framework_async_macros::async_test]
 async fn a_cache_only_recalculation_keeps_the_shared_group_intact() {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
     let base = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
     let (formulas, _) = formulas_and_values(&base);
     let mut after = base.clone();
-    let mutations = xlsx_with_recalculated_caches(&base, Vec::new());
+    let mutations = recalculation::xlsx_with_recalculated_caches(&base, Vec::new());
     assert!(!mutations.is_empty(), "uncalculated formulas get caches");
     for mutation in &mutations {
         assert!(apply_xlsx_mutation(&mut after, mutation).diff().xml_parts.is_some());
@@ -578,7 +580,7 @@ async fn a_cache_only_recalculation_keeps_the_shared_group_intact() {
     assert_eq!(formulas_and_values(&after).0, formulas);
     let sheet_path = cell_address::xlsx_cell_address(&after, "Sheet1", 3, 1).unwrap().part_path;
     let xml = format!("{:?}", after.xml_part(&sheet_path).unwrap().document);
-    assert_eq!(xml.matches("\"shared\"").count(), 5, "master and dependents stay a shared group");
+    assert_eq!(xml.matches("\"shared\"").count(), 6, "both shared groups (C1:D1 and B2:B5) keep their master and dependents");
 }
 
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
@@ -597,9 +599,9 @@ fn rewrite_case_base(case: &serde_json::Value) -> XlsxSnapshot {
         XlsxSheet { name: sheet["name"].as_str().unwrap().into(), cells: cells.collect() }
     });
     let sheets = sheets.collect::<Vec<_>>();
-    let base = opc_layer::with_demo_entries(semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![] }));
+    let base = construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![] });
     let mut calculated = base.clone();
-    for mutation in xlsx_with_recalculated_caches(&base, Vec::new()) {
+    for mutation in recalculation::xlsx_with_recalculated_caches(&base, Vec::new()) {
         assert!(apply_xlsx_mutation(&mut calculated, &mutation).messages().is_empty());
     }
     calculated
@@ -627,11 +629,11 @@ fn sheet_rename_and_removal_rewrite_every_formula_like_excel_and_undo_restores_t
         let base = rewrite_case_base(case);
         let before = formula_cells(&base);
         let primary = match (case["op"]["rename"].as_array(), case["op"]["remove"].as_str()) {
-            (Some(pair), _) => xlsx_rename_sheet_mutations(&base, pair[0].as_str().unwrap(), pair[1].as_str().unwrap()),
-            (_, Some(name)) => xlsx_remove_sheet_mutations(&base, name),
+            (Some(pair), _) => recalculation::xlsx_rename_sheet_mutations(&base, pair[0].as_str().unwrap(), pair[1].as_str().unwrap()),
+            (_, Some(name)) => recalculation::xlsx_remove_sheet_mutations(&base, name),
             _ => panic!("{id}: unknown op"),
         };
-        let mutations = xlsx_with_recalculated_caches(&base, primary.unwrap_or_else(|error| panic!("{id}: {error}")));
+        let mutations = recalculation::xlsx_with_recalculated_caches(&base, primary.unwrap_or_else(|error| panic!("{id}: {error}")));
         let (mut after, mut inverses) = (base.clone(), Vec::new());
         for mutation in &mutations {
             inverses.push(::semio_os_kernel::ColdMutation::inverse(mutation, &after).expect("every step has an inverse"));

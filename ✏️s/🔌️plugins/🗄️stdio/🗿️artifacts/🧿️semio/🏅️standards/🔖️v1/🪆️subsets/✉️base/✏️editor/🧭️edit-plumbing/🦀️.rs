@@ -34,7 +34,7 @@ pub const fn keyed(payload: &'static str, field: &'static str) -> RowKey {
     RowKey::Field { payload, field }
 }
 
-/// 🚫️ A refusal with one of the module's `snapshot-edit.*` codes at the pointer `path`.
+/// 🚫️ A refusal with one of the module's `stdio.snapshot-edit.*` codes at the pointer `path`.
 pub fn fault(code: &'static str, path: &str, message: impl Into<String>) -> Fault {
     let fault = Fault::new(FaultOrigin::App, FaultCode::new(code), message);
     if path.is_empty() {
@@ -45,7 +45,7 @@ pub fn fault(code: &'static str, path: &str, message: impl Into<String>) -> Faul
 }
 
 pub fn unsupported(path: &str, message: impl Into<String>) -> Fault {
-    fault("snapshot-edit.unsupported-path", path, message)
+    fault("stdio.snapshot-edit.unsupported-path", path, message)
 }
 
 /// 🚫️ The fault of a contract refusal.
@@ -71,7 +71,7 @@ pub fn segments(path: &str) -> Result<Vec<String>, Fault> {
     if path.is_empty() {
         return Ok(Vec::new());
     }
-    let rest = path.strip_prefix('/').ok_or_else(|| fault("snapshot-edit.path-invalid", path, "a pointer starts with '/'"))?;
+    let rest = path.strip_prefix('/').ok_or_else(|| fault("stdio.snapshot-edit.path-invalid", path, "a pointer starts with '/'"))?;
     Ok(rest.split('/').map(|segment| segment.replace("~1", "/").replace("~0", "~")).collect())
 }
 
@@ -79,7 +79,7 @@ pub fn segments(path: &str) -> Result<Vec<String>, Fault> {
 pub fn position(segment: &str, end: Option<usize>, path: &str) -> Result<usize, Fault> {
     match (segment, end) {
         ("-", Some(end)) => Ok(end),
-        _ => segment.parse::<usize>().map_err(|_| fault("snapshot-edit.index-invalid", path, format!("'{segment}' is not a list position"))),
+        _ => segment.parse::<usize>().map_err(|_| fault("stdio.snapshot-edit.index-invalid", path, format!("'{segment}' is not a list position"))),
     }
 }
 
@@ -180,7 +180,7 @@ where
     if let Some((_, reshape)) = reshapes.iter().find(|(name, _)| *name == kind) {
         reshape(tree, &mut entries).map_err(|message| unsupported(path, message))?;
     }
-    M::from_payload_value(kind, DslValue::object(entries)).map(|mutation| vec![mutation]).map_err(|error| fault("snapshot-edit.schema-invalid", path, error.to_string()))
+    M::from_payload_value(kind, DslValue::object(entries)).map(|mutation| vec![mutation]).map_err(|error| fault("stdio.snapshot-edit.schema-invalid", path, error.to_string()))
 }
 
 /// 🎯️ The concrete kind a pointer edit denotes through `rules`, its payload completed by `reshapes`; none when the edit changes nothing.
@@ -228,7 +228,7 @@ where
     let current = field(&tree, slot.field).filter(|value| !value.is_null());
     match (event, current) {
         (SnapshotEditEvent::RemoveValue { .. }, Some(_)) | (SnapshotEditEvent::SetValue { value: DslValue::Null, .. }, Some(_)) => build::<S, M>(&tree, &[], slot.delete, Vec::new(), path).map(Some),
-        (SnapshotEditEvent::RemoveValue { .. }, None) => Err(fault("snapshot-edit.path-missing", path, format!("'{}' holds no child", slot.field))),
+        (SnapshotEditEvent::RemoveValue { .. }, None) => Err(fault("stdio.snapshot-edit.path-missing", path, format!("'{}' holds no child", slot.field))),
         (SnapshotEditEvent::SetValue { value: DslValue::Null, .. }, None) => Ok(Some(Vec::new())),
         (SnapshotEditEvent::SetValue { value, .. } | SnapshotEditEvent::InsertValue { value, .. }, None) => build::<S, M>(&tree, &[(slot.create, spread)], slot.create, vec![(ITEM.to_string(), value.clone())], path).map(Some),
         (SnapshotEditEvent::SetValue { value, .. }, Some(existing)) if value == existing => Ok(Some(Vec::new())),
@@ -256,12 +256,12 @@ pub fn record(entries: impl IntoIterator<Item = (&'static str, DslValue)>) -> Ds
 
 fn slot_of<'a>(value: &'a mut DslValue, segment: &str, path: &str) -> Result<&'a mut DslValue, Fault> {
     match value {
-        DslValue::Object(entries) => entries.iter_mut().find(|(key, _)| key == segment).map(|(_, value)| value).ok_or_else(|| fault("snapshot-edit.path-missing", path, format!("no member '{segment}'"))),
+        DslValue::Object(entries) => entries.iter_mut().find(|(key, _)| key == segment).map(|(_, value)| value).ok_or_else(|| fault("stdio.snapshot-edit.path-missing", path, format!("no member '{segment}'"))),
         DslValue::Array(items) => {
             let index = position(segment, None, path)?;
-            items.get_mut(index).ok_or_else(|| fault("snapshot-edit.index-out-of-bounds", path, format!("no row {index}")))
+            items.get_mut(index).ok_or_else(|| fault("stdio.snapshot-edit.index-out-of-bounds", path, format!("no row {index}")))
         }
-        _ => Err(fault("snapshot-edit.not-container", path, format!("'{segment}' has a scalar parent"))),
+        _ => Err(fault("stdio.snapshot-edit.not-container", path, format!("'{segment}' has a scalar parent"))),
     }
 }
 
@@ -278,17 +278,17 @@ fn remove_at(root: &mut DslValue, relative: &[String], path: &str) -> Result<Dsl
     let (parent, last) = parent_of(root, relative, path)?;
     match parent {
         DslValue::Object(entries) => {
-            let at = entries.iter().position(|(key, _)| key == last).ok_or_else(|| fault("snapshot-edit.path-missing", path, format!("no member '{last}'")))?;
+            let at = entries.iter().position(|(key, _)| key == last).ok_or_else(|| fault("stdio.snapshot-edit.path-missing", path, format!("no member '{last}'")))?;
             Ok(entries.remove(at).1)
         }
         DslValue::Array(items) => {
             let index = position(last, None, path)?;
             if index >= items.len() {
-                return Err(fault("snapshot-edit.index-out-of-bounds", path, format!("no row {index}")));
+                return Err(fault("stdio.snapshot-edit.index-out-of-bounds", path, format!("no row {index}")));
             }
             Ok(items.remove(index))
         }
-        _ => Err(fault("snapshot-edit.not-container", path, format!("'{last}' has a scalar parent"))),
+        _ => Err(fault("stdio.snapshot-edit.not-container", path, format!("'{last}' has a scalar parent"))),
     }
 }
 
@@ -297,7 +297,7 @@ fn insert_at(root: &mut DslValue, relative: &[String], value: DslValue, path: &s
     match parent {
         DslValue::Object(entries) => {
             if entries.iter().any(|(key, _)| key == last) {
-                return Err(fault("snapshot-edit.key-exists", path, format!("member '{last}' exists")));
+                return Err(fault("stdio.snapshot-edit.key-exists", path, format!("member '{last}' exists")));
             }
             entries.push((last.to_string(), value));
             Ok(())
@@ -305,12 +305,12 @@ fn insert_at(root: &mut DslValue, relative: &[String], value: DslValue, path: &s
         DslValue::Array(items) => {
             let index = position(last, Some(items.len()), path)?;
             if index > items.len() {
-                return Err(fault("snapshot-edit.index-out-of-bounds", path, format!("no slot {index}")));
+                return Err(fault("stdio.snapshot-edit.index-out-of-bounds", path, format!("no slot {index}")));
             }
             items.insert(index, value);
             Ok(())
         }
-        _ => Err(fault("snapshot-edit.not-container", path, format!("'{last}' has a scalar parent"))),
+        _ => Err(fault("stdio.snapshot-edit.not-container", path, format!("'{last}' has a scalar parent"))),
     }
 }
 
@@ -338,8 +338,8 @@ pub fn edited(entity: &DslValue, event: &SnapshotEditEvent, depth: usize) -> Res
         SnapshotEditEvent::RenameKey { key, .. } => {
             let relative = below(path)?;
             let (parent, last) = parent_of(&mut next, &relative, path)?;
-            let DslValue::Object(entries) = parent else { return Err(fault("snapshot-edit.not-object", path, "only a record member has a name")) };
-            let at = entries.iter().position(|(name, _)| name == last).ok_or_else(|| fault("snapshot-edit.path-missing", path, format!("no member '{last}'")))?;
+            let DslValue::Object(entries) = parent else { return Err(fault("stdio.snapshot-edit.not-object", path, "only a record member has a name")) };
+            let at = entries.iter().position(|(name, _)| name == last).ok_or_else(|| fault("stdio.snapshot-edit.path-missing", path, format!("no member '{last}'")))?;
             entries[at].0 = key.clone();
         }
         SnapshotEditEvent::ReplaceSource { .. } => return Err(unsupported(path, "replacing the whole source is a document load, not an edit")),

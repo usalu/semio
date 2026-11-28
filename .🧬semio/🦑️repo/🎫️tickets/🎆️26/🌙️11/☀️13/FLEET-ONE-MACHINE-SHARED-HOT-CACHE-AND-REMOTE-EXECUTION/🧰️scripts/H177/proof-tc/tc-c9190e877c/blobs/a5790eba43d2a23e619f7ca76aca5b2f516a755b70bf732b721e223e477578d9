@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Rust change gate: scope, verdict and the held-change record",
+  "definitions": {
+    "Crate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "Failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "crate",
+        "role",
+        "error"
+      ],
+      "properties": {
+        "crate": {
+          "$ref": "#/definitions/Crate"
+        },
+        "role": {
+          "enum": [
+            "touched",
+            "dependent"
+          ]
+        },
+        "via": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Crate"
+          }
+        },
+        "preexisting": {
+          "type": "boolean"
+        },
+        "error": {
+          "$ref": "#/definitions/Error"
+        }
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "touched",
+        "dependents",
+        "failures",
+        "blocked",
+        "groups"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "unverified"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "touched": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Crate"
+          }
+        },
+        "dependents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Crate"
+          }
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Failure"
+          }
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Crate"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "crates",
+              "worker",
+              "seconds"
+            ],
+            "properties": {
+              "crates": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "worker": {
+                "type": "string"
+              },
+              "seconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "Held": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "origin",
+        "atMs",
+        "rows"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "author",
+              "lane",
+              "crate",
+              "atMs",
+              "failures"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "refused",
+                  "held"
+                ]
+              },
+              "author": {
+                "type": "string"
+              },
+              "lane": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "crate": {
+                "$ref": "#/definitions/Crate"
+              },
+              "atMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "failures": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/Failure"
+                }
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Decision": {
+      "enum": [
+        "flow",
+        "publish",
+        "hold",
+        "refuse"
+      ]
+    }
+  }
+}

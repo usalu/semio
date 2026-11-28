@@ -25,7 +25,7 @@ async fn the_table_reads_every_entity_of_the_demo_model() {
         for id in (row.ids)(&snapshot) {
             assert!((row.name)(&snapshot, &id).is_some(), "{} {id} has no name", row.kind);
             for field in row.fields {
-                assert!((field.read)(&snapshot, &id).is_some() || matches!(field.key, "width" | "height"), "{} {id} cannot read {}", row.kind, field.key);
+                assert!((field.read)(&snapshot, &id).is_some() || matches!(field.key, "width" | "height") || (row.kind == "view" && matches!(field.key, "storey" | "plane" | "camera" | "cut_height" | "crop")), "{} {id} cannot read {}", row.kind, field.key);
             }
         }
     }
@@ -63,14 +63,18 @@ async fn authored_fields_with_a_mutation_write_it_and_the_rest_stay_read_only() 
     let field = |key: &str| wall.fields.iter().find(|field| field.key == key).expect("wall field");
     assert!(matches!(field("axis").write.expect("axis is editable")(&snapshot, "w-south", "0, 0 → 4, 0"), Some(ModelMutation::SetWallAxis(_))));
     assert!(matches!(field("top").write.expect("top is editable")(&snapshot, "w-south", "storey top 0.5"), Some(ModelMutation::SetWallTop(_))));
-    assert!(field("phase").write.is_none() && field("storey").write.is_none());
+    assert!(matches!(field("phase").write.expect("phase is editable")(&snapshot, "w-south", "Demolished"), Some(ModelMutation::SetElementPhase(_))));
+    assert!(matches!(field("storey").write.expect("storey is editable")(&snapshot, "w-south", "st-first"), Some(ModelMutation::SetElementStorey(_))));
+    assert!(field("phase").write.expect("phase is editable")(&snapshot, "w-south", "someday").is_none());
 }
 
 #[semio_framework_async_macros::async_test]
 async fn every_kind_has_a_create_delete_and_rename_mutation() {
     for row in ENTITIES {
         let named_by_content = matches!(row.kind, "tag" | "text-note" | "leader" | "curtain-panel-override");
-        assert!(row.create.is_some() && row.delete.is_some() && (row.rename.is_some() || named_by_content), "{} is fully wired", row.kind);
+        let keyed_by_its_parameter = row.kind == "component-override";
+        assert!((row.create.is_some() || keyed_by_its_parameter) && row.delete.is_some() && (row.rename.is_some() || named_by_content || keyed_by_its_parameter), "{} is fully wired", row.kind);
+        assert!(!keyed_by_its_parameter || (row.create.is_none() && row.rename.is_none()), "an override is made by setOverride, keyed by its component and parameter");
     }
 }
 
@@ -103,7 +107,7 @@ async fn every_kind_creates_a_mutation_that_applies_and_the_library_comes_first(
     let mut snapshot = demo();
     let mut order: Vec<&EntityKind> = ENTITIES.iter().filter(|row| row.library).collect();
     order.extend(ENTITIES.iter().filter(|row| !row.library));
-    for row in order {
+    for row in order.into_iter().filter(|row| row.create.is_some()) {
         let id = format!("x-new-{}", row.kind);
         let parent = match row.kind {
             "building" => "site-1",

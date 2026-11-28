@@ -1,0 +1,81 @@
+{
+  "turn": { "deadlineUs": 1000, "cancelled": false, "maximumCapacityBytes": 4096, "maximumItems": 8 },
+  "cases": [
+    {
+      "name": "every operation door refuses without a checked-out turn",
+      "clock": [10],
+      "steps": [
+        { "call": "operationBegin", "expect": { "err": 6 } },
+        { "call": "operationProgress", "args": [1, 2, 3], "expect": 6 },
+        { "call": "operationAllocation", "args": [8, 0, 8, 4096], "expect": 6 },
+        { "call": "operationReserveReturn", "args": ["bytes", 1], "expect": 6 },
+        { "call": "operationFinish", "args": [0], "expect": 6 }
+      ]
+    },
+    {
+      "name": "a checked-out turn admits within its grant and refuses past it",
+      "clock": [10],
+      "steps": [
+        { "call": "checkout", "expect": "ok" },
+        { "call": "operationBegin", "expect": { "ok": 4096 } },
+        { "call": "operationProgress", "args": [1, 2, 4096], "expect": 0 },
+        { "call": "operationProgress", "args": [1, 2, 4097], "expect": 2 },
+        { "call": "operationAllocation", "args": [96, 4000, 96, 4096], "expect": 0 },
+        { "call": "operationAllocation", "args": [97, 4000, 97, 4096], "expect": 2 },
+        { "call": "operationAllocation", "args": [8, 0, 8, 2048], "expect": 4 },
+        { "call": "operationReserveReturn", "args": ["string-bytes", 8], "expect": 0 },
+        { "call": "operationReserveReturn", "args": ["effect-list", 9], "expect": 2 },
+        { "call": "operationFinish", "args": [4096], "expect": 0 },
+        { "call": "operationFinish", "args": [4097], "expect": 2 },
+        { "call": "operationClockUs", "expect": 10 },
+        { "call": "return", "expect": "ok" },
+        { "call": "operationBegin", "expect": { "err": 6 } }
+      ]
+    },
+    {
+      "name": "the deadline refuses once the clock reaches it",
+      "clock": [999, 1000],
+      "steps": [
+        { "call": "checkout", "expect": "ok" },
+        { "call": "operationProgress", "args": [0, 1, 0], "expect": 0 },
+        { "call": "operationProgress", "args": [0, 1, 0], "expect": 3 }
+      ]
+    },
+    {
+      "name": "a cancelled turn refuses before the clock is read",
+      "clock": [10],
+      "turn": { "deadlineUs": 1000, "cancelled": true, "maximumCapacityBytes": 4096, "maximumItems": 8 },
+      "steps": [
+        { "call": "checkout", "expect": "ok" },
+        { "call": "operationBegin", "expect": { "err": 1 } }
+      ]
+    },
+    {
+      "name": "a second checkout and a foreign return are refused",
+      "clock": [10],
+      "steps": [
+        { "call": "return", "expect": "original-turn.foreign-return" },
+        { "call": "checkout", "expect": "ok" },
+        { "call": "checkout", "expect": "original-turn.checkout-refused" }
+      ]
+    },
+    {
+      "name": "a semantic error log is kept once as the actor fault",
+      "clock": [10],
+      "steps": [
+        { "call": "log", "args": ["info", "original-turn.semantic not kept"], "expect": "ok" },
+        { "call": "takeActorFault", "expect": null },
+        { "call": "log", "args": ["error", "original-turn.semantic plugin.internal: undeclared interaction domain viewport"], "expect": "ok" },
+        { "call": "takeActorFault", "expect": "plugin.internal: undeclared interaction domain viewport" },
+        { "call": "takeActorFault", "expect": null }
+      ]
+    },
+    {
+      "name": "the actor execution clock is never bound",
+      "clock": [10],
+      "steps": [
+        { "call": "actorExecutionClockUs", "expect": null }
+      ]
+    }
+  ]
+}

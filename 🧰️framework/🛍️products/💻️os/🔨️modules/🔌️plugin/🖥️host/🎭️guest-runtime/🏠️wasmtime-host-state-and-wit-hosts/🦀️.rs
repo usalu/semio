@@ -113,7 +113,11 @@ pub(super) fn arm_store_fuel(store: &mut Store<ActorHostState>, fuel_metering: b
     Ok(())
 }
 
-pub fn classify_guest_trap(trap: &impl std::fmt::Debug) -> TurnFault {
+/// 🩺️ A trap whose chain carries a reported [`semio_plugin_guest_contract::GuestFaultTrap`] is that typed guest fault.
+pub fn classify_guest_trap(trap: &wasm::Error) -> TurnFault {
+    if let Some(reported) = trap.downcast_ref::<semio_plugin_guest_contract::GuestFaultTrap>() {
+        return TurnFault::Guest(Box::new(reported.0.clone()));
+    }
     let message = format!("{trap:?}");
     let lowered = message.to_ascii_lowercase();
     if lowered.contains("fuel") {
@@ -144,6 +148,10 @@ impl semio_plugin_host_wit::actor_bindings::semio::framework::pure::Host for Act
 
     fn trace_span(&mut self, name: String) {
         eprintln!("[actor:{}:trace] {name}", self.plugin_id);
+    }
+
+    fn report_fault(&mut self, fault: Vec<u8>) -> wasm::Result<()> {
+        semio_plugin_host_operation::report_guest_fault(&fault)
     }
 }
 

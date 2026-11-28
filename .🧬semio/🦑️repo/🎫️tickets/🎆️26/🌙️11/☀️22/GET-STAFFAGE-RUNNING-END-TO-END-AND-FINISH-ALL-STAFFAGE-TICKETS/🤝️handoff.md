@@ -237,3 +237,9 @@ Goal of the dev: "Get staffage running end to end. Many assets were interrupted 
 - CX-PM FINAL: `Math.hypot` replaced by `portable.hypot` in the polyhedron validation/bounds; framework `🎞️scenes` green; no digest shift.
 - CL-P FINAL: `pregnant-person` uterine-wall ring loft uncapped; the oracle now expects uncapped ring lofts (`loopLoft`) to be watertight (the check is widened).
 - Pending: CX-FLOW (GLB size: 10 trees, parent-with-child-on-shoulders, person-with-guide-dog), CX-SU (8 suites). After CX-FLOW: vegetation shards, then one rerun of all model-catalog shards, because the GLB writer and oracle changes touch every asset.
+
+## 2026-11-28 11:49 coordinator
+
+- Between 04:05 and 11:48, every `🗑️generated` folder under `🎫️tickets/🎆️26/🌙️11/*/*` was deleted by someone outside this lane, and the runner processes of this ticket ended. That lost the model-catalog rerun (15 of 36 shards green at 04:04), the suite round results (111 suites green, recorded in `📈️progress-2026-11-28-0130.md`) and the matrix-final summary (94,038 cells, 0 fail, 375 assets, same report).
+- Restarted 11:50: `final-lane.sh all 12 final2` (3 lanes, claim lock) and `verify.sh 0|1 2` (all suites again).
+- All lane reports are FINAL: CL-T4, CL-T5, CL-T6, CX-JSON, CX-FLOW, CL-B, CL-P, CX-PM. Every known model-catalog red is cured.

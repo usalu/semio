@@ -63,6 +63,9 @@ export function requireNativeImagePublicationSettledV1(directory:string):void{co
  * @see ./🧪️tests/🟦️.ts */
 export function requireNativeImageUnlinkedV1(directory:string):void{const checkout=resolve(directory,"..","..","..");if(basename(dirname(directory))!=="b"||basename(dirname(dirname(directory)))!==".cache")return;const link=join(checkout,"node_modules");let target:string;try{if(!lstatSync(link).isSymbolicLink())return;target=resolve(dirname(link),readlinkSync(link));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}if(!(target+sep).startsWith(directory+sep)||!existsSync(target))return;throw Error("Live link "+link+" points into the Native image "+directory+"; retiring it would break every tool that resolves through the link, so remove the link first");}
 
+/** 🔗️ Whether a live link of the checkout points into the image, the question `requireNativeImageUnlinkedV1` answers by refusing: callers that must not enter a retirement that would be refused (a refusal inside it closes the whole process admission) ask this first and keep the image. Pure over the filesystem. @see ./🧪️tests/🟦️.ts */
+export function nativeImageLinkedV1(directory:string):boolean{try{requireNativeImageUnlinkedV1(directory);return false;}catch(error){return String((error as Error).message).startsWith("Live link ");}}
+
 declare const protectedParentBrand:unique symbol;
 /** 🔐️ Identifies only a live actual protected EX callback, never an image or a writer port. */
 export type NativeProtectedParentV1=Readonly<{readonly[protectedParentBrand]:true}>;

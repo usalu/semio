@@ -58,7 +58,7 @@
         "before": 12.5,
         "after": 99.25
       },
-      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:x=\"urn:semio:fixture\"><dimension ref=\"A1:F1\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></cols><sheetData><row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><v>99.25</v><extLst><ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></ext></extLst></c><c r=\"B1\" t=\"s\" s=\"1\"><v>0</v></c><c r=\"C1\" s=\"1\"><f ca=\"1\">A1*2</f><v>25</v></c><c r=\"D1\" t=\"b\"><v>1</v></c><c r=\"E1\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData><mergeCells count=\"1\"><mergeCell ref=\"E1:F1\"/></mergeCells><dataValidations count=\"1\"><dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations><hyperlinks><hyperlink ref=\"B1\" r:id=\"link-data\"/></hyperlinks><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><extLst><ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></ext></extLst></worksheet>\n<!--worksheet-after-->",
+      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:x=\"urn:semio:fixture\"><dimension ref=\"A1:F1\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></cols><sheetData><row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><v>99.25</v><extLst><ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></ext></extLst></c><c r=\"B1\" t=\"s\" s=\"1\"><v>0</v></c><c r=\"C1\" s=\"1\"><f ca=\"1\">A1*2</f><v>198.5</v></c><c r=\"D1\" t=\"b\"><v>1</v></c><c r=\"E1\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData><mergeCells count=\"1\"><mergeCell ref=\"E1:F1\"/></mergeCells><dataValidations count=\"1\"><dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations><hyperlinks><hyperlink ref=\"B1\" r:id=\"link-data\"/></hyperlinks><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><extLst><ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></ext></extLst></worksheet>\n<!--worksheet-after-->",
       "expectedValues": [
         {
           "address": "A1",
@@ -78,7 +78,7 @@
           "address": "C1",
           "kind": "number",
           "before": "25",
-          "after": "25",
+          "after": "198.5",
           "formula": "A1*2"
         },
         {
@@ -155,7 +155,7 @@
         "before": 12.5,
         "after": 99.25
       },
-      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<s:worksheet xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:link=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:x=\"urn:semio:fixture\"><s:dimension ref=\"A1:F1\"/><s:sheetViews><s:sheetView workbookViewId=\"0\"><s:pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></s:sheetView></s:sheetViews><s:sheetFormatPr defaultRowHeight=\"15\"/><s:cols><s:col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></s:cols><s:sheetData><s:row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><s:c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><s:v>99.25</s:v><s:extLst><s:ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></s:ext></s:extLst></s:c><s:c r=\"B1\" t=\"s\" s=\"1\"><s:v>0</s:v></s:c><s:c r=\"C1\" s=\"1\"><s:f ca=\"1\">A1*2</s:f><s:v>25</s:v></s:c><s:c r=\"D1\" t=\"b\"><s:v>1</s:v></s:c><s:c r=\"E1\" t=\"e\"><s:v>#DIV/0!</s:v></s:c></s:row></s:sheetData><s:mergeCells count=\"1\"><s:mergeCell ref=\"E1:F1\"/></s:mergeCells><s:dataValidations count=\"1\"><s:dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><s:formula1>0</s:formula1><s:formula2>100</s:formula2></s:dataValidation></s:dataValidations><s:hyperlinks><s:hyperlink ref=\"B1\" link:id=\"link-data\"/></s:hyperlinks><s:pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><s:extLst><s:ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></s:ext></s:extLst></s:worksheet>\n<!--worksheet-after-->",
+      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<s:worksheet xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:link=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:x=\"urn:semio:fixture\"><s:dimension ref=\"A1:F1\"/><s:sheetViews><s:sheetView workbookViewId=\"0\"><s:pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></s:sheetView></s:sheetViews><s:sheetFormatPr defaultRowHeight=\"15\"/><s:cols><s:col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></s:cols><s:sheetData><s:row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><s:c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><s:v>99.25</s:v><s:extLst><s:ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></s:ext></s:extLst></s:c><s:c r=\"B1\" t=\"s\" s=\"1\"><s:v>0</s:v></s:c><s:c r=\"C1\" s=\"1\"><s:f ca=\"1\">A1*2</s:f><s:v>198.5</s:v></s:c><s:c r=\"D1\" t=\"b\"><s:v>1</s:v></s:c><s:c r=\"E1\" t=\"e\"><s:v>#DIV/0!</s:v></s:c></s:row></s:sheetData><s:mergeCells count=\"1\"><s:mergeCell ref=\"E1:F1\"/></s:mergeCells><s:dataValidations count=\"1\"><s:dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><s:formula1>0</s:formula1><s:formula2>100</s:formula2></s:dataValidation></s:dataValidations><s:hyperlinks><s:hyperlink ref=\"B1\" link:id=\"link-data\"/></s:hyperlinks><s:pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><s:extLst><s:ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></s:ext></s:extLst></s:worksheet>\n<!--worksheet-after-->",
       "expectedValues": [
         {
           "address": "A1",
@@ -175,7 +175,7 @@
           "address": "C1",
           "kind": "number",
           "before": "25",
-          "after": "25",
+          "after": "198.5",
           "formula": "A1*2"
         },
         {
@@ -252,7 +252,7 @@
         "before": 12.5,
         "after": 99.25
       },
-      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<worksheet xmlns=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" xmlns:r=\"http://purl.oclc.org/ooxml/officeDocument/relationships\" xmlns:x=\"urn:semio:fixture\"><dimension ref=\"A1:F1\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></cols><sheetData><row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><v>99.25</v><extLst><ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></ext></extLst></c><c r=\"B1\" t=\"s\" s=\"1\"><v>0</v></c><c r=\"C1\" s=\"1\"><f ca=\"1\">A1*2</f><v>25</v></c><c r=\"D1\" t=\"b\"><v>1</v></c><c r=\"E1\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData><mergeCells count=\"1\"><mergeCell ref=\"E1:F1\"/></mergeCells><dataValidations count=\"1\"><dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations><hyperlinks><hyperlink ref=\"B1\" r:id=\"link-data\"/></hyperlinks><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><extLst><ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></ext></extLst></worksheet>\n<!--worksheet-after-->",
+      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<worksheet xmlns=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" xmlns:r=\"http://purl.oclc.org/ooxml/officeDocument/relationships\" xmlns:x=\"urn:semio:fixture\"><dimension ref=\"A1:F1\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></cols><sheetData><row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><v>99.25</v><extLst><ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></ext></extLst></c><c r=\"B1\" t=\"s\" s=\"1\"><v>0</v></c><c r=\"C1\" s=\"1\"><f ca=\"1\">A1*2</f><v>198.5</v></c><c r=\"D1\" t=\"b\"><v>1</v></c><c r=\"E1\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData><mergeCells count=\"1\"><mergeCell ref=\"E1:F1\"/></mergeCells><dataValidations count=\"1\"><dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations><hyperlinks><hyperlink ref=\"B1\" r:id=\"link-data\"/></hyperlinks><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><extLst><ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></ext></extLst></worksheet>\n<!--worksheet-after-->",
       "expectedValues": [
         {
           "address": "A1",
@@ -272,7 +272,7 @@
           "address": "C1",
           "kind": "number",
           "before": "25",
-          "after": "25",
+          "after": "198.5",
           "formula": "A1*2"
         },
         {
@@ -349,7 +349,7 @@
         "before": 12.5,
         "after": 99.25
       },
-      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<s:worksheet xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" xmlns:link=\"http://purl.oclc.org/ooxml/officeDocument/relationships\" xmlns:x=\"urn:semio:fixture\"><s:dimension ref=\"A1:F1\"/><s:sheetViews><s:sheetView workbookViewId=\"0\"><s:pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></s:sheetView></s:sheetViews><s:sheetFormatPr defaultRowHeight=\"15\"/><s:cols><s:col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></s:cols><s:sheetData><s:row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><s:c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><s:v>99.25</s:v><s:extLst><s:ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></s:ext></s:extLst></s:c><s:c r=\"B1\" t=\"s\" s=\"1\"><s:v>0</s:v></s:c><s:c r=\"C1\" s=\"1\"><s:f ca=\"1\">A1*2</s:f><s:v>25</s:v></s:c><s:c r=\"D1\" t=\"b\"><s:v>1</s:v></s:c><s:c r=\"E1\" t=\"e\"><s:v>#DIV/0!</s:v></s:c></s:row></s:sheetData><s:mergeCells count=\"1\"><s:mergeCell ref=\"E1:F1\"/></s:mergeCells><s:dataValidations count=\"1\"><s:dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><s:formula1>0</s:formula1><s:formula2>100</s:formula2></s:dataValidation></s:dataValidations><s:hyperlinks><s:hyperlink ref=\"B1\" link:id=\"link-data\"/></s:hyperlinks><s:pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><s:extLst><s:ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></s:ext></s:extLst></s:worksheet>\n<!--worksheet-after-->",
+      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<s:worksheet xmlns:s=\"http://purl.oclc.org/ooxml/spreadsheetml/main\" xmlns:link=\"http://purl.oclc.org/ooxml/officeDocument/relationships\" xmlns:x=\"urn:semio:fixture\"><s:dimension ref=\"A1:F1\"/><s:sheetViews><s:sheetView workbookViewId=\"0\"><s:pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></s:sheetView></s:sheetViews><s:sheetFormatPr defaultRowHeight=\"15\"/><s:cols><s:col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></s:cols><s:sheetData><s:row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><s:c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><s:v>99.25</s:v><s:extLst><s:ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></s:ext></s:extLst></s:c><s:c r=\"B1\" t=\"s\" s=\"1\"><s:v>0</s:v></s:c><s:c r=\"C1\" s=\"1\"><s:f ca=\"1\">A1*2</s:f><s:v>198.5</s:v></s:c><s:c r=\"D1\" t=\"b\"><s:v>1</s:v></s:c><s:c r=\"E1\" t=\"e\"><s:v>#DIV/0!</s:v></s:c></s:row></s:sheetData><s:mergeCells count=\"1\"><s:mergeCell ref=\"E1:F1\"/></s:mergeCells><s:dataValidations count=\"1\"><s:dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><s:formula1>0</s:formula1><s:formula2>100</s:formula2></s:dataValidation></s:dataValidations><s:hyperlinks><s:hyperlink ref=\"B1\" link:id=\"link-data\"/></s:hyperlinks><s:pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><s:extLst><s:ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></s:ext></s:extLst></s:worksheet>\n<!--worksheet-after-->",
       "expectedValues": [
         {
           "address": "A1",
@@ -369,7 +369,7 @@
           "address": "C1",
           "kind": "number",
           "before": "25",
-          "after": "25",
+          "after": "198.5",
           "formula": "A1*2"
         },
         {
@@ -446,7 +446,7 @@
         "before": 12.5,
         "after": 99.25
       },
-      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:x=\"urn:semio:fixture\"><dimension ref=\"A1:F1\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></cols><sheetData><row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><v>99.25</v><extLst><ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></ext></extLst></c><c r=\"B1\" t=\"s\" s=\"1\"><v>0</v></c><c r=\"C1\" s=\"1\"><f ca=\"1\">A1*2</f><v>25</v></c><c r=\"D1\" t=\"b\"><v>1</v></c><c r=\"E1\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData><mergeCells count=\"1\"><mergeCell ref=\"E1:F1\"/></mergeCells><dataValidations count=\"1\"><dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations><hyperlinks><hyperlink ref=\"B1\" r:id=\"link-data\"/></hyperlinks><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><extLst><ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></ext></extLst></worksheet>\n<!--worksheet-after-->",
+      "expectedSheetXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!--worksheet-before-->\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:x=\"urn:semio:fixture\"><dimension ref=\"A1:F1\"/><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" topLeftCell=\"B1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"18\" customWidth=\"1\"/></cols><sheetData><row r=\"1\" ht=\"27\" customHeight=\"1\" s=\"1\" customFormat=\"1\"><c r=\"A1\" s=\"1\" x:marker=\"edited-cell\"><v>99.25</v><extLst><ext uri=\"urn:semio:cell\"><x:keep>cell-extension</x:keep></ext></extLst></c><c r=\"B1\" t=\"s\" s=\"1\"><v>0</v></c><c r=\"C1\" s=\"1\"><f ca=\"1\">A1*2</f><v>198.5</v></c><c r=\"D1\" t=\"b\"><v>1</v></c><c r=\"E1\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData><mergeCells count=\"1\"><mergeCell ref=\"E1:F1\"/></mergeCells><dataValidations count=\"1\"><dataValidation type=\"decimal\" operator=\"between\" sqref=\"A1\" allowBlank=\"1\"><formula1>0</formula1><formula2>100</formula2></dataValidation></dataValidations><hyperlinks><hyperlink ref=\"B1\" r:id=\"link-data\"/></hyperlinks><pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/><extLst><ext uri=\"urn:semio:sheet\"><x:marker value=\"preserved\"/></ext></extLst></worksheet>\n<!--worksheet-after-->",
       "expectedValues": [
         {
           "address": "A1",
@@ -466,7 +466,7 @@
           "address": "C1",
           "kind": "number",
           "before": "25",
-          "after": "25",
+          "after": "198.5",
           "formula": "A1*2"
         },
         {

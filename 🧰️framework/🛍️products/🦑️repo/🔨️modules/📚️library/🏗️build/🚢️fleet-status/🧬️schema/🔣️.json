@@ -152,6 +152,7 @@
       "retention",
       "offload",
       "rates",
+      "broken",
       "findings",
       "sources"
      ]
@@ -432,6 +433,7 @@
          "retention",
          "offload",
          "rates",
+         "broken",
          "findings",
          "sources"
         ]
@@ -1440,7 +1442,8 @@
       "memory",
       "cas",
       "offload",
-      "rates"
+      "rates",
+      "broken"
      ]
     },
     "ok": {
@@ -2083,6 +2086,9 @@
     },
     "cas": {
      "$ref": "#/definitions/CasFact"
+    },
+    "broken": {
+     "$ref": "#/definitions/BrokenSection"
     },
     "offload": {
      "$ref": "#/definitions/OffloadFact"
@@ -3403,6 +3409,9 @@
     "cas": {
      "$ref": "#/definitions/CasSection"
     },
+    "broken": {
+     "$ref": "#/definitions/BrokenSection"
+    },
     "retention": {
      "anyOf": [
       {"type": "null"},
@@ -4393,6 +4402,9 @@
     "cas": {
      "$ref": "#/definitions/Report/properties/cas"
     },
+    "broken": {
+     "$ref": "#/definitions/Report/properties/broken"
+    },
     "retention": {
      "$ref": "#/definitions/Report/properties/retention"
     },
@@ -4601,7 +4613,8 @@
            "memory",
            "cas",
            "offload",
-           "rates"
+           "rates",
+           "broken"
           ]
          },
          "error": {
@@ -4681,6 +4694,9 @@
       },
       "cas": {
        "$ref": "#/definitions/Report/properties/cas"
+      },
+      "broken": {
+       "$ref": "#/definitions/Report/properties/broken"
       },
       "retention": {
        "$ref": "#/definitions/Report/properties/retention"
@@ -5136,6 +5152,37 @@
     "offlineSeconds": {"type": "integer", "minimum": 0},
     "counts": {"type": "object", "additionalProperties": false, "required": ["ready", "working", "idle", "silent", "offline", "absent"], "properties": {"ready": {"type": "integer", "minimum": 0}, "working": {"type": "integer", "minimum": 0}, "idle": {"type": "integer", "minimum": 0}, "silent": {"type": "integer", "minimum": 0}, "offline": {"type": "integer", "minimum": 0}, "absent": {"type": "integer", "minimum": 0}}},
     "rows": {"type": "array", "items": {"$ref": "#/definitions/WorkerReportRow"}}
+   }
+  },
+  "BrokenRow": {
+   "description": "One crate of the broken crates board: status, first error and last editor (see the broken crates module).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["crate", "status", "checkedAtMs"],
+   "properties": {
+    "crate": {"type": "string", "minLength": 1},
+    "dir": {"type": "string"},
+    "status": {"enum": ["ok", "broken", "blocked", "unchecked"]},
+    "firstError": {"type": "object", "additionalProperties": false, "required": ["message"], "properties": {"code": {"type": "string"}, "message": {"type": "string"}, "file": {"type": "string"}, "target": {"type": "string"}, "line": {"type": "integer", "minimum": 0}}},
+    "lastEditor": {"type": "object", "additionalProperties": false, "required": ["origin", "atMs", "path"], "properties": {"origin": {"type": "string", "minLength": 1}, "atMs": {"type": "integer", "minimum": 0}, "path": {"type": "string"}}},
+    "checkedAtMs": {"type": "integer", "minimum": 0},
+    "snapshotAtMs": {"type": "integer", "minimum": 0},
+    "brokenSinceMs": {"type": "integer", "minimum": 0},
+    "digest": {"type": "string"},
+    "origin": {"type": "string"},
+    "kind": {"enum": ["rust", "typescript"]}
+   }
+  },
+  "BrokenSection": {
+   "description": "The broken crates of the fleet: the freshest check of every crate over the boards of all machines, with the counts and the age of every board.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["atMs", "origins", "counts", "rows"],
+   "properties": {
+    "atMs": {"type": "integer", "minimum": 0},
+    "origins": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["origin", "ageSeconds"], "properties": {"origin": {"type": "string"}, "ageSeconds": {"type": "integer", "minimum": 0}, "crates": {"type": "integer", "minimum": 0}}}},
+    "counts": {"type": "object", "additionalProperties": false, "required": ["ok", "broken", "blocked", "unchecked"], "properties": {"ok": {"type": "integer", "minimum": 0}, "broken": {"type": "integer", "minimum": 0}, "blocked": {"type": "integer", "minimum": 0}, "unchecked": {"type": "integer", "minimum": 0}}},
+    "rows": {"type": "array", "items": {"$ref": "#/definitions/BrokenRow"}}
    }
   },
   "CasFact": {

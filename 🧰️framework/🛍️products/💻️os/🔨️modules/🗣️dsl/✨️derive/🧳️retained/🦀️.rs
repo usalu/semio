@@ -2,9 +2,9 @@
 use quote::{quote,format_ident};
 use syn::{DeriveInput,Data,Fields,Type};
 
-/// 🧬️ Produces a closed retained owner without deriving semantic decision from cold methods.
+/// 🧬️ Produces a closed retained owner without deriving semantic decision from cold methods and the concrete preparation factory that compiles its generic store glue once.
 pub fn expand(input:&DeriveInput,snapshot:&Type)->syn::Result<proc_macro2::TokenStream>{
- let name=&input.ident;let preparation=format_ident!("__{}RetainedMutationPreparation",name);let state=format_ident!("__{}RetainedMutationState",name);
+ let name=&input.ident;let preparation=format_ident!("__{}RetainedMutationPreparation",name);let state=format_ident!("__{}RetainedMutationState",name);let factory=format_ident!("{}PreparationFactory",name);
  let Data::Enum(data)=&input.data else{return Err(syn::Error::new_spanned(input,"retained mutation dispatch requires an enum"));};
  let generics=&input.generics;let(impl_generics,ty_generics,where_clause)=generics.split_for_impl();let aggregate=quote!(#name #ty_generics);
  let value=quote!(::semio_framework_value);let clone=quote!(::semio_framework_value::retained_clone);
@@ -56,6 +56,7 @@ pub fn expand(input:&DeriveInput,snapshot:&Type)->syn::Result<proc_macro2::Token
  let closing_refusal=invariant("retained aggregate already closing");let changed_refusal=invariant("retained aggregate leaf changed");let not_started_refusal=invariant("retained aggregate closure not started");let recovered_early_refusal=invariant("retained aggregate recovered before leaf selection");let inverse_closing_refusal=invariant("retained aggregate inverse already closing");let inverse_leaf_refusal=invariant("retained inverse requires the original decided leaf");let inverse_changed_refusal=invariant("retained inverse leaf changed");
   Ok(quote!{
    #(#wrappers)*
+  ::semio_os_kernel::concrete_mutation_apply_preparation_factory!(pub #factory,#snapshot,#aggregate);
   enum #state #generics #where_clause{Unselected,#(#variants),*}
   /// 🧳️ Required typed leaf custody until separately paid body closure.
   pub struct #preparation #generics #where_clause{state: ::core::mem::ManuallyDrop<#state #ty_generics>,closing:bool}
@@ -134,7 +135,7 @@ mod tests{
   let input:syn::DeriveInput=syn::parse_str(&format!("enum Operation {{{roster}}}")).unwrap();
   let output=expand(&input,&syn::parse_str("Projection").unwrap()).unwrap();
   let source=output.to_string();let parsed:syn::File=syn::parse2(output).expect("third-party Rust parser validates generated owner");
-  assert_eq!(parsed.items.len(),5+variants.len(),"state, preparation and three trait owners plus one wrapper per leaf");
+  assert_eq!(parsed.items.len(),6+variants.len(),"state, preparation, three trait owners and the concrete factory plus one wrapper per leaf");assert!(source.contains("concrete_mutation_apply_preparation_factory"));assert!(source.contains("OperationPreparationFactory"));
   let method=parsed.items.iter().filter_map(|item|match item{syn::Item::Impl(item)=>Some(item),_=>None}).flat_map(|item|item.items.iter()).filter_map(|item|match item{syn::ImplItem::Fn(method)if method.sig.ident=="close_demand"=>Some(method),_=>None}).next().expect("generated close demand");assert_eq!(method.sig.inputs.len(),3,"close demand matches the actual preparation trait");
   assert_eq!(variants.len(),fixture["requiredLeafCount"].as_u64().unwrap()as usize);
   assert!(source.matches("RetainedMutationLeaf <").count()>=variants.len());

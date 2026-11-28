@@ -366,6 +366,14 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn paste_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Self::Mutation>, ClipboardError> {
         Ok(Vec::new())
     }
+    /// 📋️ The paste emission when placement also reads or moves the viewer's config lane (a replay cursor, say); defaults to the document mutations of [`Self::paste_operations`].
+    fn paste_emit(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, ClipboardError> {
+        Self::paste_operations(doc, fragment, placement).map(Emit::mutations)
+    }
+    /// ✂️ The cut emission when removal also moves the viewer's config lane; defaults to the document mutations of [`Self::cut_operations`].
+    fn cut_emit(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &InteractionView<'_>) -> Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
+        Emit::mutations(Self::cut_operations(doc, cfg, interaction))
+    }
     fn pending_effects(_owner: &ArtifactInstanceOperationOwnerHandle, _doc: &crate::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&ViewModel>) -> Vec<Effect> {
         Vec::new()
     }

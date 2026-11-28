@@ -189,14 +189,7 @@ async fn a_gumball_move_edited_in_history_replays_its_downstream() {
     store.commit_finished_replay(result, store::HistoryFinalization::Overwrite, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("overwrite commits");
     assert_eq!(store.snapshot_ref(), &*fresh, "the overwritten history folds to the edited state");
     let mut disposer = semio_plugin::bounded_document_store_disposer::<Fem2dSnapshot, Fem2dMutation>();
-    for _ in 0..4_096 {
-        if disposer.terminal_is_empty(&store) {
-            break;
-        }
-        let demand = disposer.retirement_demands(&store, 1 << 20).expect("the store quotes its next retirement turn");
-        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(1 << 20), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
-        disposer.close_step_cold(&mut store, grant).expect("the store retires");
-    }
+    semio_plugin::close_cold_to_terminal(disposer.as_mut(), &mut store).expect("the store retires under one resident cold wallet");
     assert!(disposer.terminal_is_empty(&store), "the standalone store retires to its terminal-empty shell");
 }
 

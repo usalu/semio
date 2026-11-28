@@ -216,7 +216,7 @@ fn actor_decoder_recovers_claimed_work_after_the_host_advances_its_epoch(){
   let exact_dispatch=cx.original_source_turn_identity()==dispatch;
   let mut scope=None;
   let mut settled=None;
-  assert!(cx.with_original_retirement(|cx|cx.with_native_retirement_receiving(&mut scope,StepContext::native_retirement_quote(demand,1),|native,_|{
+  assert!(cx.with_original_retirement(|cx|cx.with_native_retirement_receiving(&mut scope,StepContext::native_retirement_quote(demand,1),|native,_,_|{
    native.resolve_unallocated_receiving_child(&mut frame,reply.take().unwrap()).unwrap();
    settled=Some(native.finish_receiving(&mut frame).result);
    Ok(())

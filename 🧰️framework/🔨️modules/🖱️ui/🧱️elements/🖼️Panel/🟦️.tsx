@@ -510,7 +510,7 @@ const Panel: React.FC<PanelProps> = ({
                 borderKind={status === "loading" ? "loading" : status === "waiting" ? "waiting" : undefined}
                 capDock={isBottom ? "bottom" : "top"}
                 capRowStyle={chromeHostedCapRowStyle}
-                stackClassName="w-full flex-1 min-h-0 bg-transparent"
+                stackClassName={cn("w-full flex-1 min-h-0 bg-transparent", chromeHostedCapRowStyle && "overflow-visible")}
                 bodyClassName="flex min-h-0 flex-1 flex-col"
                 bodySlot="panel-content"
                 bodyRef={panelContentRef}

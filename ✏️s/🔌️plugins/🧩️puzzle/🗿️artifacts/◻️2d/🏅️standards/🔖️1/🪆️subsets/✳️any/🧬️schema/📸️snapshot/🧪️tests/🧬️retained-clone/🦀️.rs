@@ -81,6 +81,7 @@ fn history_edit_puzzle2d_retained_snapshot_clone_preserves_native_ownership_and_
             let turn_grant = match turn % 3 { 0 => RetainedCloneGrant::one_capacity_turn(grant.maximum_capacity_bytes, grant.maximum_depth), 1 => RetainedCloneGrant::one_payload_turn(grant.maximum_copy_bytes, grant.maximum_depth), _ => RetainedCloneGrant::one_release_turn(grant.maximum_release_bytes, grant.maximum_depth) };
             let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, source.borrow(), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, turn_grant));
             let step=result.unwrap();
+            if turn < 8 || turn == 999_999 { eprintln!("[DEBUG] snapshot clone {journey} turn={turn} step={step:?} turn_grant={turn_grant:?} demand={:?}", cursor.advance_demands(source.borrow(), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096)); }
             let progress = step.progress();
             totals[0] += progress.copied_items; totals[1] += progress.copied_bytes; totals[2] += progress.retained_capacity_bytes; totals[3] += progress.released_bytes;
             if journey == "largeNodes" && ((turn >= 1023 && (turn + 1).is_power_of_two()) || turn == 999999) {  }
@@ -146,6 +147,7 @@ fn history_edit_puzzle2d_borrowed_mutations_clone_every_authored_leaf_with_exact
                 let turn_grant = match turn % 3 { 0 => RetainedCloneGrant::one_capacity_turn(grant.maximum_capacity_bytes, grant.maximum_depth), 1 => RetainedCloneGrant::one_payload_turn(grant.maximum_copy_bytes, grant.maximum_depth), _ => RetainedCloneGrant::one_release_turn(grant.maximum_release_bytes, grant.maximum_depth) };
                 let (result,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||test_source_custody::advance(&mut cursor, authority.borrow(&original), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096, turn_grant));
                 let step=result.unwrap();
+                if turn < 6 || turn == 999_999 { eprintln!("[DEBUG] mutation clone turn={turn} step={step:?} turn_grant={turn_grant:?} demand={:?}", cursor.advance_demands(authority.borrow(&original), controls["maximumCopyBytes"].as_u64().unwrap() as usize, 4096)); }
                 assert!(!allocation.overflowed);assert!(allocation.requested_bytes<=step.progress().retained_capacity_bytes,"native borrowed mutation allocation requests {} exceed admitted capacity {}",allocation.requested_bytes,step.progress().retained_capacity_bytes);
                 assert!(allocation.released_bytes<=step.progress().released_bytes,"native clone released unadmitted layout bytes: {allocation:?}");
             assert!(step.progress().fits(turn_grant));

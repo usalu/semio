@@ -2,6 +2,7 @@
   "schema": "semio.process3d.retained-route-laws.v1",
   "source": "🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
   "routeCount": 34,
+  "documentEnvelopeSource": "🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📏️envelope/🦀️.rs",
   "modules": [
     "🧵️retained-commands/🦀️.rs",
     "📬️store-preparation/🦀️.rs",

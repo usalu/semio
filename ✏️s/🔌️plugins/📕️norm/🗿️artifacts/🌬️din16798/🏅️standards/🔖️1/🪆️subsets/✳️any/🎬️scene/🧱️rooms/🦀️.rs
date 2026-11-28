@@ -5,6 +5,8 @@ use super::layout::{Layout, Pose, ROOM_DEPTH, ROOM_HEIGHT, VENT_DEPTH, VENT_HEIG
 use super::scene::*;
 use super::{checks, handles, model, SceneInput};
 
+type Bindings = std::collections::HashMap<String, UtilisationBinding>;
+
 const ROOM_OPACITY: f64 = 0.55;
 const LABEL_LIFT: f64 = 0.5;
 
@@ -23,10 +25,10 @@ pub fn category_name(category: u8) -> &'static str {
     ["I", "II", "III", "IV"][usize::from(category.clamp(1, 4)) - 1]
 }
 
-fn zone(input: &SceneInput, layout: &Layout, out: &mut Out, zone: &model::ZoneDocument) {
+fn zone(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out, zone: &model::ZoneDocument) {
     let Some(Pose { frame, length }) = layout.pose(&zone.id).cloned() else { return };
     let category = category_number(zone);
-    let binding = binding(input.document, input.report, &[&zone.id]);
+    let binding = bindings.get(&zone.id).cloned();
     let name = loc(&format!("Room «{}» for category {}", zone.name, category_name(category)), &format!("Raum «{}» für Kategorie {}", zone.name, category_name(category)));
     let corner_far = along(&along(&frame.origin, &frame.x, length), &frame.y, ROOM_DEPTH);
     out.push(
@@ -58,9 +60,9 @@ fn zone(input: &SceneInput, layout: &Layout, out: &mut Out, zone: &model::ZoneDo
     }
 }
 
-fn vent(input: &SceneInput, layout: &Layout, out: &mut Out, vent: &model::VentSystemDocument) {
+fn vent(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out, vent: &model::VentSystemDocument) {
     let Some(Pose { frame, length }) = layout.pose(&vent.id).cloned() else { return };
-    let binding = binding(input.document, input.report, &[&vent.id]);
+    let binding = bindings.get(&vent.id).cloned();
     let served = input.document.zones.iter().filter(|z| z.vent_system_id == vent.id).count();
     let name = loc(&format!("Ventilation system «{}» ({})", vent.name, vent.system_type), &format!("Lüftungsanlage «{}» ({})", vent.name, vent.system_type));
     let far = along(&along(&frame.origin, &frame.x, length), &frame.y, VENT_DEPTH);
@@ -87,16 +89,16 @@ fn vent(input: &SceneInput, layout: &Layout, out: &mut Out, vent: &model::VentSy
     out.annotate(Annotation::Label { id: format!("{}:label", vent.id), anchor: at.clone(), text: name, tone: tone_of(&binding) }, &at);
 }
 
-pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+pub(crate) fn project(input: &SceneInput, layout: &Layout, bindings: &Bindings, out: &mut Out) {
     let d = input.document;
     for row in &d.zones {
         if out.wants(&row.id) {
-            zone(input, layout, out, row);
+            zone(input, layout, bindings, out, row);
         }
     }
     for row in &d.vent_systems {
         if out.wants(&row.id) {
-            vent(input, layout, out, row);
+            vent(input, layout, bindings, out, row);
         }
     }
 }

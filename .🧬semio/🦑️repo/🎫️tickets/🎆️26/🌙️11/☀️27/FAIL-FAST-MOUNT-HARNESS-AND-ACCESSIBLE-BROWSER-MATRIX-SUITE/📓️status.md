@@ -37,3 +37,23 @@ Coordinator decision (17:0x): keep the library writes, the read had already abso
 `test-matrix-forms` target landed in `🏢️semio-tech/🎡️play/📋️project.json` through `repo land --wave "Wave 1127"` in the 23:00 slot (suite-law passed), rollback point `stage-matrix-20261127T220735-a65e56`. Earlier checks failed on the overlay defect (20:17, ref land-check-2), which H89 fixed at 23:01.
 
 Forms serve restarted 20:52 after the coordinator fixed a dangling shard import (`unit-cache/🚪️launch/🟦️.ts`, 20:47:55); at 23:04 its graph read was still scanning the file inventory after 7883 s.
+
+## API change by ticket 26/11/28 PRIVATE-DEV-SERVERS-AND-STURDY-JOURNEYS-PER-AGENT (verified 2026-11-28)
+
+Targets are `{role, id?, name?}` (id matches DOM `id` or `data-ui-node-key`); `name` and `state.text` are label references `<catalogue>:<path>` resolved through `🧪️testing/🏷️labels` (`admitMatrixLabelsV1` checks both languages up front), not en/de literals; `fill.text` and `description` stay Localized. `playMatrixTestsV1(document, mount, labels, selection)` takes product catalogues (`productLabelCataloguesV1`, forms terminology `✏️editor/🗣️terminology/🦀️.rs`). Verified: mount 9/0, matrix 19/0, accessible 14/0, relay 2/0, Play matrix + laws + e2e typecheck passed. The forms rows must use the stable `forms-try.*` ids and terminology references.
+
+## 2026-11-28 16:23: serve blocked by the graph read
+
+Serve pid 64548 (started 01:22) was still in "Reading the project graph slice" after 24,660 s (file inventory attempt 4); swap 37.3/37.9 GB. My progress watcher was killed by a signal (exit 144); the serve kept running. Asked the coordinator to choose: stop and retry later, serve forms on an idle worker, or a narrower graph route. The forms rows, the local mount timing and the worker comparison are still open.
+
+## 2026-11-28: serve stopped, forms matrix written but not yet admitted
+
+The coordinator chose to stop the serve (pid 64548, identity-checked, stopped): the graph read cannot converge on this Mac until H151/H141 land (admission by live bytes, resumable owner run); I retry then. There is no activated forms staging dir to serve without the graph.
+
+Written offline: `🏢️semio-tech/🎡️play/🧪️tests/🧮️matrix/📋️forms/` (`🔣️.json`, shared `🟦️.ts` with mount + label catalogues, files `🧪️tests/🏔️mount`, `➡️next-requires-name`, `📨️submit-response`), using the stable `forms-try.*` ids and `forms:` terminology references. Admission fails only on the name textbox: its accessible name is the document question label ("Component Name" from the demo DSL), which no catalogue kind reads, and `within` needs a role the wrapper surface may not have. Asked the labels session (ticket 26/11/28 PRIVATE-DEV-SERVERS-AND-STURDY-JOURNEYS-PER-AGENT) which of three options to use. Offline check: `🧰️scripts/forms-matrix-offline-check.ts`.
+
+## 2026-11-28: name textbox has a stable id; forms matrix admitted offline
+
+Decision (labels session): option 3. `✏️TextEditor/🟦️.tsx` input textarea gets `id={`${surfaceId}.textbox`}` (id attribute only, line 280; the SSR fallback keeps its existing `${surfaceId}.editor`). The matrix targets the field as `{role:"textbox", id:"forms-try.name.input.textbox"}` and checks the typed content with `state.value` (same text in both languages, because `value` is one string).
+
+Checks: forms matrix admitted, all four `forms:` references resolve in en and de (`🧰️scripts/forms-matrix-offline-check.ts`); accessible 15/0 (new vector: textbox by surface key + `.textbox`); Play matrix laws 2/0 (after fixing `URL.pathname` to `fileURLToPath`, which percent-encoded the emoji paths); typecheck TextEditor + forms matrix + laws passed. The engine vitest suites could not run: `repo ./📜️script.ts test` needs a parent `repo run` invocation, which needs the graph; under the plain bun route those vitest files fail for lack of jsdom, unrelated to the change. Statically, no TextEditor test pins the textarea attributes (they select it by tag). Not verified live: the id in a served page, and the roles chosen for the buttons and the status.

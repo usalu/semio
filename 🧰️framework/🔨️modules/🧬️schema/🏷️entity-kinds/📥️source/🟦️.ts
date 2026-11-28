@@ -9,9 +9,11 @@ export const GENERATOR_ID = "schema-entity-catalog";
 export const REFRESH_COMMAND = "repo run @semio-tech/framework-schema:generate";
 export type EntityCatalogSource = { readonly kinds: EntityKindCatalog; readonly sourceRel: string; readonly sha256: string };
 
-export function readEntityCatalog(repoRoot: string): EntityCatalogSource {
+/** 📥️ Reads the catalog source; `observe` receives the path and exact bytes read, so a preparation can bind its custody to them. */
+export function readEntityCatalog(repoRoot: string, observe?: (path: string, bytes: Buffer) => void): EntityCatalogSource {
   const path = join(dirname(fileURLToPath(import.meta.url)), "..", "🔣️.json");
   const bytes = readFileSync(path);
+  observe?.(path, bytes);
   return {
     kinds: parseEntityKindCatalog(JSON.parse(bytes.toString("utf8"))),
     sourceRel: relative(repoRoot, path).replaceAll("\\", "/").normalize("NFC"),

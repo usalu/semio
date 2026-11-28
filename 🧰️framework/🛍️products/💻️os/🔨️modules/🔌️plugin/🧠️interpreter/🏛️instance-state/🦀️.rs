@@ -5,85 +5,85 @@ use super::*;
 //#region 🏗️InstanceState
 #[derive(Clone, Debug)]
 pub struct CoreInstance {
-    pub(super) module: Arc<CoreModule>,
-    pub(super) memories: Vec<MemoryState>,
-    pub(super) tables: Vec<TableState>,
-    pub(super) globals: Vec<GlobalState>,
+    pub module: Arc<CoreModule>,
+    pub memories: Vec<MemoryState>,
+    pub tables: Vec<TableState>,
+    pub globals: Vec<GlobalState>,
     pub data: Vec<Option<Vec<u8>>>,
-    pub(super) elements: Vec<Option<Vec<Option<u32>>>>,
-    pub(super) machine: Option<Machine>,
-    pub(super) pool: FramePool,
-    pub(super) next_host_call: u64,
-    pub(super) preparation_storage: Option<usize>,
+    pub elements: Vec<Option<Vec<Option<u32>>>>,
+    pub machine: Option<Machine>,
+    pub pool: FramePool,
+    pub next_host_call: u64,
+    pub preparation_storage: Option<usize>,
 }
 
 /// 🏊️ Size classes of pooled vectors: capacities 1, 2, 4, ... 1024 elements.
-pub(super) const POOL_CLASSES: usize = 11;
+pub const POOL_CLASSES: usize = 11;
 /// 🏊️ Declared bound of pooled vectors per kind and class, the call-depth bound of the pool.
-pub(super) const POOL_LIMIT: usize = 1024;
+pub const POOL_LIMIT: usize = 1024;
 
 /// 🏊️ Instance-owned empty frame vectors per kind and size class, reused last-in first-out; a stack's backing grows only through a paid step.
 #[derive(Clone, Debug, Default)]
-pub(super) struct FramePool {
-    pub(super) locals: [Vec<Vec<Value>>; POOL_CLASSES],
-    pub(super) controls: [Vec<Vec<ControlFrame>>; POOL_CLASSES],
-    pub(super) types: [Vec<Vec<ValueType>>; POOL_CLASSES],
+pub struct FramePool {
+    pub locals: [Vec<Vec<Value>>; POOL_CLASSES],
+    pub controls: [Vec<Vec<ControlFrame>>; POOL_CLASSES],
+    pub types: [Vec<Vec<ValueType>>; POOL_CLASSES],
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct MemoryState {
-    pub(super) bytes: Vec<u8>,
-    pub(super) maximum_pages: Option<u64>,
-    pub(super) memory64: bool,
+pub struct MemoryState {
+    pub bytes: Vec<u8>,
+    pub maximum_pages: Option<u64>,
+    pub memory64: bool,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct TableState {
-    pub(super) values: Vec<Option<u64>>,
-    pub(super) element: ValueType,
-    pub(super) maximum: Option<u64>,
+pub struct TableState {
+    pub values: Vec<Option<u64>>,
+    pub element: ValueType,
+    pub maximum: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct GlobalState {
-    pub(super) value: Value,
-    pub(super) mutable: bool,
+pub struct GlobalState {
+    pub value: Value,
+    pub mutable: bool,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Machine {
-    pub(super) values: Vec<Value>,
-    pub(super) frames: Vec<Frame>,
-    pub(super) pending_host: Option<PendingHost>,
+pub struct Machine {
+    pub values: Vec<Value>,
+    pub frames: Vec<Frame>,
+    pub pending_host: Option<PendingHost>,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct PendingHost {
-    pub(super) call: HostCall,
-    pub(super) stack_height: usize,
+pub struct PendingHost {
+    pub call: HostCall,
+    pub stack_height: usize,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Frame {
-    pub(super) function: u32,
-    pub(super) pc: usize,
-    pub(super) locals: Vec<Value>,
-    pub(super) stack_base: usize,
-    pub(super) controls: Vec<ControlFrame>,
+pub struct Frame {
+    pub function: u32,
+    pub pc: usize,
+    pub locals: Vec<Value>,
+    pub stack_base: usize,
+    pub controls: Vec<ControlFrame>,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct ControlFrame {
-    pub(super) kind: ControlKind,
-    pub(super) start_pc: usize,
-    pub(super) end_pc: usize,
-    pub(super) stack_height: usize,
-    pub(super) branch_types: Vec<ValueType>,
-    pub(super) result_types: Vec<ValueType>,
+pub struct ControlFrame {
+    pub kind: ControlKind,
+    pub start_pc: usize,
+    pub end_pc: usize,
+    pub stack_height: usize,
+    pub branch_types: Vec<ValueType>,
+    pub result_types: Vec<ValueType>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ControlKind {
+pub enum ControlKind {
     Function,
     Block,
     Loop,
@@ -99,7 +99,7 @@ impl CoreInstance {
         Self::instantiate_with_storage(module, None)
     }
 
-    pub(super) fn instantiate_preparing(module: Arc<CoreModule>, storage: usize) -> Result<Self, CoreError> {
+    pub fn instantiate_preparing(module: Arc<CoreModule>, storage: usize) -> Result<Self, CoreError> {
         let remaining = remaining_preparation_storage(&module, storage)
             .ok_or_else(|| CoreError::State("actor preparation initial storage exceeds its budget".into()))?;
         Self::instantiate_with_storage(module, Some(remaining))
@@ -313,9 +313,33 @@ fn remaining_preparation_storage(module: &CoreModule, mut remaining: usize) -> O
 }
 
 #[derive(Clone, Debug)]
-pub(super) enum InstructionProgress {
+pub enum InstructionProgress {
     Continue,
     Host(HostCall),
     Complete(Vec<Value>),
 }
 //#endregion 🏗️InstanceState
+
+#[cfg(feature = "testkit")]
+impl CoreInstance {
+    /// 📍️ Observes the current function index and instruction byte offset for testkit profiling.
+    pub fn testkit_scalar_site(&self) -> Option<(u32, usize)> {
+        let frame = self.machine.as_ref()?.frames.last()?;
+        Some((frame.function, frame.pc))
+    }
+    /// 📍️ Observes frame count, outermost pc, operands and operand storage address to prove a refused step changed nothing.
+    pub fn testkit_stack_site(&self) -> Option<(usize, usize, Vec<Value>, usize)> {
+        let machine = self.machine.as_ref()?;
+        Some((machine.frames.len(), machine.frames.first()?.pc, machine.values.clone(), machine.values.as_ptr() as usize))
+    }
+}
+
+#[cfg(feature = "testkit")]
+impl CoreInstance {
+    /// 🏊️ Observes the pooled vectors per kind (locals, controls, types) and whether every pooled vector is empty.
+    pub fn testkit_pool_shape(&self) -> ([usize; 3], bool) {
+        let pool = &self.pool;
+        let shape = [pool.locals.iter().map(Vec::len).sum(), pool.controls.iter().map(Vec::len).sum(), pool.types.iter().map(Vec::len).sum()];
+        (shape, pool.locals.iter().flatten().all(Vec::is_empty) && pool.controls.iter().flatten().all(Vec::is_empty) && pool.types.iter().flatten().all(Vec::is_empty))
+    }
+}

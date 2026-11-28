@@ -26,8 +26,12 @@ const moduleLabels: Record<string, [string, string]> = { beams: ["Beams", "Balke
 const segmentLabels: Record<string, [string, string]> = { beams: ["Beams", "Balken"], "solid-timber": ["Solid Timber", "Massivholz"], glulam: ["Glulam", "Brettschichtholz"], kvh: ["KVH", "KVH"], steel: ["Steel", "Stahl"], ipe: ["IPE", "IPE"], hea: ["HEA", "HEA"], windows: ["Windows", "Fenster"], casement: ["Casement", "Drehflügel"], fixed: ["Fixed", "Festverglasung"], "tilt-turn": ["Tilt & Turn", "Dreh-Kipp"], slabs: ["Slabs", "Decken"], concrete: ["Concrete", "Beton"], clt: ["CLT", "BSP"], "hollow-core": ["Hollow Core", "Hohlkörper"], reuse: ["Reuse", "Wiederverwendung"], forest: ["Forest", "Wald"] };
 const typologyOptions: string[][] = [["beams"], ["beams", "solid-timber"], ["beams", "solid-timber", "glulam"], ["beams", "solid-timber", "kvh"], ["beams", "steel"], ["beams", "steel", "ipe"], ["beams", "steel", "hea"], ["windows"], ["windows", "casement"], ["windows", "fixed"], ["windows", "tilt-turn"], ["slabs"], ["slabs", "concrete"], ["slabs", "clt"], ["slabs", "hollow-core"], ["reuse"], ["reuse", "concrete"], ["reuse", "concrete", "forest"]];
 const labels = {
-  en: { viewer: "Viewer", editor: "Editor", table: "Table", example: "Example", noExample: "No example", demo: "Demo", language: "Language", german: "Deutsch", english: "English", preview: "Preview", previewSurface: "Object preview", poolTable: "Pool table", curatedTable: "Curated table", module: "Module", typology: "Typology", availability: "Availability", curatedColumn: "Curated", select: "Select", focus: "Focus", unfocus: "Unfocus", close: "Close", actions: "Actions", noData: "No data", instance: "Instance display", projection: "Projection", options: "Window Options", utilities: "Utilities", name: "Name", count: "Count", setExample: "Set Active Example…", stock: "Stock From Catalogue", execute: "Execute", noSelection: "No selection", increase: "Increase Curated", remove: "Remove", curate: "Curate", search: "Search", lineBehind: "Line behind grid", representative: "Representative only", representativeCount: "Representative and count" },
-  de: { viewer: "Betrachter", editor: "Editor", table: "Tabelle", example: "Beispiel", noExample: "Kein Beispiel", demo: "Demo", language: "Sprache", german: "Deutsch", english: "English", preview: "Vorschau", previewSurface: "Objektvorschau", poolTable: "Pool-Tabelle", curatedTable: "Kuratierte Tabelle", module: "Modul", typology: "Typologie", availability: "Verfügbarkeit", curatedColumn: "Kuratiert", select: "Auswählen", focus: "Fokussieren", unfocus: "Fokus aufheben", close: "Schließen", actions: "Aktionen", noData: "Keine Daten", instance: "Instanzdarstellung", projection: "Projektion", options: "Fensteroptionen", utilities: "Hilfsmittel", name: "Name", count: "Anzahl", setExample: "Aktives Beispiel festlegen…", stock: "Bestand aus Katalog", execute: "Ausführen", noSelection: "Keine Auswahl", increase: "Erhöhen Kuratiert", remove: "Entfernen", curate: "Kuratieren", search: "Suchen", lineBehind: "Linie hinter Raster", representative: "Nur Vertreter", representativeCount: "Vertreter und Anzahl" },
+  en: { viewer: "Viewer", editor: "Editor", table: "Table", example: "Example", noExample: "No example", demo: "Demo", language: "Language", german: "Deutsch", english: "English", preview: "Preview", previewSurface: "Object preview", poolTable: "Pool table", curatedTable: "Curated table", module: "Module", typology: "Typology", availability: "Availability", curatedColumn: "Curated", select: "Select", focus: "Focus", unfocus: "Unfocus", close: "Close", actions: "Actions", noData: "No data", instance: "Instance display", projection: "Projection", options: "Window Options", utilities: "Utilities", name: "Name", count: "Count", setExample: "Set Active Example…", stock: "Stock From Catalogue", restock: "Restock From Catalogue", copy: "Copy", dragHint: "Drag to window", crumbReuse: "Designing with Existing Stock · Select", viewMode: "View", curationMode: "Curation", activeMode: "Active mode", execute: "Execute", noSelection: "No selection", increase: "Increase Curated", remove: "Remove", curate: "Curate", search: "Search", lineBehind: "Line behind grid", representative: "Representative only", representativeCount: "Representative and count" },
+  de: { viewer: "Betrachter", editor: "Editor", table: "Tabelle", example: "Beispiel", noExample: "Kein Beispiel", demo: "Demo", language: "Sprache", german: "Deutsch", english: "English", preview: "Vorschau", previewSurface: "Objektvorschau", poolTable: "Pool-Tabelle", curatedTable: "Kuratierte Tabelle", module: "Modul", typology: "Typologie", availability: "Verfügbarkeit", curatedColumn: "Kuratiert", select: "Auswählen", focus: "Fokussieren", unfocus: "Fokus aufheben", close: "Schließen", actions: "Aktionen", noData: "Keine Daten", instance: "Instanzdarstellung", projection: "Projektion", options: "Fensteroptionen", utilities: "Hilfsmittel", name: "Name", count: "Anzahl", setExample: "Aktives Beispiel festlegen…", stock: "Bestand aus Katalog", restock: "Bestand aus Katalog", copy: "Kopieren", dragHint: "Verschieben", crumbReuse: "Entwerfen mit Bestand · Aussuchen", viewMode: "Ansicht", curationMode: "Kuratierung", activeMode: "Aktiver Modus", execute: "Ausführen", noSelection: "Keine Auswahl", increase: "Erhöhen Kuratiert", remove: "Entfernen", curate: "Kuratieren", search: "Suchen", lineBehind: "Linie hinter Raster", representative: "Nur Vertreter", representativeCount: "Vertreter und Anzahl" },
+} as const;
+const descriptions = {
+  stockFromCatalogue: { en: "Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts.", de: "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten." },
+  setActiveExample: { en: "Replaces the whole curation with one of the bundled example stocks or the empty curation, by example id.", de: "Ersetzt die gesamte Kuratierung durch einen der mitgelieferten Beispielbestände oder die leere Kuratierung, anhand der Beispiel-Id." },
 } as const;
 const editorWindows = ["sourcing-pool", "sourcing-curated", "sourcing-preview", "sourcing-grid"];
 const dragHint = /^\s*(Drag to window|Verschieben)\s*/u;
@@ -119,6 +123,18 @@ async function journey(browser: Browser, language: Language) {
     return { hash: createHash("md5").update(png).digest("hex"), bytes: png.length };
   };
   const openPalette = async () => { await page.locator("body").click({ position: { x: 5, y: 5 } }); await page.keyboard.press("ControlOrMeta+p"); await eventually(async () => assert.equal(await page.locator('[id$="ui.search.input"]').count(), 1)); };
+  const crumbText = () => page.locator('[data-slot="app-name"]').innerText().then(text => text.replace(/\s+/gu, " ").trim());
+  const chooseTerminology = async (index: number) => {
+    await button("framework.settings").focus();
+    await page.keyboard.press("Enter");
+    await page.locator('button[id="framework.settings.terminology"]').click();
+    const offered = (await page.getByRole("option").allInnerTexts()).map(text => text.trim());
+    await page.getByRole("option").nth(index).click();
+    await button("framework.settings").focus();
+    await page.keyboard.press("Enter");
+    await settle(800);
+    return offered;
+  };
   const recent: string[] = [];
   page.on("console", message => { if ((message.type() === "warning" || message.type() === "error") && !message.text().startsWith("[DEBUG]")) { recent.push(`${message.type()}: ${message.text().slice(0, 240)}`); if (recent.length > 6) recent.shift(); } });
   const meshRequests: string[] = [];
@@ -130,6 +146,17 @@ async function journey(browser: Browser, language: Language) {
       assert.equal(s.faults.filter(line => line.startsWith("pageerror")).length, 0, s.faults.join("\n"));
       assert.deepEqual(await windows(), editorWindows);
       return { windows: await windows() };
+    });
+    await step("default layout puts Pool left, Curated over Preview in the middle and Grid right", async () => {
+      const box = async (name: string) => (await page.getByRole("tabpanel", { name, exact: true }).boundingBox())!;
+      const [p, c, v, g] = [await box(t.pool), await box(t.curated), await box(t.preview), await box(t.grid)];
+      for (const [label, rect] of [["Pool", p], ["Curated", c], ["Preview", v], ["Grid", g]] as const) assert.ok(rect && rect.width > 100 && rect.height > 100, `${label} has no area: ${JSON.stringify(rect)}`);
+      assert.ok(p.x + p.width <= c.x + 2, `Pool not left of Curated: ${p.x + p.width} > ${c.x}`);
+      assert.ok(c.x + c.width <= g.x + 2, `Curated not left of Grid: ${c.x + c.width} > ${g.x}`);
+      assert.ok(Math.abs(c.x - v.x) <= 2 && Math.abs(c.width - v.width) <= 2, `Curated and Preview not one column: ${c.x}/${c.width} vs ${v.x}/${v.width}`);
+      assert.ok(c.y + c.height <= v.y + 2, `Curated not above Preview: ${c.y + c.height} > ${v.y}`);
+      assert.ok(Math.abs(p.y - g.y) <= 40 && p.height > 400 && g.height > 400, "Pool and Grid do not span the full height");
+      return { p, c, v, g };
     });
     await step("breadcrumb, role chip and role buttons name app, surface and locale", async () => {
       const crumb = await page.locator('[data-slot="app-name"]').innerText();
@@ -144,6 +171,18 @@ async function journey(browser: Browser, language: Language) {
       assert.equal(await button("playground.navbar.roles.viewer").getAttribute("aria-keyshortcuts") !== null, true, "viewer chord not published");
       return { crumb, chip, group, buttons };
     });
+    await step("terminology setting renames the app breadcrumb to the reuse wording and back", async () => {
+      assert.equal(await crumbText(), "semio · sourcing · curation");
+      let offered: string[] = [];
+      try {
+        offered = await chooseTerminology(1);
+        await eventually(async () => assert.equal(await crumbText(), l.crumbReuse), 15_000);
+      } finally {
+        await chooseTerminology(0);
+      }
+      await eventually(async () => assert.equal(await crumbText(), "semio · sourcing · curation"), 15_000);
+      return { offered, reuse: l.crumbReuse };
+    });
     await step("every control of the editor surface has an accessible name", async () => {
       const bad = await unnamed();
       assert.deepEqual(bad, []);
@@ -155,7 +194,8 @@ async function journey(browser: Browser, language: Language) {
       assert.deepEqual(poolHeaders, [t.name, l.module, l.typology, t.availability, l.curatedColumn]);
       const curatedHeaders = (await curated().locator("th").allInnerTexts()).map(text => text.trim());
       assert.deepEqual(curatedHeaders, [t.name, t.availability, l.count, l.actions]);
-      assert.equal(await pool().getByRole("table").first().getAttribute("aria-label").catch(() => null) ?? l.poolTable, l.poolTable);
+      assert.equal(await pool().getByRole("application", { name: l.poolTable, exact: true }).getAttribute("aria-label"), l.poolTable);
+      assert.equal(await curated().getByRole("application", { name: l.curatedTable, exact: true }).getAttribute("aria-label"), l.curatedTable);
       return { poolHeaders, curatedHeaders };
     });
     await step("pool sorts by Name, Module and Availability in both directions with aria-sort", async () => {
@@ -217,6 +257,52 @@ async function journey(browser: Browser, language: Language) {
       await eventually(async () => assert.equal((await names(pool())).length, 12));
       return { options, evidence };
     });
+    await step("filters combine: query, module, typology, minimum availability and sort apply together and clear independently", async () => {
+      await resetPool();
+      const query = language === "en" ? "steel" : "stahl";
+      const search = pool().getByRole("textbox", { name: t.search, exact: true });
+      const minimum = pool().getByRole("spinbutton", { name: t.minimum, exact: true });
+      const header = pool().getByRole("columnheader", { name: t.name, exact: true });
+      const shown = () => names(pool());
+      const expectRows = async (expected: string[], why: string) => eventually(async () => assert.deepEqual(await shown(), expected, why), 20_000);
+      const steel = stockRows.filter(row => row.typology[1] === "steel").map(name).sort();
+      const evidence: Record<string, unknown> = {};
+      for (let click = 0; click < 3 && (await header.getAttribute("aria-sort")) !== "ascending"; click++) { await header.getByRole("button").click(); await settle(600); }
+      await eventually(async () => assert.equal(await header.getAttribute("aria-sort"), "ascending"), 15_000);
+      await search.fill(query);
+      await eventually(async () => assert.deepEqual((await shown()).sort(), stockRows.filter(row => name(row).toLowerCase().includes(query)).map(name).sort(), "query alone"));
+      await chooseOption(typologySelect(), 5);
+      await expectRows(steel.slice(), "query and typology Beams / Steel");
+      evidence.queryAndTypology = steel;
+      await minimum.fill("10"); await minimum.press("Enter");
+      await expectRows([name(ipe)], "query, typology and minimum availability 10");
+      evidence.withMinimum = [name(ipe)];
+      await toggleOf("slabs").click();
+      await expectRows([], "module Slabs with typology Beams / Steel intersect to nothing");
+      await toggleOf("slabs").click();
+      await expectRows([name(ipe)], "module cleared");
+      await minimum.fill("0"); await minimum.press("Enter");
+      await expectRows(steel, "minimum cleared keeps query and typology");
+      await expectRows(steel, "sorted ascending with the filters");
+      await header.getByRole("button").click();
+      await eventually(async () => assert.equal(await header.getAttribute("aria-sort"), "descending"), 15_000);
+      await expectRows(steel.slice().reverse(), "sorted descending with the filters");
+      evidence.sorted = steel;
+      await minimum.fill("10"); await minimum.press("Enter");
+      await expectRows([name(ipe)], "minimum applied again under the sort");
+      await search.fill("");
+      await minimum.fill("0"); await minimum.press("Enter");
+      await expectRows(steel.slice().reverse(), "query and minimum cleared, typology and sort remain");
+      await chooseOption(typologySelect(), 0);
+      await eventually(async () => {
+        const rows = await shown();
+        assert.equal(rows.length, 12, "all filters cleared");
+        assert.deepEqual(rows, rows.slice().sort().reverse(), "sort survives clearing the filters");
+      }, 20_000);
+      assert.equal(await header.getAttribute("aria-sort"), "descending");
+      assert.equal(await search.inputValue(), "");
+      return evidence;
+    });
     await step("stock names, module column and typology column are localized rows", async () => {
       const rows = await names(pool());
       assert.deepEqual(rows.sort(), stockRows.map(name).sort());
@@ -239,6 +325,33 @@ async function journey(browser: Browser, language: Language) {
       await eventually(async () => assert.equal(await rowIn(curated(), name(hea)).locator("input").first().inputValue(), "3"));
       await clearCuration();
       return {};
+    });
+    await step("curated non-sortable Actions header keeps document order and offers no sort", async () => {
+      await fresh();
+      await clearCuration();
+      await increase(hea, 1); await increase(glulam, 1); await increase(kvh, 1);
+      await eventually(async () => assert.equal((await names(curated())).length, 3));
+      const order = await names(curated());
+      const headers = curated().getByRole("columnheader");
+      const sortStates = async () => headers.evaluateAll(cells => cells.map(cell => cell.getAttribute("aria-sort")));
+      const before = await sortStates();
+      const actionsHeader = curated().getByRole("columnheader", { name: l.actions, exact: true });
+      assert.equal(await actionsHeader.getByRole("button").count(), 0, "Actions header is sortable");
+      assert.equal(await actionsHeader.getAttribute("aria-sort"), null);
+      await actionsHeader.click();
+      await actionsHeader.press("Enter");
+      await settle(1500);
+      assert.deepEqual(await names(curated()), order, "clicking Actions reordered the rows");
+      assert.deepEqual(await sortStates(), before, "clicking Actions changed a sort state");
+      const sorted = [name(glulam), name(hea), name(kvh)].sort();
+      await curated().getByRole("columnheader", { name: t.name, exact: true }).getByRole("button").click();
+      await eventually(async () => assert.deepEqual(await names(curated()), (await curated().getByRole("columnheader", { name: t.name, exact: true }).getAttribute("aria-sort")) === "ascending" ? sorted : sorted.slice().reverse()), 15_000);
+      const afterSort = await names(curated());
+      await actionsHeader.click();
+      await settle(1500);
+      assert.deepEqual(await names(curated()), afterSort, "clicking Actions dropped the active Name sort");
+      await clearCuration();
+      return { order, afterSort, before };
     });
     await step("empty example through the navbar selector and back to Demo", async () => {
       const selector = button("playground.navbar.fixture");
@@ -443,6 +556,50 @@ async function journey(browser: Browser, language: Language) {
       await closeActions("sourcingCurated").catch(() => undefined);
       return {};
     });
+    await step("Restock button, palette command, drag hint and action descriptions are localized", async () => {
+      const restock = pool().locator('[id="window:sourcing-pool/sourcing-pool-restock"]');
+      assert.equal((await restock.innerText()).trim(), l.restock);
+      assert.equal(await restock.getAttribute("aria-label"), l.restock);
+      const handle = rowIn(pool(), name(kvh)).locator('[data-drag-role="transfer"]').first();
+      assert.equal(await handle.getAttribute("aria-label"), l.dragHint);
+      await openPalette();
+      await page.locator('[id$="ui.search.input"]').fill(language === "en" ? "stock" : "bestand");
+      await page.getByRole("option", { name: l.stock, exact: true }).first().waitFor({ timeout: 8000 });
+      const labelsListed = (await page.getByRole("option").allInnerTexts()).map(text => text.trim());
+      assert.ok(labelsListed.some(text => text.startsWith(l.stock)), `palette labels ${labelsListed}`);
+      assert.equal(await page.getByRole("option", { name: l.stock, exact: true }).first().getAttribute("aria-description"), descriptions.stockFromCatalogue[language], "palette row accessible description");
+      await page.keyboard.press("Escape");
+      const evidence: Record<string, unknown> = { restock: l.restock, labelsListed };
+      const restockDescription = descriptions.stockFromCatalogue[language];
+      assert.equal(await restock.getAttribute("title"), restockDescription, "Restock button tooltip is not the stockFromCatalogue description");
+      const describedBy = await restock.getAttribute("aria-describedby");
+      assert.ok(describedBy, "Restock button names no accessible description");
+      assert.equal((await page.locator(`[id="${describedBy}"]`).textContent())?.trim(), restockDescription, "Restock accessible description");
+      assert.notEqual(descriptions.stockFromCatalogue.en, descriptions.stockFromCatalogue.de, "description is not translated");
+      for (const [id, query, label] of [["stockFromCatalogue", language === "en" ? "stock" : "bestand", l.stock], ["setActiveExample", l.setExample.replace("…", ""), l.setExample]] as const) {
+        await openPalette();
+        await page.locator('[id$="ui.search.input"]').fill(query);
+        const option = page.getByRole("option").filter({ hasText: label }).first();
+        await option.waitFor({ timeout: 8000 });
+        const text = (await option.innerText()).replace(/\s+/gu, " ");
+        assert.ok(text.includes(descriptions[id][language]), `palette row for ${id} does not show its ${language} description: ${text}`);
+        evidence[`palette.${id}`] = text;
+        await page.keyboard.press("Escape");
+        await eventually(async () => assert.equal(await page.locator('[id$="ui.search.input"]').count(), 0));
+      }
+      await openActions("sourcingCurated");
+      try {
+        for (const id of ["stockFromCatalogue", "setActiveExample"] as const) {
+          const label = button(`action.${id}`).locator("[title]").first();
+          assert.equal(await label.getAttribute("title"), descriptions[id][language], `Actions row ${id} tooltip`);
+          assert.equal(await label.getAttribute("aria-description"), descriptions[id][language], `Actions row ${id} accessible description`);
+          evidence[`actions.${id}`] = await label.getAttribute("title");
+        }
+      } finally {
+        await closeActions("sourcingCurated").catch(() => undefined);
+      }
+      return evidence;
+    });
     await step("dialogs and window events work from the keyboard", async () => {
       await openPalette();
       await page.keyboard.press("Escape");
@@ -491,9 +648,23 @@ async function journey(browser: Browser, language: Language) {
       await switchRole("viewer");
       const chip = await page.locator('[data-slot="surface-role-chip"]').innerText();
       assert.equal(chip.trim(), l.viewer);
+      assert.equal(await button("playground.navbar.roles.viewer").locator('[data-icon="eye"]').count(), 1, "viewer role button has no eye icon");
+      assert.equal(await page.locator('[data-slot="surface-role-chip"]').getAttribute("data-role"), "viewer");
+      assert.ok(((await page.locator('[data-slot="surface-role-chip"]').getAttribute("title")) ?? "").length > 10, "viewer chip names no read-only notice");
+      const modeChip = page.locator('[data-slot="surface-mode-chip"]');
+      assert.equal(await modeChip.count(), 1, "viewer chrome shows no active mode label");
+      assert.equal((await modeChip.innerText()).trim(), l.viewMode);
+      assert.equal(await modeChip.getAttribute("data-mode"), "view");
+      assert.equal(await modeChip.locator('[data-icon="eye"]').count(), 1, "viewer mode label has no eye icon");
+      assert.equal(await modeChip.getAttribute("aria-label"), `${l.activeMode}: ${l.viewMode}`);
       await switchRole("editor");
       await eventually(async () => assert.equal(await rowIn(curated(), name(glulam)).locator("input").first().inputValue(), "2"));
       assert.equal((await page.locator('[data-slot="surface-role-chip"]').innerText()).trim(), l.editor);
+      const editorChip = page.locator('[data-slot="surface-mode-chip"]');
+      assert.equal((await editorChip.innerText()).trim(), l.curationMode);
+      assert.equal(await editorChip.getAttribute("data-mode"), "curation");
+      assert.equal(await editorChip.locator('[data-icon="folder-open"]').count(), 1, "editor mode label has no folder-open icon");
+      assert.equal(await editorChip.getAttribute("aria-label"), `${l.activeMode}: ${l.curationMode}`);
       return { chip };
     });
     await step("viewer table is read-only, localized and shows the curation", async () => {
@@ -512,7 +683,8 @@ async function journey(browser: Browser, language: Language) {
       assert.equal(await page.locator('[id^="window:sourcing-pool/sourcing-filter"]').count(), 0, "viewer offers pool filters");
       const unnamedViewer = await unnamed();
       assert.deepEqual(unnamedViewer, []);
-      assert.equal((await page.getByRole("tabpanel").first().getAttribute("aria-label")) ?? l.table, l.table);
+      assert.equal(await page.getByRole("application", { name: l.table, exact: true }).getAttribute("aria-label"), l.table);
+      assert.equal(await page.getByRole("tabpanel", { name: l.table, exact: true }).count(), 1, "viewer tabpanel is not named Table");
       return { headers, rows: rows.length, glulamRow };
     });
     await step("viewer table sorts are not offered as edits and Escape keeps the document", async () => {
@@ -523,6 +695,31 @@ async function journey(browser: Browser, language: Language) {
       assert.equal(await page.locator("table tbody tr").count(), before);
       assert.deepEqual(await windows(), ["framework.window.table"]);
       return { before };
+    });
+    await step("viewer Copy is offered and mod+c on a viewer row changes neither the document nor the system clipboard", async () => {
+      await s.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.evaluate(() => navigator.clipboard.writeText("SENTINEL"));
+      const toggle = button("framework.window.frameworkWindowTable.engagement.toggle");
+      if (await button("action.copy").count() === 0) await toggle.click();
+      await eventually(async () => assert.equal(await button("action.copy").count(), 1, "viewer Actions pane offers no Copy"));
+      assert.equal((await button("action.copy").innerText()).trim(), l.copy);
+      const rows = () => page.locator("table tbody tr").evaluateAll(trs => trs.map(tr => tr.textContent?.replace(/\s+/gu, " ").trim() ?? ""));
+      const before = await rows();
+      const faultsBefore = s.faults.length;
+      await page.locator("table tbody tr", { hasText: name(kvh) }).first().focus();
+      await page.keyboard.press("ControlOrMeta+c");
+      await settle(1500);
+      await button("action.copy").click();
+      await settle(1500);
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "SENTINEL", "viewer copy leaked into the system clipboard");
+      assert.deepEqual(await rows(), before, "viewer copy changed the table");
+      assert.deepEqual(await windows(), ["framework.window.table"]);
+      assert.deepEqual(s.faults.slice(faultsBefore), [], "viewer copy raised faults");
+      await toggle.click();
+      await switchRole("editor");
+      await eventually(async () => assert.equal(await rowIn(curated(), name(glulam)).locator("input").first().inputValue(), "2", "document changed after viewer copy"));
+      assert.deepEqual(await names(curated()), [name(glulam)]);
+      return { rows: before.length };
     });
     await fresh();
     await step("keyboard shortcuts switch Editor to Viewer and back", async () => {

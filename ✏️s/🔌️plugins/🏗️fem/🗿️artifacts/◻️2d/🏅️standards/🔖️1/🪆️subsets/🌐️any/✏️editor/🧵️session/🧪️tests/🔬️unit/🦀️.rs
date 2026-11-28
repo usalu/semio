@@ -317,7 +317,7 @@ async fn mounted_app_close_keeps_borrowed_original_child_and_full_digest_authori
         let pending = registry.pending[slot].take().unwrap();
         let owner = registry.shells[pending.shell as usize].clone();
         *owner.borrow_mut() = Some(MountedState::new(pending.identity, read, pending.admitted_items));
-        registry.current[slot] = Some(CurrentSession { app_instance_id: render.app_instance_id, shell: pending.shell, identity: pending.identity, previous_valid: None, bound: RevisionBinding::of_identity(pending.identity), fingerprint: 0 });
+        registry.current[slot] = Some(CurrentSession { app_instance_id: render.app_instance_id, shell: pending.shell, identity: pending.identity, previous_valid: None, bound: RevisionBinding::of_identity(pending.identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
         owner
     });
     assert!(!prepare_test(render, &snapshot));
@@ -410,7 +410,7 @@ async fn mounted_demo_static_publishes_live_load_reaction() {
         let mut state = MountedState::new(pending.identity, read, pending.admitted_items);
         state.source = source;
         *owner.borrow_mut() = Some(state);
-        registry.current[slot] = Some(CurrentSession { app_instance_id: app, shell: pending.shell, identity: pending.identity, previous_valid: None, bound: RevisionBinding::of_identity(pending.identity), fingerprint: 0 });
+        registry.current[slot] = Some(CurrentSession { app_instance_id: app, shell: pending.shell, identity: pending.identity, previous_valid: None, bound: RevisionBinding::of_identity(pending.identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
         (owner, pending.identity)
     });
     let mut original = OriginalNumericalFixture::new(identity.operation(OperationId(identity.operation.0 ^ 0x5eed), semio_framework_job::Generation(identity.generation.0 + 3)));
@@ -501,7 +501,7 @@ fn mounted_close_and_capacity_are_fixed_and_terminal_witnessed() {
     assert_eq!(registry.allocate(), Some(returned), "fixed free ring deterministically reuses the returned slot");
     let identity = MountedIdentity { app_instance_id: 1, base_revision: semio_framework_job::RevisionId(2), generation: semio_framework_job::Generation(3), canonical_base_revision: [4; 32], operation: OperationId(5), job: 5 };
     let first = registry.app_slots.claim(1).unwrap();
-    registry.current[first.index()] = Some(CurrentSession { app_instance_id: 1, shell: returned, identity, previous_valid: None, bound: RevisionBinding::of_identity(identity), fingerprint: 0 });
+    registry.current[first.index()] = Some(CurrentSession { app_instance_id: 1, shell: returned, identity, previous_valid: None, bound: RevisionBinding::of_identity(identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
     let second = registry.app_slots.claim(33).unwrap();
     assert_ne!(first.index(), second.index(), "exact app keys occupy independent slots even when their old modulo buckets collide");
     assert!(registry.current[second.index()].is_none());
@@ -876,7 +876,7 @@ async fn replacement_request_cancels_the_in_flight_job_of_its_instance_at_the_ne
         let pending = registry.pending[slot].take().unwrap();
         let owner = registry.shells[pending.shell as usize].clone();
         *owner.borrow_mut() = Some(MountedState::new(pending.identity, read, pending.admitted_items));
-        registry.current[slot] = Some(CurrentSession { app_instance_id: app, shell: pending.shell, identity: pending.identity, previous_valid: None, bound: RevisionBinding::of_identity(pending.identity), fingerprint: 0 });
+        registry.current[slot] = Some(CurrentSession { app_instance_id: app, shell: pending.shell, identity: pending.identity, previous_valid: None, bound: RevisionBinding::of_identity(pending.identity), fingerprint: 0, spawn: semio_plugin::SpawnAck::emitted() });
         (owner, pending.identity)
     });
     let mut original = OriginalNumericalFixture::new(identity.operation(OperationId(identity.operation.0 ^ 0x5eed), semio_framework_job::Generation(identity.generation.0 + 3)));
@@ -901,4 +901,16 @@ async fn replacement_request_cancels_the_in_flight_job_of_its_instance_at_the_ne
         }).expect("store close turn");
     }
     assert!(terminal_is_empty(app) && disposer.terminal_is_empty(&document), "every owner of the superseded solve retires");
+    original.finish();
+}
+
+/// 🏷️ LAW: a run ended by cancellation never reads as a fault, and a real fault keeps its failed state.
+#[test]
+fn a_cancelled_run_is_superseded_not_failed() {
+    for detail in [&b"fem2d.session-cancelled"[..], b"fem2d.eigen-cancelled", b"fem2d.graph-cancelled", b"fem2d.assembly-cancelled"] {
+        assert_eq!(terminal_visual_state(detail), FemVisualState::Cancelled, "{}", String::from_utf8_lossy(detail));
+    }
+    for detail in [&b"fem2d.session-aba"[..], b"fem2d.pcg-false-terminal", b"fem2d.eigen-did-not-converge"] {
+        assert_eq!(terminal_visual_state(detail), FemVisualState::FaultedCancelled, "{}", String::from_utf8_lossy(detail));
+    }
 }

@@ -14,13 +14,39 @@
       "const": "setElementOption"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Element",
+          "de": "Element"
+        },
+        "ref": {
+          "kind": "element"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "option": {
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Design option",
+          "de": "Entwurfsvariante"
+        },
+        "ref": {
+          "kind": "design-option"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

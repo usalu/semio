@@ -195,10 +195,11 @@ fn chain_root(document: &Part21Document, args: &[Part21Value]) -> Option<u64> {
 #[test]
 fn the_project_declares_the_library_which_declares_the_templates_and_is_associated_with_every_system() {
     let document = document();
-    let declares: Vec<(String, usize)> = rows(&document, "IFCRELDECLARES")
+    let mut declares: Vec<(String, usize)> = rows(&document, "IFCRELDECLARES")
         .into_iter()
         .map(|(_, args)| (document.resolve(&args[4]).and_then(|instance| instance.primary()).map(|(name, _)| name.to_string()).unwrap_or_default(), args[5].as_list().map_or(0, <[Part21Value]>::len)))
         .collect();
+    declares.sort();
     assert_eq!(declares, [("IFCPROJECT".to_string(), 1), ("IFCPROJECTLIBRARY".to_string(), 4)]);
     let associated: Vec<(String, String)> = rows(&document, "IFCRELASSOCIATESCLASSIFICATION")
         .into_iter()

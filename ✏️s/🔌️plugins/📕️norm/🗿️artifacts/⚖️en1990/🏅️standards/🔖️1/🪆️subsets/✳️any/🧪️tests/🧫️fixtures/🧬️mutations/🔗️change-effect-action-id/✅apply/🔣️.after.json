@@ -21,6 +21,11 @@
       "id": "G-inf",
       "kind": "gInf",
       "gk": 20000.0
+    },
+    {
+      "id": "G-sup-alt",
+      "kind": "gSup",
+      "gk": 80000.0
     }
   ],
   "variables": [

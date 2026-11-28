@@ -19,6 +19,7 @@
           "/vendor/"
         ],
         "componentFinalBytes": 6442450944,
+        "componentLeanFinalBytes": 3221225472,
         "componentColdQuantile": 0.5,
         "componentColdMinimumRows": 3,
         "headroom": 1.15,
@@ -131,6 +132,20 @@
               "action": "split-families"
             },
             {
+              "crate": "semio_s_artifact_norm_en1993_mutations",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 3668,
+              "budgetMegabytes": 4035,
+              "action": "split-families"
+            },
+            {
+              "crate": "semio_hub_norm_eurocode",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1645,
+              "budgetMegabytes": 1810,
+              "action": "split-app-fleet"
+            },
+            {
               "crate": "semio_hub_flow",
               "target": "wasm32-wasip2",
               "measuredMegabytes": 3925,
@@ -164,6 +179,13 @@
               "measuredMegabytes": 3167,
               "budgetMegabytes": 3350,
               "action": "split-app-fleet"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_binary_mutations",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1597,
+              "budgetMegabytes": 1757,
+              "action": "split-families"
             },
             {
               "crate": "semio_plugin_actor_input",
@@ -205,6 +227,27 @@
               "target": "wasm32-wasip2",
               "measuredMegabytes": 2317,
               "budgetMegabytes": 2549,
+              "action": "split-families"
+            },
+            {
+              "crate": "semio_s_artifact_energy_model_snapshot",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 4464,
+              "budgetMegabytes": 4910,
+              "action": "split-families"
+            },
+            {
+              "crate": "semio_s_artifact_energy_model_mutations",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 7089,
+              "budgetMegabytes": 7798,
+              "action": "split-families"
+            },
+            {
+              "crate": "semio_s_artifact_energy_model_initialization",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 5600,
+              "budgetMegabytes": 6160,
               "action": "split-families"
             },
             {
@@ -558,6 +601,20 @@
               "action": "split-app-fleet"
             },
             {
+              "crate": "semio_hub_sourcing_editor_app",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 2600,
+              "budgetMegabytes": 2860,
+              "action": "split-app-fleet"
+            },
+            {
+              "crate": "semio_hub_sourcing_viewer_app",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 2600,
+              "budgetMegabytes": 2860,
+              "action": "split-app-fleet"
+            },
+            {
               "crate": "semio_s_artifact_procedural_2d_mode_edit",
               "target": "wasm32-wasip2",
               "measuredMegabytes": 1606,
@@ -599,6 +656,15 @@
               "budgetMegabytes": 3470,
               "action": "split-families",
               "source": "warden.log lines 'peaked at N MB, above' of the family, wasm32-wasip2: ifc4x3_add2_catalog_entities_05 3282 MB; _04 3271 MB; _00 3097 MB; the other shards 1538 to 1888 MB"
+            },
+            {
+              "family": "norm-hub-apps",
+              "pattern": "semio_hub_norm_[a-z0-9_]+_(editor|viewer)",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1870,
+              "budgetMegabytes": 2057,
+              "action": "split-app-fleet",
+              "source": "unit telemetry ledger (units.jsonl), latest row per unit, prototype+lto-off, wasm32-wasip2: one VcsArtifactApp instantiation per crate; din18599_viewer 1870 MB, din18599_editor 1813, structural_en1993_viewer 1781, en1993_editor 1757, en1998_viewer 1724, en1998_editor 1695, structural_en1992_viewer 1690, en1992_editor 1669, en1994_viewer 1671, en1994_editor 1656, en1990_viewer 1682, en1990_editor 1655, en1997_editor 1596, en1991_viewer 1582"
             }
           ]
         }

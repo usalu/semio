@@ -224,7 +224,7 @@ fn replacing_the_whole_source_is_refused_as_a_load() {
     use semio_s_artifact_stdio_contract::editing::{snapshot_edit_source, SnapshotEditEvent, SnapshotEditingEditor};
     let (base, next) = (MdSnapshot::from_text("# Title\n\nBody.\n"), MdSnapshot::from_text("# Other\n"));
     let event = SnapshotEditEvent::ReplaceSource { source: snapshot_edit_source(&next) };
-    assert_eq!(<MdEditor as SnapshotEditingEditor>::snapshot_edit_emit(&event, &base).err().expect("a load, not an edit").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(<MdEditor as SnapshotEditingEditor>::snapshot_edit_emit(&event, &base).err().expect("a load, not an edit").code.0, "stdio.snapshot-edit.unsupported-path");
 }
 //#endregion ✂️SpliceLaws
 
@@ -243,5 +243,5 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_block() {
     assert!(matches!(nested.artifact_mutations.as_slice(), [MdMutation::RemoveBlock(remove)] if remove.path.len() == 1));
     let level = emit(SnapshotEditEvent::SetValue { path: "/blocks/0/level".into(), value: semio_framework_value::DslValue::uint(2) }).expect("a heading level edit resolves");
     assert!(matches!(level.artifact_mutations.as_slice(), [MdMutation::ReplaceBlock(_)]));
-    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }

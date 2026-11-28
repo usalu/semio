@@ -90,7 +90,7 @@ fn drain<C>(cursor:&mut C,maximum_turns:usize,demands:impl Fn(&C)->(usize,usize,
     for _ in 0..maximum_turns {
         if terminal(cursor){return;}
         let (copy,capacity,release,depth)=demands(cursor);
-        assert!(copy+capacity+release<=4096);
+        assert!(copy+capacity+release<=4096,"{what}: the next close quote (copy {copy}, capacity {capacity}, release {release}, depth {depth}) exceeds one 4096-byte turn");
         let grant=grant_of(copy,capacity,release,depth);
         let zero=driven(RetainedCloneGrant::default(),|effect|step(cursor,effect));
         assert_eq!(zero.result.unwrap().progress(),Default::default());

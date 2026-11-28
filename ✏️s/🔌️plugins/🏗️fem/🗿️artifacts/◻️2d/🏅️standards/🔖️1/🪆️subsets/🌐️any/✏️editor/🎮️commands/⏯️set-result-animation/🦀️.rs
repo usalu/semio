@@ -29,6 +29,8 @@ use semio_s_artifact_fem_2d_results_state::transient::addressed_to;
 use semio_s_artifact_fem_2d_results_state::transient::FemPlaybackClock;
 use semio_s_artifact_fem_2d_results_state::transient::FemResultsWindowTransientOwner;
 use semio_s_artifact_fem_2d_mutations::standards::v1::subsets::any::schema::mutations::Fem2dMutation;
+use semio_plugin::ActionArgDef;
+use semio_plugin::ActionArgOption;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
 use semio_plugin::Effect;
@@ -39,12 +41,30 @@ use semio_plugin::NoConfigMutation;
 use semio_plugin::ViewModel;
 use semio_plugin::WindowConfigMutation;
 use semio_plugin::WindowTransientMutation;
+use semio_ui_locale::LocalizedLabel;
 use semio_framework_value_derive::FromValue;
 use semio_framework_value_derive::ToValue;
 
 type Fem2dSnapshot = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 
 //#region 🔖️Transport
+/// ⌨️ The arguments of the `setResultAnimation` action, ALL hidden: a keyboard chord that fires an action with a user-facing argument only opens that action's staged form (`actionRequiresStagedForm`), so the bare `space` chord could never toggle playback. The panel's transport controls and the agent lane still pass the fields by name.
+pub fn result_animation_arguments() -> Vec<ActionArgDef> {
+    let mut arguments = vec![
+        ActionArgDef::slider("phase", LocalizedLabel::native("Phase", "Phase"), 0.0, 1.0),
+        ActionArgDef::toggle("playing", LocalizedLabel::native("Playing", "Läuft")),
+        ActionArgDef::number("speed", LocalizedLabel::native("Speed", "Geschwindigkeit")),
+        ActionArgDef::select("loopMode", LocalizedLabel::native("Loop", "Schleife"), vec![
+            ActionArgOption::new("loop", LocalizedLabel::native("Loop", "Schleife")),
+            ActionArgOption::new("pingPong", LocalizedLabel::native("Ping-Pong", "Ping-Pong")),
+            ActionArgOption::new("once", LocalizedLabel::native("Once", "Einmal")),
+        ]),
+        ActionArgDef::select("waveform", LocalizedLabel::native("Waveform", "Wellenform"), vec![ActionArgOption::new("ramp", LocalizedLabel::native("Ramp", "Rampe")), ActionArgOption::new("sine", LocalizedLabel::native("Sine", "Sinus"))]),
+    ];
+    arguments.iter_mut().for_each(|argument| argument.presentation = Some(semio_framework::ArgPresentation::Hidden));
+    arguments
+}
+
 /// ⏱️ The action the playback clock re-dispatches onto itself.
 pub const TICK_ACTION: &str = "resultAnimationTick";
 
@@ -60,7 +80,13 @@ pub trait FemPlaybackTransport {
     fn animation(config: &Self::Config) -> FemResultsAnimation;
     fn with_animation(config: &Self::Config, animation: FemResultsAnimation) -> Self::Config;
     fn addressed_window_id(cfg: &ConfigView<'_, NoConfig>, view: &ViewModel, requested: Option<&str>) -> Result<String, Fault>;
-    fn addressed_to(window_id: &str, config: Self::Config) -> WindowConfigMutation;
+    /// 🎬️ The sparse publication of one playback state into the addressed window.
+    fn addressed_animation(window_id: &str, animation: FemResultsAnimation) -> WindowConfigMutation;
+    /// 🪞️ The state the window was last seen in when the projection captured another pane.
+    fn captured(cfg: &ConfigView<'_, NoConfig>) -> Option<Self::Config>;
+    fn remembered(window_id: &str) -> Option<Self::Config>;
+    /// 🪞️ Remembers the state a gesture published, so the app-level panel (bound only to the FOCUSED pane) reads it back.
+    fn remember(window_id: &str, config: &Self::Config);
     fn dirty_scope() -> semio_framework::kernel::UiDirtyScope;
 }
 
@@ -94,9 +120,9 @@ pub fn rearm_effect<T: FemPlaybackTransport>(window_id: &str) -> Effect {
 }
 
 /// 🧾️ The step that publishes `animation` as the window's resting transport and clears its clock.
-pub fn resting_step<T: FemPlaybackTransport>(window_id: &str, current: &T::Config, animation: FemResultsAnimation) -> FemPlaybackStep<T::Mutation> {
+pub fn resting_step<T: FemPlaybackTransport>(window_id: &str, animation: FemResultsAnimation) -> FemPlaybackStep<T::Mutation> {
     FemPlaybackStep {
-        emit: Emit { window_config_mutations: vec![T::addressed_to(window_id, T::with_animation(current, animation))], ui_scope: T::dirty_scope(), ..Default::default() },
+        emit: Emit { window_config_mutations: vec![T::addressed_animation(window_id, animation)], ui_scope: T::dirty_scope(), ..Default::default() },
         window_transient: vec![addressed_to::<T::Owner>(window_id, None)],
     }
 }
@@ -200,13 +226,14 @@ pub fn merge(payload: &SetResultAnimation, animation: &mut FemResultsAnimation) 
 /// slow down again.
 pub fn set_result_animation_step<T: FemPlaybackTransport>(payload: &SetResultAnimation, cfg: &ConfigView<'_, NoConfig>, view: &ViewModel, clock: Option<FemPlaybackClock>) -> Result<FemPlaybackStep<T::Mutation>, Fault> {
     let window_id = T::addressed_window_id(cfg, view, payload.window_id.as_deref())?;
-    let current = T::current(cfg);
+    let current = T::captured(cfg).or_else(|| T::remembered(&window_id)).unwrap_or_else(|| T::current(cfg));
     let resting = T::animation(&current);
     let mut animation = clock.map_or(resting, |clock| clock.parked_into(&resting));
     merge(payload, &mut animation)?;
+    T::remember(&window_id, &T::with_animation(&current, animation));
     let effects = if animation.playing && !resting.playing { vec![rearm_effect::<T>(&window_id)] } else { Vec::new() };
     let window_transient = clock.map(|_| addressed_to::<T::Owner>(&window_id, None)).into_iter().collect();
-    Ok(FemPlaybackStep { emit: Emit { window_config_mutations: vec![T::addressed_to(&window_id, T::with_animation(&current, animation))], effects, ui_scope: T::dirty_scope(), ..Default::default() }, window_transient })
+    Ok(FemPlaybackStep { emit: Emit { window_config_mutations: vec![T::addressed_animation(&window_id, animation)], effects, ui_scope: T::dirty_scope(), ..Default::default() }, window_transient })
 }
 //#endregion 🔖️SetResultAnimation
 
@@ -236,8 +263,20 @@ impl FemPlaybackTransport for Fem2dResultsPlayback {
         results::config::addressed_window_id(cfg, view, requested)
     }
 
-    fn addressed_to(window_id: &str, config: Self::Config) -> WindowConfigMutation {
-        results::config::addressed_to(window_id, config)
+    fn addressed_animation(window_id: &str, animation: FemResultsAnimation) -> WindowConfigMutation {
+        results::config::addressed_animation(window_id, animation)
+    }
+
+    fn captured(cfg: &ConfigView<'_, NoConfig>) -> Option<Self::Config> {
+        results::config::captured(cfg)
+    }
+
+    fn remembered(window_id: &str) -> Option<Self::Config> {
+        results::config::remembered(window_id)
+    }
+
+    fn remember(window_id: &str, config: &Self::Config) {
+        results::config::remember(window_id, config)
     }
 
     /// 🧹️ The results body and the panel that reads its transport.

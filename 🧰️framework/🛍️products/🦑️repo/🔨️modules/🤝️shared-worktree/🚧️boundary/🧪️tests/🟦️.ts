@@ -8,7 +8,8 @@ import {dirname,join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import foldTable from "../🔤️fold/🔣️.json" with {type:"json"};
-import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,gitSharedV1,hashFileV1,linkRefusalV1,refusePathV1,scanSharedV1,sharedV1,type FleetPathRefusalV1} from "../🟦️.ts";
+import gitignoreOracle from "ignore";
+import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,gitSharedV1,hashFileV1,linkRefusalV1,localOnlyPathV1,localOnlyRefusalV1,LOCAL_ONLY_POLICY_V1,refusePathV1,scanSharedV1,sharedV1,type FleetPathRefusalV1} from "../🟦️.ts";
 
 type Group={name:string;lines?:string[];source?:"repository";cases:{path:string;directory:boolean;ignored:boolean}[]};
 type PathCase={path:string;times?:number;suffix?:string;refusal:FleetPathRefusalV1|null};
@@ -366,3 +367,29 @@ describe("Windows behaviour, simulated on any host",()=>{
  });
 });
 
+
+describe("local-only paths never leave the machine",()=>{
+ type LocalCase={path:string;localOnly:boolean;note:string};
+ const rows=fixture.localOnly as unknown as LocalCase[];
+ test("localOnlyPathV1 follows the language-agnostic vectors",()=>{for(const row of rows)expect(localOnlyPathV1(row.path),`${row.path}: ${row.note}`).toBe(row.localOnly);});
+ test("the third-party gitignore matcher agrees on every named folder",()=>{
+  const oracle=gitignoreOracle().add(LOCAL_ONLY_POLICY_V1.names.flatMap(name=>[name,name.replaceAll("\uFE0F","")])).add(LOCAL_ONLY_POLICY_V1.rooted);
+  for(const row of rows.filter(row=>row.path!==".cache/fx/a"&&!row.path.startsWith(".cache/b")))expect(oracle.ignores(row.path),row.path).toBe(row.localOnly);
+ });
+ test("sharedV1 refuses a local-only path even when the root .gitignore does not name it",()=>{
+  const ignore=compileIgnoreV1("");
+  for(const row of rows)if(row.localOnly)expect(sharedV1(row.path,false,ignore),row.path).toBe(false);
+  expect(sharedV1("src/a.ts",false,ignore)).toBe(true);
+ });
+ test("the scan publishes nothing below a local-only folder of either spelling",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"local-only-"));
+  try{
+   for(const file of["t/🗑️generated/a.log","t/🗑generated/b.log","t/keep.txt"]){await mkdir(dirname(join(root,file)),{recursive:true});await writeFile(join(root,file),"x");}
+   expect((await scanSharedV1(root,compileIgnoreV1(""))).entries.map(entry=>entry.path)).toEqual(["t/keep.txt"]);
+  }finally{await rm(root,{recursive:true,force:true});}
+ });
+ test("the refusal text is bilingual and names actor, path and owner",()=>{
+  const text=localOnlyRefusalV1("replica","t/🗑️generated");
+  for(const part of["replica","t/🗑️generated",LOCAL_ONLY_POLICY_V1.owner,"Refused","Abgelehnt"])expect(text).toContain(part);
+ });
+});

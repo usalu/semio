@@ -33,7 +33,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "text",
-        "role": "identity",
+        "role": "value",
         "label": {
           "en": "Parameter name",
           "de": "Parametername"
@@ -56,6 +56,36 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Length": {
+            "en": "Length",
+            "de": "Länge"
+          },
+          "Angle": {
+            "en": "Angle",
+            "de": "Winkel"
+          },
+          "Real": {
+            "en": "Number",
+            "de": "Zahl"
+          },
+          "Integer": {
+            "en": "Whole number",
+            "de": "Ganzzahl"
+          },
+          "Boolean": {
+            "en": "Yes or no",
+            "de": "Ja oder nein"
+          },
+          "Text": {
+            "en": "Text",
+            "de": "Text"
+          },
+          "Material": {
+            "en": "Material",
+            "de": "Material"
+          }
         }
       }
     },

@@ -3,6 +3,13 @@
   "root": "🌎️hub/🧩️compositions/🗄️stdio/📇️publication",
   "projectType": "library",
   "tags": ["lang:typescript", "role:hub"],
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "publish": {
       "executor": "repo:script",

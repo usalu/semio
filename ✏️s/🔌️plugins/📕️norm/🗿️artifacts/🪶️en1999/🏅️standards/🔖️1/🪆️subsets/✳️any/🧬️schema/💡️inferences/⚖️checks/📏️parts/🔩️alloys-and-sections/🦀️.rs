@@ -293,6 +293,11 @@ pub fn outline_constants(outline: &mechanics::section::profiles::Outline) -> Opt
     mechanics::analyse_section(&outline.0, &outline.1, &alloy).ok()
 }
 
+/// 🏗️ Constants of an extruded mono-symmetric I-section of depth `h` with the top flange `top` and the bottom flange `bottom` (`[width, thickness]`), web `tw` and root radius `r`.
+pub fn mono_i_constants(h: f64, top: [f64; 2], bottom: [f64; 2], tw: f64, r: f64) -> Option<mechanics::SectionConstants> {
+    outline_constants(&mechanics::section::profiles::mono_i_section(h, top, bottom, tw, r, ARC_POINTS))
+}
+
 /// 🔱️ Constants of an extruded tee (flange `b` x `tf` on top, stem `tw`, overall depth `h`, root radius `r`).
 pub fn tee_constants(h: f64, b: f64, tf: f64, tw: f64, r: f64) -> Option<mechanics::SectionConstants> {
     outline_constants(&mechanics::section::profiles::tee_section(h, b, tf, tw, r, ARC_POINTS))

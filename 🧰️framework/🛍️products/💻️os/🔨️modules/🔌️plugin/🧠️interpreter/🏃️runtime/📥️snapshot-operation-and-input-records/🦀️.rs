@@ -115,7 +115,7 @@ pub struct OwnedInvocation {
 pub fn owned_engine_identity() -> &'static str {
     static IDENTITY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     IDENTITY.get_or_init(|| {
-        let sources = [semio_plugin_interpreter::INTERPRETER_SOURCE, semio_plugin_interpreter::NUMERIC_SOURCE, OWNED_RUNTIME_SOURCE, semio_plugin_interpreter_imports::ORIGINAL_HOST_SOURCE];
+        let sources = [semio_plugin_interpreter::INTERPRETER_SOURCE, semio_plugin_interpreter::NUMERIC_SOURCE, semio_plugin_interpreter_instance::INSTANCE_SOURCE, OWNED_RUNTIME_SOURCE, semio_plugin_interpreter_imports::ORIGINAL_HOST_SOURCE];
         let mut engine = Vec::with_capacity(72 + sources.iter().map(|source| source.len()).sum::<usize>());
         engine.extend_from_slice(b"semio.owned-engine/v1\n");
         for source in sources {
@@ -130,6 +130,6 @@ pub fn owned_engine_identity() -> &'static str {
 pub struct OwnedRuntime {
     pub(super) next_instance_id: std::sync::atomic::AtomicU32,
     pub(super) original_clock:fn()->Option<u64>,
-    pub(super) input_retirement:semio_plugin_interpreter::CoreInputRetirementAuthority,
+    pub(super) input_retirement:semio_plugin_interpreter_instance::CoreInputRetirementAuthority,
 }
 //#endregion 🧠️OwnedRuntime

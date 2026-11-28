@@ -27,7 +27,7 @@ use semio_plugin_builder::Ready;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_os_kernel::io::SubsetValidator;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{TestApp, interaction_app_raw};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{TestApp, interaction_app_raw};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::TestMutation;
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
 use serde_json::{Value, json};
@@ -41,6 +41,14 @@ use semio_os_kernel as protocol;
 use semio_os_kernel as store;
 use semio_plugin_tool_run as tool_run;
 use semio_plugin_job::reserved_job_outcomes;
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestRuntimeApps;
+use semio_plugin_interaction::retirement::interaction_store_owners;
+use semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell;
+use semio_plugin_reactor_lifecycle::life_cleanup_pumps::{RuntimeCloseCleanupJob, RuntimeCloseCleanupPump};
+use semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::{RuntimeCleanupFault, RuntimeCloseStatus};
+use semio_plugin_reactor_lifecycle::life_instance_registry::RuntimeCloseWorkerState;
+use semio_plugin_runtime_instances::inst_cleanup_turns::{run_runtime_close_turn_inner, runtime_callback_clock_begin, runtime_callback_clock_elapsed, runtime_close_cleanup_pump_one, runtime_close_fault, runtime_close_publish_turn, runtime_close_retire_cell};
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 
 //#region 🚪️ExactRuntimeCloseLease
 /// ⏱️ Mirrors the close worker's clock contract so a fixture clock row pins WHICH cleanup-fault
@@ -54,26 +62,32 @@ fn expected_clock_cause(samples: &[Option<u64>]) -> semio_plugin_reactor_lifecyc
     RuntimeCleanupFault::InteractiveCeiling
 }
 
+fn renew_fixture_turn(cx:&mut semio_framework_job::StepContext<'_>){
+    let(fuel,grant)=(semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
+    semio_plugin_testing_laws::artifact_app_laws::fixture_renew_turn(cx,fuel,grant).expect("fixture turn renewal");
+    semio_framework_job::testkit::renew_payload_page_grant(cx);
+}
+
 fn admit_fixture_session<J:semio_framework_job::InteractiveJob+'static>(job:J,config:semio_framework_job_worker_authority::BatchDriveConfig,cx:&mut semio_framework_job::StepContext<'_>)->semio_framework_job_worker::BatchJobSession<J>{
     let mut original=semio_plugin_ownership::reserved_job_session::RefusedWorkerSource::pending(job,(cx.operation(),cx.generation()));
-    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if let Some(session)=original.admit_pending_batch(config,cx).expect("same original fixture session admission"){assert!(original.terminal_is_empty());return session;}}
+    let mut session=None;
+    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){renew_fixture_turn(cx);if original.admit_pending_batch(config,&mut session,cx).expect("same original fixture session admission"){assert!(original.terminal_is_empty());return session.take().expect("the acknowledged admission published its session");}}
     panic!("original session admission exceeded its supplied fixture turns")
 }
 
 fn close_fixture_session<J:semio_framework_job::InteractiveJob+'static>(session:&mut semio_framework_job_worker::BatchJobSession<J>,cx:&mut semio_framework_job::StepContext<'_>){
-    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if session.terminal_is_empty(){break;}session.close_step(cx).expect("same original fixture session close");}
+    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){if session.terminal_is_empty(){break;}renew_fixture_turn(cx);session.close_step(cx).expect("same original fixture session close");}
     assert!(session.terminal_is_empty());
 }
 
 fn drive_fixture_close_with_samples(state:&std::sync::Arc<semio_plugin_reactor_lifecycle::life_instance_registry::RuntimeCloseWorkerState<TestRuntimeApps>>,cx:&mut semio_framework_job::StepContext<'_>,mut samples:impl FnMut()->Option<u64>){
-    use super::super::*;
+    renew_fixture_turn(cx);
     let measured=runtime_callback_clock_begin(&mut samples);
     let candidate=match measured{Ok(start)=>run_runtime_close_turn_inner(state,cx).expect("same original full close failure").map(|candidate|runtime_callback_clock_elapsed(&mut samples,start).map(|elapsed|(candidate,elapsed))),Err(cause)=>Some(Err(cause))};
     match candidate{Some(Ok((status,elapsed)))=>runtime_close_publish_turn(state,status,elapsed),Some(Err(cause))=>{state.last_callback_elapsed_us.store(u64::MAX,Ordering::SeqCst);state.status.store(runtime_close_fault(state,cause).repr(),Ordering::SeqCst);},None=>{}}
 }
 
 fn terminal_close_state(complete: bool, faulted: bool, blocked: bool,cx:&mut semio_framework_job::StepContext<'_>) -> std::sync::Arc<semio_plugin_reactor_lifecycle::life_instance_registry::RuntimeCloseWorkerState<TestRuntimeApps>> {
-    use super::super::*;
     let job = RuntimeCloseCleanupJob { state: None, instance_id: 7, progress: None, contended: false, publication: semio_plugin_job::reserved_job_outcomes::CleanupPublication::new(), closing: true };
     let params = semio_framework_job_worker_authority::BatchDriveConfig { retained: semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close, site: "exact-close-terminal-law", stage: semio_framework_job::InteractiveStage::InteractiveStep, fuel_per_step: 1, step_budget_us: 500 };
     let mut session = admit_fixture_session(job, params,cx);
@@ -95,7 +109,6 @@ fn terminal_close_state(complete: bool, faulted: bool, blocked: bool,cx:&mut sem
 #[test]
 fn instance_lifetime_close_does_not_publish_terminal_before_watchdog() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=(||{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     let state = terminal_close_state(true, false, false,cx);
     let _ = run_runtime_close_turn_inner(&state,cx);
@@ -116,7 +129,6 @@ fn instance_lifetime_close_does_not_publish_terminal_before_watchdog() {
 #[test]
 fn instance_lifetime_close_deadline_resume_never_reenters_completed_work() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=(||{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     for row in fixture["callbacks"].as_array().unwrap().iter().filter(|row| row["published"] == "deadline-yield") {
         let state = terminal_close_state(true, false, false,cx);
@@ -145,7 +157,6 @@ fn instance_lifetime_close_deadline_resume_never_reenters_completed_work() {
 #[semio_framework_async_macros::async_test]
 async fn instance_lifetime_close_late_physical_step_retains_its_exact_outcome() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     let state = terminal_close_state(false, false, false,cx);
     *state.pump.lock().unwrap() = RuntimeCloseCleanupPump::new();
@@ -171,6 +182,7 @@ async fn instance_lifetime_close_late_physical_step_retains_its_exact_outcome() 
         assert_eq!(state.physical_close_calls.load(Ordering::SeqCst) > 1, fixture["owners"]["lateResumeRepeatsPhysicalClose"].as_bool().unwrap());
     }
     for _ in 0..200_000 {
+        renew_fixture_turn(cx);
         let status = RuntimeCloseStatus::from_repr(state.status.load(Ordering::SeqCst));
         if status == RuntimeCloseStatus::Complete { break; }
         assert!(!matches!(status, RuntimeCloseStatus::Fault(_)), "retained real close faulted: {status:?}");
@@ -186,7 +198,6 @@ async fn instance_lifetime_close_late_physical_step_retains_its_exact_outcome() 
 #[test]
 fn instance_lifetime_close_deadline_submit_refusal_preserves_candidate() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=(||{
-    use super::super::*;
     let state = terminal_close_state(true, false, false,cx);
     assert_eq!(run_runtime_close_turn_inner(&state,cx).unwrap(), Some(RuntimeCloseStatus::Complete));
     runtime_close_publish_turn(&state, RuntimeCloseStatus::Complete, 8000);
@@ -208,7 +219,6 @@ fn instance_lifetime_close_deadline_submit_refusal_preserves_candidate() {
 #[test]
 fn instance_lifetime_close_fault_outcome_dominates_complete_progress() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=(||{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     for row in fixture["terminalPump"].as_array().unwrap() {
         let state = terminal_close_state(row["complete"].as_bool().unwrap(), row["faulted"].as_bool().unwrap(), row["blocked"].as_bool().unwrap(),cx);
@@ -222,7 +232,6 @@ fn instance_lifetime_close_fault_outcome_dominates_complete_progress() {
 #[test]
 fn instance_lifetime_close_optional_monotonic_clock_rejects_missing_and_backward_authority() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=(||{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     for row in fixture["clocks"].as_array().unwrap() {
         let state = terminal_close_state(true, false, false,cx);
@@ -244,7 +253,6 @@ fn instance_lifetime_close_optional_monotonic_clock_rejects_missing_and_backward
 #[semio_framework_async_macros::async_test]
 async fn instance_lifetime_close_preflight_and_shared_restore_preserve_exact_owner() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     let cell = std::sync::Arc::new(RuntimeAppCell::new(AppInstance { id: 7, app: TestRuntimeApps::from(query_app().await), surface_contexts: Default::default() }, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy()));
     let state = terminal_close_state(true, false, false,cx);
@@ -254,6 +262,7 @@ async fn instance_lifetime_close_preflight_and_shared_restore_preserve_exact_own
     {
         let mut instance = cell.instance.lock().unwrap();
         for _ in 0..200_000 {
+            renew_fixture_turn(cx);
             if instance.app.close_terminal_is_empty() { break; }
             let demand = instance.app.close_retirement_demands(4096).unwrap();
             let loan=cx.retained_grant();let _ = instance.app.close_step(cx,loan).unwrap();
@@ -276,13 +285,12 @@ async fn instance_lifetime_close_preflight_and_shared_restore_preserve_exact_own
 #[test]
 fn instance_lifetime_close_contended_pump_keeps_exact_outcome_source() {
     let mut original_caller=semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original full-body dispatch caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=(||{
-    use super::super::*;
     let fixture: Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🎭️actor/🚪️lifetime/🚨️fault.fixture.json")).unwrap();
     let state = terminal_close_state(true, false, false,cx);
     let job = RuntimeCloseCleanupJob { state: Some(std::sync::Arc::downgrade(&state)), instance_id: 7, progress: None, contended: false, publication: semio_plugin_job::reserved_job_outcomes::CleanupPublication::new(), closing: false };
     let params = semio_framework_job_worker_authority::BatchDriveConfig { retained: semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close, site: "exact-close-source-law", stage: semio_framework_job::InteractiveStage::InteractiveStep, fuel_per_step: 1, step_budget_us: 500 };
     let mut session = admit_fixture_session(job, params,cx);
-    session.step_on_original_caller(cx).unwrap();
+    for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){renew_fixture_turn(cx);let poll=cx.with_original_native_weak_parent(&state,|cx|session.step_on_original_caller(cx)).unwrap();if matches!(poll,semio_framework_job_worker::WorkerJobPoll::Outcome|semio_framework_job_worker::WorkerJobPoll::Terminal){break}}
     assert!(session.checkout_outcome());
     assert!(session.take_checked_out_retained_step_receipt().is_some());
     assert!(matches!(session.checked_out_outcome(), Ok(Some(semio_framework_job::JobOutcomeView::Complete { .. }))));
@@ -310,7 +318,7 @@ fn instance_lifetime_close_contended_pump_keeps_exact_outcome_source() {
     pump.outcome_pending = false;
     if let Some(session) = pump.session.as_mut() {
         session.begin_close();
-        close_fixture_session(session,cx);
+        cx.with_original_native_weak_parent(&state,|cx|{close_fixture_session(session,cx);Ok(())}).expect("the contended session closes under its weak parent");
     }
     pump.session = None;
     pump.terminal = false;
@@ -327,6 +335,7 @@ async fn close_lease_app(runtime: &semio_plugin_reactor_lifecycle::life_instance
 
 fn drive_close_lease(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, lease: &semio_plugin_reactor_lifecycle::life_instance_registry::instance_lifetime::PluginInstanceCloseLease<TestRuntimeApps>,cx:&mut semio_framework_job::StepContext<'_>) {
     for _ in 0..200_000 {
+        renew_fixture_turn(cx);
         if let Err(error) = semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(runtime,cx) {
             let entries = runtime.close_quarantine.borrow();
             let state = &entries.get(7).unwrap().state;
@@ -458,12 +467,21 @@ async fn cold_decoded_command(runtime: &semio_plugin_reactor_lifecycle::life_ins
 
 async fn run_ingress(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, seq: u64, ingress: semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress,cx:&mut semio_framework_job::StepContext<'_>) -> Vec<protocol::AppFrame> {
     let mut input = Some((seq, ingress));
-    let mut frames = Vec::new();
-    for _ in 0..100 {
-        let output = semio_plugin_runtime_exchange::exch_plugin_exchange::plugin_exchange(runtime, 7, input, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
-        for bytes in output.frames { frames.push(protocol::decode_app_frame(&bytes).await.unwrap()); }
-        input = output.retry_command;
-        if input.is_none() { return frames; }
+    let mut state = semio_plugin_runtime_ops::ops_ingress::OriginalCommandExchangeState::empty();
+    let mut seen: Vec<Vec<u8>> = Vec::new();
+    for _ in 0..4096 {
+        renew_fixture_turn(cx);
+        let output = semio_plugin_runtime_exchange::exch_plugin_exchange::plugin_exchange(runtime, 7, &mut input, &mut state, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
+        for bytes in output.frames { if !seen.contains(&bytes) { seen.push(bytes); } }
+        if state.applied {
+            if let Some((_, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner))) = input.as_mut() {
+                for _ in 0..4096 { if cx.with_original_retirement(|cx| owner.close_original_step(cx)).expect("the applied command closes its decoded owner") { break; } }
+            }
+            input.take();
+            let mut frames = Vec::new();
+            for bytes in seen { frames.push(protocol::decode_app_frame(&bytes).await.unwrap()); }
+            return frames;
+        }
     }
     panic!("fixed local query command did not leave ingress");
 }
@@ -515,6 +533,7 @@ async fn local_interaction_cold_transaction_receipts_and_encoded_route_rejection
     drop(cell);
     semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, 7).await.unwrap();
     for _ in 0..200_000 {
+        renew_fixture_turn(cx);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
         if runtime.close_quarantine.borrow().get(7).is_none() { break; }
         std::thread::yield_now();
@@ -540,6 +559,7 @@ async fn a_merge_archive_command_is_admitted_under_its_own_sequence_on_both_rout
     drop(cell);
     semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, 7).await.unwrap();
     for _ in 0..200_000 {
+        renew_fixture_turn(cx);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
         if runtime.close_quarantine.borrow().get(7).is_none() { break; }
         std::thread::yield_now();
@@ -565,7 +585,7 @@ async fn query_app() -> VcsArtifactApp<TestApp> {
     let mut receiving = original_receiving_recipient();
     install_original_interaction_owners(&mut interaction, &mut receiving);
     let mut app = interaction_app_raw(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
-    let mut previous = std::mem::replace(&mut app.stores.interaction_store,  Box::new(interaction));
+    let mut previous = std::mem::replace(&mut app.stores.interaction_store, semio_plugin_store_lifecycle::original_store_genesis::OriginalStoreSlot::from_original(Box::new(interaction))).into_original();
     previous.close_owned_unscheduled().unwrap();
     assert!(previous.close_owned_terminal_is_empty());
     app.bind_instance_id(7).await;
@@ -587,6 +607,7 @@ async fn local_interaction_registered_query_channel_continuation_ack_and_close()
     let mut received_receipt = 0;
     let mut ephemeral = 0;
     for _ in 0..200_000 {
+        renew_fixture_turn(cx);
         if pending.is_empty() {
             let (next, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
             if let Some((instance, batch)) = next {
@@ -629,6 +650,7 @@ async fn local_interaction_registered_query_channel_continuation_ack_and_close()
     drop(cell);
     semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, 7).await.unwrap();
     for _ in 0..200_000 {
+        renew_fixture_turn(cx);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
         if runtime.close_quarantine.borrow().get(7).is_none() { break; }
         std::thread::yield_now();

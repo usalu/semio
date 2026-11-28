@@ -1,7 +1,7 @@
 //! 🏁️ Exercises the retained publisher's stale-root recovery through retirement and a subsequent commit.
 
 use semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::{test_retained_stale_publication_boundary, test_retained_stale_window_publication};
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestApp;
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestApp;
 use semio_plugin_tests_05::publication_window_owner::{Mutation, Owner};
 use semio_plugin_window_config::WindowConfigOwner;
 

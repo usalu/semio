@@ -57,7 +57,7 @@ use semio_plugin_window_config::WindowConfigOwner;
 use semio_plugin_window_config::WindowConfigReplaceMutation;
 use semio_plugin_window_kits::WindowKit;
 use semio_plugin_window_transient::window_transient::WindowTransientOwner;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{KEYED_WINDOW_BODY_KEY, KeyedTestApp, TestApp, TestCommand, app_maintenance_turn, apply_test_mutations, interaction_app_raw, keyed_pick_carrier_scope, keyed_test_registry, meta, new_test_child, original_publication_turn, reactor_native_budget, test_child_dialect};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{KEYED_WINDOW_BODY_KEY, KeyedTestApp, TestApp, TestCommand, app_maintenance_turn, apply_test_mutations, interaction_app_raw, keyed_pick_carrier_scope, keyed_test_registry, meta, new_test_child, original_publication_turn, reactor_native_budget, test_child_dialect};
 use semio_ui_contract::*;
 use semio_framework::*;
 use semio_framework::kernel::*;
@@ -85,12 +85,12 @@ use serde_json::json;
 use semio_framework_artifact_reference::ArtifactRef;
 use pack::snapshot::ArtifactPack;
 use semio_os_kernel::os_store::backbone::Backbone;
-use semio_os_kernel::{MemberFactory, SpaceMember};
+use semio_os_kernel::{MemberFactory, ReferenceSpaceMember as _, SpaceMember};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::TestSnapshot;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_slot_children::SetSlotChildren;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::TestMutation;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 
     mod local_interaction_dispatch {
         include!("../../🕹️interaction/📡️live/📨️dispatch/🧪️tests/📨️dispatch/🦀️.rs");
@@ -132,40 +132,79 @@ use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::Tes
                 .await,
         )
         .await;
-        AppActionRegistry::from_definition(&manifest.definition)
+        let registry = AppActionRegistry::from_definition(&manifest.definition);
+                registry
+    }
+
+    struct NativeResultWire{token:semio_framework_actor::typed_operation_page::TypedOperationResultToken,lane:TypedOperationResultLane,target:String,wire:Vec<u8>}
+    impl NativeResultWire{
+        fn close(self,grant:semio_framework_value::RetainedCloneGrant)->semio_framework_actor::typed_operation_page::TypedOperationResultToken{let token=self.token;let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new((self.target,self.wire)).unwrap_or_else(|_|panic!("original renderer destination supports controlled retirement"));for _ in 0..100_000{if owner.terminal_is_empty(){return token;}let(step,heap)=semio_framework_value::testing::fx(grant,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::testing::settled(owner.step(grant.maximum_copy_bytes,effect)).result.expect("original renderer destination paid closure")));let p=step.progress();assert!(p.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert_ne!(p,Default::default(),"original renderer destination closure stalled");}panic!("original renderer destination did not close")}
+        fn bytes(&self)->&[u8]{&self.wire[semio_framework_actor::typed_operation_page::TYPED_OPERATION_RESULT_HEADER_BYTES..]}
+        fn decode(target:String,wire:Vec<u8>)->Self{use semio_framework_actor::typed_operation_page::TypedOperationResultPage as Page;let body=wire.strip_prefix(Page::RENDERER_PAGE_MAGIC).expect("actual original renderer page magic");assert!(body.len()>=30);let token=semio_framework_actor::typed_operation_page::TypedOperationResultToken{receiver:u32::from_le_bytes(body[..4].try_into().unwrap()),operation:u64::from_le_bytes(body[4..12].try_into().unwrap()),generation:u64::from_le_bytes(body[12..20].try_into().unwrap()),sequence:u32::from_le_bytes(body[20..24].try_into().unwrap()),attempt:body[24]};let lane=match body[25]{0=>TypedOperationResultLane::Artifact,1=>TypedOperationResultLane::Config,2=>TypedOperationResultLane::Draft,3=>TypedOperationResultLane::Presence,4=>TypedOperationResultLane::Transient,5=>TypedOperationResultLane::Child,6=>TypedOperationResultLane::Effect,7=>TypedOperationResultLane::Event,8=>TypedOperationResultLane::Ui,9=>TypedOperationResultLane::Download,10=>TypedOperationResultLane::Terminal,11=>TypedOperationResultLane::Fault,12=>TypedOperationResultLane::Interaction,13=>TypedOperationResultLane::WindowTransient,14=>TypedOperationResultLane::WindowConfig,15=>TypedOperationResultLane::Diagnostic,_=>panic!("original renderer lane is outside its closed ABI")};assert_eq!(body.len(),30+u32::from_le_bytes(body[26..30].try_into().unwrap())as usize);Self{token,lane,target,wire}}
+    }
+    fn receive_native_result_pages<PA:semio_plugin_reactor_app::PluginApp>(runtime:&semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,cx:&mut semio_framework_job::StepContext<'_>)->(Vec<NativeResultWire>,bool){let mut effects=Vec::new();let pending=semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,semio_plugin_runtime_ops::ops_typed_operations::TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM,cx).expect("actual original native renderer receiving");let pages=effects.into_iter().map(|effect|match effect{Effect::SendMessage{target:semio_framework::kernel::MessageEndpoint::Shell{instance},payload}=>NativeResultWire::decode(instance.0,payload),_=>panic!("original native result publisher emitted an unrelated effect")}).collect();(pages,pending)}
+
+    struct AdmittedTyped { effects_empty: bool, mutations_empty: bool, effects: String, operation: Option<u64>, output: String }
+
+    /// 🎟️ Admits one typed command through the actual retained typed ingress under its persistent caller and pays the admission source's close.
+    async fn admit_typed_command<M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<KeyedTestApp, M>, command: TestCommand, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<AdmittedTyped, semio_framework_job::OriginalTurnFailure> {
+        semio_framework_job::testkit::issue_initiating_event(cx, semio_plugin_testing_laws::OriginalFixtureCaller::event_stock())?;
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
+        artifact_app_laws::ensure_fixture_cancellation_issuer(app, cx)?;
+        let mut source = semio_plugin_instance_app::OriginalTypedCommand::<KeyedTestApp>::default();
+        let mut command = Some(Box::new(command));
+        let mut metadata = Some(meta.clone());
+        let mut admitted = None;
+        for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant)?;
+            semio_framework_job::testkit::renew_payload_page_grant(cx);
+            let grant = app.mounted_policy.preparation;
+            let mut result = None;
+            cx.with_retained_loan(grant, |same| { result = semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source, &mut command, &mut metadata, identity, same))?; Ok(()) })?;
+            if result.is_some() { admitted = result; break; }
+            app_maintenance_turn(app, cx).expect("the typed fixture ingress maintenance turn");
+        }
+        let result = admitted.ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "typed fixture ingress exceeded its authored turn bound"))?;
+        let summary = AdmittedTyped { effects_empty: result.requested_effects.is_empty(), mutations_empty: result.mutations.is_empty(), effects: format!("{:?}", result.requested_effects), operation: result.output.get("operationId").and_then(semio_framework_value::DslValue::as_str).and_then(|id| id.parse::<u64>().ok()), output: format!("{:?}", result.output) };
+        let mut pending = Some(result);
+        let mut active = None;
+        let close = app.mounted_policy.close;
+        assert!(artifact_app_laws::retire_fixture_owned(&mut pending, &mut active, close, cx).expect("original invocation result retires through its unchanged caller"));
+        for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+            if !source.pending() { break; }
+            cx.with_retained_loan(close, |same| same.with_original_retirement(|same| source.close_step(same)))?;
+        }
+        Ok(summary)
     }
 
     #[semio_framework_async_macros::async_test]
     async fn retained_child_group_publishes_one_acknowledged_parent_child_gesture_and_retires() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
 
-        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
-        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
-        let identity_started = std::time::Instant::now();
-        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
-            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
-        };
-        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+        let mounted_policy = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
 
 use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactReferenceText as _};
 
         let id = 41;
-        let mut app = VcsArtifactApp::<KeyedTestApp, TestMembers>::with_registry(KeyedTestApp, keyed_test_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
+        let mut app = VcsArtifactApp::<KeyedTestApp, TestMembers>::with_registry(KeyedTestApp, keyed_test_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
         app.bind_instance_id(id).await;
         let declared = ArtifactRef { artifact_id: "child-1".into(), dialect: test_child_dialect().await }.to_uri();
         apply_test_mutations(app.stores.test_store_mut().await, vec![TestMutation::SetSlotChildren(SetSlotChildren { children: vec![declared] })]).await.expect("the actual parent declares the exact member before registration");
-        let child = new_test_child("child-1").await.expect("construct child");
+        let mut child = new_test_child("child-1").await.expect("construct child");
+        child.set_owner(Some(store::OwnerRef { parent: ArtifactRef { artifact_id: app.stores.store.envelope().id.clone(), dialect: <KeyedTestApp as ArtifactApp>::DIALECT.into() }, slot: "slot".into(), child_id: "child-1".into() })).await;
         app.register_child("slot", "child-1", test_child_dialect().await, child, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child");
-        semio_plugin_testing_laws::artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 9 }, &ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect("admit retained child gesture");
+        admit_typed_command(&mut app, TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 9 }, &ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("admit retained child gesture");
 
-        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
+        let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::new(mounted_policy).expect("explicit test mounted owner policy");
         let cell = std::sync::Arc::new(semio_plugin_reactor_lifecycle::life_app_cell::RuntimeAppCell::new(AppInstance { id, app, surface_contexts: Default::default() }, runtime.mounted_policy));
         runtime.instances.borrow_mut().insert_admitted(id, cell.clone());
         let acknowledgement_fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🥇️tool-latest-wins.json")).expect("language-neutral result ACK fixture");
         let mut lanes = Vec::new();
         for turn in 0..100_000 {
-            if let Err(error) = semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime) {
+            artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).expect("fixture turn renewal");
+            semio_framework_job::testkit::renew_payload_page_grant(cx);
+            if let Err(error) = semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx) {
                 let pump = cell.maintenance_pump.lock().expect("failed maintenance pump");
                 panic!(
                     "{error:?}: turn={turn} status={} generation={} stalled={} entries={} session={} outcome={} rejected={} terminal={} pending={:?} closing={} faulted={}",
@@ -187,6 +226,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
             if let Some((receiver, output)) = output {
                 assert_eq!(receiver, id);
             }
+            let (native_pages, _) = receive_native_result_pages(&runtime, cx);
             {
                 for page in native_pages {
                     assert_ne!(page.lane, TypedOperationResultLane::Fault, "{}", String::from_utf8_lossy(page.bytes()));
@@ -197,27 +237,27 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                         {
                             let active = cell.instance.lock().expect("delayed ACK retained app");
                             assert!(active.app.has_pending_typed_operations());
-                            assert_eq!(active.app.typed_operation_result_state_for_test(delayed_token.operation), Some((delayed_token, TypedOperationResultLane::Child, true, true)));
+                            assert_eq!(active.app.tools.typed_operation_result_state_for_test(delayed_token.operation), Some((delayed_token, TypedOperationResultLane::Child, true, true)));
                         }
                         let maintenance_entries_before = cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed);
                         let pre_ack_polls = acknowledgement_fixture["resultAck"]["preAckPolls"].as_u64().unwrap();
                         for poll in 1..=pre_ack_polls {
                             let expected_entries = maintenance_entries_before + poll;
                             for _ in 0..100_000 {
-                                semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime).expect("delayed renderer ACK remains valid maintenance input wait");
+                                semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).expect("delayed renderer ACK remains valid maintenance input wait");
                                 plugin_job_yield_once().await;
                                 if cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= expected_entries {
                                     break;
                                 }
                             }
                             assert!(cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= expected_entries, "production maintenance callback must execute before counting one delayed ACK poll");
-                            let (output, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("delayed renderer ACK does not fault continuation");
-                            assert!(output.as_ref().and_then(|(_, output)| output.typed_operation_results.first()).is_none(), "presented result page must not be republished before an explicit retry deadline");
+                            let (_, _) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("delayed renderer ACK does not fault continuation");
+                            assert!(receive_native_result_pages(&runtime, cx).0.is_empty(), "presented result page must not be republished before an explicit retry deadline");
                         }
                         assert!(cell.maintenance_probe_entries.load(std::sync::atomic::Ordering::Relaxed) >= maintenance_entries_before + pre_ack_polls);
                         let input_waits_before_alignment = cell.maintenance_probe_input_waits.load(std::sync::atomic::Ordering::SeqCst);
                         for _ in 0..100_000 {
-                            semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime).expect("reach one processed exact ACK-wait maintenance stage");
+                            semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).expect("reach one processed exact ACK-wait maintenance stage");
                             plugin_job_yield_once().await;
                             if cell.maintenance_probe_input_waits.load(std::sync::atomic::Ordering::SeqCst) > input_waits_before_alignment
                                 && semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::RuntimeMaintenanceStatus::from_repr(cell.maintenance_status.load(std::sync::atomic::Ordering::SeqCst)) == semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::RuntimeMaintenanceStatus::Ready
@@ -229,7 +269,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                         assert!(cell.maintenance_probe_input_waits.load(std::sync::atomic::Ordering::SeqCst) > input_waits_before_alignment, "maintenance must process the presented result as an external input wait");
                         {
                             let active = cell.instance.lock().expect("stable delayed ACK retained app");
-                            assert_eq!(active.app.typed_operation_result_state_for_test(delayed_token.operation), Some((delayed_token, TypedOperationResultLane::Child, true, true)));
+                            assert_eq!(active.app.tools.typed_operation_result_state_for_test(delayed_token.operation), Some((delayed_token, TypedOperationResultLane::Child, true, true)));
                         }
                         assert_eq!(cell.maintenance_stalled_steps.load(std::sync::atomic::Ordering::SeqCst), 0);
                         semio_plugin_runtime_ops::ops_typed_operations::plugin_acknowledge_typed_operation_result(&runtime, delayed_token).await.expect("delayed exact retained result ACK");
@@ -247,36 +287,36 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
             }
             plugin_job_yield_once().await;
         }
-        assert!(lanes.contains(&TypedOperationResultLane::Child));
+        assert!(lanes.contains(&TypedOperationResultLane::Child), "lanes {lanes:?}");
         assert!(lanes.contains(&TypedOperationResultLane::Terminal));
         {
             let mut active = cell.instance.lock().expect("live runtime app");
             assert!(!active.app.has_pending_typed_operations());
             assert_eq!(active.app.snapshot().expect("parent snapshot").count, 9);
-            let TestMembers::Child(child) = &mut active.app.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("live child").member;
+            let TestMembers::Child(child) = &mut active.app.child_composition.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("live child").member;
             assert_eq!(child.snapshot().expect("child snapshot").count, 9);
 
-            let admitted = active.app.dispatch_action("undo", None, &ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }, &mut identity).await.expect("undo retained group");
+            let admitted = active.app.handle_action("undo", &mut None, &mut Some(ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("undo retained group").expect("undo admits its reserved job");
             let undone = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("undo reserved-job commit");
             artifact_app_laws::settle_registered_typed_operation(&mut active.app, id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("undo publication");
             let skipped: Vec<String> = undone.diagnostics.iter().map(|diagnostic| diagnostic.message.clone()).collect();
             assert!(skipped.is_empty(), "the group undo skips no member of its own gesture: {skipped:?}");
-            assert_eq!(active.app.snapshot().expect("undone parent snapshot").count, 0, "the parent's edit of the gesture is undone with its group (parent tail group {:?})", store::SpaceMember::tail_group_id(&*active.app.store).await);
-            let TestMembers::Child(child) = &mut active.app.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("undone child").member;
+            assert_eq!(active.app.snapshot().expect("undone parent snapshot").count, 0, "the parent's edit of the gesture is undone with its group (parent tail group {:?})", store::SpaceMember::tail_group_id(&*active.app.stores.store).await);
+            let TestMembers::Child(child) = &mut active.app.child_composition.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("undone child").member;
             assert_eq!(child.snapshot().expect("undone child snapshot").count, 0);
 
-            let admitted = active.app.dispatch_action("redo", None, &ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }, &mut identity).await.expect("redo retained group");
+            let admitted = active.app.handle_action("redo", &mut None, &mut Some(ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None }), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("redo retained group").expect("redo admits its reserved job");
             semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("redo reserved-job commit");
             artifact_app_laws::settle_registered_typed_operation(&mut active.app, id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("redo publication");
             assert_eq!(active.app.snapshot().expect("redone parent snapshot").count, 9);
-            let TestMembers::Child(child) = &mut active.app.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("redone child").member;
+            let TestMembers::Child(child) = &mut active.app.child_composition.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("redone child").member;
             assert_eq!(child.snapshot().expect("redone child snapshot").count, 9);
         }
         let retired = std::sync::Arc::downgrade(&cell);
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.expect("begin runtime destroy");
         for _ in 0..100_000 {
-            semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime).expect("drive exact runtime close");
+            semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).expect("drive exact runtime close");
             if runtime.close_quarantine.borrow().get(id).is_none() {
                 break;
             }
@@ -311,37 +351,34 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
     #[semio_framework_async_macros::async_test]
     async fn typed_ladder_never_hands_a_guest_interaction_verb_to_the_host_on_any_turn() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
-        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
-        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
-        let mut publication_caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(7),mounted_policy.preparation,||Some(0),u64::MAX,4096);
-        let identity_started = std::time::Instant::now();
-        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
-            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
-        };
-        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
-
+        let mounted_policy = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();
+        
         let id = 47u32;
-        let mut app = VcsArtifactApp::<KeyedTestApp>::with_registry(KeyedTestApp, keyed_pick_test_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut identity).await.expect("the reference snapshot births");
+        let mut app = VcsArtifactApp::<KeyedTestApp>::with_registry(KeyedTestApp, keyed_pick_test_registry().await, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), mounted_policy, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("the reference snapshot births");
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
         app.bind_instance_id(id).await;
         let meta = ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None };
         let outcome: Result<(), String> = async {
-            let admitted = semio_plugin_testing_laws::artifact_app_laws::dispatch_original_fixture_command(&mut app, &TestCommand::PickItem { id: "item-1".into() }, &meta, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.map_err(|error| format!("admit the pick: {error:?}"))?;
-            if !admitted.requested_effects.is_empty() || !admitted.mutations.is_empty() {
-                return Err(format!("the admitting result of a typed command carries no effect and no mutation: {:?}", admitted.requested_effects));
+            let admitted = admit_typed_command(&mut app, TestCommand::PickItem { id: "item-1".into() }, &meta, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("admit the pick: {error:?}"))?;
+            if !admitted.effects_empty || !admitted.mutations_empty {
+                return Err(format!("the admitting result of a typed command carries no effect and no mutation: {}", admitted.effects));
             }
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+            let mut ownership_receipts = Vec::new();
+            artifact_app_laws::retain_original_ownership_receipts(&mut app, mounted_policy, &mut ownership_receipts).map_err(|error| format!("admission receipts: {error:?}"))?;
             let (mut turns, mut lanes, mut progress_units, mut completions) = (0usize, Vec::new(), Vec::new(), 0usize);
             while app.has_pending_typed_operations() {
                 if std::time::Instant::now() >= deadline {
                     return Err(format!("the pick did not retire within 30 s: turns={turns} lanes={lanes:?}"));
                 }
                 app_maintenance_turn(&mut app,cx).map_err(|error| format!("maintenance: {error:?}"))?;
-                original_publication_turn(&mut app,&mut identity,&mut publication_caller,mounted_policy.maintenance).map_err(|error| format!("turn {turns}: {error:?}"))?;
+                artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0).map_err(|error| format!("renew {turns}: {error:?}"))?;semio_framework_job::testkit::renew_payload_page_grant(cx);cx.with_retained_loan(mounted_policy.preparation, |same| semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), same)).map_err(semio_framework_job::OriginalTurnFailure::from)).map_err(|error| format!("turn {turns}: {error:?}"))?;artifact_app_laws::retain_original_ownership_receipts(&mut app, mounted_policy, &mut ownership_receipts).map_err(|error| format!("receipts {turns}: {error:?}"))?;
                 turns += 1;
                 while let Some(mut page) = semio_plugin_testing_laws::artifact_app_laws::take_fixture_result_page(&mut app,id,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation).expect("original fixture page presentation") {
                     if page.lane == TypedOperationResultLane::Fault {
-                        return Err(format!("turn {turns}: fault page {}", String::from_utf8_lossy(page.bytes())));
+                        let text = String::from_utf8_lossy(page.bytes()).into_owned();
+                        semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close);
+                        return Err(format!("turn {turns}: fault page {text}"));
                     }
                     lanes.push(page.lane);
                     if !app.acknowledge_typed_operation_result(semio_plugin_testing_laws::artifact_app_laws::close_fixture_result_page(&mut page,semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().close)).map_err(|error| format!("ack: {error:?}"))? {
@@ -396,8 +433,8 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                 other => return Err(format!("the carrier's own window body survives the merge: {other:?}")),
             }
             let Some(leftover) = progress.leftover.as_ref() else { return Err("the folded verb's leftover InteractionView rides the Ui progress unit".into()) };
-            if leftover.operation != admitted.output.get("operationId").and_then(semio_framework_value::DslValue::as_str).and_then(|id| id.parse::<u64>().ok()).unwrap_or(u64::MAX) {
-                return Err(format!("the leftover is tagged with the operation that folded it: {} vs {:?}", leftover.operation, admitted.output));
+            if leftover.operation != admitted.operation.unwrap_or(u64::MAX) {
+                return Err(format!("the leftover is tagged with the operation that folded it: {} vs {}", leftover.operation, admitted.output));
             }
             let ids = leftover.view.get("interactionView").and_then(|view| view.get("selectedIds")).and_then(semio_framework_value::DslValue::as_array).ok_or_else(|| format!("leftover shape: {leftover:?}"))?;
             if !ids.iter().any(|id| id.as_str() == Some("item-1")) {
@@ -412,7 +449,6 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
         .await;
         semio_plugin_testing_laws::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),cx).expect("original contract fixture paid terminal close");
         outcome.expect("typed-ladder per-turn fold law");
-        publication_caller.retire(mounted_policy.close);
 
     
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result

@@ -5,6 +5,13 @@
   "sourceRoot": "✏️s/🧪️tests/🏘️plugin-composition",
   "projectType": "library",
   "tags": ["scope:s", "type:test"],
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/🎚️renderer-contract/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "test": {
       "executor": "repo:script",

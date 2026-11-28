@@ -28,7 +28,7 @@ pub fn encode_pdf(snapshot: &PdfSnapshot) -> PResult<Vec<u8>> {
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn encode_pdf_with(snapshot: &PdfSnapshot, options: &EncodeOptions) -> PResult<Vec<u8>> {
     let graph = PreparedPdfGraph::from_snapshot(snapshot, options)?;
-    Ok(serialize_document(&graph.version, &graph.objects, &graph.trailer, &graph.write))
+    serialize_document(&graph.version, &graph.objects, &graph.trailer, &graph.write)
 }
 
 pub struct PreparedPdfGraph<'a> {

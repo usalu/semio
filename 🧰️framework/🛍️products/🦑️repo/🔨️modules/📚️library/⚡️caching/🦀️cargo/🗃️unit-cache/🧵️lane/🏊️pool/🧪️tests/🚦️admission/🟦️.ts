@@ -24,7 +24,7 @@ const lanes=(rows:readonly Record<string,unknown>[]):PoolLaneV1[]=>rows.map(row=
 test("the production rules and the Python oracle reach the verdict of every corpus case",()=>{
  const run=spawnSync(requireTestToolV1("python"),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
  const verdicts=JSON.parse(run.stdout);
- for(const[index,row]of corpus.acquire.entries()){const choice=planPoolAcquireV1(lanes(row.lanes),row.request,row.bounds);expect(choice,row.id+" production").toEqual(row.expect);expect(verdicts.acquire[index],row.id+" oracle").toEqual(row.expect);}
+ for(const[index,row]of corpus.acquire.entries()){const choice=planPoolAcquireV1(lanes(row.lanes),row.request,row.bounds);expect(choice,row.id+" production").toEqual(row.expect as typeof choice);expect(verdicts.acquire[index],row.id+" oracle").toEqual(row.expect);}
  for(const[index,row]of corpus.duplicates.entries()){expect(planPoolDuplicatesV1(lanes(row.lanes),row.requested),row.id+" production").toEqual(row.expect);expect(verdicts.duplicates[index],row.id+" oracle").toEqual(row.expect);}
  for(const[index,row]of corpus.trim.entries()){expect(planPoolTrimV1(lanes(row.lanes),row.bounds,{requested:row.requested,pressure:row.pressure}),row.id+" production").toEqual(row.expect);expect(verdicts.trim[index],row.id+" oracle").toEqual(row.expect);}
  for(const[index,row]of corpus.admission.entries()){expect(planLaneAdmissionV1(row.candidates,row.shortage),row.id+" production").toEqual(row.expect);expect(verdicts.admission[index],row.id+" oracle").toEqual(row.expect);}

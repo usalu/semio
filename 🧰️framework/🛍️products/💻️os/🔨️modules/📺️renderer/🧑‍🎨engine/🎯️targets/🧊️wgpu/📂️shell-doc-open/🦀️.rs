@@ -10,7 +10,7 @@ use semio_renderer_wgpu_shell_directory::DirectoryState;
 use semio_renderer_wgpu_shell_docs::DocumentState;
 use semio_renderer_wgpu_shell_plugins::PluginState;
 use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, settings_text_row};
-use semio_renderer_wgpu_shell_surfaces::{OpenedFile, PickedImport, ShellDetached};
+use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedImport, ShellDetached};
 use semio_renderer_wgpu_shell_sync::{Phase, ShellHubDocumentSeed, ShellPreparedDocumentOpen, SyncState};
 #[cfg(not(target_arch = "wasm32"))]
 use protocol::os_directory::client::InstalledServiceContributionV1;
@@ -24,7 +24,7 @@ use semio_os_kernel::os_directory::schema::{DocumentExecutionTargetLeaseFieldsV1
 use semio_renderer_wgpu_host_base::host_io_call;
 use semio_renderer_wgpu_program_bridge::ProgramBridgeEntry;
 use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
-use semio_ui_locale::Label;
+use semio_ui_locale::{Label, Locale};
 use semio_framework_value::DslValue;
 use serde::Deserialize;
 use std::collections::VecDeque;

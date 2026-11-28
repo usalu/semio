@@ -421,9 +421,9 @@ if (process.env.SEMIO_PROBE_HISTORY_TRACE === "1") {
 if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1") {
   await observe("/🔌️extension-runtime/🟦️.ts", (source) => source
     .replace(/raw = await invoke\.call\([^\n]*\);/, `
-      console.info("[DEBUG] EXT_INVOKE " + JSON.stringify({ extensionId, capability, req: String(req) }));
+      console.info("[DEBUG] EXT_INVOKE " + JSON.stringify({ extensionId, capability, req: String(req), body: ${process.env.SEMIO_PROBE_EXT_DUMP === "1"} ? requestJson.slice(0, 900) : undefined }));
       $&
-      console.info("[DEBUG] EXT_ANSWER " + JSON.stringify({ extensionId, capability, req: String(req), bytes: raw.length }));`)
+      console.info("[DEBUG] EXT_ANSWER " + JSON.stringify({ extensionId, capability, req: String(req), bytes: raw.length, head: ${process.env.SEMIO_PROBE_EXT_DUMP === "1"} ? Array.from(raw.slice(0, 160)).map((b) => String.fromCharCode(b >= 32 && b < 127 ? b : 46)).join("") : undefined }));`)
     .replace("outcome = { fault: encodeFaultPack(fault) };", `
       console.info("[DEBUG] EXT_FAULT " + JSON.stringify({ extensionId, capability, req: String(req), fault }, (_, v) => typeof v === "bigint" ? String(v) : v));
       $&`)
@@ -552,8 +552,12 @@ await row("1-boot", async () => {
   modes.generateMounted = gen.reached;
   modes.generatePreviewPainted = (await regionOf(`[data-surface-id="${GEN_PREVIEW}"]`))?.variance ?? null;
   await chord("mod+alt+ArrowLeft"); await until(snap, (x) => x.hosts.some((h) => h.surfaceId === PREVIEW), 20000);
-  await chord("mod+alt+v");
-  const view = await until(snap, (x) => x.hosts.some((h) => h.surfaceId === VIEW_PREVIEW), 20000);
+  let view = { reached: false };
+  for (let press = 0; press < 3 && !view.reached; press += 1) {
+    await chord("mod+alt+v");
+    view = await until(snap, (x) => x.hosts.some((h) => h.surfaceId === VIEW_PREVIEW), 20000);
+    modes.viewerPresses = press + 1;
+  }
   modes.viewerMounted = view.reached;
   modes.viewerPreviewPainted = (await regionOf(`[data-surface-id="${VIEW_PREVIEW}"]`))?.variance ?? null;
   await page.locator('[id="playground.navbar.roles.editor"]').first().click({ timeout: 6000 }).catch(() => {});

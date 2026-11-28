@@ -136,7 +136,7 @@ semio_plugin::app_commands! {
     /// (`command_id()`) and the `dsl` wire keyword (the kebab `#[dsl(key = ..)]` the codec uses) — copied
     /// verbatim from the pre-migration `Process3dCommand`/`command_id()` match. **Row order is the binary
     /// variant ordinal: appending is safe, reordering is a wire-format break.**
-    pub enum Process3dCommand for Process3dSnapshot, Process3dMutation, Process3dConfig, Process3dConfigMutation, ctx = Process3dDispatchCtx {
+    pub enum Process3dCommand for Process3dSnapshot, Process3dMutation, Process3dConfig, Process3dConfigMutation, ctx = Process3dDispatchCtx<'_> {
         "setSnapshot" as "document" => set_snapshot::SetDocument,
         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
         "addStep" as "add-step" => add_step::AddStep,

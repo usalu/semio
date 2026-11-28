@@ -9,13 +9,13 @@ export type BenchToolV1="nx"|"bazel";
 /** 🌳️ What an objective is measured with: one implementation, or `neutral` for a command that does not depend on it. */
 export type BenchSloToolV1=BenchToolV1|"neutral";
 /** 🌰️ The kinds of probe. */
-export type BenchKindV1="cli-help"|"noop"|"edit"|"peer"|"graph"|"cache"|"concurrency"|"planning"|"fleet";
+export type BenchKindV1="cli-help"|"noop"|"edit"|"peer"|"graph"|"cache"|"concurrency"|"planning"|"fleet"|"open";
 /** 🌴️ The path a command takes: one process per command, or the resident service. */
 export type BenchLaneV1="oneshot"|"resident";
 /** 🌵️ What a probe measures. */
-export type BenchMetricV1="wallMs"|"startMs"|"greenMs"|"peakRssBytes"|"hitRatio"|"makespanMs"|"maxUnrelatedWaitMs"|"speedup"|"queueMs"|"graphMs"|"executeMs"|"executedActions"|"inferredProjects"|"closuresVerified"|"closuresReused"|"staleFacts"|"swapBytes"|"availableBytes"|"oomKills"|"storeBytes"|"divergentWrites"|"offloadMs"|"fallbackMs"|"offloadedUnits"|"capacityBreaches"|"reservedBytes"|"firstTaskMs"|"readyRatio";
+export type BenchMetricV1="wallMs"|"startMs"|"greenMs"|"peakRssBytes"|"hitRatio"|"makespanMs"|"maxUnrelatedWaitMs"|"speedup"|"queueMs"|"graphMs"|"executeMs"|"executedActions"|"inferredProjects"|"closuresVerified"|"closuresReused"|"staleFacts"|"swapBytes"|"availableBytes"|"oomKills"|"storeBytes"|"divergentWrites"|"offloadMs"|"fallbackMs"|"offloadedUnits"|"capacityBreaches"|"reservedBytes"|"firstTaskMs"|"readyRatio"|"fuelPerSecond"|"fuelSpent";
 /** 🌲️ The unit a metric is measured in. */
-export type BenchUnitNameV1="ms"|"bytes"|"ratio"|"count";
+export type BenchUnitNameV1="ms"|"bytes"|"ratio"|"count"|"rate";
 /** 🌶️ How the samples of a series are condensed to one number. */
 export type BenchStatisticV1="min"|"p50"|"p95"|"p99"|"max"|"mean";
 /** 🌷️ The verdict of an objective: `warn` met the gate but not the goal, `recorded` has neither. */
@@ -190,7 +190,7 @@ export function benchSloIssuesV1(value:unknown):string[]{
  }
  for(const probe of set.probes){
   const need=(field:keyof BenchProbeV1,wanted:boolean)=>{if((probe[field]!==undefined)!==wanted)found.push(`${probe.id}: ${field} ${wanted?"is required":"is not allowed"} for ${probe.kind}`);};
-  const planning=probe.kind==="planning";need("target",probe.kind==="noop"||probe.kind==="graph"||probe.kind==="cache"||probe.kind==="peer"||planning&&probe.unit===undefined);need("unit",probe.kind==="edit"||probe.kind==="peer"||planning&&probe.target===undefined);if(probe.peer!==undefined&&!planning)found.push(`${probe.id}: peer is only allowed for planning`);need("workload",probe.kind==="concurrency");need("scenario",probe.kind==="fleet");need("sessions",probe.kind==="concurrency");need("lane",probe.kind==="noop"||probe.kind==="edit"||probe.kind==="peer"||probe.kind==="graph"||planning);
+  const planning=probe.kind==="planning";need("target",probe.kind==="noop"||probe.kind==="graph"||probe.kind==="cache"||probe.kind==="peer"||planning&&probe.unit===undefined);need("unit",probe.kind==="edit"||probe.kind==="peer"||planning&&probe.target===undefined);if(probe.peer!==undefined&&!planning)found.push(`${probe.id}: peer is only allowed for planning`);need("workload",probe.kind==="concurrency");need("scenario",probe.kind==="fleet"||probe.kind==="open");need("sessions",probe.kind==="concurrency");need("lane",probe.kind==="noop"||probe.kind==="edit"||probe.kind==="peer"||probe.kind==="graph"||planning);
   if(probe.unit!==undefined&&!units.has(probe.unit))found.push(`${probe.id}: unknown unit ${probe.unit}`);
   if(probe.lane==="resident"&&(probe.kind==="graph"||probe.kind==="planning"))found.push(`${probe.id}: a ${probe.kind} probe has no resident lane`);
   if(probe.cold&&probe.kind!=="graph"&&probe.kind!=="noop"&&probe.kind!=="planning")found.push(`${probe.id}: only a graph, planning or no-op probe can be cold`);
@@ -207,7 +207,7 @@ export function benchSloIssuesV1(value:unknown):string[]{
   if(slo.goal!==null&&slo.gate===null)found.push(`${slo.id}: a goal needs a gate`);
   if(slo.goal!==null&&slo.gate!==null&&(slo.direction==="lower"?slo.goal>slo.gate:slo.goal<slo.gate))found.push(`${slo.id}: the goal lies beyond the gate`);
   if(slo.enforcement==="blocking"&&slo.gate===null)found.push(`${slo.id}: a blocking objective needs a gate`);
-  const neutral=probe.kind==="cli-help"||probe.kind==="fleet";if(slo.tools.includes("neutral")!==neutral||neutral&&slo.tools.length!==1)found.push(`${slo.id}: neutral belongs to cli-help and fleet probes only`);
+  const neutral=probe.kind==="cli-help"||probe.kind==="fleet"||probe.kind==="open";if(slo.tools.includes("neutral")!==neutral||neutral&&slo.tools.length!==1)found.push(`${slo.id}: neutral belongs to cli-help, fleet and open probes only`);
  }
  return found;
 }
@@ -243,12 +243,14 @@ export function benchMarkersV1(tool:BenchSloToolV1):readonly RegExp[]{return (po
 
 const text=(set:BenchSloSetV1,key:string,language:"en"|"de")=>set.labels[key]?.[language]??key;
 const trim=(value:number,digits:number)=>String(Number(value.toFixed(digits)));
-/** 🥧️ Formats a value for its metric: milliseconds with one decimal, bytes in MiB, the hit ratio as a percentage, other ratios with two decimals. */
+/** 🥧️ Formats a value for its metric: milliseconds with one decimal, bytes in MiB, the hit ratio as a percentage, guest fuel in millions, other ratios with two decimals. */
 export function benchFormatV1(metric:BenchMetricV1,value:number|null):string{
  if(value===null)return "-";
  if(metric==="hitRatio"||metric==="readyRatio")return `${trim(value*100,1)} %`;
  if(metric==="peakRssBytes"||metric==="swapBytes"||metric==="availableBytes"||metric==="storeBytes"||metric==="reservedBytes")return `${trim(value/1048576,1)} MiB`;
  if(metric==="speedup")return trim(value,2);
+ if(metric==="fuelPerSecond")return `${trim(value/1e6,2)} M/s`;
+ if(metric==="fuelSpent")return `${trim(value/1e6,1)} M`;
  if(metric==="executedActions"||metric==="inferredProjects"||metric==="closuresVerified"||metric==="closuresReused"||metric==="staleFacts"||metric==="oomKills"||metric==="divergentWrites"||metric==="offloadedUnits"||metric==="capacityBreaches")return Number.isInteger(value)?String(value):trim(value,2);
  return trim(value,value<10?2:1);
 }

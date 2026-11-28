@@ -41,6 +41,20 @@
       "owner": "Cargo.toml",
       "role": "product",
       "explicitContribution": false
+    },
+    {
+      "name": "semio-plugin-host-poll-events",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/📥️events/📦️packages/🦀️rust/Cargo.toml",
+      "owner": "Cargo.toml",
+      "role": "product",
+      "explicitContribution": false
+    },
+    {
+      "name": "semio-plugin-host-poll-session",
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/🎛️session/📦️packages/🦀️rust/Cargo.toml",
+      "owner": "Cargo.toml",
+      "role": "product",
+      "explicitContribution": false
     }
   ]
 }

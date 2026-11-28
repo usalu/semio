@@ -9197,6 +9197,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-os-identity",
  "semio-os-kernel",
  "semio-plugin",
  "semio-repo-test-host",
@@ -10740,6 +10741,7 @@ dependencies = [
  "semio-s-artifact-stdio-pdf-snapshot-2",
  "semio-ui-contract",
  "semio-ui-locale",
+ "serde",
  "serde_json",
 ]
 

@@ -76,12 +76,12 @@
                 Ok(0)
             }
 
-            fn close_step(&mut self, grant: store::RetainedCloneGrant) -> Result<store::RetainedCloneStep, store::os_store::owned_schema_decode::OwnedSchemaDecodeDiagnostic> {
-                if grant.maximum_items == 0 {
-                    return Ok(store::RetainedCloneStep::Progress(Default::default()));
+            fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> store::os_store::owned_schema_decode::ArtifactEnvelopeClosePoll {
+                if effect.grant().maximum_items == 0 {
+                    return semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Ok(store::RetainedCloneStep::Progress(Default::default())), work: 0 });
                 }
                 self.terminal = true;
-                Ok(store::RetainedCloneStep::Complete(Default::default()))
+                semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Ok(store::RetainedCloneStep::Complete(Default::default())), work: effect.performed_work() })
             }
 
             fn terminal_is_empty(&self) -> bool {
@@ -110,7 +110,7 @@
         assert!(app.ingest.envelope_field_decoder_retirements.is_empty());
         assert!(app.ingest.envelope_field_decoders.terminal_is_empty());
         assert_eq!(drops.load(std::sync::atomic::Ordering::SeqCst), 1);
-        assert_eq!(app.ladder_ctx().drive_envelope_field_decoder_returns(semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_capacity_bytes:0,maximum_release_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_depth:64},true).expect("close hierarchy observes exact terminal state"), PluginLifecycleStep::Complete(Default::default()));
+        assert_eq!(app.ladder_ctx().drive_envelope_field_decoder_returns(cx, semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_capacity_bytes:0,maximum_release_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_depth:64},true).expect("close hierarchy observes exact terminal state"), PluginLifecycleStep::Complete(Default::default()));
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
@@ -141,16 +141,17 @@
                 false
             }
 
-            fn close_step(&mut self, grant: store::RetainedCloneGrant) -> Result<store::RetainedCloneStep, semio_framework_value::ValueError> {
-                if grant.maximum_items == 0 {
-                    return Ok(store::RetainedCloneStep::Progress(Default::default()));
+            fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
+                let settled = |result, work| semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Ok(result), work });
+                if effect.grant().maximum_items == 0 {
+                    return settled(store::RetainedCloneStep::Progress(Default::default()), 0);
                 }
                 if self.remaining != 0 {
                     self.remaining -= 1;
-                    return Ok(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, ..Default::default() }));
+                    return settled(store::RetainedCloneStep::Progress(store::RetainedCloneProgress { copied_items: 1, ..Default::default() }), effect.performed_work());
                 }
                 self.terminal = true;
-                Ok(store::RetainedCloneStep::Complete(Default::default()))
+                settled(store::RetainedCloneStep::Complete(Default::default()), effect.performed_work())
             }
 
             fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
@@ -188,7 +189,7 @@
             Ok(ticket) => ticket,
             Err((_fault, mut owner)) => {
                 while !owner.terminal_is_empty() {
-                    let _ = owner.close_step(store::RetainedCloneGrant { maximum_items: 1, ..Default::default() }).expect("rejected completed owner bounded close");
+                    let _ = close_retained_owner(&mut *owner, "rejected completed owner bounded close");
                 }
                 panic!("app completed-record registry must admit one exact owner")
             }
@@ -210,7 +211,7 @@
             Err(fault) => assert_eq!(fault, store::os_store::owned_schema_decode::ArtifactEnvelopeCompletedRecordFault::Stale),
             Ok(mut owner) => {
                 while !owner.terminal_is_empty() {
-                    let _ = owner.close_step(store::RetainedCloneGrant { maximum_items: 1, ..Default::default() }).expect("unexpected completed owner bounded close");
+                    let _ = close_retained_owner(&mut *owner, "unexpected completed owner bounded close");
                 }
                 panic!("maintenance did not reclaim the exact completed record")
             }
@@ -218,7 +219,7 @@
         assert!(app.ingest.envelope_completed_record_retirements.is_empty());
         assert!(app.ingest.envelope_completed_records.terminal_is_empty());
         assert_eq!(drops.load(std::sync::atomic::Ordering::SeqCst), 1);
-        assert_eq!(app.ladder_ctx().drive_envelope_completed_record_returns(semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_capacity_bytes:0,maximum_release_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_depth:64},true).expect("close observes exact completed terminal state"), PluginLifecycleStep::Complete(Default::default()));
+        assert_eq!(app.ladder_ctx().drive_envelope_completed_record_returns(cx, semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_capacity_bytes:0,maximum_release_bytes:store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES,maximum_depth:64},true).expect("close observes exact completed terminal state"), PluginLifecycleStep::Complete(Default::default()));
         artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result

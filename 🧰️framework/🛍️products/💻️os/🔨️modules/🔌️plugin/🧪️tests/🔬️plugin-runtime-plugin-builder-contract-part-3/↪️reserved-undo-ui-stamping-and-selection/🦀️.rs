@@ -213,7 +213,7 @@
                 },
             )
             .expect("peer fixture fits fixed root");
-        semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::seed_presence_root(&mut app, peer_presence);
+        semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::seed_presence_root(&mut app, peer_presence);
 
         let item = TreeNode::try_new(
             "item-1",

@@ -27,7 +27,8 @@ impl RetireOwned for SvgWriteJob{
 }
 semio_framework_2d::physical_work_retirement!(SvgWriteRetirement,SvgWriteJob);
 fn escaped(out:&mut Fragment,at:&mut usize,value:&str)->Result<bool,std::fmt::Error>{let Some(c)=value.get(*at..).and_then(|value|value.chars().next())else{*at=0;return Ok(true);};if matches!(c,'\u{0}'..='\u{8}'|'\u{b}'|'\u{c}'|'\u{e}'..='\u{1f}'|'\u{fffe}'|'\u{ffff}'){return Err(std::fmt::Error);}*at+=c.len_utf8();match c{'&'=>out.write_str("&amp;")?,'"'=>out.write_str("&quot;")?,'<'=>out.write_str("&lt;")?,'>'=>out.write_str("&gt;")?,_=>out.write_char(c)?};Ok(false)}
-fn rgb(out:&mut Fragment,color:&[f64;4])->std::fmt::Result{write!(out,"rgb({},{},{})",color[0]*255.0,color[1]*255.0,color[2]*255.0)}
+/// 🎨️ SVG 1.1 `rgb()` takes integer channels: fractional channels make strict readers (Skia, resvg) drop the whole paint.
+fn rgb(out:&mut Fragment,color:&[f64;4])->std::fmt::Result{let channel=|value:f64|(value*255.0).round().clamp(0.0,255.0)as u8;write!(out,"rgb({},{},{})",channel(color[0]),channel(color[1]),channel(color[2]))}
 fn blend(value:&str)->&str{match value{"colorDodge"=>"color-dodge","colorBurn"=>"color-burn","hardLight"=>"hard-light","softLight"=>"soft-light",_=>value}}
 fn path(out:&mut Fragment,segment:&PathSegment)->std::fmt::Result{match segment{PathSegment::Move{to:[x,y]}=>write!(out,"M{x} {y} "),PathSegment::Line{to:[x,y]}=>write!(out,"L{x} {y} "),PathSegment::Quad{ctrl:[x1,y1],to:[x,y]}=>write!(out,"Q{x1} {y1} {x} {y} "),PathSegment::Cubic{ctrl1:[x1,y1],ctrl2:[x2,y2],to:[x,y]}=>write!(out,"C{x1} {y1} {x2} {y2} {x} {y} "),PathSegment::Arc{rx,ry,rotation,large_arc,sweep,to:[x,y]}=>write!(out,"A{rx} {ry} {rotation} {} {} {x} {y} ",u8::from(*large_arc),u8::from(*sweep)),PathSegment::Close=>out.write_str("Z ")}}
 fn png_error(error: PixelEditError) -> &'static str {

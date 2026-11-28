@@ -84,7 +84,7 @@ mod model_build_close;
 mod mounted_state_and_preparation;
 use mounted_state_and_preparation::{
     child_end, publish_visual_field, session_child_failure, session_pending, ChildEnd, MountedState,
-    SESSION_CLOSE_COPY_BYTES, SESSION_CLOSE_DEPTH, SESSION_CLOSE_RELEASE_BYTES,
+    SESSION_CLOSE_COPY_BYTES, SESSION_CLOSE_DEPTH, SESSION_CLOSE_RELEASE_BYTES, terminal_visual_state,
 };
 
 #[path = "🔁️mounted-state-step/🦀️.rs"]

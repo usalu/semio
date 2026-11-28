@@ -134,7 +134,7 @@ export function leaseTimeoutRefusalOfV1(error,depth=4){
 /** 🚧 The owner whose own source failed a read (`BUILD_SOURCE_UNPARSEABLE`, in the error or its causes): the source and the first line of the failure, and whether the replica has not settled (the source was written a moment ago); `undefined` for every other failure. A failure of one owner's source is a fact about that owner, never an unexpected failure of the service. @see ../../../🕸️graph/📥️inference/📦️project-nodes/🚧️source-failure/🟨️.mjs */
 export function ownerSourceOfV1(error,depth=4){
  if(typeof error!=="object"||error===null||depth<0)return undefined;
- if(error.code==="BUILD_SOURCE_UNPARSEABLE"&&typeof error.source==="string")return{unsettled:error.replicaUnsettled===true,fields:{source:error.source,message:String(error.message??"").split("\n")[0].replace(/\s+/gu," ").slice(0,300)}};
+ if(error.code==="BUILD_SOURCE_UNPARSEABLE"&&typeof error.source==="string")return{unsettled:error.replicaUnsettled===true,fields:{source:error.source,...typeof error.vanishedPath==="string"?{dependency:error.vanishedPath}:{},message:String(error.message??"").split("\n")[0].replace(/\s+/gu," ").slice(0,300)}};
  return ownerSourceOfV1(error.cause,depth-1);
 }
 
@@ -175,7 +175,7 @@ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,hom
   const ended=externalTerminationOfV1(error);
  if(ended!==undefined){log("graph-terminated",ended);return{code:"handover",key:"host-graph-handover",fields:{message:ended},retry:"later"};}
   const owned=ownerSourceOfV1(error);
- if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
+ if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":owned.fields.dependency!==undefined?"host-graph-dependency-missing":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
   const failed=ownerFailureOfV1(error);
  if(failed!==undefined){log("graph-owner-failed",JSON.stringify(failed));return{code:"unserved",key:"host-graph-owner-failed",fields:failed,retry:"later"};}
   const plan=planRefusalOfV1(error);

@@ -22,12 +22,12 @@ use semio_plugin_window_kits::validate_ui_dispatch_classification;
 use semio_ui_contract::*;
 
 impl<A: ArtifactApp> ToolOperations<A> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn test_registered_tool_keys(&self) -> BTreeSet<(String, String)> {
         self.tool_jobs.keys().into_iter().map(|key| (key.controller_id, key.tool_id)).collect()
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn test_framework_tool_registrations(&self) -> BTreeMap<String, (semio_framework::ToolFactoryKey, String, std::any::TypeId, &'static str, semio_framework::ToolExecutionContract)> {
         self.framework_tool_registrations
             .iter()

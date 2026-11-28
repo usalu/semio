@@ -54,5 +54,5 @@ fn images_insert_remove_and_move_in_place() {
 #[test]
 fn an_unnamed_pointer_is_refused() {
     let event = SnapshotEditEvent::SetValue { path: "/schema".into(), value: DslValue::String("other".into()) };
-    assert_eq!(EDIT_RULES.resolve::<GifSnapshot, GifMutation>(&base(), &event).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<GifSnapshot, GifMutation>(&base(), &event).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }

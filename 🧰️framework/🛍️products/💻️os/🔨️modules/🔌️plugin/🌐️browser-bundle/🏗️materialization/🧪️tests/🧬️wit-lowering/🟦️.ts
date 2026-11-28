@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { types } from "@bytecodealliance/jco";
 import ts from "typescript";
+import Ajv from "ajv";
+import guestTraceSchema from "../../../../🧬️schema/🎞️guest-trace/🔣️.json" with { type: "json" };
 import { APP_CHANNEL_VERSION } from "@semio-tech/framework-os";
 import { decodePackValue, packUInt, type PackValue } from "../../../../../../../../🔨️modules/🎁️packs/🟦️.ts";
 import { pluginStagedGuestSource } from "../../../🎚️staged-guest/🟦️.ts";
@@ -170,6 +172,34 @@ test("the generated component bridge calls the reactor and jobs exports with exa
   }
 }, 30_000);
 
+test("a recording bridge traces every raw export call in order with its outcome, and a bridge that records nothing keeps no trace", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "semio-guest-trace-"));
+  const calls: [string, string, unknown[]][] = [];
+  Object.assign(globalThis, { __witCalls: calls });
+  try {
+    writeFileSync(join(directory, "guest.js"), guestFactorySource(guestSource(APP_CHANNEL_VERSION)));
+    writeFileSync(join(directory, PLUGIN_HOST_SHIM_FILE), hostFactorySource("__resolveEffect() {}, __rejectEffect() {}, __bindOriginalClock() {}, __checkoutOriginal() {}, __returnOriginal() {}, operationClockUs() { return 5n; }"));
+    writeFileSync(join(directory, "bridge.mjs"), pluginComponentBridgeSource("guest"));
+    const { createActorApi } = (await import(pathToFileURL(join(directory, "bridge.mjs")).href)) as { createActorApi: (...args: unknown[]) => Promise<Record<string, (...args: unknown[]) => any>> };
+    const admission = { operation: 3n, generation: 1n, grant: { maximumItems: 64, maximumCopyBytes: 4096, maximumCapacityBytes: 4096, maximumReleaseBytes: 4096, maximumDepth: 8 }, fuel: 1000, maximumElapsedUs: 60_000_000n };
+    const open = (actor: string, record: boolean) => createActorApi(actor, 1n, admission, () => 5n, { receipt() {}, hold() {}, succeed: async () => admission }, noCoreModule, null, record);
+    const api = await open("traced-actor", true);
+    await api.poll!([], undefined, undefined, SHAPE);
+    await api.startJob!(7n, "semio.kind", new Uint8Array([9]));
+    await api.stepJob!(7n, { fuel: 1n, deadlineMs: 5 });
+    const trace = api.guestTrace!();
+    expect(new Ajv({ strict: false, allErrors: true }).validate(guestTraceSchema, trace)).toBe(true);
+    expect([trace.schema, trace.actorId, trace.wasmSha256, trace.truncated]).toEqual(["semio.plugin.guest-trace/v1", "traced-actor", null, false]);
+    const exported = trace.calls.filter((call: { side: string }) => call.side === "export");
+    expect(exported.map((call: { interface: string; function: string }) => `${call.interface}.${call.function}`)).toEqual(["reactor.channelVersion", ...calls.map(([owner, name]) => `${owner}.${name}`)]);
+    expect(exported.every((call: { outcome: object }) => !("pending" in call.outcome))).toBe(true);
+    expect((await open("untraced-actor", false)).guestTrace!()).toBeNull();
+  } finally {
+    delete (globalThis as Record<string, unknown>).__witCalls;
+    rmSync(directory, { recursive: true, force: true });
+  }
+}, 30_000);
+
 test("the document browser actor driver issues its own turns and job crossings with exactly the WIT parameters", async () => {
   const oracle = await witOracle();
   const calls: [string, string, unknown[]][] = [];
@@ -238,7 +268,7 @@ test("an input the guest refuses as a typed outcome holds nothing: the load job 
   };
   try {
     writeFileSync(join(directory, "guest.js"), guestFactorySource(guestSource(APP_CHANNEL_VERSION) + `
-const turnFailure = () => { const budget = staged; return Object.assign(Error("[object Object] (see error.payload)"), { payload: { input: budget.input, spent: zero, workUnitsSpent: 0n, failure: { tag: ${JSON.stringify(law.turnFailure.tag)} } } }); };
+const turnFailure = () => { const budget = staged; return Object.assign(Error("[object Object] (see error.payload)"), { payload: { input: budget.input, spent: zero, workUnitsSpent: 0n, failure: { tag: ${JSON.stringify(law.turnFailure.tag)}, val: ${JSON.stringify(law.turnFailure.val)} } } }); };
 const answered = reactor.poll;
 reactor.poll = async () => { if (globalThis.__thrownTurn) throw turnFailure(); return answered(); };
 `));

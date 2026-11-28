@@ -651,6 +651,20 @@ pub struct PackageDescriptor {
 pub struct CanonicalDescriptorValue(DslValue);
 
 impl CanonicalDescriptorValue {
+    /// 📏️ Maximum byte length of either catalog descriptor form.
+    pub const CATALOG_MAX_BYTES: usize = 4 * 1024 * 1024;
+
+    /// 📰️ Formats the catalog JSON with a final newline, using compact JSON when indentation would exceed the catalog bound.
+    pub fn catalog_json(value: &DslValue) -> String {
+        let value = semio_framework_pack_json::from_dsl_value(value);
+        let mut json = semio_framework_pack_json::to_string_pretty(&value);
+        if json.len() >= Self::CATALOG_MAX_BYTES {
+            json = semio_framework_pack_json::to_string(&value);
+        }
+        json.push('\n');
+        json
+    }
+
     /// 🔃️ Orders the members of every object by key bytes; members of equal keys keep their authored order.
     pub fn new(value: DslValue) -> Self {
         Self(canonical_members(value))

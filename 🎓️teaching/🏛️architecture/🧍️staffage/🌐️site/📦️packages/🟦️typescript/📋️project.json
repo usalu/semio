@@ -50,6 +50,13 @@
       }
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "dev": {
       "metadata": {

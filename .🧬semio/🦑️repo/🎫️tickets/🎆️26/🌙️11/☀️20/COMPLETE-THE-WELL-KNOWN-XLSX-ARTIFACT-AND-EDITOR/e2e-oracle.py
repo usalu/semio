@@ -6,9 +6,37 @@ https://openpyxl.readthedocs.io/ https://formulas.readthedocs.io/
 import json
 import re
 import sys
+import tempfile
 import zipfile
 
 import openpyxl
+
+
+STRICT = {"http://purl.oclc.org/ooxml/spreadsheetml/main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "http://purl.oclc.org/ooxml/officeDocument/relationships": "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "http://purl.oclc.org/ooxml/officeDocument/relationships/": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"}
+
+
+def transitional_copy(path):
+    """Third-party readers do not read ISO Strict namespaces: rewrites them into a Transitional temporary copy and reports whether the source was Strict."""
+    with zipfile.ZipFile(path) as source:
+        strict = "purl.oclc.org" in source.read("xl/workbook.xml").decode()
+        if not strict:
+            return path, False
+        copy = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
+        with zipfile.ZipFile(copy, "w", zipfile.ZIP_DEFLATED) as target:
+            for item in source.infolist():
+                data = source.read(item.filename)
+                if item.filename.endswith((".xml", ".rels")):
+                    text = data.decode()
+                    for old, new in STRICT.items():
+                        text = text.replace(old, new)
+                    data = text.encode()
+                target.writestr(item.filename, data)
+        return copy, True
+
+
+def sheet_xml(path):
+    with zipfile.ZipFile(path) as archive:
+        return {name: archive.read(name).decode() for name in archive.namelist() if name.startswith("xl/worksheets/") and name.endswith(".xml")}
 
 
 def describe(path):
@@ -55,8 +83,11 @@ def recalculate(path):
 
 
 if __name__ == "__main__":
-    path = sys.argv[1]
+    original = sys.argv[1]
+    path, strict = transitional_copy(original)
     result = describe(path)
+    result["strict"] = strict
+    result["sheetXml"] = sheet_xml(original)
     try:
         result["recalculated"] = recalculate(path)
     except Exception as error:

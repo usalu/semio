@@ -1,0 +1,228 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=this.HDR.map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync openSections(){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){if(s.getAttribute('aria-expanded')==='false'){s.click();n++;await h.wait(700)}}return n},\nasync install(label){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';for(let i=0;i<4&&!h.find(label);i++){await this.openSections();await h.wait(500)}if(!h.find(label))throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,40)));h.find(label).click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync expandCat(){await this.openSections()},\nasync arm(machine,cap){const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await this.expandCat();const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=e.innerText.trim().split('\\n')[0].trim();return t===lab||t.startsWith(lab+' needs')});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();return h.steps()},\nasync doc(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "T1.La Load Model STL opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&window.__fileReq[window.__fileReq.length-1].accept.includes('.stl'),30000,'file request');return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-T1L-0.08x0.08x0.0065.stl"
+   ]
+  }
+ },
+ {
+  "name": "T1.Lb imported STL stock 0.08x0.08x0.0065 m has 0 steps and volume 4.16e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.16e-05)/4.16e-05<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.16e-05)/4.16e-05<0.01),'timeout waiting for imported volume 4.16e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:4.16e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "T1.I0 install Chop Saw through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Chop Saw\");const inst=window.__m.installed();h.ok(inst.includes(\"Chop Saw\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.I1 install Angle Grinder through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Angle Grinder\");const inst=window.__m.installed();h.ok(inst.includes(\"Angle Grinder\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.I2 install Pillar Drill through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Pillar Drill\");const inst=window.__m.installed();h.ok(inst.includes(\"Pillar Drill\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.I3 install Mag Drill through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Mag Drill\");const inst=window.__m.installed();h.ok(inst.includes(\"Mag Drill\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.I4 install Plasma Cutter through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Plasma Cutter\");const inst=window.__m.installed();h.ok(inst.includes(\"Plasma Cutter\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.I5 install MIG Welder through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"MIG Welder\");const inst=window.__m.installed();h.ok(inst.includes(\"MIG Welder\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.I6 install Stud Welder through its Workshop row",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Stud Welder\");const inst=window.__m.installed();h.ok(inst.includes(\"Stud Welder\"),'installed list '+h.json(inst));return h.json([r,inst.length])})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.A all 7 machines of the group are installed in the Workshop",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop');await h.wait(1000);const inst=window.__m.installed();const miss=[\"Chop Saw\", \"Angle Grinder\", \"Pillar Drill\", \"Mag Drill\", \"Plasma Cutter\", \"MIG Welder\", \"Stud Welder\"].filter(m=>!inst.includes(m));h.ok(!miss.length,'missing '+h.json(miss)+' in '+h.json(inst));return h.json(inst)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T1.00a arm Chop Saw — Chop from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Chop Saw\",\"Chop\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.00b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.00c Chop Saw — Chop adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Chop Saw\",cap:\"Chop\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.01a arm Angle Grinder — Grind Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Angle Grinder\",\"Grind Cut\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.01b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.01c Angle Grinder — Grind Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Angle Grinder\",cap:\"Grind Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.02a arm Pillar Drill — Bore from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Pillar Drill\",\"Bore\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.02b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.02c Pillar Drill — Bore adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Pillar Drill\",cap:\"Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.03a arm Mag Drill — Annular Bore from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Mag Drill\",\"Annular Bore\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.03b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.03c Mag Drill — Annular Bore adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'drill must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Mag Drill\",cap:\"Annular Bore\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.04a arm Plasma Cutter — Plasma Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Plasma Cutter\",\"Plasma Cut\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.04b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.04c Plasma Cutter — Plasma Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol-1e-6,'cut must remove volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Plasma Cutter\",cap:\"Plasma Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.05a arm MIG Welder — Weld Bead from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"MIG Welder\",\"Weld Bead\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.05b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.05c MIG Welder — Weld Bead adds one step and adds to the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"MIG Welder\",cap:\"Weld Bead\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.06a arm MIG Welder — Weld Plate from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"MIG Welder\",\"Weld Plate\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.06b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.06c MIG Welder — Weld Plate adds one step and adds to the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"MIG Welder\",cap:\"Weld Plate\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "T1.07a arm Stud Welder — Stud from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Stud Welder\",\"Stud\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<1e-6,'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "T1.07b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "T1.07c Stud Welder — Stud adds one step and adds to the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol>b.vol+1e-6,'attach must add volume '+h.json([b,a]));window.__m.k++;return h.json({machine:\"Stud Welder\",cap:\"Stud\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ }
+]

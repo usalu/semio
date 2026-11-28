@@ -478,6 +478,10 @@ impl protocol::OpText for En1992Mutation {
     }
 }
 
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+
 #[allow(unused_imports)]
 mod mutations_codec {
 use crate::text::*;

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "contract": "semio.value.grouped-enum/v1",
+  "rows": [
+    { "json": { "InsertDeck": { "index": 3, "span": 1.5 } }, "group": 0 },
+    { "json": { "InsertTaper": { "ratio": 0.25 } }, "group": 1 },
+    { "json": { "RemoveDeck": { "index": 2 } }, "group": 0 },
+    { "json": { "RemoveTaper": { "index": 7 } }, "group": 1 }
+  ],
+  "refusals": [
+    { "json": { "Unknown": {} } },
+    { "json": { "InsertDeck": { "index": 3, "span": 1.5 }, "InsertTaper": { "ratio": 0.25 } } },
+    { "json": "InsertDeck" },
+    { "json": [] }
+  ]
+}

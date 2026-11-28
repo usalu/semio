@@ -16,10 +16,18 @@
 - Vector `🧫️fixtures/🩻️live-stall-reading/🔣️.json`: the "fruitless count reached inside one frame" row encoded the wall-clock fault (`faults:false`); now `faults:true`, plus a frozen-clock row and a below-limit long-span row; `stallCreditUs` dropped. This fixed `live_readings_are_judged_by_their_cause_over_language_agnostic_vectors` (coordinator item).
 
 ## Status
-Native, private `C:\t\zp`: `semio-plugin-runtime-instances close_stall_laws` 7/7; `semio-plugin-tests-01-2 runtime_close_budget_tests` 20/20 (includes the vector laws and the sticky prior-outcome vector law). `C:\t\zp*` deleted.
-NOT re-run (build cost, hours per target on this machine): bin-05, reactor-jobs, the 2D/3D replacement laws and `selection-turn-cost`. Bin-05 and reactor-jobs do not depend on the edited crates; the replacement laws run the production cleanup and should be rerun once by the coordinator.
+Native, private `C:	\zp` (detached, `-j 3`), all against the final tree:
+- `semio-plugin-runtime-instances close_stall_laws`: 7/7.
+- `semio-plugin-tests-01-2 runtime_close_budget_tests`: 20/20 (vector laws and the sticky prior-outcome vector law included).
+- TS pin `🟦️.ts` ("live maintenance readings are judged by their cause"): updated (the model faults iff cause is fruitless and `count >= zeroProgressLimit`, no `stallCreditUs`); `bun test ./🟦️.ts -t "live maintenance readings"`: 1 pass.
+- `semio-plugin-reactor-jobs --lib a_selection_or_tool_switch_reserved_job_settles_in_a_bounded_number_of_crossings` (the selection-turn-cost crossing law): ok.
+- `fem2d_replacement_revokes_the_read_leases_of_the_displaced_store`: ok (4.69 s).
+- `fem3d_replacement_revokes_the_read_leases_of_the_displaced_store`: ok (4.34 s).
+- Not re-run: all of bin-05 (86) and the other reactor-jobs rows; neither depends on the edited crates.
+- Peer breakage met on the way, one fix of mine: the 2D tree was mid-refactor (new `fem-2d-diff` and `fem-2d-guards` crates) and the `mesh-topology` and `mesh-regions` `Cargo.toml` files lacked the two dependency lines (workspace entries existed), blocking both 2D and 3D builds. I added both as `{ workspace = true }` to those two files. A later framework break (`retained_alias_work_demand`) cleared on its own; one Cargo.lock write hit os error 1224 (a peer held the file) and passed on retry.
+- `C:	\zp*` deleted.
 
 ## Caveats
 - I could not reproduce the browser fault; the starved-classification fix is the identified root cause, the count-only verdict is the structural guard.
 - A wedged ladder under a permanently expired clock is "starved" and never faults (unfunded by definition); only funded turns count.
-- Close limit raised to 64 because the time half no longer damps legitimately slow ladders. If a TS pin of the vector exists, update `faults` for the same row.
+- Close limit raised to 64 because the time half no longer damps legitimately slow ladders. The TS pin is updated (see Status).

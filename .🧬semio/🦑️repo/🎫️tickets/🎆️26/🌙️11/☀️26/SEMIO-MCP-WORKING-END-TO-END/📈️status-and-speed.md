@@ -94,3 +94,55 @@ Not before the morning (≈ 08:00–10:00):
 12. **Long runs survive implementation churn.** A change to build-implementation sources during a run should apply to the next unit, not restart the whole run (exit 75 class) or kill it.
 13. **Interpreter performance budget in CI.** A bench of a real cold actor open with a fixed fuel/s floor, so a slow debug path cannot be mistaken for a broken feature.
 14. **Plugin open cost visible per turn.** Ledger totals, fuel and wall per turn emitted as structured progress, so diagnosing "12 turns × 34 s" takes one probe, not a day.
+
+## Update 2026-11-28 18:50
+
+### Progress
+
+| Area | State |
+| --- | --- |
+| Discovery, search, context, conversation, workspace resources, prompts, jobs, typed refusals | ✅ native |
+| Note create: out-of-bounds trap after turn 12 | ✅ root cause found and fixed. A V8 replay of the recorded host-call log (1.33 M imports) proved the interpreter bit-exact. The host's `GuestPoll` freed the resident Poll output buffer with `dealloc` and the guest freed it again on `close-actor-output` (a double free that corrupted dlmalloc). Fix: `Phase::after_decoded_output(resident)` in `🖥️host/🔁️poll/🦀️.rs`, plus a two-engine law test. See [🔎️guest-wire-reserve-grant.md](🔎️guest-wire-reserve-grant.md). |
+| Note create: second failure | 🔧 with the trap gone the open runs 770 s and then answers `plugin.command-cursor-mismatch` (`pageIndex` 0 vs retained owner 1). Under investigation. |
+| Note create: speed | 🔧 the guest itself is cheap: V8 runs the whole 770 s session in 3.4 s (≈ 5 G instructions). The interpreter does 25–30 M instructions/s, 200–500× slower than V8. Its hot spots are `advance_scalar` (40 %), return-budget fuel (12 %), control admission (9 %) and memmove (6 %). Fitting the 210 s budget needs ≥ 4× interpreter throughput. |
+| Descriptor regeneration (`describe --all`) | 🔧 attempt 3 has been running for 50 min. Attempt 1 died on an `ENOENT` (another agent moved `🏗️native-build/💾️storage/🍎️image/🔄️rotation` mid-run). Attempt 2 died on a stale `Cargo.lock` capture (`--locked`, a dependency added without a lock update). |
+| Workspace long tests, shell bridge UI, official publish, full 36-step flow | ⏳ behind note create and the descriptors |
+
+### Fixed since the last update
+
+- The double free in the host poll protocol described above.
+- A conformance law for crate preparations: every Rust crate that reads a `🤖️generated` file through `#[path]` or `include!` declares its preparation. Seven declarations were added, and four wrong ones (TS-only generators) were reverted.
+- Stale build owners `semio-s-artifact-norm-en1992-probe-a/b/c` were removed from `📋️build-owners.json`, and the stale-manifest load now reconciles them.
+- The anonymous SIGTERM came from the memory warden's overdue cancel. Foreground runs that keep making progress are now only suspended and resumed, and every kill names its sender.
+- `🗑️generated` was deleted by an unknown party at 12:10. The retry loop now survives that, and the lost binary and environment files were rebuilt.
+
+### Found, still open
+
+- `semio-plugin-host-poll` is over its Rust source boundary (273 584 of 262 144 bytes), so `repo cargo test` refuses its tests before compiling. The crate needs a split.
+- 73 plugins are still skipped until the descriptors regenerate (`vcs`, `wfc`, `writer`, … decode as plain strings).
+
+### Expected finish
+
+- Descriptors: about 20:00 if attempt 3 survives. Otherwise one more ~1.5 h cycle.
+- Note create inside 210 s: needs the cursor-mismatch fix (one rebuild, ~1 h) and a 4× interpreter speed-up. That is a multi-hour item, realistically tomorrow morning.
+- Publish, full flow and shell UI: about 2 h after both.
+
+### Anticipated
+
+- More interpreter work (fused metering per basic block, a cheaper dispatch loop, fewer return-budget checks), or JIT-free superinstructions.
+- More mid-run churn from other agents (ENOENT, lock drift). Each one costs one describe cycle.
+- Disk: 27 GiB free. Caches are pruned below 15 GiB.
+
+### Resources
+
+- The host is memory-bound: ≈ 80 MB of pages are free, while load is only 3.7 on 10 cores. Running more than two concurrent Rust builds gets them suspended by the warden, so CPU stays idle by design.
+- Agents: one Sonnet agent on note create (rebuild gw18 compiling now), one read-only Haiku agent on the cursor mismatch (source analysis only, no build), and the coordinator. The workspace-tests agent has finished.
+- The fleet still declines offloads, so nothing is offloaded.
+
+### Additional long-term proposals
+
+15. **Differential replay as a standard tool.** Record host import/export logs per actor turn, and replay them in V8 or Wasmtime with one `repo` target. This turned a two-day "interpreter or guest?" question into a 3 s answer and should exist for every guest bug.
+16. **Ownership types at the guest ABI.** Resident and owned buffers should be distinct typed handles in the host protocol, so a double release cannot be expressed. That would have prevented the trap entirely.
+17. **Source-boundary alarms before the limit.** Warn at 80 % of the crate source boundary so splits happen before tests become unrunnable (`semio-plugin-host-poll` is at 104 %).
+18. **Lock-file freshness gate.** A cheap `cargo metadata --locked` preflight on every manifest edit, so a dependency added without a lock update fails the editing agent's run, not everyone else's 1.5 h describe.
+19. **Generated folders are not shared scratch.** Mark ticket `🗑️generated` folders as owned by the ticket, so cleanup tools from other agents leave them alone.

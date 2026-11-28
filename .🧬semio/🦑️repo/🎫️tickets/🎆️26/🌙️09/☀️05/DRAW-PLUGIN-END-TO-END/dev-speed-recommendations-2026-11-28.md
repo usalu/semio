@@ -25,3 +25,21 @@ About 80 % of wall time was waiting, not working: host memory (16 GB, leaking `f
 5. **Make long-running agents restartable and non-blocking.** Standardise one serial "build queue" script per ticket (gate on memory, peer builds, retry only on infrastructure, count only real verdicts) as a repo command instead of every agent re-inventing retry/gate loops and spawning dozens of waiter shells.
 6. **Prefer contract laws at the boundary.** The worst Draw bugs were contract mismatches (receiver vs encoder, command vs action args, trait method added without implementors). Derive both sides from one declaration (macros already exist: `field_set_mutations_binary!`, `original_pack_value_operation_receiving!`) and add a workspace law that every `BoundedJob`/window-config owner pairs its encoder and receiver, so the compiler or one fast test catches it, not a 30-minute browser loop.
 7. **Ticket hygiene.** Debug lines must never be committed (several `[DEBUG]` prints are in HEAD); add a pre-replication check rejecting new `[DEBUG]` eprintlns in framework crates outside tests.
+
+## Update 2026-11-28 11:55
+| Area | State |
+|---|---|
+| TypeScript, Viewer (native 15/15, browser en+de), host, style, structure, editor-interaction, scene, scene-mounted, transform | ✅ green |
+| model-tests | 76/77; one stale int-vs-float expectation fixed, rerun pending |
+| editor-commands, editor-tests-2, editor-interaction (re-pruned), scene (re-pruned), workspace check | ⏳ serial chain running |
+| editor-tests | window fix verified once, then a framework panic (`sealed source requires original granted handback`) in a peer crate; 2–3 envelope tests `Fault` — same worker-admission path as the hang |
+| Editor journeys en+de | ❌ Demo→Blank second store replacement never admits its worker; diagnosis narrowed (origin current, table free, no instrumented exit fires); investigating agent stopped by an API safeguard flag |
+
+### New findings since the first version
+- Test crates exceed the 4096 MB link ceiling at the workspace level (editor-tests 4.5–5.5 GB, model-tests 5.9 GB). Carving tests out does not help (an empty crate peaked at 5.2 GB); the dev-dependency closure plus debug info sets the peak, and the profile policy allows no per-package `debug` override.
+- Diagnosis loops cost one ~40 min component rebuild each; a thread-local "last reason" diagnostic misled one loop (stale value from a previous turn).
+
+### Additional recommendations
+8. **Test-crate link budget as policy, not per crate.** Either let the profile policy carry a test-only `debug = 0`/`split-debuginfo` intent (one canonical change, one fleet rebuild), or give test crates a slim shared harness crate instead of each depending on the whole app plus codecs. Measure link peaks in CI and fail early above the ceiling.
+9. **Diagnostics as first-class, not ad-hoc prints.** Provide a structured, per-call trace facility for job admission (scoped, cleared per call, readable in browser and native) so a stuck admission names its exit on the first run instead of after three rebuilds.
+10. **Native reproduction before browser.** Every browser-only stall should first get a native law (two consecutive replacements here); native loops are minutes, browser loops are an hour.

@@ -226,7 +226,7 @@ fn snapshot_edit_command_id<E: SnapshotEditingEditor>(command: &E::Command) -> &
     E::snapshot_edit_event(command).map_or("unknownSnapshotEdit", SnapshotEditEvent::action_id)
 }
 
-/// 📏️ The work extent of one edit: an unaddressable path with an admitted payload still takes its capacity, so the reducer refuses it with its own typed `snapshot-edit.*` fault instead of the generic unmeasurable refusal; see [`snapshot_edit_path_is_admitted`].
+/// 📏️ The work extent of one edit: an unaddressable path with an admitted payload still takes its capacity, so the reducer refuses it with its own typed `stdio.snapshot-edit.*` fault instead of the generic unmeasurable refusal; see [`snapshot_edit_path_is_admitted`].
 fn snapshot_edit_extent<E: SnapshotEditingEditor>(command: &E::Command, _snapshot: &E::Snapshot, _interaction: &kernel::InteractionState) -> Option<usize> {
     let event = E::snapshot_edit_event(command)?;
     E::snapshot_edit_retained_extent(event, _snapshot).or_else(|| snapshot_edit_payload_is_admitted(event).then(|| E::snapshot_edit_work_capacity().work_items()))
@@ -235,10 +235,10 @@ fn snapshot_edit_extent<E: SnapshotEditingEditor>(command: &E::Command, _snapsho
 /// 📏️ Refuses a resolved edit whose mutation or exact undo cannot be carried as one native publication item.
 pub fn check_publication_limits<S, M: Mutation<S> + kernel::ColdMutation<S> + OpBinary>(snapshot: &S, mutations: &[M]) -> Result<(), Fault> {
     mutations.iter().try_for_each(|mutation| {
-        let inverses = mutation.inverse(snapshot).map_err(|error| edit_fault("snapshot-edit.inverse-refused", error.into_message()))?;
+        let inverses = mutation.inverse(snapshot).map_err(|error| edit_fault("stdio.snapshot-edit.inverse-refused", error.into_message()))?;
         std::iter::once(mutation).chain(inverses.iter()).try_for_each(|operation| {
-            let bytes = operation.encode_op().map_err(|error| edit_fault("snapshot-edit.publication-codec", error.to_string()))?;
-            (bytes.len() <= kernel::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES).then_some(()).ok_or_else(|| edit_fault("snapshot-edit.publication-limit", "the edit or its exact undo exceeds the native publication item limit"))
+            let bytes = operation.encode_op().map_err(|error| edit_fault("stdio.snapshot-edit.publication-codec", error.to_string()))?;
+            (bytes.len() <= kernel::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES).then_some(()).ok_or_else(|| edit_fault("stdio.snapshot-edit.publication-limit", "the edit or its exact undo exceeds the native publication item limit"))
         })
     })
 }
@@ -254,7 +254,7 @@ fn snapshot_edit_reduce<E: SnapshotEditingEditor>(
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<E>>>,
     _operation: &AppOperationContext,
 ) -> Result<Emit<E::Mutation, E::ConfigMutation, E::DraftMutation>, Fault> {
-    let event = E::snapshot_edit_event(command).ok_or_else(|| edit_fault("snapshot-edit.command-mismatch", "snapshot edit factory received a native command"))?;
+    let event = E::snapshot_edit_event(command).ok_or_else(|| edit_fault("stdio.snapshot-edit.command-mismatch", "snapshot edit factory received a native command"))?;
     E::snapshot_edit_emit(event, snapshot)
 }
 
@@ -273,7 +273,7 @@ impl<E:SnapshotEditingEditor> semio_plugin::retained_command::ArtifactCommandWor
     fn reports_progress(&self)->bool{false}
     fn step(&mut self,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,EditorApp<E>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<E>>,semio_framework_job::OriginalTurnFailure>{
         snapshot_edit_contextual_once(&mut self.consumed,cx,|cx|{
-            let event=E::snapshot_edit_event(input.command).ok_or_else(||edit_fault("snapshot-edit.command-mismatch","snapshot edit factory received a native command"))?;
+            let event=E::snapshot_edit_event(input.command).ok_or_else(||edit_fault("stdio.snapshot-edit.command-mismatch","snapshot edit factory received a native command"))?;
             E::snapshot_edit_emit_in_context(event,input.snapshot,cx).map(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete)
         }).map_err(semio_framework_job::OriginalTurnFailure::from)
     }

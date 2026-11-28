@@ -11979,7 +11979,6 @@ name = "semio-plugin-interpreter"
 version = "0.1.0"
 dependencies = [
  "semio-framework-actor",
- "semio-framework-job",
  "semio-framework-value",
  "semio-plugin-interpreter-numeric",
 ]
@@ -11992,6 +11991,17 @@ dependencies = [
  "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin-guest-contract",
+ "semio-plugin-interpreter",
+ "semio-plugin-interpreter-instance",
+]
+
+[[package]]
+name = "semio-plugin-interpreter-instance"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-actor",
+ "semio-framework-job",
+ "semio-framework-value",
  "semio-plugin-interpreter",
 ]
 
@@ -12018,6 +12028,7 @@ dependencies = [
  "semio-plugin-guest-contract",
  "semio-plugin-interpreter",
  "semio-plugin-interpreter-imports",
+ "semio-plugin-interpreter-instance",
  "serde",
  "serde_json",
 ]

@@ -1,6 +1,7 @@
 //! 🧪️ Neutral PNG sources publish only complete logical RGBA assets under real work grants.
 use super::*;
 use semio_s_artifact_draw_drawing_scene::raster::RasterSceneContent;
+#[path="../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🛤️path/🎟️work/🧪️tests/🦀️.rs"]mod funding;
 fn fixture_grant(items:usize)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:16777216,maximum_capacity_bytes:536870912,maximum_release_bytes:0,maximum_depth:128}}
 fn fixture_admit(input:ImageDecodeInput<'_>,items:usize)->Result<DrawingImageAsset,ImageDecodeError>{
  let source=input.data;
@@ -43,7 +44,7 @@ fn drawing_image_native_refusal_pipeline_retains_all_original_physical_vectors()
    let asset=fixture_admit(ImageDecodeInput{mime:source["mime"].as_str().unwrap(),data,max_source_bytes:number("maxSourceBytes"),max_bytes:number("maxBytes"),max_pixels:number("maxPixels"),max_chunks:number("maxChunks")},grant).map_err(|error|error.to_string())?;let image=semio_s_artifact_draw_drawing_model::drawing_image_samples(&asset).ok_or("Invalid admitted sample extent")?;assets.push(RasterSceneAsset{id:source["id"].as_str().unwrap().into(),image:std::sync::Arc::new(image)});
   }
   let nodes=input["nodes"].as_array().unwrap().iter().map(|node|{let content=&node["content"];RasterSceneNode{id:node["id"].as_str().unwrap().into(),groups:Vec::new(),transform:serde_json::from_value(node["transform"].clone()).unwrap(),opacity:node["opacity"].as_f64().unwrap(),blend_mode:node["blendMode"].as_str().unwrap().into(),visible:node["visible"].as_bool().unwrap(),content:RasterSceneContent::Image{asset:content["asset"].as_str().unwrap().into(),width:content["width"].as_f64().unwrap(),height:content["height"].as_f64().unwrap()}}}).collect();
-  let mut job=RasterSceneJob::new(RasterSceneInput{width:number("width")as u32,height:number("height")as u32,origin:serde_json::from_value(input["origin"].clone()).unwrap(),tolerance:input["tolerance"].as_f64().unwrap(),max_pixels:number("maxPixels"),max_source_bytes:number("maxSourceBytes"),assets,nodes}).map_err(|error|error.to_string())?;while !job.advance(grant).map_err(|error|error.to_string())?.done{}job.result().map_err(|error|error.to_string())?;Ok(())})();assert!(result.is_err(),"{} grant={grant}",row["name"]);witnesses+=1;}}
+  let mut job=funding::Funded::from_parts(RasterSceneJob::new(RasterSceneInput{width:number("width")as u32,height:number("height")as u32,origin:serde_json::from_value(input["origin"].clone()).unwrap(),tolerance:input["tolerance"].as_f64().unwrap(),max_pixels:number("maxPixels"),max_source_bytes:number("maxSourceBytes"),assets,nodes}),funding::Wallet::from_grant(RetainedCloneGrant{maximum_items:4194304,maximum_copy_bytes:268435456,maximum_capacity_bytes:33554432,maximum_release_bytes:67108864,maximum_depth:256},2000000));let outcome=(||->Result<(),String>{loop{if job.turn(grant,|owner,work,effect|owner.advance(grant,work,effect)).map_err(|error|error.to_string())?.done{break;}}job.result().map_err(|error|error.to_string())?;Ok(())})();job.finish();outcome})();assert!(result.is_err(),"{} grant={grant}",row["name"]);witnesses+=1;}}
  assert_eq!(witnesses,129);
 }
 

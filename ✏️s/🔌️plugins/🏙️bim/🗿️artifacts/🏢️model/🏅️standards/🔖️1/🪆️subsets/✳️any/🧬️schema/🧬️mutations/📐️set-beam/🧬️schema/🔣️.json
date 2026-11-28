@@ -51,7 +51,7 @@
     "top_offset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Top offset at the start (m)",
@@ -83,11 +83,21 @@
             {
               "type": "number"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3,
+            "role": "value",
+            "label": {
+              "en": "Top offset at the end (m)",
+              "de": "Oberkante am Ende (m)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Top offset at the end (m)",
@@ -95,9 +105,6 @@
         },
         "group": "value",
         "order": 40,
-        "unit": "m",
-        "step": 0.01,
-        "precision": 3,
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."

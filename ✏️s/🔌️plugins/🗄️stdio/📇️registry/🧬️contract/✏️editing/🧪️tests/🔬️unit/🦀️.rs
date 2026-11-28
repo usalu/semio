@@ -1,4 +1,5 @@
 use super::*;
+mod effect;
 use semio_s_artifact_stdio_contract_wire::snapshot_edit_source;
 
 #[test]
@@ -35,9 +36,9 @@ fn apply_snapshot_edit<S: ArtifactDsl + ToValue + FromValue>(snapshot: &S, event
         SnapshotEditEvent::ReplaceSource { .. } => unreachable!(),
     }
     validate_value(&value, "")?;
-    let next = S::from_value(value.clone()).map_err(|error| SnapshotEditError::new("snapshot-edit.schema-invalid", "", error.to_string()))?;
+    let next = S::from_value(value.clone()).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", "", error.to_string()))?;
     if !values_equivalent(&next.to_value(), &value) {
-        return Err(SnapshotEditError::new("snapshot-edit.lossy-conversion", "", "the typed snapshot would normalize or discard part of the edit"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.lossy-conversion", "", "the typed snapshot would normalize or discard part of the edit"));
     }
     Ok(next)
 }
@@ -167,7 +168,7 @@ struct ProbePreparation {
 
 impl fixture_store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<u8, u8> for ProbePreparation {
     fn last_turn_work(&self)->u64{self.last_work}
-    fn advance(&mut self, _body: usize, grant: fixture_store::os_store::one_item::ArtifactStoreOneItemGrant, _receiving: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<fixture_store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
+    fn advance(&mut self, _body: usize, grant: fixture_store::os_store::one_item::ArtifactStoreOneItemGrant, _receiving: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<fixture_store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
         self.last_work=0;
         if !grant.permits_one() || self.cancelled || self.closing || self.remaining == 0 {
             return Ok(fixture_store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
@@ -200,11 +201,17 @@ impl fixture_store::os_store::one_item_publication::ArtifactStoreOneItemPreparat
         self.closing = true;
     }
 
-    fn close_step(&mut self,grant:fixture_store::os_store::one_item::ArtifactStoreOneItemGrant)->Result<semio_framework_value::retained_clone::RetainedCloneStep,semio_framework_value::ValueError>{
+    fn has_pending_receiving_recovery(&self)->bool{false}
+    fn pending_receiving_demand(&self)->Option<semio_framework_value::RetirementDemand>{None}
+    fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
+    fn finish_receiving_recovery(&mut self,_control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
+    fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{
         use semio_framework_value::retained_clone::{RetainedCloneStep,RetainedCloneProgress};
-        if self.closing&&self.remaining==0{return Ok(RetainedCloneStep::Complete(Default::default()));}
-        if !self.closing||!grant.permits_one()||grant.maximum_copy_bytes<std::mem::size_of::<usize>(){return Ok(RetainedCloneStep::Progress(Default::default()));}
-        self.remaining-=1;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<usize>(),..Default::default()}))
+        let grant=effect.grant();
+        let step=if self.closing&&self.remaining==0{RetainedCloneStep::Complete(Default::default())}
+        else if !self.closing||grant.maximum_items<1||grant.maximum_copy_bytes<std::mem::size_of::<usize>(){RetainedCloneStep::Progress(Default::default())}
+        else{self.remaining-=1;RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<usize>(),..Default::default()})};
+        semio_framework_value::RetirementPollExit::settle(effect,Ok(step))
     }
     fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(if self.remaining==0{0}else{std::mem::size_of::<usize>()})}
     fn next_close_capacity_byte_demand(&self,_copy:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
@@ -258,7 +265,7 @@ fn retained_native_route_refuses_without_fallback_and_lifecycle_is_cancelable() 
     let mut close_steps = 0usize;
     loop {
         close_steps += 1;
-        if matches!(fixture_store::os_store::one_item_publication::ArtifactStoreOneItemPreparation::close_step(&mut preparation,grant).expect("bounded close"),semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
+        if matches!(effect::settled(effect::with_effect(grant.retained_grant(),1<<40,&mut None,|effect|fixture_store::os_store::one_item_publication::ArtifactStoreOneItemPreparation::close_step(&mut preparation,effect))).result.expect("bounded close"),semio_framework_value::retained_clone::RetainedCloneStep::Complete(_)) {
             break;
         }
     }
@@ -366,9 +373,9 @@ fn ambiguous_and_non_finite_values_are_rejected_without_mutation() {
     let fixture = fixture();
     let base = snapshot(&fixture["base"]);
     let duplicate = SnapshotEditEvent::SetValue { path: "/labels".into(), value: DslValue::Object(vec![("same".into(), DslValue::String("a".into())), ("same".into(), DslValue::String("b".into()))]) };
-    assert_eq!(apply_snapshot_edit(&base, &duplicate).expect_err("duplicate key").code, "snapshot-edit.ambiguous-object");
+    assert_eq!(apply_snapshot_edit(&base, &duplicate).expect_err("duplicate key").code, "stdio.snapshot-edit.ambiguous-object");
     let non_finite = SnapshotEditEvent::SetValue { path: "/ratio".into(), value: DslValue::float(f64::INFINITY) };
-    assert_eq!(apply_snapshot_edit(&base, &non_finite).expect_err("non-finite number").code, "snapshot-edit.non-finite-number");
+    assert_eq!(apply_snapshot_edit(&base, &non_finite).expect_err("non-finite number").code, "stdio.snapshot-edit.non-finite-number");
 }
 
 #[test]
@@ -399,7 +406,7 @@ fn integral_json_numbers_edit_float_fields_without_losing_precision() {
             let oracle: f64 = serde_json::from_str(source).unwrap();
             assert_eq!(result.unwrap_or_else(|error| panic!("{source}: {error}")).ratio, oracle);
         } else {
-            assert_eq!(result.expect_err("rounded integer must not reach a float field").code, "snapshot-edit.lossy-conversion");
+            assert_eq!(result.expect_err("rounded integer must not reach a float field").code, "stdio.snapshot-edit.lossy-conversion");
         }
     }
 }
@@ -428,7 +435,7 @@ fn chunked_rfc6901_paths_join_losslessly_and_require_one_canonical_shape() {
     let args = DslValue::object([("pathChunks".to_string(), DslValue::Array(vec![DslValue::String(pointer[..split].into()), DslValue::String(pointer[split..].into())])), ("value".to_string(), DslValue::String("updated".into()))]);
     assert_eq!(snapshot_edit_event_from_action(SET_SNAPSHOT_VALUE_ACTION_ID, Some(&args)).expect("chunked path").expect("known action"), SnapshotEditEvent::SetValue { path: pointer.clone(), value: DslValue::String("updated".into()) });
     let ambiguous = DslValue::object([("path".to_string(), DslValue::String(pointer)), ("pathChunks".to_string(), DslValue::Array(vec![DslValue::String("/other".into())])), ("value".to_string(), DslValue::String("updated".into()))]);
-    assert_eq!(snapshot_edit_event_from_action(SET_SNAPSHOT_VALUE_ACTION_ID, Some(&ambiguous)).expect_err("two pointer shapes").code.0, "snapshot-edit.path-shape");
+    assert_eq!(snapshot_edit_event_from_action(SET_SNAPSHOT_VALUE_ACTION_ID, Some(&ambiguous)).expect_err("two pointer shapes").code.0, "stdio.snapshot-edit.path-shape");
     let definition = snapshot_edit_actions().into_iter().find(|definition| definition.id == SET_SNAPSHOT_VALUE_ACTION_ID).expect("set action");
     assert!(definition.args.iter().any(|argument| argument.id == "pathChunks" && matches!(argument.schema, semio_plugin::ArgSchema::Array { .. })));
 }
@@ -456,7 +463,7 @@ fn source_replacement_validates_the_complete_snapshot_without_defaulting() {
     let next = apply_snapshot_edit(&base, &SnapshotEditEvent::ReplaceSource { source: source.to_string() }).expect("valid source");
     assert_eq!(next.title, "Source");
     let error = apply_snapshot_edit(&base, &SnapshotEditEvent::ReplaceSource { source: "not json".into() }).expect_err("invalid source");
-    assert_eq!(error.code, "snapshot-edit.invalid-source");
+    assert_eq!(error.code, "stdio.snapshot-edit.invalid-source");
     assert_eq!(base.title, "Alpha");
 }
 
@@ -477,7 +484,7 @@ fn malformed_source_is_admitted_by_bounded_preflight_then_reports_its_exact_type
         assert_eq!((u64::from(span.line), u64::from(span.column), u64::from(span.length)), (expected["line"].as_u64().unwrap(), expected["column"].as_u64().unwrap(), expected["length"].as_u64().unwrap()), "{}", row["id"]);
         assert_eq!((oracle.line() as u64, oracle.column() as u64), (u64::from(span.line), u64::from(span.column)), "{}: serde_json independently locates the same refusal", row["id"]);
         let fault = snapshot_edit_fault(error);
-        assert_eq!(fault.code.0, "snapshot-edit.invalid-source");
+        assert_eq!(fault.code.0, "stdio.snapshot-edit.invalid-source");
         assert_eq!(fault.span, Some(span));
     }
 }
@@ -569,6 +576,8 @@ fn an_unaddressable_path_with_an_admitted_payload_is_left_to_the_typed_reducer_r
   assert!(snapshot_edit_payload_is_admitted(&event),"{pointer}");
   assert!(!snapshot_edit_path_is_admitted(&event,&snapshot),"{pointer}");
  }
- let oracle=apply_snapshot_edit(&snapshot,&SnapshotEditEvent::SetValue{path:"/xmlParts/-1/path".into(),value:DslValue::String("x".into())});
- assert_eq!(oracle.expect_err("refused").code,"snapshot-edit.index-out-of-bounds");
+ for(pointer,code)in[("/xmlParts/-1/path","stdio.snapshot-edit.invalid-index"),("/xmlParts/7/path","stdio.snapshot-edit.index-out-of-bounds")]{
+  let mut value=snapshot.clone();
+  assert_eq!(set_value(&mut value,pointer,DslValue::String("x".into())).expect_err("refused").code,code,"{pointer}");
+ }
 }

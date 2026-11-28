@@ -15,10 +15,30 @@
     },
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Load case id",
+          "de": "Lastfall-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
     },
     "load_case": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/LoadCase"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/LoadCase",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Load case",
+          "de": "Lastfall"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

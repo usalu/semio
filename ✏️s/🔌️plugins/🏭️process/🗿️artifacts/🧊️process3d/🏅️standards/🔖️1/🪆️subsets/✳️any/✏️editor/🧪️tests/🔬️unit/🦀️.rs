@@ -90,6 +90,9 @@ mod production_envelope;
 #[path = "🪧️pane-smoke/🦀️.rs"]
 mod pane_smoke;
 
+#[path = "📋️clipboard/🦀️.rs"]
+mod clipboard_laws;
+
 //#region 🔖️CommandSurface
 
 #[path = "🧵️command-surface/🦀️.rs"]

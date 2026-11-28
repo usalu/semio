@@ -148,7 +148,7 @@ fn native_retirement_receipt_allows_same_turn_forward_receiving(){
    let mut outcome=None;
    let mut completed=None;
    if !cx.with_original_retirement(|cx|{
-    cx.with_native_retirement_receiving(&mut outcome,StepContext::native_retirement_quote(demand,1),|native,_|{
+    cx.with_native_retirement_receiving(&mut outcome,StepContext::native_retirement_quote(demand,1),|native,_,_|{
      completed=Some(native.receive_effect(demand,1,&mut effect,|_,effect|{
       assert!(effect.performed(1).unwrap());
       semio_framework_value::RetainedWorkOutcome{result:Ok::<_,ValueError>(RetainedCloneStep::Complete(progress)),work:1}
@@ -195,7 +195,7 @@ fn typed_native_retirement_uses_its_reserved_receipt_without_leaving_a_child_cha
    let mut outcome=None;
    let before=cx.retained_progress();
    let ran=cx.with_original_retirement(|cx|{
-    cx.with_native_retirement_receiving_value(&mut outcome,StepContext::native_retirement_quote(demand,1),|native,_|{
+    cx.with_native_retirement_receiving_value(&mut outcome,StepContext::native_retirement_quote(demand,1),|native,_,_|{
      let poll=native.receive_effect(demand,1,&mut effect,|_,effect|{
       assert!(effect.performed(1).unwrap());
       semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(progress)),work:1}
@@ -250,7 +250,7 @@ fn native_retirement_recovery_redeems_its_reserved_receipt_without_leaving_a_chi
   let mut outcome=None;
   let mut copied_bytes=None;
   let before=cx.retained_progress();
-  assert!(cx.with_original_retirement(|cx|cx.with_native_retirement_receiving(&mut outcome,StepContext::native_retirement_quote(demand,1),|native,_|{
+  assert!(cx.with_original_retirement(|cx|cx.with_native_retirement_receiving(&mut outcome,StepContext::native_retirement_quote(demand,1),|native,_,_|{
    native.resolve_unallocated_receiving_child(&mut effect,reply.take().unwrap()).unwrap();
    copied_bytes=Some(native.finish_receiving(&mut effect).result.unwrap().copied_bytes);
    Ok(())

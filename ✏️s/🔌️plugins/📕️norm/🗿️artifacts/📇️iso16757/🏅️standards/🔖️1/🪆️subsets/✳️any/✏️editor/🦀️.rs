@@ -262,7 +262,7 @@ fn live_handles(document: &Iso16757Snapshot, selection: &[semio_s_plugin_norm_st
 
 semio_s_plugin_norm_app_surface::norm_live_editor!(Iso16757PlayApp, Iso16757Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_iso16757_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Iso16757PlayApp, entities = live_entities);
+semio_s_plugin_norm_app_surface::norm_live_acceptance!(Iso16757PlayApp, entities = live_entities, layout = derived);
 //#endregion 🫧️LiveEditor
 
 //#region 🧵️RetainedCommands

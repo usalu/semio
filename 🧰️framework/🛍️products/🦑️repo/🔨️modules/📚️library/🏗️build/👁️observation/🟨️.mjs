@@ -1707,13 +1707,20 @@ const carriedVerdictsV1=new WeakMap(),carriedCountsV1={reused:0,probed:0};
 /** 🤝️ How many rows of in-round holds took a verdict that a fresh verification gave a moment ago (`reused`) and how many were probed (`probed`) in this process. */
 export function observationCarriedCountsV1(){return{...carriedCountsV1};}
 
-/** 🪧️ Shares exact observation verdicts and followed path types across owner admissions in this settle pass. The seal always verifies outside the pass. */
-export function observationsHoldWithinRoundV1(observations,limit,signal,onStale,onVerified,clean=undefined){
- return withObservationRoundV1(()=>{
+/** 🪧️ Shares exact observation verdicts and followed path types across owner admissions in this settle pass (a row that several owners reference is probed once: the verdict belongs to the shared row, and an owner walks its references and finds it). The seal always verifies outside the pass. An owner with more than `holdChunkRows` observations is verified in consecutive chunks that each report their progress, so the conflict map, the listing set and the verdict promises of one call are bounded by the chunk; the answer equals the one of a single call (a contradiction between two rows of different chunks fails at the probe of the row that no longer holds). */
+export function observationsHoldWithinRoundV1(observations,limit,signal,onStale,onVerified,clean=undefined,chunkRows=OBSERVATION_LIMITS_V1.holdChunkRows){
+ return withObservationRoundV1(async()=>{
   const round=inferenceValidationScopes.getStore();
   let checks=asyncAdmissionChecksV1.get(round);
   if(checks===undefined){checks={rows:createRowRebaserV1(),verdicts:new WeakMap(),metadata:new Map()};asyncAdmissionChecksV1.set(round,checks);}
-  return observationsHoldInRoundV1(observations,limit,new Set(),new Set(),signal,onStale,onVerified,checks,false,clean);
+  if(!Number.isSafeInteger(chunkRows)||chunkRows<1||observations.length<=chunkRows)return observationsHoldInRoundV1(observations,limit,new Set(),new Set(),signal,onStale,onVerified,checks,false,clean);
+  for(let offset=0;offset<observations.length;offset+=chunkRows){
+   signal?.throwIfAborted();
+   const chunk=observations.slice(offset,offset+chunkRows);
+   if(!await observationsHoldInRoundV1(chunk,limit,new Set(),new Set(),signal,onStale,onVerified===undefined?undefined:rows=>onVerified(offset+rows),checks,false,clean))return false;
+   onVerified?.(offset+chunk.length);
+  }
+  return true;
  });
 }
 

@@ -150,7 +150,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_block() {
     let emit = |event: editing::SnapshotEditEvent| <Mp3Editor as editing::SnapshotEditingEditor>::snapshot_edit_emit(&event, &base);
     let unchanged = emit(editing::SnapshotEditEvent::SetValue { path: "/frames".into(), value: semio_framework_value::DslValue::Array(Vec::new()) }).expect("an unchanged frame list resolves");
     assert!(unchanged.artifact_mutations.is_empty(), "an edit that changes nothing publishes nothing");
-    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[semio_framework_async_macros::async_test]

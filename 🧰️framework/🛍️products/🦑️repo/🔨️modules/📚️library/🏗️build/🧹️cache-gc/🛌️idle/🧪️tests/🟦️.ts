@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
 import {acquireResourceLease} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {createNativeImageDarwinReclaimPortV1,reclaimNativeImageV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
-import {compactOnIdleV1,planIdleCompactionV1,type IdleCompactionPortsV1} from "../🟦️.ts";
+import {compactOnIdleV1,planIdleCompactionV1,retireOversizeImagesV1,type IdleCompactionPortsV1,type OversizeRetirementPortsV1} from "../🟦️.ts";
 
 const HOUR=3600000;
 test("the plan equals the independent Python model on every combination",()=>{
@@ -73,3 +73,21 @@ test.skipIf(process.platform!=="darwin")("on a throwaway image two short-lived h
   expect(blocks()).toBeLessThan(before-50*1048576);
  }finally{detach(root);rmSync(directory,{recursive:true,force:true});}
 },240000);
+
+const ORACLE="import json,sys\nd=json.load(sys.stdin)\nout=[]\nfor p in d['order']:\n    if p not in d['oversize']:continue\n    s=d['script'][p]\n    if s.startswith('throw:'):out.append([p,'refused'])\n    elif s in('busy','partial'):out.append([p,'kept'])\n    elif s=='retired':out.append([p,'retired'])\n    else:out.append([p,'kept'])\nprint(json.dumps(out))";
+
+test("one refused retirement keeps its image and reports why, and the images after it are still retired; the outcomes equal an independent Python model",async()=>{
+ const order=["rust","dependencies","graph","products","tools"],oversize=["rust","dependencies","graph","products"],script:Record<string,string>={rust:"retired",dependencies:"throw:Live link /w/node_modules points into the Native image /w/.cache/b/d; retiring it would break every tool that resolves through the link",graph:"busy",products:"retired",tools:"retired"};
+ const log:string[]=[],ports:OversizeRetirementPortsV1={oversize:partition=>oversize.includes(partition),dismantle:async partition=>{log.push("dismantle "+partition);if(script[partition]!.startsWith("throw:"))throw Error(script[partition]!.slice(6));return script[partition]==="busy"?"busy":"done";},regrow:async partition=>{log.push("regrow "+partition);return script[partition]!;}};
+ const rows=await retireOversizeImagesV1({partitions:order,ports});
+ const run=spawnSync("python3",["-I","-c",ORACLE],{input:JSON.stringify({order,oversize,script}),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ expect(rows.map(row=>[row.partition,row.result])).toEqual(JSON.parse(run.stdout));
+ expect(rows.find(row=>row.partition==="dependencies")!.message).toContain("Live link");
+ expect(log).toEqual(["dismantle rust","regrow rust","dismantle dependencies","dismantle graph","dismantle products","regrow products"]);
+});
+
+test("a cancelled pass stops at once with the cancellation and does not report it as a refusal",async()=>{
+ const control=new AbortController(),ports:OversizeRetirementPortsV1={oversize:()=>true,dismantle:async()=>{control.abort();throw Error("aborted");},regrow:async()=>"retired"};
+ await expect(retireOversizeImagesV1({partitions:["a","b"],ports,signal:control.signal})).rejects.toThrow("aborted");
+});

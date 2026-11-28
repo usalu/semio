@@ -20,6 +20,9 @@ export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>
 
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
+/** 🧼️ The environment a test child gets: the declarations that only the runner itself needs (the machine state directory of an overlay, which would redirect every private test root onto the live state) are removed. */
+export const testFileChildEnvironmentV1=(environment:NodeJS.ProcessEnv,rules:TestFilePolicyV1=policy as TestFilePolicyV1):NodeJS.ProcessEnv=>Object.fromEntries(Object.entries(environment).filter(([name])=>!(rules.childScrub as readonly string[]).includes(name)));
+
 const toolPolicy=policy as TestFilePolicyV1,posix=(path:string)=>path.split(sep).join("/");
 
 function teeOutputV1(json:boolean,keep:number):{text:()=>string;stop:()=>void}{
@@ -50,6 +53,17 @@ async function runProvidedFileV1(provider:TestFilePolicyV1["providers"][number][
  const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts"),{runtimeExecutableV1}=await import("../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts"),{runtimeTestArgumentsV1}=await import("../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts");
  const {pinnedRustToolchainV1}=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/📌️pinned/🟦️.ts");
  await runRepositoryCommand(invocation,runtimeExecutableV1(),runtimeTestArgumentsV1([resolve(checkout,file)]),checkout,"test-file-"+provider,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:{...repoTestArtifactEnvironment(checkout,"test-file-"+provider,environment),...pinnedRustToolchainV1(undefined,environment).environment,...await providedTestEnvironmentV1(provider,checkout)}});
+}
+
+/** 🧪️ The name of the project a Vitest route belongs to, read from its project file. */
+export function testFileVitestProjectNameV1(root:string,route:TestFileRouteV1,rules:TestFilePolicyV1=toolPolicy):string{return (JSON.parse(readFileSync(resolve(root,route.vitestRoot!,rules.vitest.projectFile),"utf8")) as {name:string}).name;}
+
+/** 🧪️ Runs one file through the Vitest config its project declares: the project's own policy, its repository tool caches and its config environment, filtered to the file, under the signal of the admitted Script envelope; its standard output goes to the diagnostic stream, as a plain run's does, so a JSON result stays the only standard output.
+ * @see ../🧪️vitest/🟦️.ts */
+async function runVitestFileV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv):Promise<void>{
+ const [{repositoryVitestPolicyV1},{vitestRunEnvironmentV1},{runVitestV1}]=await Promise.all([import("../../../🏃️process/📋️context/🔣️policy/🟦️.ts"),import("../../../🧪️testing/🧪️vitest/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts")]);
+ const project=resolve(checkout,route.vitestRoot!),policy=repositoryVitestPolicyV1(project,environment);
+ await runVitestV1(policy,[posix(relative(project,resolve(checkout,route.file)))],route.vitestConfig!,{...environment,...vitestRunEnvironmentV1(checkout,policy)},invocation.control.signal,{limitBytes:134217728,onChunk:chunk=>{process.stderr.write(chunk);}});
 }
 
 /** 🔮️ Runs one Python oracle as a child of the admitted Script envelope under the interpreter of the locked workspace environment that `repo dependencies ensure` synchronizes, found through the toolchain plan and never by path: with the check arguments its own usage declares, else bare, the exit code being the verdict.
@@ -115,29 +129,32 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      if(outcome.result.status==="failed"&&options.bail)stopped=true;
      continue;
     }
-    if(outcome.attempted)notice(testFileTextV1(options.language,"run.remote-local",{file:route.file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters))}));
+    if(outcome.attempted&&outcome.reason==="fleet-store-full")notice(testFileTextV1(options.language,"run.fleet-store-full",{file:route.file}));
+    else if(outcome.attempted)notice(testFileTextV1(options.language,"run.remote-local",{file:route.file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters))}));
    }
    (ports.ensureWarden??ensureWardenV1)();
    const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
-   const unowned=route.mode==="oracle"?rules.oracle:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
+   const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
    const table:ProcessTestTableV1={version:1,suites:[row],codeSuites:[],helpers:[]},checkout=processTestCheckoutV1(tableRoot,root),environment={...base,SEMIO_WORKSPACE_ROOT:checkout};
    issueRepositoryScriptProvidersV1(environment);
-   const project=owner?.project??rules.plain.project,launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
+   const project=owner?.project??rules.plain.project,envelope=route.mode==="vitest"?Object.freeze(["run",testFileVitestProjectNameV1(root,route,rules)+":test"]):testFileEnvelopeArgumentsV1(project,row.id),launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
    notice(testFileTextV1(options.language,"run.start",{index:index+1,total:routes.length,file:route.file,mode:route.mode,suite:route.suite}));
    const funded=stretchedBudgetV1(row.budgetMs),clamp=describeClampedBudgetV1(row.budgetMs,funded);
    if(clamp!==undefined)notice(clamp);
    const begun=now(),tee=teeOutputV1(options.json,rules.limits.tailCharacters);teeing=true;
    let failure:unknown,failed=false,cancelled:AbortSignal|undefined,expired:Error|undefined;
    try{
-    const capabilities=await createBuildBootstrapCapabilitiesV1(checkout,testFileEnvelopeArgumentsV1(project,row.id),environment);
+    const capabilities=await createBuildBootstrapCapabilitiesV1(checkout,envelope,environment);
     await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test-file",maximumElapsedMilliseconds:orchestratorBudgetMs()},capabilities,Date.now()),original=>{
     const guard=new AbortController(),timer=setTimeout(()=>{expired=Error(testFileTextV1(options.language,"run.deadline",{file:route.file,seconds:Math.ceil((funded.milliseconds+rules.elapsedSlackMs)/1000)}));guard.abort(expired);},funded.milliseconds+rules.elapsedSlackMs);
     return withScriptInvocationSignalV1(original,guard.signal,async invocation=>{
      cancelled=invocation.control.signal;
      await advanceScriptInvocation(invocation,"test-file:"+route.file,"running");
      if(route.mode==="oracle"){await runOracleV1(invocation,checkout,route.file,environment,funded.milliseconds,rules);return;}
+     if(route.mode==="vitest"){await runVitestFileV1(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules));return;}
      let environmentForRun:NodeJS.ProcessEnv=environment;
      if(route.python)try{environmentForRun=await workspaceTestPythonEnvironmentV1(checkout,environment,invocation.control.signal);}catch(error){if(route.mode==="suite"||invocation.control.signal.aborted)throw error;notice(testFileTextV1(options.language,"run.python-unavailable",{reason:messageV1(error,options.language,rules.limits.errorCharacters)}));}
+     environmentForRun=testFileChildEnvironmentV1(environmentForRun,rules);
      const provider=route.mode==="plain"?rules.providers.find(row=>route.file.startsWith(row.root+"/"))?.provider:undefined;
      if(provider!==undefined)await runProvidedFileV1(provider,invocation,checkout,route.file,environmentForRun,funded.milliseconds);
      else await withProcessTestOutputV1(checkout,owner?.route??rules.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table,suite:row.id,owner:owner?.owner??rules.plain.owner,output,environment:environmentForRun,...(launchers?{launchers}:{})}),row.scratch);

@@ -63,10 +63,11 @@
         "overlay": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["roots", "rustRoots", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "cacheDirectory", "variable"],
+          "required": ["roots", "rustRoots", "ownerRegistry", "manifestFiles", "mirrors", "heavyMembers", "rootFiles", "links", "cacheDirectory", "variable"],
           "properties": {
             "roots": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "rustRoots": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "ownerRegistry": {"type": "string", "minLength": 1},
             "manifestFiles": {"type": "array", "items": {"type": "string", "minLength": 1}},
             "mirrors": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}},
             "heavyMembers": {"type": "array", "items": {"type": "string", "minLength": 1}},
@@ -139,7 +140,7 @@
       "additionalProperties": false,
       "required": ["id", "status", "seconds", "detail"],
       "properties": {
-        "id": {"enum": ["debug-lines", "dangling-imports", "typecheck", "rust", "suite-law", "tests", "bench"]},
+        "id": {"enum": ["debug-lines", "dangling-imports", "limits", "typecheck", "rust", "suite-law", "tests", "bench"]},
         "status": {"enum": ["passed", "failed", "skipped"]},
         "seconds": {"type": "number", "minimum": 0},
         "detail": {"type": "array", "items": {"type": "string"}}

@@ -227,7 +227,7 @@ pub fn dependency(snapshot: &ModelSnapshot, key: &ModelNode) -> DslValue {
     let input = match key {
         ModelNode::Storey(id) => semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::dependency(snapshot, id),
         ModelNode::Band(id) => snapshot.walls.get(id).map_or(DslValue::Null, |wall| semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::band_dependency(snapshot, wall)),
-        ModelNode::Cut(id) => snapshot.openings.get(id).map_or(DslValue::Null, |opening| semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::cut_dependency(snapshot, opening)),
+        ModelNode::Cut(id) => snapshot.openings.get(id).map_or(DslValue::Null, |opening| semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::opening_frames::cut_dependency(snapshot, &opening.anonymous())),
         ModelNode::WallLayout(id) => snapshot.walls.get(id).map_or(DslValue::Null, |wall| semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::dependency(snapshot, &wall.anonymous())),
         ModelNode::CurtainLayout(id) => snapshot.curtain_walls.get(id).map_or(DslValue::Null, |curtain| semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::curtain_layout::dependency(snapshot, id, curtain)),
         ModelNode::Host(id) => match (snapshot.walls.get(id), snapshot.curtain_walls.get(id)) {

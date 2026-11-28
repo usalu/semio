@@ -107,9 +107,22 @@ fn importing_shell() -> (ShellState, u64) {
     let chunk = semio_framework::kernel::import_payload_chunks("x").len();
     assert_eq!(chunk, 1, "a tiny file is one chunk");
     let opened = vec![OpenedFile { name: "a.obj".into(), contents: "a".repeat(400_000) }, OpenedFile { name: "b.obj".into(), contents: "b".into() }];
-    assert!(shell.opening.begin_import_transfer(PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true }, &shell.docs));
+    assert!(shell.opening.begin_import_transfer(PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened, multiple: true, refusal: None }, &shell.docs, &mut shell.chrome, Locale::En));
     let id = shell.opening.import_transfers.front().expect("the import").id;
     (shell, id)
+}
+
+/// 🚧️ LAW: a refused pick starts no import and tells the person, in the interface language, which file was refused and why.
+#[test]
+fn a_refused_pick_is_told_to_the_person_in_both_languages() {
+    for (locale, expected) in [(Locale::En, "“big.step” exceeds the size limit for this import."), (Locale::De, "„big.step“ überschreitet die Größenbegrenzung für diesen Import.")] {
+        let mut shell = session_shell();
+        let picked = PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into() }) };
+        assert!(shell.opening.begin_import_transfer(picked, &shell.docs, &mut shell.chrome, locale));
+        assert!(shell.opening.import_transfers.is_empty(), "a refusal imports nothing");
+        let notice = shell.chrome.transient_notice().expect("told");
+        assert_eq!((notice.message.as_str(), notice.code.as_deref(), notice.severity), (expected, Some("shell.documentTransfer.import-size-limit"), semio_framework::Severity::Error));
+    }
 }
 
 /// ⚖️ LAW (React's `importOpenedFilesV1` + `documentTransferTasksV1` on wgpu): a picked import is ONE running task in the Task

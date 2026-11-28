@@ -2,7 +2,8 @@
 use super::*;
 use crate::mutations::InteractionConfigMutation;
 use semio_framework_test_fixtures::fixture_path;
-use store::{ArtifactStore, SpaceMember};
+use crate::query::tests::original_close_turn;
+use store::{ArtifactStore, ErasedSnapshotRetirement, SpaceMember};
 
 type InteractionStore = ArtifactStore<InteractionState, InteractionConfigMutation>;
 
@@ -45,9 +46,9 @@ fn finish(cursor: &mut LocalInteractionCaptureCursor, bytes: usize, recipient:&m
 fn close(store: &mut InteractionStore, cursor: &mut LocalInteractionCaptureCursor, recipient:&mut crate::io::control::NativeSnapshotBodyWallet) {
     cursor.begin_close();let mut retirement:Option<Box<dyn ErasedSnapshotRetirement>>=None;
     for _ in 0..1_000_000 {
-        let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cursor.close_step(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));
-        if retirement.is_none(){let((owner,progress),physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store.take_returned_snapshot_read_retirement(recipient.remaining_grant()).unwrap());recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));retirement=owner;}
-        if let Some(active)=retirement.as_mut(){let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||active.close_step(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));if matches!(step,RetainedCloneStep::Complete(_)){assert!(active.terminal_is_empty());let(_,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(retirement.take()));assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));}}
+        original_close_turn(recipient,|effect|cursor.close_step(effect));
+        if retirement.is_none(){let((owner,progress),physical)=semio_framework_value::testing::fx(recipient.remaining_grant(),|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||store.take_returned_snapshot_read_retirement(effect).unwrap()));recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));retirement=owner;}
+        if let Some(active)=retirement.as_mut(){let step=original_close_turn(recipient,|effect|{let body=effect.grant().maximum_copy_bytes;active.close_step(body,effect)});if matches!(step,RetainedCloneStep::Complete(_)){assert!(active.terminal_is_empty());let(_,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(retirement.take()));assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));}}
         if cursor.terminal_is_empty()&&retirement.is_none()&&store.snapshot_read_leases_terminal_is_empty(){break}
     }
     assert!(cursor.terminal_is_empty());assert!(retirement.is_none());assert!(store.snapshot_read_leases_terminal_is_empty());

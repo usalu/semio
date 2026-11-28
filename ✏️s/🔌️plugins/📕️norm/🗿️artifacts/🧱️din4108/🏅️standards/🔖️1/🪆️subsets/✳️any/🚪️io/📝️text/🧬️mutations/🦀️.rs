@@ -376,6 +376,20 @@ pub(crate) fn din4108_mutation_from_dsl(dsl: Din4108MutationDsl) -> Din4108Mutat
     }
 }
 
+/// 🎲️ The one document every demo case applies to: the compliant ETICS dwelling plus one pressure-test case.
+#[cfg(test)]
+fn demo_mutation_base() -> semio_s_artifact_norm_din4108_model::Din4108Snapshot {
+    let mut snapshot = semio_s_artifact_norm_din4108_model::Din4108Snapshot::compliant_etics_dwelling();
+    snapshot.cases = vec![semio_s_artifact_norm_din4108_model::CaseRow {
+        id: "pressure-test".into(), entry_id: "G26-01".into(),
+        label_en: "Pressure test".into(), label_de: "Differenzdruckmessung".into(),
+        numbers: vec![semio_s_artifact_norm_din4108_model::CaseNumber { id: "test_volume".into(), value: 250.0 }],
+        texts: vec![semio_s_artifact_norm_din4108_model::CaseText { id: "test_ventilation".into(), value: "natural".into() }],
+    }];
+    snapshot
+}
+
+/// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 #[cfg(test)]
 fn demo_mutation_cases() -> Vec<Din4108Mutation> {
     use semio_s_plugin_norm_compliance::ClimateZoneDe;
@@ -383,7 +397,7 @@ fn demo_mutation_cases() -> Vec<Din4108Mutation> {
         Din4108Mutation::InsertCase(insert_case::InsertCase {
             index: 0,
             case: semio_s_artifact_norm_din4108_model::CaseRow {
-                id: "pressure-test".into(), entry_id: "G26-01".into(),
+                id: "pressure-test-2".into(), entry_id: "G26-01".into(),
                 label_en: "Pressure test".into(), label_de: "Differenzdruckmessung".into(),
                 numbers: vec![], texts: vec![],
             },
@@ -391,8 +405,8 @@ fn demo_mutation_cases() -> Vec<Din4108Mutation> {
         Din4108Mutation::RemoveCase(remove_case::RemoveCase { id: "pressure-test".into() }),
         Din4108Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: "pressure-test".into(), key: "test_volume".into(), value: Some(300.0) }),
         Din4108Mutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: "pressure-test".into(), key: "test_ventilation".into(), value: Some("mechanical".into()) }),
-        Din4108Mutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: "pressure-test".into(), new_value: "Pressure test".into() }),
-        Din4108Mutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: "pressure-test".into(), new_value: "Differenzdruckmessung".into() }),
+        Din4108Mutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: "pressure-test".into(), new_value: "Airtightness pressure test".into() }),
+        Din4108Mutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: "pressure-test".into(), new_value: "Luftdichtheitsprüfung".into() }),
         Din4108Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: "pressure-test".into(), new_value: "G26-02".into() }),
         Din4108Mutation::ChangeClimateZone(change_climate_zone::ChangeClimateZone { new_climate_zone: ClimateZoneDe::Zone3 }),
         Din4108Mutation::ChangeUsage(change_usage::ChangeUsage { new_usage: "nonresidential".into() }),
@@ -404,15 +418,15 @@ fn demo_mutation_cases() -> Vec<Din4108Mutation> {
         Din4108Mutation::RemoveZone(remove_zone::RemoveZone { index: 0 }),
         Din4108Mutation::RemoveElement(remove_element::RemoveElement { index: 0 }),
         Din4108Mutation::RemoveThermalBridge(remove_thermal_bridge::RemoveThermalBridge { index: 0 }),
-        Din4108Mutation::ChangeZoneFloorArea(change_zone_floor_area::ChangeZoneFloorArea { zone_id: "z0".into(), new_floor_area_m2: 40.0 }),
-        Din4108Mutation::ChangeElementArea(change_element_area::ChangeElementArea { element_id: "e0".into(), new_area_m2: 12.0 }),
-        Din4108Mutation::ChangeLayerThickness(change_layer_thickness::ChangeLayerThickness { element_id: "e0".into(), index: 0, new_thickness_m: 0.2 }),
-        Din4108Mutation::ChangeLayerLambda(change_layer_lambda::ChangeLayerLambda { element_id: "e0".into(), index: 0, new_lambda: 0.035 }),
-        Din4108Mutation::ChangeThermalBridgePsi(change_thermal_bridge_psi::ChangeThermalBridgePsi { bridge_id: "b0".into(), new_psi: 0.05 }),
-        Din4108Mutation::ChangeThermalBridgeLength(change_thermal_bridge_length::ChangeThermalBridgeLength { bridge_id: "b0".into(), new_length_m: 8.0 }),
-        Din4108Mutation::ChangeElementOrientationDeg(change_element_orientation_deg::ChangeElementOrientationDeg { element_id: "e0".into(), new_orientation_deg: 180.0 }),
-        Din4108Mutation::ChangeThermalBridgeBb2Type(change_thermal_bridge_bb2_type::ChangeThermalBridgeBb2Type { bridge_id: "b0".into(), new_bb2_type: "categoryB".into() }),
-        Din4108Mutation::ChangeLayerApplicationType(change_layer_application_type::ChangeLayerApplicationType { element_id: "e0".into(), index: 0, new_application_type: "WAP".into() }),
+        Din4108Mutation::ChangeZoneFloorArea(change_zone_floor_area::ChangeZoneFloorArea { zone_id: "zone-living".into(), new_floor_area_m2: 40.0 }),
+        Din4108Mutation::ChangeElementArea(change_element_area::ChangeElementArea { element_id: "wall-north".into(), new_area_m2: 12.0 }),
+        Din4108Mutation::ChangeLayerThickness(change_layer_thickness::ChangeLayerThickness { element_id: "wall-north".into(), index: 0, new_thickness_m: 0.2 }),
+        Din4108Mutation::ChangeLayerLambda(change_layer_lambda::ChangeLayerLambda { element_id: "wall-north".into(), index: 0, new_lambda: 0.035 }),
+        Din4108Mutation::ChangeThermalBridgePsi(change_thermal_bridge_psi::ChangeThermalBridgePsi { bridge_id: "tb-window-reveal".into(), new_psi: 0.05 }),
+        Din4108Mutation::ChangeThermalBridgeLength(change_thermal_bridge_length::ChangeThermalBridgeLength { bridge_id: "tb-window-reveal".into(), new_length_m: 8.0 }),
+        Din4108Mutation::ChangeElementOrientationDeg(change_element_orientation_deg::ChangeElementOrientationDeg { element_id: "wall-north".into(), new_orientation_deg: 180.0 }),
+        Din4108Mutation::ChangeThermalBridgeBb2Type(change_thermal_bridge_bb2_type::ChangeThermalBridgeBb2Type { bridge_id: "tb-window-reveal".into(), new_bb2_type: "categoryB".into() }),
+        Din4108Mutation::ChangeLayerApplicationType(change_layer_application_type::ChangeLayerApplicationType { element_id: "wall-north".into(), index: 0, new_application_type: "WAP".into() }),
     ]
 }
 

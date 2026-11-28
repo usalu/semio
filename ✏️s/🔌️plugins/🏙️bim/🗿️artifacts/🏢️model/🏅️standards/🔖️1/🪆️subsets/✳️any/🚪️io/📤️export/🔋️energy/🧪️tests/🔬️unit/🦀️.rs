@@ -14,7 +14,6 @@ use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::energy::{target, document};
 use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::energy::{model_to_energy, StagedEnergy, export_energy, export_energy_json, ModelIntoEnergy, ENERGY_DIALECT};
 use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::energy::{build, table};
-use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::testkit::house;
 use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
 use semio_framework_test_fixtures::fixture_text;
 use std::collections::BTreeSet;
@@ -23,6 +22,12 @@ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export
 static ROOM: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🚪️energy/🏠️room/📸️snapshot/🔣️.json"));
 static PAIR: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🚪️energy/🏘️pair/📸️snapshot/🔣️.json"));
 static STACK: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🚪️energy/🧱️stack/📸️snapshot/🔣️.json"));
+static HOUSE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🌿️gbxml/🏠️house/📸️snapshot/🔣️.json"));
+
+/// 🏠️ The committed house with space conditions on every space but its roof space.
+fn house() -> ModelSnapshot {
+    decoded((*HOUSE))
+}
 
 /// 📁️ The directory of the committed energy exports (the model as JSON and as `.energy` text) that the jsonschema, shapely and numpy oracle reads.
 pub const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../../../../🧪️tests/🧫️fixtures/🚪️energy");

@@ -45,4 +45,10 @@ describe("current package descriptor admission", () => {
     expect(() => decodeRegistryDescriptorV1(new TextEncoder().encode(source))).toThrow(/repeats/);
     expect(() => decodeRegistryDescriptorV1(new Uint8Array([255]))).toThrow();
   });
+  it("names the offending descriptor path in its refusal", () => {
+    const value = structuredClone(cases.find(row => row.valid)!.value) as { manifest: { label: unknown } };
+    value.manifest.label = "Plain";
+    const bytes = new TextEncoder().encode(JSON.stringify(value)), path = "x/y/🧩️component/🔣️.json";
+    expect(() => decodeRegistryDescriptorV1(bytes, path)).toThrow(`Invalid registry descriptor ${path}: /manifest/label must be object`);
+  });
 });

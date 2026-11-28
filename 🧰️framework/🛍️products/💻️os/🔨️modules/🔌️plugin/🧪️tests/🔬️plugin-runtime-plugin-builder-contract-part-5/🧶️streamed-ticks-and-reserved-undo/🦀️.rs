@@ -140,7 +140,7 @@
             .await
             .expect("seed document edit");
         assert_eq!(app.stores.test_snapshot().await.count, 1);
-        let admitted = app.handle_action("undo", None, &meta(), &mut identity).await.expect("admit undo");
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.0, "undo", None, &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit undo");
         assert!(admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)));
         assert!(admitted.events.iter().all(|event| event.kind != "history-changed"));
         assert_eq!(app.stores.test_snapshot().await.count, 1, "first turn answers without committing");

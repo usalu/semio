@@ -3,6 +3,7 @@ import {afterAll,expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
 import {setPriority} from "node:os";
 import {fileURLToPath} from "node:url";
+import {withProvisionedPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
 import {applyServicePriorityV1,applyServiceUnitPriorityV1,launchdPriorityKeysV1,servicePriorityOfRoleV1,servicePriorityOfServiceV1,servicePriorityTextV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1,realServicePriorityPortsV1,type ServicePriorityPortsV1} from "../../🪜️priority/🟦️.ts";
 
 const schemaPath=fileURLToPath(new URL("../../🪜️priority/🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
@@ -42,7 +43,7 @@ test("the classes order the platform facts the same way: nice, launchd process t
 });
 
 test("the declaration agrees with an independent JSON-schema implementation (python jsonschema)",()=>{
- const run=spawnSync("python3",[oracle,schemaPath],{encoding:"utf8"});
+ const run=spawnSync(withProvisionedPythonV1(process.env,fileURLToPath(import.meta.url)).SEMIO_PYTHON??"python3",[oracle,schemaPath],{encoding:"utf8"});
  expect(run.status).toBe(0);
  const result=JSON.parse(run.stdout) as {problems:string[];roles:Record<string,string>;services:Record<string,string>};
  expect(result.problems).toEqual([]);

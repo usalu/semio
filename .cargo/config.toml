@@ -120,6 +120,9 @@ opt-level = 3
 [profile.dev.package.semio-plugin-interpreter-runtime]
 opt-level = 3
 
+[profile.dev.package.semio-plugin-interpreter-instance]
+opt-level = 3
+
 [profile.dev.package.semio-plugin-interpreter-numeric]
 opt-level = 3
 

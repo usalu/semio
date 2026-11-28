@@ -336,13 +336,13 @@ where M:Send+'static {
                     let Some(factory)=self.factory.as_ref()else{break 'retire Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"nonterminal owned mutation lost its retirement factory").into())};
                     match semio_framework_value::factory_retire_owned(factory.as_ref(),&mut self.current,&mut effect.nested(child)){
                         semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(RetainedCloneStep::Progress(idle)),
-                        semio_framework_value::RetainedWorkPoll::Complete(turn)=>match turn.result{
+                        semio_framework_value::RetainedWorkPoll::Complete(turn)=>{let work=turn.work;match turn.result{
                             Ok((box_,progress))=>{
                                 *self.retirement=Some(box_);
                                 if !progress.fits(child)||progress.retained_capacity_bytes!=demand.capacity_bytes{Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"owned mutation constructor changed its receipt").with_retained_progress(progress).into())}else{Ok(RetainedCloneStep::Progress(progress))}
                             },
-                            Err(failure)=>Err(failure)
-                        }
+                            Err(failure)=>{self.last_work=work_units(work);Err(failure)}
+                        }}
                     }
                 }
             };

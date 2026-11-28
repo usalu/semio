@@ -69,10 +69,24 @@ test("neutral local LTO fixtures retain false as distinct from disabled LTO",asy
  for(const row of rows)for(const context of argumentCases.contexts){const fixture=createCargoProfileFixtureV1(row,context),files=new Map(fixture.files.map(file=>[file.path,file.content])),manifest=TOML.parse(files.get("Cargo.toml")!)as{profile:Record<string,{lto:unknown;"codegen-units":unknown}>};expect(manifest.profile[row.profile]?.lto).toBe(false);expect(manifest.profile[row.profile]?.["codegen-units"]).toBe(row.settings["codegen-units"]);expect(Bun.TOML.parse(files.get("Cargo.toml")!)).toEqual(TOML.parse(files.get("Cargo.toml")!));expect(Object.isFrozen(fixture.files)).toBe(true);}
 });
 
+test("the energy component final links under the lean release row: no thin LTO over the bitcode of its whole Energy closure",async()=>{
+ const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"release",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
+ const plan=planCargoProfilePolicyV1(request(["semio-hub-energy-component"]),owner);
+ expect(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.release).toContain("semio-hub-energy-component");
+ expect(planCargoProfilePolicyV1(request(["semio-hub-energy-component","semio-hub-bim-component"]),owner).target.lto).toBe("thin");
+});
+
 test("every norm component final links under the lean prototype row: no thin LTO over its 800-unit closure, and a component off the list keeps the prototype row",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"prototype",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const norms=["semio-hub-norm-component","semio-hub-norm-energy-component","semio-hub-norm-eurocode-component","semio-hub-norm-eurocode-materials-component","semio-hub-norm-eurocode-structural-component"];
  for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.prototype).toContain(name);}
  expect(planCargoProfilePolicyV1(request(["semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
+});
+
+test("neutral authored profiles carry no debuginfo, so rustc keeps no codegen objects of a linked unit and the linker holds no DWARF",()=>{
+ const settings=schema.definitions.PolicyProtocol.const.settings as Record<string,{debug:number}>;
+ for(const[name,row]of Object.entries(settings))expect(row.debug,name).toBe(0);
+ const{renderCargoProfileConfigurationV1}=require("../🟦️.ts"),rendered=renderCargoProfileConfigurationV1({version:1,mode:"prototype",target:"aarch64-apple-darwin",producer:"artifact",operation:"build"},"Cargo.toml","repository");
+ expect(rendered.selectors).toContain("profile.prototype.debug=0");expect(rendered.selectors.some((value:string)=>value.includes("split-debuginfo"))).toBe(false);
 });

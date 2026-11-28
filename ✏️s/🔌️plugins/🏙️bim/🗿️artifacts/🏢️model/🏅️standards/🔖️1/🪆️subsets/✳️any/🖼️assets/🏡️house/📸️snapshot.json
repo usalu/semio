@@ -2705,16 +2705,6 @@
             "value": true
           }
         },
-        "LoadBearing": {
-          "Boolean": {
-            "value": true
-          }
-        },
-        "FireRating": {
-          "Text": {
-            "value": "REI 60"
-          }
-        },
         "ThermalTransmittance": {
           "Real": {
             "value": 0.18
@@ -5730,7 +5720,7 @@
           "x": 5,
           "y": 1.4000000000000004
         },
-        "target_height": 3.95,
+        "target_height": 3.9499999999999997,
         "azimuth": 0.7853981633974483,
         "pitch": 0.5,
         "distance": 32.14

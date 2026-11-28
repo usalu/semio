@@ -538,6 +538,166 @@
     }
   },
   "expected": {
+    "c-j1": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        19.8,
+        -0.2,
+        0.0
+      ],
+      "max": [
+        20.2,
+        0.2,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-j2": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        25.8,
+        -0.2,
+        0.0
+      ],
+      "max": [
+        26.2,
+        0.2,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-j3": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        29.722004382339,
+        -0.277995617661,
+        0.0
+      ],
+      "max": [
+        30.277995617661,
+        0.277995617661,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-j4": {
+      "family": "Column",
+      "volume": 0.489762645572,
+      "volume_tolerance": 1e-09,
+      "min": [
+        29.8,
+        5.795932231012,
+        0.0
+      ],
+      "max": [
+        30.2,
+        6.812197875514,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-i1": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        19.8,
+        9.8,
+        0.0
+      ],
+      "max": [
+        20.2,
+        10.2,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-i2": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        25.8,
+        9.8,
+        0.0
+      ],
+      "max": [
+        26.2,
+        10.2,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-a1": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        19.8,
+        13.8,
+        0.0
+      ],
+      "max": [
+        20.2,
+        14.2,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
+    "c-a2": {
+      "family": "Column",
+      "volume": 0.48,
+      "volume_tolerance": 1e-09,
+      "min": [
+        25.8,
+        13.8,
+        0.0
+      ],
+      "max": [
+        26.2,
+        14.2,
+        3.0
+      ],
+      "bounds_tolerance": 1e-09,
+      "curved": false,
+      "height": 3.0,
+      "base_z": 0.0,
+      "top_z": 3.0
+    },
     "b-along-x": {
       "family": "Beam",
       "volume": 0.48,

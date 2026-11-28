@@ -1,0 +1,5 @@
+{
+ "completions": [[], [1000], [0, 60000], [0, 30000, 60000, 90000], [5000, 5000], [0, 10000, 25000, 31000, 90000, 91000, 99000, 120000, 125000, 400000]],
+ "etas": [{"position": 1, "rate": 2}, {"position": 3, "rate": 3}, {"position": 7, "rate": 5}, {"position": 2, "rate": 0}, {"position": 1, "rate": 4}],
+ "operations": [["test", "core:build"], ["typecheck", "--changed"], ["graph", "projects"], ["tools", "setup", "all"], ["unknown-verb"], ["--json", "show", "projects"], ["land", "stage"], ["test-file", "a.test.ts"]]
+}

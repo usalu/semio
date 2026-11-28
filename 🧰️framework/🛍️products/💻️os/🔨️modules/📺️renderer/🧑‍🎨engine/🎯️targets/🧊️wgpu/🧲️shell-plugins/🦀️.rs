@@ -7,7 +7,7 @@ use semio_renderer_wgpu_shell_async::debug_log;
 use semio_renderer_wgpu_shell_surfaces::SurfaceState;
 #[cfg(not(target_arch = "wasm32"))]
 use protocol::os_directory::client::{DOCUMENT_HTTP_PORT_TOPIC, DocumentHttpPortDeclarationV1};
-use semio_framework::{AppDefinition, PanelTabDefinition};
+use semio_framework::{AppDefinition, Locale, PanelTabDefinition, Terminology};
 use semio_framework_async::CancelToken;
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_kernel::os_directory::client::document_http::CompiledDocumentHttpPortV1;

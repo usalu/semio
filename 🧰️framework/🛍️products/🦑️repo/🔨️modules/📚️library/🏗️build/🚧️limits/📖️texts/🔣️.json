@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "limits",
+  "languages": ["en", "de"],
+  "messages": {
+    "row.lines": {
+      "en": "{status} {subject}: {value} of {limit} lines ({percent} %) - plan the split before the limit",
+      "de": "{status} {subject}: {value} von {limit} Zeilen ({percent} %) - die Aufteilung vor der Grenze planen"
+    },
+    "row.memory": {
+      "en": "{status} unit {subject}: recorded peak {value} MB of the {limit} MB ceiling ({percent} %, seen on {origin}) - carve the unit before it is refused",
+      "de": "{status} Einheit {subject}: aufgezeichneter Spitzenwert {value} MB der {limit} MB Obergrenze ({percent} %, gesehen auf {origin}) - die Einheit aufteilen, bevor sie abgelehnt wird"
+    },
+    "status.near": {"en": "NEAR", "de": "NAHE"},
+    "status.over": {"en": "OVER", "de": "DARÜBER"},
+    "status.ok": {"en": "ok", "de": "in Ordnung"},
+    "head": {
+      "en": "Limits: {over} over, {near} near ({warn} % of the {lines} line limit or the {memory} MB ceiling); {files} files and {crates} compile units looked at, {peaks} recorded peaks known",
+      "de": "Grenzen: {over} darüber, {near} nahe ({warn} % der {lines}-Zeilen-Grenze oder der {memory}-MB-Obergrenze); {files} Dateien und {crates} Kompilationseinheiten geprüft, {peaks} aufgezeichnete Spitzenwerte bekannt"
+    },
+    "clean": {
+      "en": "Limits: nothing at or above {warn} % of the {lines} line limit or the {memory} MB ceiling ({files} files, {crates} compile units).",
+      "de": "Grenzen: nichts bei oder über {warn} % der {lines}-Zeilen-Grenze oder der {memory}-MB-Obergrenze ({files} Dateien, {crates} Kompilationseinheiten)."
+    },
+    "truncated": {
+      "en": "Limits: more than {maximum} rows, the largest are shown.",
+      "de": "Grenzen: mehr als {maximum} Zeilen, die größten werden gezeigt."
+    },
+    "usage": {
+      "en": "Expected: repo limits [--all | <path>...] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source of the checkout)",
+      "de": "Erwartet: repo limits [--all | <Pfad>...] [--strict] [--json] [--lang en|de] (ein Pfad ist eine Datei oder ein Ordner; --all prüft jede Quelle des Checkouts)"
+    },
+    "path.missing": {
+      "en": "Limits: {path} does not exist.",
+      "de": "Grenzen: {path} existiert nicht."
+    },
+    "machine.missing": {
+      "en": "Limits: no machine record found, memory peaks of the fleet are not read (line limits are still checked).",
+      "de": "Grenzen: kein Maschineneintrag gefunden, die Speicher-Spitzenwerte der Flotte werden nicht gelesen (die Zeilengrenzen werden trotzdem geprüft)."
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import {validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import type{NativeBuildPassV1}from"../📋️contract/🟦️.ts";
-import{ADMISSION_POLICY_V1,componentFinalKeyV1,componentFinalPeaksV1,predictPeakBytesV1,quantileR7V1,type UnitObservationV1}from"../../🎟️admission/🟦️.ts";
+import{ADMISSION_POLICY_V1,componentFinalKeyV1,componentFinalPeaksV1,historyProfileLtoV1,predictPeakBytesV1,quantileR7V1,type UnitObservationV1}from"../../🎟️admission/🟦️.ts";
 
 const policy=schema.definitions.Policy.const;
 /** 🎫️ What a running pass holds here: a `local` slot (a jobserver token and a reservation of its predicted peak when charged) or a `fleet` one (only its local footprint while compilation runs on workers). */
@@ -284,7 +284,7 @@ export function componentPassPeakMegabytesV1(recorded:ReadonlyMap<string,readonl
   const identity=key.split("|")[0]??"",crate=identity.slice(identity.indexOf("@")+1);
   crates.set(crate,[...crates.get(crate)??[],...rows.map(row=>row.peakRssBytes)]);
  }
- const unmeasured=family.length<ADMISSION_POLICY_V1.componentColdMinimumRows?ADMISSION_POLICY_V1.componentFinalBytes:Math.max(Math.ceil(ADMISSION_POLICY_V1.headroom*quantileR7V1(family,policy.unmeasuredQuantile)),ADMISSION_POLICY_V1.floorBytes);
+ const unmeasured=family.length<ADMISSION_POLICY_V1.componentColdMinimumRows?historyProfileLtoV1(pass.profile)!==undefined?ADMISSION_POLICY_V1.componentLeanFinalBytes:ADMISSION_POLICY_V1.componentFinalBytes:Math.max(Math.ceil(ADMISSION_POLICY_V1.headroom*quantileR7V1(family,policy.unmeasuredQuantile)),ADMISSION_POLICY_V1.floorBytes);
  const peaks=pass.packages.map(row=>{const recorded=crates.get(row.name.replaceAll("-","_"));return recorded?.length?predictPeakBytesV1(recorded,{kloc:0,component:family}):unmeasured;}).sort((left,right)=>right-left);
  return Math.max(1,Math.ceil(peaks.slice(0,Math.max(1,units)).reduce((sum,value)=>sum+value,0)/1048576));
 }

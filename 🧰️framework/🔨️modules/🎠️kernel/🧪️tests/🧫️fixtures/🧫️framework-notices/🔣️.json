@@ -485,6 +485,21 @@
       "code": "window-config.load-retirement",
       "en": "This window's settings could not be replaced. The previous settings are unchanged.",
       "de": "Die Einstellungen dieses Fensters ließen sich nicht ersetzen. Die bisherigen Einstellungen sind unverändert."
+    },
+    {
+      "code": "interaction.domain-undeclared",
+      "en": "This window does not offer the selection domain \"{domain}\".",
+      "de": "Dieses Fenster bietet die Auswahldomäne \"{domain}\" nicht an."
+    },
+    {
+      "code": "interaction.granularity-undeclared",
+      "en": "The selection domain does not offer the granularity \"{granularity}\".",
+      "de": "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an."
+    },
+    {
+      "code": "interaction.mode-undeclared",
+      "en": "The selection domain does not offer the selection mode \"{mode}\".",
+      "de": "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."
     }
   ]
 }

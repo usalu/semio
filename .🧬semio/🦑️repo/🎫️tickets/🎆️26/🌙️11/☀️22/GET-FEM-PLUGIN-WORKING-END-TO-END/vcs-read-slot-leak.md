@@ -50,3 +50,18 @@ Tests: bin-01 `🔬️unit/🦀️.rs` (include), the new law file and fixture a
 
 ## Status
 See the final block below.
+
+### Final status (2026-11-28)
+Green on the final tree (private `C:\t\vs`, `-j 3`):
+- bin-01 `semio-os-store-tests-01`: the 4 new terminal-vacancy laws plus the existing lease laws, 10 of 10. With the lease guard temporarily disabled, `every_terminal_...` and `a_lease_is_returned_exactly_once` fail (the guard switch was removed afterwards; no `[DEBUG]` or env switch remains).
+- bin-05 `semio-os-store-tests-05`: 86 of 86.
+- 3D `editor_app_2`: `a_long_mixed_session_never_exhausts_the_snapshot_read_issuers_3d` ok; `a_long_supersede_session_never_exhausts_the_snapshot_read_issuer_3d` ok (250 s after shortening to 10 rounds). Both also passed with the guard disabled, so they are regression guards, not reproductions.
+- 3D `fem3d_replacement_revokes_the_read_leases_of_the_displaced_store` ok; 2D `fem2d_replacement_revokes_the_read_leases_of_the_displaced_store` ok.
+
+Not green, not caused by this change:
+- 2D `a_long_supersede_session_never_exhausts_the_snapshot_read_issuers_2d` aborts at app close with `the receipted close releases every born root (left 21576, right 21704)` / `retained job payload abandoned original pages or operation ledger`. The untouched pre-existing 2D test `superseded_solve_settles_on_the_latest_revision_2d` aborts the same way in the same tree, so this is another agent's in-flight job-context/payload work (the tree also had transient peer compile breaks: 2d-diff/guards crates, `supersede_epoch`, `SpawnAck`, an unbalanced brace in guest-contract). The 2D law's assertions are unverified until that clears; rerun `vs-fem.sh 2d editor_app_2 a_long_supersede f2`.
+- `semio-os-vcs` lib tests and `semio-os-vcs-tests` fail to compile on stale APIs (history-page-stack, history-ledger retirement, group-visibility; `RetainedWorkPoll` shape). Pre-existing, in files this change does not touch, so "the vcs laws" could not be run. The snapshot-read crate's own lib tests (121 stale errors) are likewise uncompilable, which is why the laws live in bin-01.
+
+Not in the served wasm: all edits above landed after 02:55 and are uncommitted; the 03:51 wasm lacks them. The next browser matrix should show whether the exhaustion is gone; if it recurs, the refusal now says whether the table holds live reads or returned reads awaiting the pump.
+
+Unproven: the first faulting maintenance job in the browser (hypothesis above); window-config partition, transient and presence registries were not counted.

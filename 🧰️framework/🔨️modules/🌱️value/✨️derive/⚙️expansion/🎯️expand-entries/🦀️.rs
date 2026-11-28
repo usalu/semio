@@ -2,7 +2,7 @@
 
 use quote::quote;
 use syn::{Data, DeriveInput, Fields};
-use super::{container_crate_path, controlled_from_body, controlled_semantic_admission, controlled_retirement_body, controlled_to_body, deny_unknown_keys, enum_edit_path_body, enum_key_at_path_body, enum_to_path_body, field_wire_name, from_value_struct_fields, generics_with_bound, named_fields, parse_container_attrs, parse_field_attrs, parse_variant_attrs, struct_edit_path_body, struct_key_at_path_body, struct_to_path_body, to_value_object_entries, variant_destructure_patterns, variant_field_from_value_read, variant_field_from_value_release, variant_field_to_value_push, variant_wire_name};
+use super::{container_crate_path, controlled_from_body, controlled_semantic_admission, controlled_retirement_body, controlled_to_body, deny_unknown_keys, enum_edit_path_body, enum_key_at_path_body, enum_to_path_body, field_wire_name, from_value_struct_fields, grouped_selector, grouped_variants, wire_variant_roster, generics_with_bound, named_fields, parse_container_attrs, parse_field_attrs, parse_variant_attrs, struct_edit_path_body, struct_key_at_path_body, struct_to_path_body, to_value_object_entries, variant_destructure_patterns, variant_field_from_value_read, variant_field_from_value_release, variant_field_to_value_push, variant_wire_name};
 
 //#region 🔖️Expand
 pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
@@ -31,6 +31,10 @@ pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStr
                 #entries
                 #value_crate::DslValue::Object(entries)
             }
+        }
+        Data::Enum(data) if container.grouped => {
+            let arms = grouped_variants(data)?.into_iter().map(|(variant, _)| quote! { Self::#variant(group) => #value_crate::ToValue::to_value(group) });
+            quote! { match self { #(#arms),* } }
         }
         Data::Enum(data) if data.variants.is_empty() => quote! { match *self {} },
         Data::Enum(data) if container.tag.is_none() && data.variants.iter().all(|variant| matches!(variant.fields, Fields::Unit)) => {
@@ -211,6 +215,14 @@ pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStr
                 struct_key_at_path_body(&fields, &value_crate),
             )
         }
+        Data::Enum(data) if container.grouped => {
+            let groups = grouped_variants(data)?;
+            let delegate = |method: proc_macro2::TokenStream, extra: proc_macro2::TokenStream| {
+                let arms = groups.iter().map(|(variant, _)| quote! { Self::#variant(group) => #value_crate::ToValue::#method(group, path #extra) });
+                quote! { match self { #(#arms),* } }
+            };
+            (delegate(quote! { value_at_path }, quote! {}), delegate(quote! { value_shape_at_path }, quote! {}), delegate(quote! { value_key_at_path }, quote! { , index }))
+        }
         Data::Enum(data) => (
             enum_to_path_body(data, &container, &value_crate, "value_at_path")?,
             enum_to_path_body(data, &container, &value_crate, "value_shape_at_path")?,
@@ -220,6 +232,7 @@ pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStr
     };
 
     let controlled_body=controlled_to_body(input,&container,&value_crate)?;
+    let controlled_scope=if container.grouped{quote!{#controlled_body}}else{quote!{control.scoped_depth(64,|control|control.scoped_stage(|control|{#controlled_body}))}};
 
     Ok(quote! {
         impl #impl_generics #value_crate::ToValue for #name #ty_generics #where_clause {
@@ -227,7 +240,7 @@ pub fn expand_to_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenStr
                 #body
             }
             fn to_value_controlled(&self,control:&mut #value_crate::NativeEncodeControl<'_>)->::core::result::Result<#value_crate::DslValue,#value_crate::ValueError>{
-                control.scoped_depth(64,|control|control.scoped_stage(|control|{#controlled_body}))
+                #controlled_scope
             }
 
             fn value_at_path(&self, path: &[&str]) -> ::core::result::Result<#value_crate::DslValue, #value_crate::ValueError> {
@@ -270,6 +283,15 @@ pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenS
             quote! {
                 let __entries = #value_crate::DslValue::into_object(value)?;
                 #reads
+            }
+        }
+        Data::Enum(data) if container.grouped => {
+            let groups = grouped_variants(data)?;
+            let selector = grouped_selector(data, quote! { &value }, &value_crate)?;
+            let arms = groups.iter().enumerate().map(|(index, (variant, ty))| quote! { #index => Ok(Self::#variant(<#ty as #value_crate::FromValue>::from_value(value)?)) });
+            quote! {
+                let __group = #selector;
+                match __group { #(#arms,)* _ => unreachable!("grouped selector yields a declared group") }
             }
         }
         Data::Enum(data) if container.tag.is_none() && data.variants.iter().all(|variant| matches!(variant.fields, Fields::Unit)) => {
@@ -514,8 +536,18 @@ pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenS
             Ok(decoded)
         }
     } else { body };
-    let controlled_body = controlled_from_body(input, &container, &value_crate)?;
+    let controlled_body = if container.grouped {
+        let Data::Enum(data) = &input.data else { return Err(syn::Error::new_spanned(input, "#[value(grouped)] requires an enum")) };
+        let groups = grouped_variants(data)?;
+        let selector = grouped_selector(data, quote! { value }, &value_crate)?;
+        let arms = groups.iter().enumerate().map(|(index, (variant, ty))| quote! { #index => Ok(Self::#variant(<#ty as #value_crate::FromValue>::from_value_controlled(value, control)?)) });
+        quote! {
+            let __group = #selector;
+            match __group { #(#arms,)* _ => unreachable!("grouped selector yields a declared group") }
+        }
+    } else { controlled_from_body(input, &container, &value_crate)? };
     let controlled_body = controlled_semantic_admission(controlled_body, &container, &value_crate, container.deserialize_controlled_with.is_some())?;
+    let controlled_scope = if container.grouped { quote! { #controlled_body } } else { quote! { control.scoped_depth(64, |control| control.scoped_stage(|control| { #controlled_body })) } };
     let retirement_body = controlled_retirement_body(input, &container, &value_crate)?;
     let controlled_default_method = if let Some(path) = &container.default_controlled {
         let path: syn::Path = syn::parse_str(path)?;
@@ -538,18 +570,24 @@ pub fn expand_from_value(input: &DeriveInput) -> syn::Result<proc_macro2::TokenS
             let fields = named_fields(&data.fields, &container)?;
             struct_edit_path_body(&fields, &value_crate)
         }
+        Data::Enum(data) if container.grouped => {
+            let arms = grouped_variants(data)?.into_iter().map(|(variant, _)| quote! { Self::#variant(group) => #value_crate::FromValue::edit_value_at_path(group, path, edit) });
+            quote! { match self { #(#arms),* } }
+        }
         Data::Enum(data) => enum_edit_path_body(data, &container, &value_crate)?,
         Data::Union(_) => unreachable!("union rejected above"),
     };
 
+    let roster = if container.wire_variants { wire_variant_roster(input, &container)? } else { quote! {} };
     Ok(quote! {
+        #roster
         impl #impl_generics #value_crate::FromValue for #name #ty_generics #where_clause {
             fn from_value(value: #value_crate::DslValue) -> ::core::result::Result<Self, #value_crate::ValueError> {
                 #body
             }
 
             fn from_value_controlled(value: &#value_crate::DslValue, control: &mut #value_crate::NativeDecodeControl<'_>) -> ::core::result::Result<Self, #value_crate::ValueError> {
-                control.scoped_depth(64, |control| control.scoped_stage(|control| { #controlled_body }))
+                #controlled_scope
             }
             #controlled_default_method
             fn retire_decoded(self) { #retirement_body }

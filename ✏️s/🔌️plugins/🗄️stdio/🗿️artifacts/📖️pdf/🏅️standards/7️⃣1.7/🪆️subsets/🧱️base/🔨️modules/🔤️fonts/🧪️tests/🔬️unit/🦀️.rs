@@ -50,6 +50,17 @@ fn standard_fonts_have_afm_widths_and_aliases_fold() {
 }
 
 #[test]
+fn the_win_ansi_table_shows_every_latin_1_symbol_by_its_own_byte() {
+    let font = PdfFont::standard("F1", "Helvetica");
+    let codec = FontCodec::new(&font, &crate::standards::v1_7::subsets::base::io::foreign_artifacts::NativePdfArtifactResources::default()).unwrap();
+    for code in (0xA1u8..=0xFF).filter(|code| *code != 0xAD) {
+        let text = char::from(code).to_string();
+        assert_eq!(codec.encode(&text), Some(vec![code]), "{text:?} is the byte {code:#x}");
+    }
+    assert_eq!(codec.encode("20.16 m²"), Some(b"20.16 m\xB2".to_vec()));
+}
+
+#[test]
 fn simple_font_codec_encodes_and_decodes_with_widths() {
     let font = PdfFont::standard("F1", "Helvetica");
     let codec = FontCodec::new(&font,&crate::standards::v1_7::subsets::base::io::foreign_artifacts::NativePdfArtifactResources::default()).unwrap();

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "journeys",
+  "languages": ["en", "de"],
+  "messages": {
+    "usage": {"en": "usage: journeys <suite.json> [--files <path,...>] [--all] [--offload auto|never|always] [--keep]", "de": "Aufruf: journeys <suite.json> [--files <Pfad,...>] [--all] [--offload auto|never|always] [--keep]"},
+    "selected": {"en": "{app}: {count} of {total} journeys affected ({ids})", "de": "{app}: {count} von {total} Journeys betroffen ({ids})"},
+    "none": {"en": "{app}: no journey is affected by {changed} changed paths", "de": "{app}: keine Journey ist von {changed} geänderten Pfaden betroffen"},
+    "rebuild": {"en": "{app}: rebuilding {variant} {profile} (changed components only)", "de": "{app}: {variant} {profile} wird neu gebaut (nur geänderte Komponenten)"},
+    "staged": {"en": "{app}: {count} components restaged into instance {origin}", "de": "{app}: {count} Komponenten in die Instanz {origin} neu bereitgestellt"},
+    "starting": {"en": "{app}: starting this agent's serve instance of {variant}", "de": "{app}: die Serve-Instanz dieses Agenten für {variant} wird gestartet"},
+    "serving": {"en": "{app}: journeys run against {origin}", "de": "{app}: Journeys laufen gegen {origin}"},
+    "relay": {"en": "{app}: instance reachable from the fleet at {origin}", "de": "{app}: Instanz ist von der Flotte unter {origin} erreichbar"},
+    "verdict": {"en": "{app}: {passed} passed, {failed} failed of {count} journeys", "de": "{app}: {passed} bestanden, {failed} fehlgeschlagen von {count} Journeys"},
+    "file": {"en": "  {status} {file} ({seconds} s)", "de": "  {status} {file} ({seconds} s)"},
+    "timeout": {"en": "{app}: the serve instance did not answer within {seconds} s", "de": "{app}: die Serve-Instanz antwortete nicht innerhalb von {seconds} s"}
+  }
+}

@@ -304,7 +304,7 @@ test("MOUNTED: real children are suspended, resumed and killed by the ladder; re
  expect(existsSync(join(directory,"lock.json")),"the lock is released").toBe(false);
 });
 
-test("MOUNTED: a fresh loop resumes what a dead predecessor left suspended and takes over its stale lock",async()=>{
+test("MOUNTED: a fresh loop resumes what the journal of a dead predecessor records, whatever its state file says, removes the journal and takes over its stale lock",async()=>{
  await reap();
  const directory=fresh(),written:string[]=[],d=startChild("a"),e=startChild("b");
  await Bun.sleep(600);
@@ -313,9 +313,11 @@ test("MOUNTED: a fresh loop resumes what a dead predecessor left suspended and t
  expect(stateOf(d.pid).startsWith("T")).toBe(true);
  const startD=wardenProcessStartV1(d.pid),rows=await realTable(),rowD=rows.find(row=>row.pid===d.pid)!;
  expect(rowD.start).toBe(startD);
- const state={version:1,atMs:Date.now()-60000,pid:999999,mode:"enforce",code:"dead",host:host(3000),level:"guard",hold:true,guardMegabytes:1024,dangerMegabytes:512,resumeMegabytes:1024,swapRoomMegabytes:null,headroomMegabytes:null,headroomGuardMegabytes:2048,headroomDangerMegabytes:1024,subjects:{count:2,megabytes:100,byKind:{cheap:{count:1,megabytes:50}}},suspended:[{id:wardenSubjectIdV1(d.pid,startD),pid:d.pid,start:startD,kind:"cheap",sinceMs:Date.now()-50000},{id:"1.deadbeef",pid:1,start:"never started",kind:"cheap",sinceMs:1}],counters:{suspended:1,resumed:0,cancelled:0,ticks:5},lastAlarms:[],overhead:{tickMillisecondsP50:1,tickMillisecondsP95:2,cpuBasisPoints:1,residentMegabytes:1}};
- requireHostWardenV1("State",state);
- writeFileSync(join(directory,"state.json"),JSON.stringify(state));
+ const journal={version:1,pid:999999,start:"Thu Jan  1 00:00:00 1970",atMs:Date.now()-60000,entries:[{id:wardenSubjectIdV1(d.pid,startD),pid:d.pid,start:startD,kind:"cheap",sinceMs:Date.now()-60000,members:[{pid:d.pid,start:startD}]}]};
+ requireHostWardenV1("Journal",journal);
+ mkdirSync(join(directory,"suspensions"),{recursive:true});
+ writeFileSync(join(directory,"suspensions","999999.json"),JSON.stringify(journal));
+ writeFileSync(join(directory,"state.json"),JSON.stringify({version:99,unknown:"a successor with another schema cannot read this"}));
  writeFileSync(join(directory,"lock.json"),JSON.stringify({pid:999999,start:"Thu Jan  1 00:00:00 1970"}));
  const result=await runHostWardenLoopV1({ports:scripted(directory,[host(3000)],written),policy:quickPolicy,tables:testTables,within:process.pid,maxTicks:1,code:"fresh"});
  expect(result.reason).toBe("limit");
@@ -325,6 +327,7 @@ test("MOUNTED: a fresh loop resumes what a dead predecessor left suspended and t
  expect(written.some(line=>line.startsWith("[warden] resumed cheap pid ")&&line.includes(String(d.pid)))).toBe(true);
  expect(written.some(line=>line.startsWith("[Wächter] cheap pid ")&&line.includes("fortgesetzt"))).toBe(true);
  expect(written.some(line=>line.includes("holds the lock"))).toBe(false);
+ expect(existsSync(join(directory,"suspensions","999999.json")),"the adopted journal is removed").toBe(false);
  process.kill(e.pid,"SIGCONT");
 });
 
@@ -840,6 +843,10 @@ test("ceiling: an unlisted unit above its budget is only reported on a calm host
  const record=requireHostWardenV1<{ancestors:number[];ceiling:object;reason:string}>("Cancel",JSON.parse(readFileSync(join(run.directory,"cancelled",records[0]!),"utf8")));
  expect(record).toMatchObject({pid:11,reason:"ceiling",ancestors:[10,1],ceiling:{unit:"semio_plain|wasm32-wasip2",megabytes:1536,listed:false}});
  expect(run.result.counters.cancelled).toBe(1);
+ const roomy=await ceilingRun(unitRows(1700),{available:9000,pressure:"critical"});
+ expect(roomy.signals,"a critical level with memory to spare (compressed memory, OS pressure) never kills a unit for a ceiling guessed by the policy: the ceiling is only a carving report until the host lacks memory").toEqual([]);
+ expect(roomy.alarms.map(alarm=>[alarm.action,alarm.reason])).toEqual([["report","ceiling"]]);
+ expect(roomy.result.counters.cancelled).toBe(0);
  expect((await ceilingRun(unitRows(1436))).signals,"1536 MB in total (the unit and its linker) is at the ceiling: nothing happens").toEqual([]);
 });
 
@@ -1090,4 +1097,78 @@ test("MOUNTED: a worker its pool stopped while it waits for grant growth is neve
  };
  expect(await run(true),"the owner's stop is the owner's").toEqual([]);
  expect((await run(false)).some(entry=>entry==="SIGCONT:11"),"a stop nobody claimed is resumed by the calm host").toBe(true);
+});
+
+const orphanTables:HostWardenTablesV1={roots:["^/fake/root"],never:[],kinds:[{name:"probe",rank:50,pattern:"^/fake/probe",actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree"}]};
+const orphanRows=(stopped:boolean):readonly HostWardenRowV1[]=>[rowOf(10,1,50,"/fake/root"),{...rowOf(11,10,300,"/fake/probe"),stopped},{...rowOf(12,11,300,"/fake/helper"),stopped}];
+const orphanRun=async(options:Readonly<{ticks:number;table:(call:number)=>Promise<readonly HostWardenRowV1[]>;mode?:(tick:number)=>"observe"|"enforce";between?:(tick:number,directory:string)=>void;prepare?:(directory:string)=>void;sample?:HostWardenHostV1}>)=>{
+ const base=fresh(),directory=join(base,"warden"),signals:string[]=[],written:string[]=[];let tick=0,calls=0,clock=Date.now();
+ mkdirSync(directory,{recursive:true});options.prepare?.(directory);
+ const ports:HostWardenPortsV1={directory,now:()=>clock,write:line=>written.push(line),mode:()=>options.mode?.(tick)??"enforce",sample:async()=>options.sample??memoryCase(1200),table:()=>options.table(calls++),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},start:pid=>rowOf(pid,0,0,"").start,sleep:async()=>{tick++;clock+=1000;options.between?.(tick,directory);}};
+ const result=await runHostWardenLoopV1({ports,tables:orphanTables,policy:{...quickPolicy,capMilliseconds:0,keepRunning:0},maxTicks:options.ticks,code:"fake",platform:"linux",workspaces:[]});
+ return{result,signals,written,directory};
+};
+const journalOf=(directory:string):any=>JSON.parse(readFileSync(join(directory,"suspensions",`${process.pid}.json`),"utf8"));
+
+test("orphans: the journal names every process before the first SIGSTOP, and a clean exit resumes them and removes it",async()=>{
+ let seen:any;
+ const run=await orphanRun({ticks:2,table:async call=>orphanRows(call>0),between:(tick,directory)=>{if(tick===1)seen=journalOf(directory);}});
+ expect(run.signals.slice(0,2)).toEqual(["SIGSTOP:11","SIGSTOP:12"]);
+ expect(requireHostWardenV1("Journal",seen)).toMatchObject({pid:process.pid,entries:[{pid:11,kind:"probe",members:[{pid:11},{pid:12}]}]});
+ expect(run.signals.filter(name=>name.startsWith("SIGCONT")).sort()).toEqual(["SIGCONT:11","SIGCONT:12"]);
+ expect(existsSync(join(run.directory,"suspensions",`${process.pid}.json`))).toBe(false);
+});
+
+test("orphans: an exit whose process table cannot be read still resumes every recorded process, verified by its start text",async()=>{
+ const run=await orphanRun({ticks:1,table:async call=>{if(call>0)throw Error("ps failed");return orphanRows(false);}});
+ expect(run.signals).toEqual(["SIGSTOP:11","SIGSTOP:12","SIGCONT:11","SIGCONT:12"]);
+ expect(existsSync(join(run.directory,"suspensions",`${process.pid}.json`))).toBe(false);
+});
+
+test("orphans: an exit in observe mode resumes what an enforcing run stopped, and a switch to observe resumes at once",async()=>{
+ const run=await orphanRun({ticks:3,table:async call=>orphanRows(call>0),mode:tick=>tick>=1?"observe":"enforce"});
+ expect(run.signals.indexOf("SIGCONT:11")).toBeGreaterThan(run.signals.indexOf("SIGSTOP:11"));
+ expect(run.signals.filter(name=>name==="SIGSTOP:11")).toHaveLength(1);
+ expect(existsSync(join(run.directory,"suspensions",`${process.pid}.json`))).toBe(false);
+});
+
+test("orphans: a failed exit write of the state never matters, and a journal that cannot be written means nothing is stopped",async()=>{
+ const run=await orphanRun({ticks:1,table:async()=>orphanRows(false),prepare:directory=>writeFileSync(join(directory,"suspensions"),"not a directory")});
+ expect(run.signals,"no journal, no SIGSTOP").toEqual([]);
+ expect(run.written.some(line=>line.includes("not suspended / Journal fehlgeschlagen")),"the failure is reported in both languages").toBe(true);
+});
+
+test("orphans: a subject that vanished or was resumed by its owner leaves no stopped member behind",async()=>{
+ const vanished=await orphanRun({ticks:3,table:async call=>call===0?orphanRows(false):[rowOf(10,1,50,"/fake/root"),{...rowOf(12,1,300,"/fake/helper"),parent:1,stopped:true}]});
+ expect(vanished.signals).toContain("SIGCONT:12");
+ const owner=await orphanRun({ticks:3,table:async call=>call===0?orphanRows(false):[rowOf(10,1,50,"/fake/root"),rowOf(11,10,300,"/fake/probe"),{...rowOf(12,11,300,"/fake/helper"),stopped:true}]});
+ expect(owner.signals.filter(name=>name==="SIGCONT:12").length).toBeGreaterThan(0);
+});
+
+test("orphans: a running warden adopts the journal of a dead warden on its next tick and leaves the journal of a live owner alone",async()=>{
+ const dead={version:1,pid:999999,start:"Thu Jan  1 00:00:00 1970",atMs:Date.now(),entries:[{id:"x",pid:11,start:rowOf(11,0,0,"").start,kind:"probe",sinceMs:0,members:[{pid:11,start:rowOf(11,0,0,"").start},{pid:12,start:rowOf(12,0,0,"").start}]}]};
+ const live={...dead,pid:process.ppid,start:"",entries:[{...dead.entries[0]!,id:"y",pid:21,members:[{pid:21,start:rowOf(21,0,0,"").start}]}]};
+ const run=await orphanRun({ticks:3,sample:memoryCase(9000),table:async()=>[...orphanRows(true),rowOf(21,10,10,"/fake/other")],between:(tick,directory)=>{if(tick===1){mkdirSync(join(directory,"suspensions"),{recursive:true});writeFileSync(join(directory,"suspensions","999999.json"),JSON.stringify(dead));writeFileSync(join(directory,"suspensions",`${process.ppid}.json`),JSON.stringify(live));}}});
+ expect(run.signals.filter(name=>name==="SIGCONT:12")).not.toHaveLength(0);
+ expect(run.signals.includes("SIGCONT:21"),"the owner of that journal is alive").toBe(false);
+ expect(existsSync(join(run.directory,"suspensions","999999.json"))).toBe(false);
+ expect(existsSync(join(run.directory,"suspensions",`${process.ppid}.json`))).toBe(true);
+});
+
+test("MOUNTED: every ensure resumes the processes a dead warden left stopped, even while another warden runs, and ignores a pid that was reused",async()=>{
+ await reap();
+ const base=fresh(),directory=join(base,"warden"),d=startChild("a"),e=startChild("b");
+ await Bun.sleep(600);
+ const startD=wardenProcessStartV1(d.pid),startE=wardenProcessStartV1(e.pid);
+ process.kill(d.pid,"SIGSTOP");process.kill(e.pid,"SIGSTOP");
+ mkdirSync(join(directory,"suspensions"),{recursive:true});
+ const entry=(child:{pid:number},start:string)=>({id:`${child.pid}`,pid:child.pid,start,kind:"cheap",sinceMs:0,members:[{pid:child.pid,start}]});
+ writeFileSync(join(directory,"suspensions","999999.json"),JSON.stringify({version:1,pid:999999,start:"Thu Jan  1 00:00:00 1970",atMs:Date.now(),entries:[entry(d,startD),entry(e,"Thu Jan  1 00:00:00 1970")]}));
+ writeFileSync(join(directory,"state.json"),JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,code:"x"}));
+ expect(ensureHostWardenV1({directory:base,code:"x",spawn:()=>undefined,memoise:false}).reason).toBe("running");
+ await Bun.sleep(150);
+ expect(stateOf(d.pid).startsWith("T"),"the recorded process is resumed").toBe(false);
+ expect(stateOf(e.pid).startsWith("T"),"a reused pid with another start is never signalled").toBe(true);
+ expect(existsSync(join(directory,"suspensions","999999.json"))).toBe(false);
+ process.kill(e.pid,"SIGCONT");
 });

@@ -352,9 +352,9 @@ describe("refusal surfacing", () => {
   });
 
   it("carries an exact typed native diagnostic without parsing its message", () => {
-    const diagnostic = inputDiagnosticV1({ code: "snapshot-edit.invalid-source", message: "foreign prose", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name", ignored: 4 } });
-    expect(diagnostic).toEqual({ code: "snapshot-edit.invalid-source", message: "foreign prose", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name" } });
-    expect(inputRefusedV1(7, "dispatch-failed", "snapshot-edit.invalid-source", diagnostic)).toEqual({ kind: "refused", inputSeq: 7, reason: "dispatch-failed", retryable: true, detail: "snapshot-edit.invalid-source", diagnostic });
+    const diagnostic = inputDiagnosticV1({ code: "stdio.snapshot-edit.invalid-source", message: "foreign prose", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name", ignored: 4 } });
+    expect(diagnostic).toEqual({ code: "stdio.snapshot-edit.invalid-source", message: "foreign prose", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name" } });
+    expect(inputRefusedV1(7, "dispatch-failed", "stdio.snapshot-edit.invalid-source", diagnostic)).toEqual({ kind: "refused", inputSeq: 7, reason: "dispatch-failed", retryable: true, detail: "stdio.snapshot-edit.invalid-source", diagnostic });
   });
 
   it("carries an optional detail without disturbing retryable", () => {

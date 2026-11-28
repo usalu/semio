@@ -7911,6 +7911,11 @@ dependencies = [
  "semio-s-artifact-norm-en1991-diff-graphql",
  "semio-s-artifact-norm-en1991-diff-json-schema",
  "semio-s-artifact-norm-en1991-diff-proto",
+ "semio-s-artifact-norm-en1991-diff-rows-accidental",
+ "semio-s-artifact-norm-en1991-diff-rows-atmospheric",
+ "semio-s-artifact-norm-en1991-diff-rows-execution",
+ "semio-s-artifact-norm-en1991-diff-rows-gravity",
+ "semio-s-artifact-norm-en1991-diff-rows-traffic",
  "semio-s-artifact-norm-en1991-diff-typescript",
  "semio-s-artifact-norm-en1991-model",
  "semio-s-plugin-norm-compliance",
@@ -7928,6 +7933,71 @@ version = "0.1.0"
 [[package]]
 name = "semio-s-artifact-norm-en1991-diff-proto"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-norm-en1991-diff-rows-accidental"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1991-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1991-diff-rows-atmospheric"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1991-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1991-diff-rows-execution"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1991-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1991-diff-rows-gravity"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1991-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1991-diff-rows-traffic"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1991-model",
+ "serde",
+]
 
 [[package]]
 name = "semio-s-artifact-norm-en1991-diff-typescript"

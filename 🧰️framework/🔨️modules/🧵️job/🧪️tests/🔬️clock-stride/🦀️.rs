@@ -103,3 +103,38 @@ fn a_calibrated_stride_neither_delays_cancellation_nor_hides_declared_work() {
     let _ = cx.should_yield();
     assert_eq!(FAKE_READS.load(Ordering::SeqCst) - reads, law["readsAfterOneLargeDeclaredUnit"].as_u64().unwrap(), "a unit declaring a whole stride of work forces the next deadline check to read the real clock");
 }
+
+/// 🪙️ A work loan's per-unit readiness check is the stride's own reading, never the raw clock import: a detached loan born from a calibrated stride reads about once per interval over its units and still notices a passed deadline within one stride of calls.
+#[test]
+fn a_detached_work_loan_reads_the_clock_once_per_stride_and_still_sees_its_deadline() {
+    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let law = law()["detachedLoan"].clone();
+    let mut warm = ClockStride::new();
+    let _ = run_window(&mut warm, 1_000_000, 2_000, 1);
+    let mut loan = warm.recalibrating();
+    FAKE_NOW_US.store(10_000_000, Ordering::SeqCst);
+    FAKE_READS.store(0, Ordering::SeqCst);
+    for _ in 0..law["calls"].as_u64().unwrap() {
+        FAKE_NOW_US.fetch_add(law["unitCostUs"].as_u64().unwrap(), Ordering::SeqCst);
+        assert!(loan.before_deadline(fake_now_us, u64::MAX));
+    }
+    assert!(FAKE_READS.load(Ordering::SeqCst) <= law["maxReads"].as_u64().unwrap(), "{} reads for {} units", FAKE_READS.load(Ordering::SeqCst), law["calls"]);
+    let deadline_us = FAKE_NOW_US.load(Ordering::SeqCst) + 100;
+    FAKE_NOW_US.store(deadline_us + 1, Ordering::SeqCst);
+    let past = (0..=law["maxCallsPastDeadline"].as_u64().unwrap()).take_while(|_| loan.before_deadline(fake_now_us, deadline_us)).count() as u64;
+    assert!(past <= law["maxCallsPastDeadline"].as_u64().unwrap(), "{past} calls ran past the deadline");
+}
+
+/// 🔙️ A reading that steps back answers `None` once, then the stride rebases on the new clock instead of answering `None` for every later read.
+#[test]
+fn a_regressed_clock_reading_yields_once_and_then_recovers() {
+    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut stride = ClockStride::new();
+    FAKE_NOW_US.store(9_000_000, Ordering::SeqCst);
+    assert_eq!(stride.read(fake_now_us), Some(9_000_000));
+    FAKE_NOW_US.store(5_000_000, Ordering::SeqCst);
+    stride.begin(Some(5_000_000));
+    assert_eq!(stride.read(fake_now_us), None, "the stepped-back reading is refused once");
+    FAKE_NOW_US.store(5_000_100, Ordering::SeqCst);
+    assert_eq!(stride.read(fake_now_us), Some(5_000_100), "the next reading rebases on the stepped-back clock");
+}

@@ -21,7 +21,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &StepSnapshot) -> Result<Opt
     }
     if let Some(edit) = ladder::shape_representation_edit(event, snapshot)? {
         return match edit {
-            ladder::ShapeRepresentationEdit::Set { .. } => Err(SnapshotEditError::new("snapshot-edit.unsupported-path", "/shapeRepresentations", "class 1 carries no shape representation; remove it or raise the class")),
+            ladder::ShapeRepresentationEdit::Set { .. } => Err(SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", "/shapeRepresentations", "class 1 carries no shape representation; remove it or raise the class")),
             ladder::ShapeRepresentationEdit::Remove { id } => Ok(Some(vec![StepCc1Mutation::RemoveShapeRepresentation(remove_shape_representation::RemoveShapeRepresentation { id })])),
         };
     }

@@ -1,0 +1,19 @@
+{
+  "instances": [
+    { "id": "kvh" },
+    { "id": "kvh~1", "interactionId": "kvh" },
+    { "id": "ipe" },
+    { "id": "ipe~1", "interactionId": "ipe" },
+    { "id": "hea" }
+  ],
+  "cases": [
+    { "name": "replace takes the hit kinds, every copy of them", "mode": "replace", "current": ["kvh"], "hits": ["ipe"], "expected": ["ipe", "ipe~1"] },
+    { "name": "additive keeps the selected kind and adds the hit kind", "mode": "additive", "current": ["kvh"], "hits": ["ipe"], "expected": ["kvh", "kvh~1", "ipe", "ipe~1"] },
+    { "name": "subtractive removes a kind whichever copy was hit", "mode": "subtractive", "current": ["kvh", "ipe"], "hits": ["kvh~1"], "expected": ["ipe", "ipe~1"] },
+    { "name": "invertive toggles per kind, not per copy: the selected kind leaves and the new kind joins", "mode": "invertive", "current": ["kvh"], "hits": ["kvh", "kvh~1", "ipe", "ipe~1"], "expected": ["ipe", "ipe~1"] },
+    { "name": "invertive over a kind and its copy twice hit is one toggle", "mode": "invertive", "current": ["hea"], "hits": ["kvh", "kvh~1"], "expected": ["kvh", "kvh~1", "hea"] },
+    { "name": "invertive over everything leaves exactly the unhit kinds selected", "mode": "invertive", "current": ["kvh", "hea"], "hits": ["kvh", "kvh~1", "ipe", "ipe~1", "hea"], "expected": ["ipe", "ipe~1"] },
+    { "name": "a selected kind this pane does not draw stays selected", "mode": "additive", "current": ["stock-only"], "hits": ["hea"], "expected": ["hea", "stock-only"] },
+    { "name": "range has no order here and replaces", "mode": "range", "current": ["kvh"], "hits": ["hea"], "expected": ["hea"] }
+  ]
+}

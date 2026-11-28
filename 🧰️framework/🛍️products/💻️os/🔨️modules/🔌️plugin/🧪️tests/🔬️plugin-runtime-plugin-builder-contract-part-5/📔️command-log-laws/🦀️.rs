@@ -1,9 +1,8 @@
 // 📔️ Command log laws: the command log entries of operations, gestures, undo, redo, remote edits, history filters and shell noted rows.
 
     //#region 🔖️CommandLogTests
-    /// 🏷️ `increment` IS declared by `migrated_contract_registry` (the fixture every law here now uses),
-    /// so the row carries its DECLARED label — still `LocalizedLabel::data`, so still locale-invariant
-    /// rather than untranslated English, which is the property this clause exists for.
+    /// 🏷️ A single-operation edit is labelled by its one leaf (`history_leaf_row_label`): the leaf mutation's own
+    /// localized label, resolved per locale at projection time, never an untranslated English fallback.
     #[semio_framework_async_macros::async_test]
     async fn an_operation_action_appends_one_command_log_entry_linked_to_its_edit() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
@@ -22,8 +21,8 @@
         assert_eq!(history.commands.len(), 1);
         let entry = &history.commands[0];
         assert_eq!(entry.action_id, "increment");
-        assert_eq!(label_in(&entry.label, Locale::En), "Increment");
-        assert_eq!(label_in(&entry.label, Locale::De), "Increment", "a declared label is locale-invariant data, never untranslated English");
+        assert_eq!(label_in(&entry.label, Locale::En), "Set count to 1");
+        assert_eq!(label_in(&entry.label, Locale::De), "Anzahl auf 1 setzen", "the leaf label resolves per locale, never untranslated English");
         assert_eq!(entry.kind, ActionKind::Mutation);
         assert!(entry.edit_id.is_some());
         assert!(!entry.op_lines.is_empty(), "operation entry must carry printed op-text");
@@ -151,7 +150,7 @@
         let operations = protocol::encode_envelopes(&envelopes);
 
         let mut receiver = contract_app(mounted_policy, &mut identity).await;
-        receiver.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("ingest");
+        receiver.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("ingest");
         let history = receiver.render_ctx().test_history().await;
         assert_eq!(history.commands.len(), 1);
         assert!(history.commands[0].edit_id.is_some());
@@ -321,11 +320,11 @@
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
         let mut app = contract_app(mounted_policy, &mut identity).await;
-        app.render(FRAMEWORK_HISTORY_BODY_KEY, None, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("render before");
+        semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app.0, FRAMEWORK_HISTORY_BODY_KEY, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), cx, |_| ()).await.expect("render before");
         reserved_action(&mut app, NOTE_SHELL_COMMAND_ACTION_ID, Some(&dv(json!({ "commandId": "os.setThemeId", "label": "Set Theme" }))), &mut identity, cx).await;
-        let rendered = app.render(FRAMEWORK_HISTORY_BODY_KEY, None, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).await.expect("render after");
-        assert_eq!(rendered.root.children.len(), 2, "Actions + Commands");
-        assert_eq!(rendered.root.children[1].children.len(), 1, "a log-only cache key change (no store generation bump) must still refresh the rendered panel");
+        let (sections, rows) = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app.0, FRAMEWORK_HISTORY_BODY_KEY, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), cx, |root| (root.children.len(), root.children.get(1).map(|section| section.children.len()))).await.expect("render after");
+        assert_eq!(sections, 2, "Actions + Commands");
+        assert_eq!(rows, Some(1), "a log-only cache key change (no store generation bump) must still refresh the rendered panel");
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
     

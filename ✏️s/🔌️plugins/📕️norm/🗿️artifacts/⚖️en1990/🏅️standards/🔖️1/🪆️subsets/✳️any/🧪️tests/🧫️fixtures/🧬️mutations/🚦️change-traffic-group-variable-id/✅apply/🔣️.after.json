@@ -35,6 +35,12 @@
       "category": "wind",
       "qk": 20000.0,
       "group": ""
+    },
+    {
+      "id": "normal-alt",
+      "category": "office",
+      "qk": 40000.0,
+      "group": ""
     }
   ],
   "accidentals": [

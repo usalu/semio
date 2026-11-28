@@ -63,7 +63,7 @@
     "position": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Position (mm)",
@@ -78,14 +78,15 @@
       "minimum": 1,
       "maximum": 1000,
       "x-semio-ui": {
-        "widget": "integer",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Scale 1:n",
           "de": "Massstab 1:n"
         },
         "group": "value",
-        "order": 50
+        "order": 50,
+        "step": 1
       }
     },
     "crop": {
@@ -103,11 +104,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Crop (empty = none)",
+              "de": "Zuschnitt (leer = keiner)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Crop (empty = none)",
@@ -132,11 +140,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Label (empty = view name)",
+              "de": "Beschriftung (leer = Ansichtsname)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "text",
         "role": "value",
         "label": {
           "en": "Label (empty = view name)",

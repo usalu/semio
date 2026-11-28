@@ -30,6 +30,7 @@
     "roots": ["🧰️framework"],
     "rustRoots": ["✏️s"],
     "rootFiles": ["*"],
+    "ownerRegistry": "📋️build-owners.json",
     "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
     "mirrors": {".cache": 3},
     "heavyMembers": ["node_modules", "🔌️plugins"],

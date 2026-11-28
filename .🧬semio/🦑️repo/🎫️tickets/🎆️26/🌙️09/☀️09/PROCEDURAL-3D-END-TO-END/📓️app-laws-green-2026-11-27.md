@@ -17,3 +17,41 @@ Each row is one failure found in the compile chain, with its root cause and fix.
 - Several runs failed with ENOSPC or an unrelated host failure (corrupt rlib after a full disk; `repo cache cas gc` fixed it).
 - Two runs were stopped by concurrent edits by other agents (a missing private Nx engine import, a mid-edit `l3d_blockers` probe); both cleared by waiting and rerunning.
 - One run was SIGTERMed by the host.
+
+## State at hand-off (2026-11-28 ~12:00)
+
+The target is not green yet. The last run (`test-generation3d-app-laws-1.log`, run 33) got past every compile error from rows 1 to 5. It then stopped on a framework derive mismatch outside the sequence and law-fixture files:
+
+`error[E0271]: type mismatch resolving <Generation2dTransient as SnapshotProjection>::Output == Generation2dTransient`
+
+It is reported at `generation2d/…/✏️editor/🫧️transient` (`🧬️schema/🧬️mutations/🦀️.rs:9`, `dsl::Mutations` / `CanonicalJsonTree`). `semio_framework_value_derive/🧬️retained-clone` and `semio_framework_job` were edited by other agents within the last 90 minutes, so this looks like an in-flight framework change, not a stale migration in the files above. No law has executed yet, so there are no test counts.
+
+Other agents' in-flight edits that stopped earlier runs (each cleared by waiting and rerunning): `l3d_blockers`, `begin_supersede` / `supersede_epoch`, `SPAWN_RETRY_PULLS`, `zero_why`, `abandoned_by`, `with_native_retirement_receiving` closure arity.
+
+Each law run needs 45 to 70 minutes (the cargo step alone is about an hour), and a run killed at the budget has to start over.
+
+Next step: wait until `semio_framework_value_derive` is quiet, then rerun `app-laws-retry.sh`. If `Generation2dTransient` still fails, align its `SnapshotProjection` derive and its `Mutations` derive.
+
+## Runs 34 to 36 (2026-11-28 afternoon)
+
+| # | Failure | Root cause | Fix |
+|---|---------|-----------|-----|
+| 6 | `E0271` `<Generation2dTransient as SnapshotProjection>::Output == Generation2dTransient` | Not a framework change. The `SnapshotProjection` derive emits `Output = Box<Self>` unless the type declares `by_value_projection`; the paged one-item store requires `Output = Self`. The wfc and pdf transients already declare it; Generation2d and Generation3d did not. | `by_value_projection` added to the `#[value(...)]` of `Generation2dTransient` and `Generation3dTransient` (`…/✏️editor/🫧️transient/🦀️.rs`, line 9). The sequence editor crate already has the `semio-framework-value-testing-admission` dev-dependency. |
+
+- Run 34 was lost when another agent's `phase-law-4` run cleared `🗑️generated`. Runs 35 and `phase-law-5` both failed with ENOSPC (host free 15 to 19 GiB) while compiling; no compile error from the fix above appeared.
+- `repo cache gc` (log `🗑️generated/gc-drain.log`): host free 15 GiB before, 21 GiB after. The drain did not retire the rust image: "no quiescent turn came within the drain bound while the host is below its free-space reserve". Launching run 36 anyway.
+
+## Run 38: viewer test binary carved (2026-11-28 evening)
+
+The memory warden cancelled run 38 at the link of `generation3d-app-laws-viewer` (host peak 4232 MB, final link ceiling 4096 MB, not on the carving list). The viewer binary is now three binaries, split by viewer concern. All three stay in the `generation3d-app-laws` target family, so `test-generation3d-app-laws` still runs every law.
+
+| Cargo test target | Directory under `🧪️tests/🧊️generation3d/` | Laws |
+|---|---|---|
+| `generation3d-app-laws-viewer` | `🔭️viewer-laws` | viewer definition (8), preview window (12), eight viewer commands (12) |
+| `generation3d-app-laws-viewer-eval-chain` | `⛓️viewer-eval-chain-laws` | eval chain (5), status contract (7) |
+| `generation3d-app-laws-viewer-preview-eval` | `🧵️viewer-preview-eval-laws` | preview-eval (11), serial-lock discipline (5) |
+
+- The viewer harness (`context`, 155 lines) moved from the viewer unit law file to `…/👁️viewer/🧪️tests/🔬️unit/🧰️context/🦀️.rs`; the unit file includes it, and the two new binaries include it without the unit laws, so no law runs twice.
+- The 30 shared `use` lines of the three viewer wrappers moved to `📥️viewer-imports/🦀️.rs`, the same pattern as `📥️editor-imports`.
+- The serial-lock laws need both the editor and the viewer harness door, so they sit with preview-eval, which then holds `editor_domain` and the viewer context.
+- Files: `Cargo.toml` (two `[[test]]`), fixture `🔣️.json` (four suites retargeted; the viewer unit hash repinned by `ownership-hash-drift.ts --write`).

@@ -44,7 +44,7 @@
     "a": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ElementSelector",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Side A",
@@ -57,7 +57,7 @@
     "b": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ElementSelector",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Side B",
@@ -71,28 +71,34 @@
       "type": "number",
       "minimum": 0,
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Tolerance (m)",
           "de": "Toleranz (m)"
         },
         "group": "value",
-        "order": 50
+        "order": 50,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "clearance": {
       "type": "number",
       "minimum": 0,
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Clearance (m)",
           "de": "Abstand (m)"
         },
         "group": "value",
-        "order": 60
+        "order": 60,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     }
   }

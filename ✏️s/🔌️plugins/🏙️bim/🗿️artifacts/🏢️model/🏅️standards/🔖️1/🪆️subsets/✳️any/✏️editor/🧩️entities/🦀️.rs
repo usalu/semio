@@ -133,6 +133,9 @@ pub mod components;
 #[path = "🌀️mep/🦀️.rs"]
 pub mod mep;
 
+#[path = "🦴️structure/🦀️.rs"]
+pub mod structure;
+
 #[path = "🌡️energy/🦀️.rs"]
 pub mod energy;
 

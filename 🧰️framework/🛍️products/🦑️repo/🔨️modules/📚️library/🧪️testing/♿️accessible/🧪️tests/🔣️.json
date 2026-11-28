@@ -1,5 +1,5 @@
 {
-  "description": "♿️ Language-neutral vectors of locating by role and accessible name: an HTML snippet, queries (role, name, exact, within) and the `data-v` ids each query must return in document order. English and German names alike; no selector appears in any query. A case with `oracle: false` names why the third-party library cannot judge it.",
+  "description": "♿️ Language-neutral vectors of locating by role and accessible name: an HTML snippet, queries (role, stable schema id, name, exact, within) and the `data-v` ids each query must return in document order. English and German names alike; no selector appears in any query. A case with `oracle: false` names why the third-party library cannot judge it.",
   "cases": [
     {
       "name": "button names from content, aria-label wins",
@@ -237,6 +237,66 @@
         {
           "role": "button",
           "name": "Hint",
+          "ids": []
+        }
+      ]
+    },
+    {
+      "name": "stable schema ids locate across a display-name rename",
+      "html": "<button data-v='a' id='forms-try.submit'>Abschicken</button><button data-v='b' data-ui-node-key='forms-try.next'>Weiter</button><div role='button' data-v='c' id='forms-try.submit-2'>Absenden</div><span data-v='d' id='forms-try.next'>Weiter</span>",
+      "queries": [
+        {
+          "role": "button",
+          "id": "forms-try.submit",
+          "ids": [
+            "a"
+          ]
+        },
+        {
+          "role": "button",
+          "id": "forms-try.submit",
+          "name": "Abschicken",
+          "ids": [
+            "a"
+          ]
+        },
+        {
+          "role": "button",
+          "id": "forms-try.submit",
+          "name": "Absenden",
+          "ids": []
+        },
+        {
+          "role": "button",
+          "id": "forms-try.next",
+          "ids": [
+            "b"
+          ]
+        },
+        {
+          "role": "button",
+          "id": "forms-try.next",
+          "name": "Weiter",
+          "ids": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a text editor's inner textbox is found by its surface key plus .textbox, whatever document label it carries",
+      "html": "<section data-ui-node-key='forms-try.name.input'><textarea data-v='a' id='forms-try.name.input.textbox' aria-label='Component Name'></textarea></section><textarea data-v='b' id='forms-try.other.input.textbox' aria-label='Component Name'></textarea>",
+      "queries": [
+        {
+          "role": "textbox",
+          "id": "forms-try.name.input.textbox",
+          "ids": [
+            "a"
+          ]
+        },
+        {
+          "role": "textbox",
+          "id": "forms-try.name.input",
           "ids": []
         }
       ]

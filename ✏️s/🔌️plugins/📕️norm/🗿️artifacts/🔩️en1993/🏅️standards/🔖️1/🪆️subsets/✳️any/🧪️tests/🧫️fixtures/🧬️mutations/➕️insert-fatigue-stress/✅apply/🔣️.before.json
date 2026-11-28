@@ -75,6 +75,18 @@
       "name": "日本",
       "kind": "Permanent",
       "category": "arbitrary"
+    },
+    {
+      "id": "lm-max",
+      "name": "日本",
+      "kind": "Permanent",
+      "category": "arbitrary"
+    },
+    {
+      "id": "lm-min",
+      "name": "日本",
+      "kind": "Permanent",
+      "category": "arbitrary"
     }
   ],
   "memberActions": [
@@ -172,6 +184,21 @@
   "fatigueDetails": [
     {
       "id": "fatigue",
+      "memberId": "unknown",
+      "category": 255,
+      "method": "DamageTolerant",
+      "spectrum": [
+        {
+          "id": "band",
+          "deltaSigma": 0.5,
+          "cycles": 0.5
+        }
+      ],
+      "stressHistory": "",
+      "consequence": "Low"
+    },
+    {
+      "id": "fatigue-1",
       "memberId": "unknown",
       "category": 255,
       "method": "DamageTolerant",

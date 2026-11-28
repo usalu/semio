@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "flow-extension-brep",
-    "label": "Brep",
+    "label": {
+      "native": {
+        "en": "Brep",
+        "de": "Brep"
+      },
+      "reuse": {
+        "en": "Brep",
+        "de": "Brep"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

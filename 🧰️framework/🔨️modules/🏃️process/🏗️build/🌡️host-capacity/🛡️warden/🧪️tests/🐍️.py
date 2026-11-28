@@ -74,7 +74,7 @@ def swap_depth(policy, host):
     capacity = used + free + growth if used is not None and free is not None else 0
     allocated = used + free if used is not None and free is not None else 0
     file = host.get("swapFileMegabytes", policy["swapFileDefaultMegabytes"])
-    if free is None or used is None or allocated == 0 or used * 10000 < allocated * policy["swapFreeMinimumUsedBasisPoints"]:
+    if free is None or used is None or allocated == 0 or used * 10000 < allocated * policy["swapFreeMinimumUsedBasisPoints"] or used * 10000 < file * policy["swapFreeMinimumUsedBasisPointsOfFile"]:
         free_depth = 0
     elif free * 10000 < file * policy["swapFreeDangerBasisPointsOfFile"]:
         free_depth = 2

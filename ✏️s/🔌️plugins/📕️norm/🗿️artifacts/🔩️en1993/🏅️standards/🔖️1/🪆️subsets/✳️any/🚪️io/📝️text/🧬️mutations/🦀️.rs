@@ -18,6 +18,10 @@ impl OpText for En1993Mutation {
     }
 }
 
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
+
 #[allow(unused_imports)]
 mod mutations_codec {
 use crate::text::*;

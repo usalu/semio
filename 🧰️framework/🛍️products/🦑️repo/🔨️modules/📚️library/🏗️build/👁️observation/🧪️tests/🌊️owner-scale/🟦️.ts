@@ -8,7 +8,7 @@ import{join}from"node:path";
 const FILES=100000,CHARGE_MEGABYTES=512;
 const child=`
 import{mkdtempSync,realpathSync,rmSync}from"node:fs";import{tmpdir}from"node:os";import{join}from"node:path";
-const{captureObservedSourceInputsV1,observeInferenceSnapshotV1,observedFs}=await import(${JSON.stringify(new URL("../../🟨️.mjs",import.meta.url).pathname)});
+const{captureObservedSourceInputsV1,observeInferenceSnapshotV1,observedFs}=await import(${JSON.stringify(new URL("../../🟨️.mjs",import.meta.url).href)});
 const root=realpathSync(mkdtempSync(join(tmpdir(),"owner-scale-child-"))),paths=Array.from({length:${FILES}},(_,at)=>join(root,"d".repeat(40),String(at)));
 const before=process.memoryUsage().rss;let peak=before;const timer=setInterval(()=>{peak=Math.max(peak,process.memoryUsage().rss);},20);
 const rows=await observeInferenceSnapshotV1(async()=>(await captureObservedSourceInputsV1(async()=>{for(const path of paths)observedFs.existsSync(path);},undefined,false)).observations);

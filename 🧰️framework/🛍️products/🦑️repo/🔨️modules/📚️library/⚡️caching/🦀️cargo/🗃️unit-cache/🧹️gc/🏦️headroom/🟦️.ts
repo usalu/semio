@@ -191,7 +191,7 @@ export async function admitImageHeadroomV1(options:Readonly<{root:string;capacit
  const unlimited:HeadroomLeaseV1=Object.freeze({id:"-",reservedBytes:0,waitedMs:0,imageWriteUncontended:()=>false,release:async()=>{}});
  if(start.unmeasured)return unlimited;
  const names=options.classes.map(name=>className(name,options.temperature)),estimate=headroomEstimateV1(readHeadroomHistoryV1(directory),names,headroomPriorV1(options.classes,options.temperature),start.volumeBytes);
- const reclaim=options.reclaim??(async(demandBytes:number)=>!(await collectGarbageSingleFlightV1(options.root,options.capacityBytes,{demandBytes,signal:options.signal,volume:measure})).running);
+ const reclaim=options.reclaim??(async(demandBytes:number)=>!(await collectGarbageSingleFlightV1(options.root,options.capacityBytes,{demandBytes:demandBytes+policy.floorMinimumBytes,signal:options.signal,volume:measure})).running);
  const soft=async():Promise<void>=>{
   if(!options.softReclaim)return;
   try{await requestRustImageReclaimV1({root:options.root,capacityBytes:options.capacityBytes,rule:options.softReclaim,language:options.language,report:options.report,signal:options.signal,measure,...options.softPorts});}

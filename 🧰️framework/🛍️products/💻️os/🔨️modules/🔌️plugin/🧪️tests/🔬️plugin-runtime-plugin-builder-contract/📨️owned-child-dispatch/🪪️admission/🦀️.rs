@@ -18,7 +18,7 @@ use semio_plugin_window_kits::{LabelAxes, WindowKit};
 use semio_os_kernel::{MemberFactory, Mutation, SpaceMember};
 use semio_plugin_reactor_app::PluginApp;
 use semio_os_kernel::io::SubsetValidator;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, drain_and_close_composed_fixture, meta};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, drain_and_close_composed_fixture, meta};
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
 use serde_json::Value;
 use semio_plugin_window_config::{WindowConfigOwner, WindowConfigReplaceMutation};
@@ -40,7 +40,7 @@ async fn framework_reserved_emit_admission_preserves_saturated_foreign_slots_and
   let occupied=row["occupied"].as_u64().unwrap()as usize;
   let mut app=contract_composed_app_raw(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
   let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut decoder=semio_framework_job::OriginalJobDecodeOwner::empty();let mut cx=caller.context().with_original_decoder(&mut decoder);
-  let admitted=app.dispatch_ctx().test_reserved_emit_admission_case(occupied,&meta(),&mut cx);
+  semio_plugin_testing_laws::artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app,&mut cx).expect("the fixture app owns its cancellation issuer");let admitted=app.dispatch_ctx().test_reserved_emit_admission_case(occupied,&meta(),&mut cx,&mut |cx|semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(cx));
   drain_and_close_composed_fixture(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),&mut cx);let fuel=cx.fuel_remaining();drop(cx);let fuel=caller.retire_decoder(&mut decoder,fuel).unwrap();caller.retire(fuel).unwrap();
   assert_eq!(admitted,row["admitted"].as_bool().unwrap());
  }
@@ -50,7 +50,7 @@ async fn framework_reserved_emit_admission_preserves_saturated_foreign_slots_and
 async fn framework_reserved_emit_cancelled_original_permit_keeps_its_exact_reservation_until_finish(){
  let mut app=contract_composed_app_raw(semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
  let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
- let retained=app.dispatch_ctx().test_reserved_emit_cancelled_worker_handoff(&meta(),semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation).await;
+ semio_plugin_testing_laws::artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app,&mut cx).expect("the fixture app owns its cancellation issuer");let retained=app.dispatch_ctx().test_reserved_emit_cancelled_worker_handoff(&meta(),semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation).await;
  drain_and_close_composed_fixture(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),&mut cx);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
  assert!(retained,"cancelled producer retains its original admitted permit and keyed reservation until explicit finish");
 }
@@ -59,7 +59,7 @@ async fn framework_reserved_emit_cancelled_original_permit_keeps_its_exact_reser
 async fn framework_reserved_emit_busy_completion_keeps_original_fixed_owner(){
  let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();let mut app=contract_composed_app_raw(policy,&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
  let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
- let operation=app.dispatch_ctx().test_mount_reserved_cut(&meta(),semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(),&mut cx).await.unwrap().expect("the stepped cut mount settles its producer");
+ semio_plugin_testing_laws::artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app,&mut cx).expect("the fixture app owns its cancellation issuer");PluginApp::history_snapshot(&mut app).await.expect("the clipboard mount reads a loaded history");let operation=app.dispatch_ctx().test_mount_reserved_cut(&meta(),semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(),&mut cx,&mut |cx|semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(cx)).await.unwrap().expect("the stepped cut mount settles its producer");
  let id=operation.operation.0;
  let retained={let mounted=app.tools.tool_operations.get_mut(id).expect("the settled cut producer owns its admitted slot");
   let retained=mounted.completion.is_some()&&mounted.reserved_producer.is_some()&&mounted.cancellation_lease.as_ref().is_some_and(|lease|!lease.token.is_cancelled_now())&&mounted.terminal_fault.is_none();
@@ -72,7 +72,7 @@ async fn framework_reserved_emit_busy_completion_keeps_original_fixed_owner(){
 async fn reserved_mounted_source_survives_denied_first_birth_and_reaches_the_actual_worker_candidate(){
  let policy=semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy();let mut app=contract_composed_app_raw(policy,&mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await;
  let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
- let operation=app.dispatch_ctx().test_mount_reserved_cut(&meta(),semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(),&mut cx).await.unwrap().expect("the stepped cut mount settles its producer");
+ semio_plugin_testing_laws::artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app,&mut cx).expect("the fixture app owns its cancellation issuer");PluginApp::history_snapshot(&mut app).await.expect("the clipboard mount reads a loaded history");let operation=app.dispatch_ctx().test_mount_reserved_cut(&meta(),semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(),&mut cx,&mut |cx|semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(cx)).await.unwrap().expect("the stepped cut mount settles its producer");
  let retained={let mounted=app.tools.tool_operations.get_mut(operation.operation.0).expect("the actual stepped reserved producer is mounted");
   assert!(mounted.reserved_producer.is_some()&&!mounted.terminal_seen);assert!(mounted.session.is_none()&&mounted.session_rejected.is_none());
   let original=mounted.reserved_producer.as_ref().unwrap().test_source_identity();let before=cx.retained_progress();

@@ -33,6 +33,9 @@ pub mod classic_graph_quote;
 #[path = "🌊️graph-writer.rs"]
 pub mod classic_graph_writer;
 
+#[path = "🔐️sealed-writer.rs"]
+pub mod sealed_writer;
+
 #[path = "🗜️stored-flate.rs"]
 pub mod classic_stored_flate;
 

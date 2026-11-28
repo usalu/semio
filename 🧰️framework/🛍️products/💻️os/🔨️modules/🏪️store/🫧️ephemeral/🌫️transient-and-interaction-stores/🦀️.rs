@@ -414,7 +414,7 @@ impl<P: Send + Sync + 'static> TransientStoreRetirement<P> {
         if let Some(active) = self.active_returned.as_ref() { return nested(artifact_retirement_box_demands(active, body)?); }
         if let Some(reads) = self.reads.as_ref().filter(|reads| reads.has_returned()) { return nested(reads.returned_admission_demands::<P>(|_| RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(), depth: 1, ..Default::default() }).map_err(SnapshotReadLeaseRefusal::into_value_error)?); }
         if let Some(active) = self.active_root.as_ref() { return nested(artifact_retirement_box_demands(active, body)?); }
-        if self.root.is_some() { return Ok(RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(), depth: 2, ..Default::default() }); }
+        if self.root.is_some() { return Ok(RetirementDemand { depth: 2, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() }); }
         if self.reads.is_some() { return snapshot_registry_alias_demands(&self.reads); }
         if self.factory.is_some() { return Ok(RetirementDemand { copy_bytes: size_of::<Arc<dyn semio_framework_value::FactoryRetirement>>(), depth: 1, ..Default::default() }); }
         self.factory_close.as_ref().map_or(Ok(Default::default()), |factory| nested(factory.demands(body)?))

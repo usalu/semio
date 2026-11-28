@@ -40,7 +40,8 @@ fn the_registered_manifest_matches_the_shared_fixture() {
     let fixture = fixture();
     let program = super::plugin().unwrap();
     let manifest = serde_json::to_value(&program.manifest).unwrap();
-    for key in ["pluginId", "label", "version", "capabilities"] {
+    assert_eq!(manifest["label"]["native"]["en"], fixture["label"], "label");
+    for key in ["pluginId", "version", "capabilities"] {
         assert_eq!(manifest[key], fixture[key], "{key}");
     }
     assert_eq!(manifest["examples"].as_array().unwrap().len() as u64, fixture["exampleCount"].as_u64().unwrap());

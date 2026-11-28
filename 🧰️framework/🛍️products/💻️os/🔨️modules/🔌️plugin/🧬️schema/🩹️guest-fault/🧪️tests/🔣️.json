@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "a poll that panics names its export, event and location",
+      "message": "shared original alias must retire or transfer",
+      "location": { "file": "semio-framework-value-allocation-return-0.1.0/../../shared/original/🦀️.rs", "line": 152, "column": 62 },
+      "export": "reactor.poll",
+      "event": "timer",
+      "fault": { "origin": "plugin", "code": "plugin.guest-panic", "message": "shared original alias must retire or transfer", "params": { "export": "reactor.poll", "file": "semio-framework-value-allocation-return-0.1.0/../../shared/original/🦀️.rs", "line": "152", "column": "62", "event": "timer" }, "retryable": false }
+    },
+    {
+      "name": "a job step panic has no event",
+      "message": "index out of bounds: the len is 3 but the index is 7",
+      "location": { "file": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🦀️.rs", "line": 9, "column": 5 },
+      "export": "jobs.step-job",
+      "event": null,
+      "fault": { "origin": "plugin", "code": "plugin.guest-panic", "message": "index out of bounds: the len is 3 but the index is 7", "params": { "export": "jobs.step-job", "file": "✏️s/🔌️plugins/🏗️fem/⚙️engine/🦀️.rs", "line": "9", "column": "5" }, "retryable": false }
+    },
+    {
+      "name": "a panic outside any export says so",
+      "message": "assembly failed",
+      "location": null,
+      "export": "",
+      "event": null,
+      "fault": { "origin": "plugin", "code": "plugin.guest-panic", "message": "assembly failed", "params": { "export": "none" }, "retryable": false }
+    }
+  ]
+}

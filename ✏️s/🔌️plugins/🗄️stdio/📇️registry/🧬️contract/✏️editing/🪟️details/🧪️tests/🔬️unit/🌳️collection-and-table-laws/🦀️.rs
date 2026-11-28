@@ -108,7 +108,7 @@ fn table_details_first_paint_keeps_fields_reachable_across_repeated_projection()
     let folded_collection = fixture["foldedPath"][0].as_str().expect("folded collection key");
     let folded_collection_id = path_id(&[SnapshotDetailPathSegment::Key(folded_collection.into())]);
     let closed_view = ViewModel {
-        tree_windows: vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID, &format!("{folded_collection_id}-children")].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(false), offset: 0, rows: 16 }],
+        tree_windows: vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key: [ROOT_SECTION_ID, &folded_collection_id].join(TREE_WINDOW_PATH_SEPARATOR), open: Some(false), offset: 0, rows: 16 }],
         tree_viewport_rows: Some(16),
         ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native)
     };
@@ -140,7 +140,7 @@ fn nested_collection_honours_an_explicit_second_page_without_counting_controls_a
     let provider = LazyPixels { count: 1_000 };
     let pixels_path = [SnapshotDetailPathSegment::Key("pixels".into())];
     let pixels_id = path_id(&pixels_path);
-    let node_key = [ROOT_SECTION_ID, &format!("{pixels_id}-children")].join(TREE_WINDOW_PATH_SEPARATOR);
+    let node_key = [ROOT_SECTION_ID, &pixels_id].join(TREE_WINDOW_PATH_SEPARATOR);
     let view = ViewModel {
         tree_windows: vec![TreeWindowRequest { body_key: SNAPSHOT_DETAILS_BODY_KEY.into(), node_key, open: Some(true), offset: 100, rows: 3 }],
         tree_viewport_rows: Some(4),

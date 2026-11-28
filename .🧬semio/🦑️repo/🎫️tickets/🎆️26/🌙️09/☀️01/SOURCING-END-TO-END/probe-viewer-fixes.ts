@@ -1,0 +1,51 @@
+import { awaitBeacon, dismissIntroduction, chromium, session, url, text, stockNames } from "./journey-kit.ts";
+/** 🧪️ Viewer fixes probe (6081): in the viewer, pick a pool row and copy it with mod+c; switch to the editor and paste; the curated count of the kind changes and neither role faults. Run from the workspace root: `bun $T/probe-viewer-fixes.ts en de`. */
+const mod = process.platform === "darwin" ? "Meta" : "Control";
+const browser = await chromium.launch();
+let failed = false;
+for (const language of (process.argv.slice(2).length ? process.argv.slice(2) : ["en", "de"]) as ("en" | "de")[]) {
+  const s = await session(browser, language);
+  const { page } = s;
+  const kind = stockNames[language].kinds[2];
+  const roleButton = (role: string) => page.locator(`[id='playground.navbar.roles.${role}']`);
+  const windows = () => page.evaluate(() => [...document.querySelectorAll("[data-window-id]")].map(element => element.getAttribute("data-window-id")));
+  const switchRole = async (role: "viewer" | "editor") => {
+    await roleButton(role).click();
+    await s.eventually(async () => { if ((await roleButton(role).getAttribute("aria-pressed")) !== "true") throw new Error(`role ${role} not pressed`); }, 120_000);
+    await s.settle(1500);
+  };
+  const log = (message: string, extra?: unknown) => console.log(`[${language}] ${message}`, extra === undefined ? "" : JSON.stringify(extra));
+  await page.goto(url);
+  await awaitBeacon(page, Date.now() + 300000);
+  await dismissIntroduction(page);
+  await s.settle(3000);
+  const before = Number(await s.countIn(s.pool(), kind).inputValue());
+  log("editor curated count before", before);
+  await switchRole("viewer");
+  log("viewer windows", await windows());
+  const viewerTable = page.getByRole("tabpanel", { name: language === "en" ? "Table" : "Tabelle", exact: true });
+  const row = viewerTable.getByRole("row").filter({ hasText: kind }).first();
+  await row.locator("td").nth(1).click();
+  await s.settle(1500);
+  log("viewer row after click", { ariaSelected: await row.getAttribute("aria-selected"), cls: (await row.getAttribute("class"))?.slice(0, 120) });
+  await page.keyboard.press(`${mod}+c`);
+  await s.settle(1500);
+  log("faults after viewer copy", s.faults);
+  await switchRole("editor");
+  log("editor windows", await windows());
+  await s.settle(2000);
+  const paste = page.locator("[id='action.paste']");
+  await s.rowIn(s.curated(), kind).or(s.curated()).first().click({ position: { x: 5, y: 5 } }).catch(() => undefined);
+  await page.keyboard.press(`${mod}+v`);
+  await s.settle(2500);
+  const after = Number(await s.countIn(s.pool(), kind).inputValue());
+  log("editor curated count after paste", { before, after, pasteAction: await paste.count() });
+  const fatal = s.faults.filter(line => /UnsupportedOwner|dropped action|selectRow|lacks its original producer/u.test(line));
+  const ok = after !== before && fatal.length === 0;
+  log(ok ? "PASS" : "FAIL", { faults: s.faults.slice(0, 8) });
+  failed ||= !ok;
+  await s.shot("viewer-fixes");
+  await s.context.close();
+}
+await browser.close();
+process.exitCode = failed ? 1 : 0;

@@ -47,6 +47,45 @@ pub fn edit_actions_with(builder: semio_plugin::app::EditorBuilder) -> semio_plu
 
 /// ✏️ The document edit verbs: one action per edit the page canvas, the Object pane or the thumbnail strip can publish.
 pub fn edit_action_definitions() -> Vec<ActionDefinition> {
+    relax_optional_numbers(edit_action_declarations()).into_iter().map(|action| if action.id == "set-form-field" {
+        action.describe(LocalizedLabel::native(
+            "Creates or retypes a form field by name. A created field is a hidden field without a widget on any page, so Fill Form Field sets its value but nothing is drawn; an empty name is refused, kind remove clears the whole form.",
+            "Legt ein Formularfeld nach Namen an oder ändert seinen Typ. Ein neues Feld ist ein verstecktes Feld ohne Widget auf einer Seite, Formularfeld ausfüllen setzt also nur den Wert und zeichnet nichts; ein leerer Name wird abgelehnt, die Art remove löscht das ganze Formular.",
+        ))
+    } else { action }).collect()
+}
+
+/// 🔢 The number arguments each handler reads with a fallback (`opt_num`); the form must not demand them.
+const OPTIONAL_NUMBERS: &[(&str, &[&str])] = &[
+    ("create-annotation", &["x", "y", "width", "height", "red", "green", "blue"]),
+    ("set-annotation-style", &["x", "red", "green", "blue"]),
+    ("set-annotation-border", &["x", "y", "width"]),
+    ("set-annotation-markup", &["x"]),
+    ("set-annotation-kind", &["x", "y", "width", "height", "red", "green", "blue"]),
+    ("set-form-settings", &["x"]),
+    ("set-field-data", &["x"]),
+    ("set-resource-detail", &["x", "y", "width", "height", "red", "green", "blue"]),
+    ("set-optional-content", &["x"]),
+    ("set-pattern", &["x", "y", "width", "height"]),
+    ("set-font-metrics", &["x", "y"]),
+    ("set-form-content", &["x", "y", "width", "height"]),
+    ("set-glyph", &["x", "y", "width", "height"]),
+    ("set-page-extra", &["x", "y"]),
+];
+
+fn relax_optional_numbers(mut actions: Vec<ActionDefinition>) -> Vec<ActionDefinition> {
+    for action in &mut actions {
+        if let Some((_, keys)) = OPTIONAL_NUMBERS.iter().find(|(id, _)| *id == action.id) {
+            for arg in action.args.iter_mut().filter(|arg| keys.contains(&arg.id.as_str())) {
+                arg.required = false;
+            }
+        }
+    }
+    actions
+}
+
+/// 📜 The edit verbs as declared, before the optional numbers are relaxed.
+fn edit_action_declarations() -> Vec<ActionDefinition> {
     let page = || ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")).required();
     let page_index = || ActionArgDef::index("page", LocalizedLabel::native("Page index", "Seitenindex")).required();
     let object = || ActionArgDef::text("object", LocalizedLabel::native("Object", "Objekt")).min_length(1).required();
@@ -153,7 +192,7 @@ pub fn render_window(snapshot: &PdfSnapshot, locale: Locale) -> UiAssemblyResult
 }
 
 /// 🖼️ Paints every page and outlines `selected` when the host has one.
-pub fn render_window_with_selection(snapshot: &PdfSnapshot, selected: Option<&str>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+pub fn render_window_with_selection<'a>(snapshot: &PdfSnapshot, selected: impl IntoIterator<Item = &'a str>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let labels = pdf_editor_labels(locale);
     let paint = canvas_paint(snapshot, selected, locale);
     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene::base(0.0, 0.0, 1.0, paint.layers_json()), labels.canvas_name.as_str(), Some(paint.description(locale).as_str()))
@@ -161,7 +200,7 @@ pub fn render_window_with_selection(snapshot: &PdfSnapshot, selected: Option<&st
 
 /// 🖼️ Paints the page window from the framework-owned object selection.
 pub fn render_selected(snapshot: &PdfSnapshot, interaction: &semio_plugin::app::InteractionView<'_>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
-    render_window_with_selection(snapshot, interaction.selection(OBJECT_DOMAIN).ids.first().map(String::as_str), locale)
+    render_window_with_selection(snapshot, interaction.selection(OBJECT_DOMAIN).ids.iter().map(String::as_str), locale)
 }
 
 /// 🪟 Fields for the object selected on the page. The canvas window stays a canvas.
@@ -300,9 +339,9 @@ pub fn render_inspector(
 
 //#region 🔭️ViewGlue
 /// 🖼️ Paints the page window through the ephemeral local view with `overlay` layers on top.
-pub fn render_view(snapshot: &PdfSnapshot, selected: Option<&str>, view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+pub fn render_view(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
     let labels = pdf_editor_labels(locale);
-    let paint = canvas_paint(snapshot, selected, locale);
+    let paint = canvas_paint(snapshot, selected.iter().map(String::as_str), locale);
     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene_for_view(snapshot, &paint.layers_json(), view, viewport, overlay), labels.canvas_name.as_str(), Some(paint.description(locale).as_str()))
 }
 

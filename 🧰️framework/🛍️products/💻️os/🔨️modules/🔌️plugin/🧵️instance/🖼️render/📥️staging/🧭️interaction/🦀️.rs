@@ -90,6 +90,16 @@ fn window_hover_can_clear(channel: Option<&str>, owner: Option<&HoverSurface>, r
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
 
+/// 🔔️ Refusal codes of an interaction verb naming a domain, granularity or mode the app never declared; each has a framework EN/DE notice (`FRAMEWORK_FAULT_NOTICE_LABELS`) so the refusal reaches the user as text.
+pub(crate) const INTERACTION_DOMAIN_UNDECLARED_CODE: &str = "interaction.domain-undeclared";
+pub(crate) const INTERACTION_GRANULARITY_UNDECLARED_CODE: &str = "interaction.granularity-undeclared";
+pub(crate) const INTERACTION_MODE_UNDECLARED_CODE: &str = "interaction.mode-undeclared";
+
+/// 🚫️ The refusal of `action` for an undeclared `param` value, carrying it as the notice parameter of the same name.
+pub(crate) fn undeclared_interaction_fault(code: &str, action: &str, param: &str, value: &str) -> Fault {
+    Fault::new(FaultOrigin::Framework, FaultCode::new(code), format!("{action}: undeclared interaction {param} {value}")).with_param(param, value)
+}
+
 fn select_all_granularity_scope(args: Option<&DslValue>) -> Vec<String> {
     args.and_then(|value| value.get("granularities")).and_then(DslValue::as_str).map(|list| list.split(',').map(str::trim).filter(|id| !id.is_empty()).map(str::to_owned).collect()).unwrap_or_default()
 }
@@ -113,6 +123,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             protocol::HierarchyProvider::Topology => Ok(self.app_interaction_topology().await?.domains.get(&def.id).cloned().unwrap_or_default()),
             protocol::HierarchyProvider::UiTree => Ok(self.interaction.interaction_ui_topology.get(&def.id).cloned().unwrap_or_default()),
             protocol::HierarchyProvider::PathDelimited { delimiter } => Ok(derive_path_delimited_topology(def, delimiter, known_ids).await),
+        }
+    }
+
+    /// 🌐️ Every entity of `def`'s domain for `selectAll`: the resolved topology, and for a `Flat` domain (empty by
+    /// declaration, because it has no structure) the app's own `interaction_topology` entry — its entities as
+    /// parentless nodes. That entry is read only here; `build_full_interaction_topology` still omits `Flat`
+    /// domains, so listing entities never prunes a selection (a face pick is not a document entity).
+    async fn resolve_domain_universe(&mut self, def: &InteractionDefinition, known_ids: impl Iterator<Item = String>) -> Result<protocol::DomainTopology, Fault> {
+        match &def.hierarchy {
+            protocol::HierarchyProvider::Flat => Ok(self.app_interaction_topology().await?.domains.get(&def.id).cloned().unwrap_or_default()),
+            _ => self.resolve_domain_topology(def, known_ids).await,
         }
     }
 
@@ -311,7 +332,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         match verb {
             InteractionVerb::Select => {
                 let domain_id = interaction_domain_id_arg(args, action).await?;
-                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("{action}: undeclared interaction domain {domain_id}")))?;
+                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| undeclared_interaction_fault(INTERACTION_DOMAIN_UNDECLARED_CODE, action, "domain", &domain_id))?;
                 let targets = parse_interaction_targets(args, action).await?;
                 let merge = parse_merge_mode(args).await?;
                 let mode = state.active_mode.get(&domain_id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Single));
@@ -346,7 +367,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             InteractionVerb::Hover => {
                 let domain_id = interaction_domain_id_arg(args, action).await?;
-                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("{action}: undeclared interaction domain {domain_id}")))?;
+                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| undeclared_interaction_fault(INTERACTION_DOMAIN_UNDECLARED_CODE, action, "domain", &domain_id))?;
                 let channel = args.and_then(|value| value.get("channel")).and_then(DslValue::as_str).unwrap_or("pointer").to_string();
                 let targets = parse_interaction_hover_targets(args, action).await?;
                 let source = meta.view_state.as_deref().map(|view| view.window_id.as_deref());
@@ -389,11 +410,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 for def in self.tools.registry.interactions().await.cloned().collect::<Vec<_>>() {
                     let active = state.active_granularity.get(&def.id).cloned().unwrap_or_else(|| def.granularities.first().map(|granularity| granularity.id.clone()).unwrap_or_default());
                     let scoped: Vec<String> = scope.iter().filter(|id| def.granularities.iter().any(|granularity| &granularity.id == *id)).cloned().collect();
-                    let mode = state.active_mode.get(&def.id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple));
+                    let mode = if def.selection.modes.contains(&protocol::SelectionMode::Multiple) { protocol::SelectionMode::Multiple } else { state.active_mode.get(&def.id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple)) };
                     let current = state.selection.get(&def.id).cloned().unwrap_or_default();
                     let hovered_ids = self.interaction.interaction_hover.get(&def.id).map(|hover| hover.ids.clone()).unwrap_or_default();
                     let known_ids = current.ids.iter().cloned().chain(hovered_ids);
-                    let topology = self.resolve_domain_topology(&def, known_ids).await?;
+                    let topology = self.resolve_domain_universe(&def, known_ids).await?;
                     let nodes: Vec<&protocol::TopologyNode> = topology.ordered.iter().filter(|node| if scoped.is_empty() { node.granularity == active } else { scoped.contains(&node.granularity) }).collect();
                     if let Some(first) = nodes.first() {
                         let granularity = first.granularity.clone();
@@ -405,20 +426,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
             InteractionVerb::SetSelectionMode => {
                 let domain_id = interaction_domain_id_arg(args, action).await?;
-                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("{action}: undeclared interaction domain {domain_id}")))?;
+                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| undeclared_interaction_fault(INTERACTION_DOMAIN_UNDECLARED_CODE, action, "domain", &domain_id))?;
                 let raw = args.and_then(|value| value.get("mode")).and_then(DslValue::as_str).ok_or_else(|| plugin_sdk_fault(format!("{action} missing mode")))?;
                 let mode = parse_selection_mode(raw).await?;
                 if !def.selection.modes.contains(&mode) {
-                    return Err(plugin_sdk_fault(format!("{action}: domain {domain_id} does not declare mode {raw}")));
+                    return Err(undeclared_interaction_fault(INTERACTION_MODE_UNDECLARED_CODE, action, "mode", raw));
                 }
                 state.active_mode.insert(domain_id, mode);
             }
             InteractionVerb::SetGranularity => {
                 let domain_id = interaction_domain_id_arg(args, action).await?;
-                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("{action}: undeclared interaction domain {domain_id}")))?;
+                let def = self.tools.registry.interaction(&domain_id).await.cloned().ok_or_else(|| undeclared_interaction_fault(INTERACTION_DOMAIN_UNDECLARED_CODE, action, "domain", &domain_id))?;
                 let granularity_id = args.and_then(|value| value.get("granularityId")).and_then(DslValue::as_str).ok_or_else(|| plugin_sdk_fault(format!("{action} missing granularityId")))?.to_string();
                 if !def.granularities.iter().any(|granularity| granularity.id == granularity_id) {
-                    return Err(plugin_sdk_fault(format!("{action}: domain {domain_id} does not declare granularity {granularity_id}")));
+                    return Err(undeclared_interaction_fault(INTERACTION_GRANULARITY_UNDECLARED_CODE, action, "granularity", &granularity_id));
                 }
                 state.active_granularity.insert(domain_id, granularity_id);
             }

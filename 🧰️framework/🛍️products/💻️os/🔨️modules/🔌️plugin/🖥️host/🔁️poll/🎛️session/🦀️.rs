@@ -1,18 +1,33 @@
 //! 🎛️ The outer owner keeps its actual Driver outside every Source-native instance and yields only after complete handback.
-use super::*;
+use semio_framework_actor::{OriginalGuestExecutionBudget, OriginalGuestExecutionReceipt, OriginalJobBudget};
+use semio_framework_job::{OriginalCallerReturnPlace, OriginalSourceBinding, OriginalTurnFailure, StepContext};
+use semio_framework_job_native_decode::OriginalNativeDecodeOutcome;
+use semio_framework_pack_json::{JsonReadLimits, JsonWriteSource};
+use semio_framework_pack_json_output_receiving::{OriginalJsonOutputClose, OriginalJsonOutputOutcome, OriginalJsonOutputSource};
+use semio_framework_value::{DslValue, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ValueError, ValueRefusalKind, retirement::{RetireOwned, controlled::ControlledRetirement}};
+use semio_framework_value_native_owned::NativeReceive;
+use semio_plugin_guest_contract::original_actor_context::{OriginalActorFixedCall, OriginalActorFixedKind, OriginalActorFixedReceipt};
+use semio_plugin_host_guest_runtime::{CompiledHandle, GuestInstance, GuestRuntimes, OriginalCoreValue, OwnedOriginalCallProgress, OwnedOriginalCallResult, OwnedOriginalCallStatus, OwnedSemioExport};
+use semio_plugin_host_actor_failure::{ActorFailureRecipient,ActorFailureFetch,GuestOperationLedger};
+use semio_plugin_host_post_turn_relay::{GuestRelayUnitFlow, GuestRelayUnitStatus, NativeInstanceRetirement};
+use semio_plugin_host_poll::*;
+use semio_plugin_host_poll_events::{EventJsonSource,PollPage,PollRequestLimits,limits_node};
 use semio_framework_actor::ActorId;
 use semio_framework_job::{OriginalNativeLease,OriginalNativeRecipientIdentity,OriginalNativeRetiredWitness,OriginalNativeRetirement};
 use semio_plugin_host_post_turn_relay::{GuestRelayFaultHome,NativeHomeAdmission,NativeInstanceHome,GuestRelayNativeOrigin,with_bootstrap_history_parts,attest_bootstrap_header_return,with_frozen_history_parts,attest_header_return,attest_actor_failure_if_needed,FrozenReceiptFrontier,GuestFrozenHistoryCapture};
 use semio_plugin_host_wake::{GuestRelayWakeDriver,GuestRelayAdmissionCall,GuestRelayAdmissionFailure,GuestRelayGuestSubloan,GuestRelayGuestPurpose,GuestIssuedHistoryHome};
 use std::io::Write;
 use std::mem::ManuallyDrop;
-use super::event_json::PollPage;
 use semio_framework_kernel::Event;
 use semio_framework_value::RetainedCloneGrant;
 
 #[path="⚠️failure.rs"]
 mod failure_service;
 use failure_service::FailureStep;
+
+#[cfg(test)]
+#[path="../🧪️tests/🦀️.rs"]
+mod poll_tests;
 
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum GuestPollSessionStatus{Pending,Ready,Delivered,Complete,Closed,Refused}
@@ -106,7 +121,7 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
 /// 📥️ The actual session constructs immutable request DATA; it is not a callback grant or Source identity.
 pub struct GuestPollSessionInput<'a,S:JsonWriteSource+?Sized>{events:&'a S,pages:[PollPage<'a>;2],limits:semio_framework_kernel_identity::OwnedCorePollLimits,operation:(u64,u64),_pinned:std::marker::PhantomPinned}
 impl<S:JsonWriteSource+?Sized> JsonWriteSource for GuestPollSessionInput<'_,S>{
- fn node_at_path(&self,path:&[usize])->Result<semio_framework_pack_json::JsonWriteNode<'_>,ValueError>{use semio_framework_pack_json::JsonWriteNode as N;if path.is_empty(){return Ok(N::Object(1))}if path[0]!=0{return Err(ValueError::invariant("Poll request tag path is absent"))}if path.len()==1{return Ok(N::Object(4))}match path[1]{0=>self.events.node_at_path(&path[2..]),1|2=>self.pages[path[1]-1].node(&path[2..]),3=>super::event_json::limits_node(&self.limits,&path[2..]),_=>Err(ValueError::invariant("Poll request field path is absent"))}}
+ fn node_at_path(&self,path:&[usize])->Result<semio_framework_pack_json::JsonWriteNode<'_>,ValueError>{use semio_framework_pack_json::JsonWriteNode as N;if path.is_empty(){return Ok(N::Object(1))}if path[0]!=0{return Err(ValueError::invariant("Poll request tag path is absent"))}if path.len()==1{return Ok(N::Object(4))}match path[1]{0=>self.events.node_at_path(&path[2..]),1|2=>self.pages[path[1]-1].node(&path[2..]),3=>limits_node(&self.limits,&path[2..]),_=>Err(ValueError::invariant("Poll request field path is absent"))}}
  fn object_key_at_path(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path.is_empty(){return if index==0{Ok("Poll")}else{Err(ValueError::invariant("Poll request tag is absent"))}}if path[0]!=0{return Err(ValueError::invariant("Poll request tag path is absent"))}if path.len()==1{return ["events","command_page","cold_pair_page","limits"].get(index).copied().ok_or_else(||ValueError::invariant("Poll request field is absent"))}match path[1]{0=>self.events.object_key_at_path(&path[2..],index),1|2=>self.pages[path[1]-1].key(&path[2..],index),_=>Err(ValueError::invariant("Poll request object path is absent"))}}
 }
 

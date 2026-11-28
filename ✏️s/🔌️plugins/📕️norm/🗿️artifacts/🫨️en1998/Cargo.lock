@@ -7878,6 +7878,11 @@ dependencies = [
  "semio-s-artifact-norm-en1998-diff-graphql",
  "semio-s-artifact-norm-en1998-diff-json-schema",
  "semio-s-artifact-norm-en1998-diff-proto",
+ "semio-s-artifact-norm-en1998-diff-rows-assets",
+ "semio-s-artifact-norm-en1998-diff-rows-bridges",
+ "semio-s-artifact-norm-en1998-diff-rows-buildings",
+ "semio-s-artifact-norm-en1998-diff-rows-geotechnical",
+ "semio-s-artifact-norm-en1998-diff-rows-loads",
  "semio-s-artifact-norm-en1998-diff-typescript",
  "semio-s-artifact-norm-en1998-model",
  "semio-s-plugin-norm-compliance",
@@ -7896,6 +7901,74 @@ version = "0.1.0"
 [[package]]
 name = "semio-s-artifact-norm-en1998-diff-proto"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-norm-en1998-diff-rows-assets"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1998-diff-rows-loads",
+ "semio-s-artifact-norm-en1998-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1998-diff-rows-bridges"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1998-diff-rows-loads",
+ "semio-s-artifact-norm-en1998-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1998-diff-rows-buildings"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1998-diff-rows-loads",
+ "semio-s-artifact-norm-en1998-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1998-diff-rows-geotechnical"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1998-model",
+ "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1998-diff-rows-loads"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-schema",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-s-artifact-norm-en1998-model",
+ "serde",
+]
 
 [[package]]
 name = "semio-s-artifact-norm-en1998-diff-typescript"

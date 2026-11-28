@@ -1,29 +1,39 @@
 #!/bin/zsh
-# 🧾 Reproducible XLSX editor acceptance: native gates through `repo run`, artifact-acceptance contract test, then both browser journeys in en and de against a served S shell.
-# Usage: xlsx-acceptance.sh [serve-url]   (default http://127.0.0.1:6072/, a shell served by claude-fulls-serve.sh with the rebuilt stdio-office module activated)
-# Every step's exit status is recorded in 🗑️generated/acceptance/status.tsv; the script exits non-zero if any step fails or never ran.
-T=${0:A:h}; R=/Users/ueli/Documents/semio; SERVE=${1:-http://127.0.0.1:6072/}
+# 🧾 Reproducible XLSX editor acceptance: native gates through `repo run`, the artifact-acceptance contract test, then both browser journeys in en and de against a served S shell.
+# Usage: xlsx-acceptance.sh <serve-url> [step...]   e.g. xlsx-acceptance.sh http://127.0.0.1:6072/            (every step)
+#                                                       xlsx-acceptance.sh http://127.0.0.1:6072/ journey-en  (one step, earlier results kept)
+#        xlsx-acceptance.sh --verdict                  (only judge the recorded statuses)
+# Steps record their exit status in 🗑️generated/acceptance/status.tsv; the verdict exits non-zero if any step failed or never ran.
+T=${0:A:h}; R=/Users/ueli/Documents/semio
 BUN=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
-O=$T/🗑️generated/acceptance; mkdir -p $O; : > $O/status.tsv
+O=$T/🗑️generated/acceptance; mkdir -p $O; touch $O/status.tsv
 STEPS=(gate-rs-check gate-rs-test gate-rs-sqlite gate-ts-check gate-ts-test contract journey-en journey-de features-en features-de)
-step() {
-  local name=$1; shift
-  "$@" > $O/$name.log 2>&1; local code=$?
-  print -r -- "$name	$code" >> $O/status.tsv; print -r -- "[acceptance] $name exit=$code"
+guard() { MIN_DISK_GIB=${MIN_DISK_GIB:-15} ABORT_DISK_GIB=${ABORT_DISK_GIB:-10} $T/claude-resource-guard.sh "$@"; }
+command_of() {
+  case $1 in
+    gate-rs-check) print -r -- "repo run @semio-tech/stdio-xlsx-rs:check --lang=en" ;;
+    gate-rs-test) print -r -- "repo run @semio-tech/stdio-xlsx-rs:test --lang=en" ;;
+    gate-rs-sqlite) print -r -- "repo run @semio-tech/stdio-xlsx-rs:test-snapshot-sqlite --lang=en" ;;
+    gate-ts-check) print -r -- "repo run @semio-tech/stdio-xlsx:check --lang=en" ;;
+    gate-ts-test) print -r -- "repo run @semio-tech/stdio-xlsx:test --lang=en" ;;
+    contract) print -r -- "repo test-file ✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🧪️contract/🟦️.ts" ;;
+    journey-en) print -r -- "$BUN $T/e2e-journey.ts en $SERVE" ;;
+    journey-de) print -r -- "$BUN $T/e2e-journey.ts de $SERVE" ;;
+    features-en) print -r -- "$BUN $T/e2e-features.ts en $SERVE" ;;
+    features-de) print -r -- "$BUN $T/e2e-features.ts de $SERVE" ;;
+  esac
 }
-guard() { MIN_DISK_GIB=20 $T/claude-resource-guard.sh "$@"; }
-cd $R
-step gate-rs-check guard repo run @semio-tech/stdio-xlsx-rs:check --lang=en
-step gate-rs-test guard repo run @semio-tech/stdio-xlsx-rs:test --lang=en
-step gate-rs-sqlite guard repo run @semio-tech/stdio-xlsx-rs:test-snapshot-sqlite --lang=en
-step gate-ts-check repo run @semio-tech/stdio-xlsx:check --lang=en
-step gate-ts-test repo run @semio-tech/stdio-xlsx:test --lang=en
-step contract repo test-file "✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🧪️contract/🟦️.ts"
-cd $T
-step journey-en $BUN e2e-journey.ts en $SERVE
-step journey-de $BUN e2e-journey.ts de $SERVE
-step features-en $BUN e2e-features.ts en $SERVE
-step features-de $BUN e2e-features.ts de $SERVE
+step() {
+  local name=$1 cmd=$(command_of $1)
+  [ -n "$cmd" ] || { print -r -- "[acceptance] unknown step $name"; return 2; }
+  (cd $R && eval "$cmd") > $O/$name.log 2>&1; local code=$?
+  grep -v "^$name	" $O/status.tsv > $O/status.tmp; print -r -- "$name	$code	$(date '+%Y-%m-%dT%H:%M:%S')	$cmd" >> $O/status.tmp; mv $O/status.tmp $O/status.tsv
+  print -r -- "[acceptance] $name exit=$code"
+}
+if [ "$1" != "--verdict" ]; then
+  SERVE=${1:?serve url required}; shift
+  for s in ${@:-$STEPS}; do step $s; done
+fi
 failed=0
 for s in $STEPS; do
   code=$(awk -F'\t' -v s=$s '$1==s{print $2}' $O/status.tsv)

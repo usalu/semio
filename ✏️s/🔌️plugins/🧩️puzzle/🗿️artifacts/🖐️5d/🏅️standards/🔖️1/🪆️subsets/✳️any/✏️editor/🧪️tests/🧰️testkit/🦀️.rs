@@ -222,7 +222,16 @@ fn prepare_fixture_operation_turn(
 }
 
 fn settle(app: &mut Puzzle5dTestApp, result: Result<InvocationResult, Fault>, identity: Identity<'_, '_>) -> Result<InvocationResult, Fault> {
-    let mut result = result?;
+    let result = result?;
+    let (ceiling, _) = app.1.cx().original_turn_ceiling();
+    let host_grant = artifact_app_laws::arm_host_turn_grant(artifact_app_laws::fixture_mounted_policy().maintenance);
+    let settled = settle_turns(app, result, identity);
+    drop(host_grant);
+    artifact_app_laws::fixture_renew_turn(app.1.cx(), artifact_app_laws::OriginalFixtureCaller::turn_fuel(), ceiling).map_err(|error| Fault::from(error.to_string()))?;
+    settled
+}
+
+fn settle_turns(app: &mut Puzzle5dTestApp, mut result: InvocationResult, identity: Identity<'_, '_>) -> Result<InvocationResult, Fault> {
     let mut fault = None;
     let fuel = artifact_app_laws::OriginalFixtureCaller::turn_fuel();
     let (grant, _) = app.1.cx().original_turn_ceiling();
@@ -359,10 +368,20 @@ pub fn dispatch_armed(app: &mut Puzzle5dTestApp, action: &str, args: Option<&Val
     let mut view = window_view(window_id, window_id);
     view.active_utility_by_window_id.insert(window_id.to_string(), Some(utility_id.to_string()));
     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..meta("local") };
-    semio_plugin::with_authoring_identity!(|identity| {
+    let outcome = semio_plugin::with_authoring_identity!(|identity| {
         let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, action_args(args, Some(window_id)), &action_meta, &mut identity, app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).map_err(|failure| fault_of(app, failure));
         settle(app, result, &mut identity)
-    })
+    });
+    if let Some(view) = action_meta.view_state.and_then(|view| std::sync::Arc::try_unwrap(view).ok()) {
+        retire_view(view);
+    }
+    outcome
+}
+
+/// ♻️ Retires the two ordered roots of one host view synchronously, so dropping the view never aborts an unretired ownership.
+pub fn retire_view(mut view: ViewModel) {
+    std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+    std::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
 }
 
 /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: dispatches `interactionSelect`

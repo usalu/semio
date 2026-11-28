@@ -17,12 +17,12 @@ pub(super) fn snapshot_edit_fault(error: SnapshotEditError) -> Fault {
 
 pub(super) fn argument<'a>(args: Option<&'a DslValue>, key: &str) -> Result<&'a DslValue, Fault> {
     let Some(DslValue::Object(entries)) = args else {
-        return Err(edit_fault("snapshot-edit.arguments-required", "snapshot edit arguments must be an object"));
+        return Err(edit_fault("stdio.snapshot-edit.arguments-required", "snapshot edit arguments must be an object"));
     };
     let mut matches = entries.iter().filter(|(candidate, _)| candidate == key);
-    let value = matches.next().map(|(_, value)| value).ok_or_else(|| edit_fault("snapshot-edit.argument-missing", format!("snapshot edit argument '{key}' is required")))?;
+    let value = matches.next().map(|(_, value)| value).ok_or_else(|| edit_fault("stdio.snapshot-edit.argument-missing", format!("snapshot edit argument '{key}' is required")))?;
     if matches.next().is_some() {
-        return Err(edit_fault("snapshot-edit.argument-duplicate", format!("snapshot edit argument '{key}' occurs more than once")));
+        return Err(edit_fault("stdio.snapshot-edit.argument-duplicate", format!("snapshot edit argument '{key}' occurs more than once")));
     }
     Ok(value)
 }
@@ -30,18 +30,18 @@ pub(super) fn argument<'a>(args: Option<&'a DslValue>, key: &str) -> Result<&'a 
 fn text_argument(args: Option<&DslValue>, key: &str) -> Result<String, Fault> {
     match argument(args, key)? {
         DslValue::String(value) => Ok(value.clone()),
-        _ => Err(edit_fault("snapshot-edit.argument-type", format!("snapshot edit argument '{key}' must be text"))),
+        _ => Err(edit_fault("stdio.snapshot-edit.argument-type", format!("snapshot edit argument '{key}' must be text"))),
     }
 }
 
 fn optional_argument<'a>(args: Option<&'a DslValue>, key: &str) -> Result<Option<&'a DslValue>, Fault> {
     let Some(DslValue::Object(entries)) = args else {
-        return Err(edit_fault("snapshot-edit.arguments-required", "snapshot edit arguments must be an object"));
+        return Err(edit_fault("stdio.snapshot-edit.arguments-required", "snapshot edit arguments must be an object"));
     };
     let mut matches = entries.iter().filter(|(candidate, _)| candidate == key);
     let value = matches.next().map(|(_, value)| value);
     if matches.next().is_some() {
-        return Err(edit_fault("snapshot-edit.argument-duplicate", format!("snapshot edit argument '{key}' occurs more than once")));
+        return Err(edit_fault("stdio.snapshot-edit.argument-duplicate", format!("snapshot edit argument '{key}' occurs more than once")));
     }
     Ok(value)
 }
@@ -53,10 +53,10 @@ fn pointer_argument(args: Option<&DslValue>, direct: &str, chunks: &str) -> Resu
             let mut bytes = 0usize;
             for part in parts {
                 let DslValue::String(part) = part else {
-                    return Err(edit_fault("snapshot-edit.argument-type", format!("snapshot edit argument '{chunks}' must contain only text")));
+                    return Err(edit_fault("stdio.snapshot-edit.argument-type", format!("snapshot edit argument '{chunks}' must contain only text")));
                 };
                 bytes =
-                    bytes.checked_add(part.len()).filter(|bytes| *bytes <= SNAPSHOT_EDIT_MAXIMUM_RAW_BYTES).ok_or_else(|| edit_fault("snapshot-edit.path-too-large", format!("snapshot edit argument '{chunks}' exceeds the bounded path extent")))?;
+                    bytes.checked_add(part.len()).filter(|bytes| *bytes <= SNAPSHOT_EDIT_MAXIMUM_RAW_BYTES).ok_or_else(|| edit_fault("stdio.snapshot-edit.path-too-large", format!("snapshot edit argument '{chunks}' exceeds the bounded path extent")))?;
             }
             let mut path = String::with_capacity(bytes);
             for part in parts {
@@ -65,10 +65,10 @@ fn pointer_argument(args: Option<&DslValue>, direct: &str, chunks: &str) -> Resu
             }
             Ok(path)
         }
-        (Some(_), None) => Err(edit_fault("snapshot-edit.argument-type", format!("snapshot edit argument '{direct}' must be text"))),
-        (None, Some(_)) => Err(edit_fault("snapshot-edit.argument-type", format!("snapshot edit argument '{chunks}' must be a text list"))),
-        (Some(_), Some(_)) => Err(edit_fault("snapshot-edit.path-shape", format!("snapshot edit arguments must contain exactly one of '{direct}' or '{chunks}'"))),
-        (None, None) => Err(edit_fault("snapshot-edit.argument-missing", format!("snapshot edit argument '{direct}' or '{chunks}' is required"))),
+        (Some(_), None) => Err(edit_fault("stdio.snapshot-edit.argument-type", format!("snapshot edit argument '{direct}' must be text"))),
+        (None, Some(_)) => Err(edit_fault("stdio.snapshot-edit.argument-type", format!("snapshot edit argument '{chunks}' must be a text list"))),
+        (Some(_), Some(_)) => Err(edit_fault("stdio.snapshot-edit.path-shape", format!("snapshot edit arguments must contain exactly one of '{direct}' or '{chunks}'"))),
+        (None, None) => Err(edit_fault("stdio.snapshot-edit.argument-missing", format!("snapshot edit argument '{direct}' or '{chunks}' is required"))),
     }
 }
 
@@ -76,7 +76,7 @@ pub fn snapshot_edit_event_from_action(action: &str, args: Option<&DslValue>) ->
     let json_value = || -> Result<DslValue, Fault> {
         let value = argument(args, "value")?;
         if matches!(argument(args, "valueEncoding"), Ok(DslValue::String(encoding)) if encoding == "json") {
-            let DslValue::String(source) = value else { return Err(edit_fault("snapshot-edit.argument-type", "a JSON-encoded control value must be text")) };
+            let DslValue::String(source) = value else { return Err(edit_fault("stdio.snapshot-edit.argument-type", "a JSON-encoded control value must be text")) };
             return parse_snapshot_json(source).map_err(snapshot_edit_fault);
         }
         Ok(value.clone())

@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Converts one norm family's flat `Mutations` aggregate into grouped dispatch: one `#[mutations(group)]` enum per leaf-defining crate and a `#[mutations(grouped)]` root over them.
+
+usage: grouped-mutations-convert.py <family-prefix e.g. en1993> <mutations-dir> [--apply]
+Without --apply only the plan is printed. Idempotent: refuses a root that already is grouped.
+"""
+import os, re, sys
+
+family, root = sys.argv[1], sys.argv[2]
+apply = '--apply' in sys.argv
+leaf_mod = re.compile(r'#\[path\s*=\s*"([^"]+)"\]\s*pub mod (\w+);')
+variant_re = re.compile(r'^    ([A-Z]\w*)\((\w+)::(\w+)\),$', re.M)
+agg_path = os.path.join(root, '🦀️.rs')
+agg = open(agg_path).read()
+if '#[value(grouped)]' in agg:
+    sys.exit('root is already grouped')
+enum_start = agg.index('pub enum ')
+head_start = agg.rfind('#[derive(', 0, enum_start)
+enum_end = agg.index('\n}\n', enum_start) + 3
+variants = variant_re.findall(agg[enum_start:enum_end])
+mutation_attr = re.search(r'#\[mutations\(([^\]]*)\)\]', agg[head_start:enum_start]).group(1)
+enum_name = re.match(r'pub enum (\w+)', agg[enum_start:]).group(1)
+snapshot = re.search(r'snapshot = (\w+)', mutation_attr).group(1)
+diff = re.search(r'diff = (\w+)', mutation_attr).group(1)
+leaf_to_crate = {}
+crates = {}
+for name in sorted(os.listdir(root)):
+    pk = os.path.join(root, name, '📦️packages', '🦀️rust', 'Cargo.toml')
+    if not os.path.isfile(pk):
+        continue
+    toml = open(pk).read()
+    lib = re.search(r'\[lib\][^\[]*?path\s*=\s*"([^"]+)"', toml, re.S)
+    if not lib:
+        continue
+    libfile = os.path.normpath(os.path.join(os.path.dirname(pk), lib.group(1)))
+    if not os.path.isfile(libfile) or os.path.dirname(libfile) != os.path.join(root, name):
+        continue
+    package = re.search(r'name\s*=\s*"([^"]+)"', toml).group(1)
+    src = open(libfile).read()
+    for path, mod in leaf_mod.findall(src):
+        leaf = os.path.normpath(os.path.join(os.path.dirname(libfile), path))
+        if os.path.isfile(leaf) and 'MutationLeaf' in open(leaf).read():
+            leaf_to_crate[mod] = name
+            crates.setdefault(name, {'package': package, 'lib': libfile, 'leaves': []})
+groups = []
+for variant, mod, ty in variants:
+    name = leaf_to_crate[mod]
+    if name not in groups:
+        groups.append(name)
+    crates[name]['leaves'].append((variant, mod, ty))
+assert sum(len(crates[g]['leaves']) for g in groups) == len(variants)
+schema = re.search(r'schema = "([^"]+)"', mutation_attr).group(1)
+
+def pascal(text):
+    return ''.join(part.capitalize() for part in re.split(r'[-_]', text) if part)
+
+taken = {m for _, m, _ in variants} | {ty for _, _, ty in variants}
+for g in groups:
+    suffix = crates[g]['package'].split('-mut-', 1)[1]
+    crates[g]['variant'] = pascal(suffix)
+    crates[g]['type'] = pascal(suffix) + 'Mutation'
+    crates[g]['ident'] = crates[g]['package'].replace('-', '_')
+    assert crates[g]['type'] not in taken, crates[g]['type']
+diff_crate = re.search(r'use (\w+)::' + diff + ';', agg).group(1)
+snapshot_crate = re.search(r'use (\w+)::' + snapshot + ';', agg).group(1)
+print(f'{family}: {len(variants)} leaves in {len(groups)} groups; largest {max(len(crates[g]["leaves"]) for g in groups)}')
+
+group_derive = '#[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]'
+def group_source(g):
+    c = crates[g]
+    rows = '\n'.join(f'    {v}({m}::{t}),' for v, m, t in c['leaves'])
+    return f'''
+//#region 🔖️Group
+extern crate semio_os_kernel as semio_os_command;
+use {diff_crate}::{diff};
+use {snapshot_crate}::{snapshot};
+
+/// 🧩️ Dispatch group of the `{g.split(os.sep)[-1]}` mutation leaves; its root aggregate forwards to it by wire tag.
+{group_derive}
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[mutations({mutation_attr}, group)]
+#[value(wire_variants)]
+pub enum {c['type']} {{
+{rows}
+}}
+//#endregion 🔖️Group
+'''
+root_rows = '\n'.join(f'    {crates[g]["variant"]}({crates[g]["ident"]}::{crates[g]["type"]}),' for g in groups)
+def to_kebab(name):
+    out = ''
+    for i, c in enumerate(name):
+        if c in '_-':
+            if out and not out.endswith('-'):
+                out += '-'
+            continue
+        if c.isupper():
+            prev = name[i - 1] if i else None
+            nxt = name[i + 1] if i + 1 < len(name) else None
+            boundary = prev is not None and (prev.islower() or prev.isdigit() or (prev.isupper() and nxt is not None and nxt.islower()))
+            if boundary and out and not out.endswith('-'):
+                out += '-'
+            out += c.lower()
+        else:
+            out += c
+    return out
+kinds = [to_kebab(v) for g in groups for v, _, _ in crates[g]['leaves']]
+old_kinds = re.search(r'pub const KINDS: &\[&str\] = &\[\n(.*?)\];', agg, re.S).group(1)
+old_kinds = re.findall(r'"([^"]+)"', old_kinds)
+assert sorted(old_kinds) == sorted(kinds), 'kebab drift'
+assert len(set(kinds)) == len(kinds)
+if apply:
+    for g in groups:
+        lib = crates[g]['lib']
+        src = open(lib).read()
+        assert '#[mutations(' not in src
+        open(lib, 'w').write(src.rstrip('\n') + '\n' + group_source(g))
+    leaves_region = re.compile(r'//#region 🔖️Leaves\n.*?//#endregion 🔖️Leaves\n', re.S)
+    assert leaves_region.search(agg)
+    body = leaves_region.sub('//#region 🔖️Groups\n//#endregion 🔖️Groups\n', agg, 1)
+    enum_start = body.index('pub enum ')
+    head_start = body.rfind('#[derive(', 0, enum_start)
+    enum_end = body.index('\n}\n', enum_start) + 3
+    new_attr = mutation_attr + ', grouped'
+    head = body[head_start:enum_start]
+    head = re.sub(r'#\[mutations\([^\]]*\)\]', lambda m: f'#[mutations({new_attr})]\n#[value(grouped)]', head, 1)
+    head = head.replace('#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]', '#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]\n#[cfg_attr(any(test, feature = "test-support"), serde(untagged))]', 1)
+    body = body[:head_start] + head + f'pub enum {enum_name} {{\n{root_rows}\n}}\n' + body[enum_end:]
+    kinds_re = re.compile(r'(pub const KINDS: &\[&str\] = &\[\n).*?(\];)', re.S)
+    body = kinds_re.sub(lambda m: m.group(1) + ''.join(f'    "{k}",\n' for k in kinds) + m.group(2), body, 1)
+    open(agg_path, 'w').write(body)
+    print('applied')

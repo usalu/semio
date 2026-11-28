@@ -13,7 +13,14 @@ use semio_plugin_host_actor_failure::{ActorFailureRecipient,ActorFailureFetch,Gu
 use semio_plugin_host_post_turn_relay::{GuestRelayUnitFlow, GuestRelayUnitStatus, NativeInstanceRetirement};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Phase { Boot, ReleaseBoot, ReleaseBootstrap, CloseContext, ReleaseContext, Encode, Input, Poll, ReleaseHeader, Decode, ParserClose, ReleaseOutput, CloseOutput, CloseReceipt, Deliver, RetireCapture, CloseDecoder, Complete, Fault }
+pub enum Phase { Boot, ReleaseBoot, ReleaseBootstrap, CloseContext, ReleaseContext, Encode, Input, Poll, ReleaseHeader, Decode, ParserClose, ReleaseOutput, CloseOutput, CloseReceipt, Deliver, RetireCapture, CloseDecoder, Complete, Fault }
+
+impl Phase {
+    /// 🧯️ A resident output is closed by the guest's own `close-actor-output` retirement; a host `dealloc` of it would free the same buffer a second time.
+    pub fn after_decoded_output(resident: bool) -> Phase {
+        if resident { Phase::CloseOutput } else { Phase::ReleaseOutput }
+    }
+}
 
 /// 🚦 The caller drives one bounded slice and observes every execution receipt before the next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,67 +38,66 @@ pub enum GuestPollFrozenKind { ActorFailure, Boot, CloseContext, Input, Poll, Cl
 
 /// 🧳 The actual input, guest result, decoder and captured value remain in one Source owner.
 pub struct GuestPoll<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving> {
-    receiver:R,
-    binding: Option<OriginalSourceBinding>,
-    home_address: Option<usize>,
-    unit: GuestRelayUnitFlow,
-    decoder: OriginalJsonOutputSource<T>,
-    captured: Option<T>,
-    capture_close: Option<ControlledRetirement<T>>,
-    outcome: Option<ControlledRetirement<OriginalJsonOutputOutcome>>,
-    settlement: Option<ControlledRetirement<OriginalNativeDecodeOutcome<RetainedCloneStep>>>,
-    return_place: OriginalCallerReturnPlace,
-    scalar_progress: Option<OwnedOriginalCallProgress>,
-    scalar_result: Option<OwnedOriginalCallResult>,
-    scalar_received:Option<OwnedOriginalCallResult>,
-    transport_failure: Option<OriginalTurnFailure>,
-    fixed: Option<OriginalActorFixedCall>,
-    fixed_seen: Option<(OriginalActorFixedKind,u64)>,
-    operation: Option<GuestOperationLedger>,
-    close_kind: Option<OriginalActorFixedKind>,
-    budget: Option<OriginalJobBudget>,
-    input_budget: Option<OriginalJobBudget>,
-    raw_word: Option<u64>,
-    input_progress_pending: bool,
-    awaiting_input_budget: bool,
-    prepared: Option<u64>,
-    pointer: u32,
-    length: u32,
-    phase: Phase,
-    scalar_started: bool,
-    failed: bool,
-    resident: bool,
-    output_captured: bool,
-    capsule: Option<(u32,u32)>,
-    frozen: bool,
-    core_quiescent:bool,
-    origin_binding:Option<OriginalSourceBinding>,origin_address:Option<usize>,decode_policy:OriginalNativeDecodePolicy,decode_limits:JsonReadLimits,
-    actor_failure:Option<semio_plugin_host_guest_runtime::GuestActorFailureCallReference>,
-    failure_fetch:ActorFailureFetch,
-    failure_plan:Option<semio_plugin_host_actor_failure::ActorFailurePlan>,
-    failure_budget:Option<OriginalJobBudget>,
-    failure_received:Option<OwnedOriginalCallResult>,
-    failure_active:bool,
-    failure_begin_place:OriginalCallerReturnPlace,
-    failure_born:Option<bool>,
-    failure_releasing:bool,
-    failure_pointer:u32,
-    failure_length:u32,
-    failure_recipient_accepted:Option<semio_plugin_host_actor_failure::ActorFailureRecipientAccepted>,
-    failure_ack_frame:Option<semio_plugin_host_guest_runtime::OwnedActorFailureAckFrame>,
-    failure_ack_lower:Option<semio_plugin_host_guest_runtime::OwnedActorFailureAcknowledged>,
-    failure_ack_host:Option<semio_plugin_host_guest_runtime::GuestActorFailureAcknowledged>,
-    failure_acknowledged:Option<semio_plugin_host_actor_failure::ActorFailureAcknowledged>,
-    bootstrap_identity:Option<semio_plugin_host_guest_runtime::GuestBootstrapHeaderIdentity>,
-    bootstrap_returned:Option<semio_plugin_host_guest_runtime::GuestBootstrapHeaderDeallocateReturned>,
-    bootstrap_status:Option<semio_plugin_guest_contract::original_actor_context::OriginalActorBootstrapStatus>,
-    bootstrap_resume:Option<Phase>,
-    journal_identity:Option<semio_plugin_host_guest_runtime::GuestFrozenEscrowIdentity>,
-    header_returned:Option<semio_plugin_host_guest_runtime::GuestHeaderDeallocateReturned>,
-}
+    pub receiver:R,
+    pub binding: Option<OriginalSourceBinding>,
+    pub home_address: Option<usize>,
+    pub unit: GuestRelayUnitFlow,
+    pub decoder: OriginalJsonOutputSource<T>,
+    pub captured: Option<T>,
+    pub capture_close: Option<ControlledRetirement<T>>,
+    pub outcome: Option<ControlledRetirement<OriginalJsonOutputOutcome>>,
+    pub settlement: Option<ControlledRetirement<OriginalNativeDecodeOutcome<RetainedCloneStep>>>,
+    pub return_place: OriginalCallerReturnPlace,
+    pub scalar_progress: Option<OwnedOriginalCallProgress>,
+    pub scalar_result: Option<OwnedOriginalCallResult>,
+    pub scalar_received:Option<OwnedOriginalCallResult>,
+    pub transport_failure: Option<OriginalTurnFailure>,
+    pub fixed: Option<OriginalActorFixedCall>,
+    pub fixed_seen: Option<(OriginalActorFixedKind,u64)>,
+    pub operation: Option<GuestOperationLedger>,
+    pub close_kind: Option<OriginalActorFixedKind>,
+    pub budget: Option<OriginalJobBudget>,
+    pub input_budget: Option<OriginalJobBudget>,
+    pub raw_word: Option<u64>,
+    pub input_progress_pending: bool,
+    pub awaiting_input_budget: bool,
+    pub prepared: Option<u64>,
+    pub pointer: u32,
+    pub length: u32,
+    pub phase: Phase,
+    pub scalar_started: bool,
+    pub failed: bool,
+    pub resident: bool,
+    pub output_captured: bool,
+    pub capsule: Option<(u32,u32)>,
+    pub frozen: bool,
+    pub core_quiescent:bool,
+    pub origin_binding:Option<OriginalSourceBinding>,pub origin_address:Option<usize>,pub decode_policy:OriginalNativeDecodePolicy,pub decode_limits:JsonReadLimits,
+    pub actor_failure:Option<semio_plugin_host_guest_runtime::GuestActorFailureCallReference>,
+    pub failure_fetch:ActorFailureFetch,
+    pub failure_plan:Option<semio_plugin_host_actor_failure::ActorFailurePlan>,
+    pub failure_budget:Option<OriginalJobBudget>,
+    pub failure_received:Option<OwnedOriginalCallResult>,
+    pub failure_active:bool,
+    pub failure_begin_place:OriginalCallerReturnPlace,
+    pub failure_born:Option<bool>,
+    pub failure_releasing:bool,
+    pub failure_pointer:u32,
+    pub failure_length:u32,
+    pub failure_recipient_accepted:Option<semio_plugin_host_actor_failure::ActorFailureRecipientAccepted>,
+    pub failure_ack_frame:Option<semio_plugin_host_guest_runtime::OwnedActorFailureAckFrame>,
+    pub failure_ack_lower:Option<semio_plugin_host_guest_runtime::OwnedActorFailureAcknowledged>,
+    pub failure_ack_host:Option<semio_plugin_host_guest_runtime::GuestActorFailureAcknowledged>,
+    pub failure_acknowledged:Option<semio_plugin_host_actor_failure::ActorFailureAcknowledged>,
+    pub bootstrap_identity:Option<semio_plugin_host_guest_runtime::GuestBootstrapHeaderIdentity>,
+    pub bootstrap_returned:Option<semio_plugin_host_guest_runtime::GuestBootstrapHeaderDeallocateReturned>,
+    pub bootstrap_status:Option<semio_plugin_guest_contract::original_actor_context::OriginalActorBootstrapStatus>,
+    pub bootstrap_resume:Option<Phase>,
+    pub journal_identity:Option<semio_plugin_host_guest_runtime::GuestFrozenEscrowIdentity>,
+    pub header_returned:Option<semio_plugin_host_guest_runtime::GuestHeaderDeallocateReturned>,}
 
-fn scalar_failed(progress:&OwnedOriginalCallProgress)->bool{progress.result.is_err()||matches!(&progress.result,Ok(OwnedOriginalCallStatus::Cancelled|OwnedOriginalCallStatus::Deadline))}
-fn invalid(message: &'static str) -> OriginalTurnFailure { ValueError::literal(ValueRefusalKind::InvariantViolated, message).into() }
+pub fn scalar_failed(progress:&OwnedOriginalCallProgress)->bool{progress.result.is_err()||matches!(&progress.result,Ok(OwnedOriginalCallStatus::Cancelled|OwnedOriginalCallStatus::Deadline))}
+pub fn invalid(message: &'static str) -> OriginalTurnFailure { ValueError::literal(ValueRefusalKind::InvariantViolated, message).into() }
 fn require_core_wire_reserve(budget:OriginalJobBudget,header:usize)->Result<(),OriginalTurnFailure>{for(items,demand,work)in std::iter::once(semio_plugin_guest_contract::original_actor_context::original_core_first_response_reserve(header)?).chain((header==200).then(semio_plugin_guest_contract::original_actor_context::OriginalActorBootstrapReceipt::first_bootstrap_response_reserve)){for grant in[budget.input.grant,budget.retained_policy]{if grant.maximum_items<items||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"Poll Core crossing lacks its mandatory escrow reserve").into())}}if budget.input.work.fuel<work||budget.fuel<work{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"Poll Core crossing lacks its mandatory escrow work").into())}}Ok(())}
 fn charge_metadata(cx:&mut StepContext<'_>,retiring:bool,bytes:usize)->Result<bool,OriginalTurnFailure>{
     let grant = cx.retained_grant();
@@ -100,7 +106,7 @@ fn charge_metadata(cx:&mut StepContext<'_>,retiring:bool,bytes:usize)->Result<bo
     cx.consume_fuel(1);
     Ok(true)
 }
-fn control_bytes()->usize{std::mem::size_of::<Phase>()+std::mem::size_of::<Option<OriginalSourceBinding>>()+std::mem::size_of::<Option<u64>>()+std::mem::size_of::<Option<usize>>()}
+pub fn control_bytes()->usize{std::mem::size_of::<Phase>()+std::mem::size_of::<Option<OriginalSourceBinding>>()+std::mem::size_of::<Option<u64>>()+std::mem::size_of::<Option<usize>>()}
 fn charge(cx:&mut StepContext<'_>,retiring:bool)->Result<bool,OriginalTurnFailure>{charge_metadata(cx,retiring,control_bytes())}
 fn charge_capture<T: RetireOwned>(cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
     let bytes=std::mem::size_of::<Option<T>>() + std::mem::size_of::<Option<ControlledRetirement<T>>>();
@@ -173,7 +179,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
     pub fn scalar_result(&self) -> Option<&OwnedOriginalCallResult> { self.scalar_result.as_ref() }
     /// ⚠️ Borrows only the actual failed export reference captured under its native producer.
     pub fn actor_failure_reference(&self,cx:&StepContext<'_>)->Result<Option<&semio_plugin_host_guest_runtime::GuestActorFailureCallReference>,OriginalTurnFailure>{self.validate(cx)?;Ok(self.actor_failure.as_ref())}
-    fn needs_actor_failure_reference(&self)->bool{self.actor_failure.is_none()&&self.fixed.as_ref().is_some_and(|call|matches!(call.kind,OriginalActorFixedKind::Failure{..})||call.kind.input_disposition().is_some_and(|v|v.2))}
+    pub fn needs_actor_failure_reference(&self)->bool{self.actor_failure.is_none()&&self.fixed.as_ref().is_some_and(|call|matches!(call.kind,OriginalActorFixedKind::Failure{..})||call.kind.input_disposition().is_some_and(|v|v.2))}
     pub fn transport_failure(&self) -> Option<&OriginalTurnFailure> { self.transport_failure.as_ref() }
     /// 📤️ The original recipient takes the actual transport failure before instance retirement.
     pub fn take_transport_failure_step(&mut self, cx: &mut StepContext<'_>, receive: impl FnOnce(&mut Option<OriginalTurnFailure>,&mut R, &mut StepContext<'_>) -> Result<(), OriginalTurnFailure>) -> Result<bool, OriginalTurnFailure> {
@@ -328,7 +334,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
         Ok(true)
     }
 
-    fn retire_interrupted_guest_step(&mut self,runtime:&GuestRuntimes,instance:&GuestInstance,budget:Option<OriginalJobBudget>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    pub fn retire_interrupted_guest_step(&mut self,runtime:&GuestRuntimes,instance:&GuestInstance,budget:Option<OriginalJobBudget>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.validate(cx)?;
         if self.frozen||self.journal_identity.is_some()||self.bootstrap_identity.is_some(){return Ok(false)}
         let abort=match self.phase{
@@ -347,7 +353,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
     /// 🧹️ Closing uses only already-owned work and explicit Infrastructure authority.
     pub fn advance_retirement_step(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,budget:Option<OriginalJobBudget>,execution:Option<OriginalGuestExecutionBudget>,cx:&mut StepContext<'_>)->Result<GuestPollStatus,OriginalTurnFailure>{if !cx.original_retirement_active(){return Err(invalid("Poll retirement requires its original cleanup context"))}self.advance_shared(runtime,instance,None,budget,execution,cx)}
     pub fn advance_step(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,input:&dyn JsonWriteSource,budget:Option<OriginalJobBudget>,execution:Option<OriginalGuestExecutionBudget>,cx:&mut StepContext<'_>)->Result<GuestPollStatus,OriginalTurnFailure>{self.advance_shared(runtime,instance,Some(input),budget,execution,cx)}
-    fn request_core_retirement_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.core_quiescent{return Ok(true)}if !self.terminal_is_empty(){return Ok(false)}if !charge(cx,true)?{return Ok(false)}self.binding=Some(OriginalSourceBinding::borrow(cx));self.home_address=Some(self as*const Self as usize);self.phase=Phase::CloseContext;Ok(true)}
+    pub fn request_core_retirement_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.core_quiescent{return Ok(true)}if !self.terminal_is_empty(){return Ok(false)}if !charge(cx,true)?{return Ok(false)}self.binding=Some(OriginalSourceBinding::borrow(cx));self.home_address=Some(self as*const Self as usize);self.phase=Phase::CloseContext;Ok(true)}
     /// ▶️ `input` is the actual borrowed tagged Poll JSON source, never a projected owned DTO.
     fn advance_shared(&mut self, runtime: &GuestRuntimes, instance: &mut GuestInstance, input: Option<&dyn JsonWriteSource>, budget: Option<OriginalJobBudget>, execution: Option<OriginalGuestExecutionBudget>, cx: &mut StepContext<'_>) -> Result<GuestPollStatus, OriginalTurnFailure> {
         self.validate(cx)?;
@@ -393,7 +399,7 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
                 if self.decoder.ready() { outcome = self.decoder.take_step(&mut self.captured, cx)?; }
                 else { runtime.with_original_scalar_bytes(instance, self.pointer, self.length as usize, cx, |bytes, cx| { outcome = self.decoder.receive_step(bytes, cx)?; Ok(()) })?; }
                 if let Some(raw) = outcome { if raw.value.is_err() || raw.receiving_refusal.is_some() { self.failed = true; self.phase = Phase::ParserClose; } self.outcome = Some(ControlledRetirement::retain(raw)); self.return_place.record_sized_return(address,bytes)?; }
-                if self.captured.is_some() { self.phase = Phase::ReleaseOutput; }
+                if self.captured.is_some() { self.phase = Phase::after_decoded_output(self.resident); }
             }
             Phase::ParserClose => { let address=(&mut self.settlement as *mut _) as usize;let bytes=std::mem::size_of_val(&self.settlement);if !self.return_place.admit_sized(cx,address,bytes)? { return Ok(GuestPollStatus::Pending); } match self.decoder.close_step(cx)? {
                 OriginalJsonOutputClose::Producer(Some(raw)) => { self.settlement = Some(ControlledRetirement::retain(raw)); self.return_place.record_sized_return(address,bytes)?; },
@@ -432,16 +438,16 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
         if !matches!(self.phase,Phase::Boot|Phase::CloseContext|Phase::Poll|Phase::CloseOutput){return Err(invalid("Poll journal continuation has no scalar frontier"))}if self.scalar_received.is_none(){runtime.take_original_scalar_into_step(instance,&mut self.scalar_received,cx)?;return Ok(false)}
         let result=*self.scalar_received.as_ref().unwrap();let word=match result.value{Some(OriginalCoreValue::I64(word))=>word as u64,_=>return Err(invalid("Poll fixed receipt returned another scalar type"))};let(pointer,length)=match owned_result::decode(word)?{OwnedReturn::Bytes{pointer,length}=>(pointer,length),OwnedReturn::Refusal(_)=>return Err(invalid("journaled Poll receipt changed into an unframed refusal"))};let bytes=std::mem::size_of_val(&self.scalar_received)+std::mem::size_of_val(&self.scalar_result)+std::mem::size_of_val(&self.raw_word)+2*std::mem::size_of::<u32>()+std::mem::size_of::<Phase>()+2;if !charge_frame(cx,bytes)?{return Ok(false)}self.scalar_result=self.scalar_received.take();self.raw_word=Some(word);self.pointer=pointer;self.length=length;self.phase=match self.phase{Phase::CloseContext=>Phase::ReleaseContext,Phase::Boot=>Phase::ReleaseBoot,Phase::Poll=>Phase::ReleaseHeader,_=>Phase::CloseReceipt};self.scalar_started=false;self.frozen=false;Ok(true)
     }
-    fn accept_bootstrap_step(&mut self,call:&semio_plugin_guest_contract::original_actor_context::OriginalActorBootstrapCall,identity:semio_plugin_host_guest_runtime::GuestBootstrapHeaderIdentity,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    pub fn accept_bootstrap_step(&mut self,call:&semio_plugin_guest_contract::original_actor_context::OriginalActorBootstrapCall,identity:semio_plugin_host_guest_runtime::GuestBootstrapHeaderIdentity,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.validate(cx)?;if let Some(existing)=self.bootstrap_identity{if existing!=identity||self.bootstrap_status!=Some(call.status){return Err(invalid("Poll bootstrap changed its settled actual target"))}return Ok(true)}if !self.frozen||!matches!(self.phase,Phase::Boot|Phase::CloseContext)||self.budget!=Some(call.budget)||self.bootstrap_status.is_some()||self.bootstrap_returned.is_some(){return Err(invalid("Poll bootstrap lacks its exact frozen original admission"))}let bytes=std::mem::size_of_val(&self.bootstrap_identity)+std::mem::size_of_val(&self.bootstrap_status)+std::mem::size_of_val(&self.bootstrap_resume);if !charge_frame(cx,bytes)?{return Ok(false)}self.bootstrap_identity=Some(identity);self.bootstrap_status=Some(call.status);self.bootstrap_resume=Some(self.phase);
         Ok(true)
     }
-    fn resume_bootstrap_step(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+    pub fn resume_bootstrap_step(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         self.validate(cx)?;if !self.frozen||self.bootstrap_identity.is_none()||self.bootstrap_status.is_none()||!matches!(self.phase,Phase::Boot|Phase::CloseContext){return Err(invalid("Poll bootstrap continuation lacks its actual settled header"))}if self.scalar_progress.is_some(){return Ok(false)}if self.scalar_received.is_none(){runtime.take_original_scalar_into_step(instance,&mut self.scalar_received,cx)?;return Ok(false)}let result=*self.scalar_received.as_ref().unwrap();let word=match result.value{Some(OriginalCoreValue::I64(word))=>word as u64,_=>return Err(invalid("Poll bootstrap returned another scalar type"))};let(pointer,length)=match owned_result::decode(word)?{OwnedReturn::Bytes{pointer,length}if length==304=>(pointer,length),_=>return Err(invalid("Poll bootstrap changed its original SAB1 extent"))};let bytes=std::mem::size_of_val(&self.scalar_received)+std::mem::size_of_val(&self.scalar_result)+std::mem::size_of_val(&self.raw_word)+2*std::mem::size_of::<u32>()+std::mem::size_of::<Phase>()+2;if !charge_frame(cx,bytes)?{return Ok(false)}self.scalar_result=self.scalar_received.take();self.raw_word=Some(word);self.pointer=pointer;self.length=length;self.phase=Phase::ReleaseBootstrap;self.scalar_started=false;self.frozen=false;Ok(true)
     }
-    fn finish_bootstrap_header_return_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.bootstrap_returned.is_some()||self.bootstrap_identity.is_none(){return Err(invalid("Poll bootstrap handback has no actual settled return"))}if !charge_frame(cx,std::mem::size_of_val(&self.bootstrap_identity))?{return Ok(false)}self.bootstrap_identity=None;Ok(true)}
+    pub fn finish_bootstrap_header_return_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.bootstrap_returned.is_some()||self.bootstrap_identity.is_none(){return Err(invalid("Poll bootstrap handback has no actual settled return"))}if !charge_frame(cx,std::mem::size_of_val(&self.bootstrap_identity))?{return Ok(false)}self.bootstrap_identity=None;Ok(true)}
     pub fn header_identity(&self)->Option<semio_plugin_host_guest_runtime::GuestFrozenEscrowIdentity>{self.journal_identity}
-    fn finish_header_return_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.header_returned.is_some(){return Ok(false)}if self.journal_identity.is_none(){return Ok(true)}if !charge_frame(cx,std::mem::size_of_val(&self.journal_identity))?{return Ok(false)}self.journal_identity=None;Ok(true)}
+    pub fn finish_header_return_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.header_returned.is_some(){return Ok(false)}if self.journal_identity.is_none(){return Ok(true)}if !charge_frame(cx,std::mem::size_of_val(&self.journal_identity))?{return Ok(false)}self.journal_identity=None;Ok(true)}
     /// 🔄️ Renews the exact retained input borrow only after its pending admission receipt.
     pub fn repeat_input_step(&mut self, runtime: &GuestRuntimes, instance: &mut GuestInstance, budget: OriginalJobBudget, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> { self.validate(cx)?; if self.input_progress_pending { return Ok(false); } if !self.awaiting_input_budget { return Err(invalid("Poll input is not awaiting a renewed budget")); } require_core_wire_reserve(budget,144)?; if self.unit.repeat_step(runtime, instance, budget, cx)? { self.input_budget = Some(budget); self.awaiting_input_budget = false; return Ok(true); } Ok(false) }
     fn scalar_step(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,budget:Option<OriginalJobBudget>,execution:Option<OriginalGuestExecutionBudget>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
@@ -565,16 +571,8 @@ impl<T: NativeReceive<DslValue> + RetireOwned + Sync,R:GuestPollFailureReceiving
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
-
-#[path="📥️events/🦀️.rs"]
-mod event_json;
-pub use event_json::{EventJsonSource,PollJsonSource,PollRequestLimits};
-
-#[path="🎛️session/🦀️.rs"]
-mod original_session;
-pub use original_session::{GuestPollSession,GuestPollSessionStatus,GuestPollSessionInput};
+#[path = "🧪️tests/🔁️phase/🦀️.rs"]
+mod phase_tests;
 
 /// 🪶️ A genuine empty consumer for probes that retain no semantic output descendants.
 pub trait GuestPollFailureReceiving:OriginalNativeRetirement{fn actor_failure_recipient(&mut self)->&mut ActorFailureRecipient;}
@@ -585,3 +583,4 @@ impl OriginalNativeRetirement for GuestPollNoReceiverState{fn close_on_source(&m
 
 #[path="⚠️failure/🦀️.rs"]
 mod actor_failure_flow;
+pub use actor_failure_flow::failure_fields;

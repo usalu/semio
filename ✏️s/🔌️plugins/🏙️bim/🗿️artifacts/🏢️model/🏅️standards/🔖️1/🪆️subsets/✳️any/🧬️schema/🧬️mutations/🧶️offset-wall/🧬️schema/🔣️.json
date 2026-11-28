@@ -34,7 +34,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "text",
-        "role": "identity",
+        "role": "value",
         "label": {
           "en": "New wall id",
           "de": "Id der neuen Wand"
@@ -46,14 +46,17 @@
     "distance": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Distance (m, left positive)",
           "de": "Abstand (m, links positiv)"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     }
   }

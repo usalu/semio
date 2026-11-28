@@ -64,7 +64,25 @@
           "de": "Status"
         },
         "group": "value",
-        "order": 40
+        "order": 40,
+        "options": {
+          "Open": {
+            "en": "Open",
+            "de": "Offen"
+          },
+          "InProgress": {
+            "en": "In progress",
+            "de": "In Arbeit"
+          },
+          "Resolved": {
+            "en": "Resolved",
+            "de": "Gelöst"
+          },
+          "Closed": {
+            "en": "Closed",
+            "de": "Abgeschlossen"
+          }
+        }
       }
     },
     "priority": {
@@ -77,7 +95,25 @@
           "de": "Priorität"
         },
         "group": "value",
-        "order": 50
+        "order": 50,
+        "options": {
+          "Low": {
+            "en": "Low",
+            "de": "Niedrig"
+          },
+          "Normal": {
+            "en": "Normal",
+            "de": "Normal"
+          },
+          "High": {
+            "en": "High",
+            "de": "Hoch"
+          },
+          "Critical": {
+            "en": "Critical",
+            "de": "Kritisch"
+          }
+        }
       }
     },
     "assignee": {
@@ -125,7 +161,6 @@
         "type": "string"
       },
       "x-semio-ui": {
-        "widget": "list",
         "role": "value",
         "label": {
           "en": "Labels",
@@ -141,7 +176,6 @@
         "type": "string"
       },
       "x-semio-ui": {
-        "widget": "list",
         "role": "value",
         "label": {
           "en": "Elements",
@@ -166,11 +200,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Clash (empty = none)",
+              "de": "Kollision (leer = keine)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Clash (empty = none)",
@@ -195,11 +236,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Viewpoint (empty = none)",
+              "de": "Ansicht (leer = keine)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Viewpoint (empty = none)",

@@ -48,7 +48,7 @@ fn arguments_and_entities_insert_and_remove_at_their_position() {
 #[test]
 fn an_unnamed_pointer_is_refused() {
     let refused = SnapshotEditEvent::SetValue { path: "/schema".into(), value: DslValue::String("other".into()) };
-    assert_eq!(EDIT_RULES.resolve::<IfcSnapshot, IfcMutation>(&base(), &refused).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<IfcSnapshot, IfcMutation>(&base(), &refused).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]

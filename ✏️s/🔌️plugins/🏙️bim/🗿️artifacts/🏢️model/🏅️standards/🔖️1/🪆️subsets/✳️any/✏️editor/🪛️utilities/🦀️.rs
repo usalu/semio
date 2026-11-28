@@ -107,7 +107,7 @@ pub fn definitions() -> Vec<UtilityDefinition> {
         .collect()
 }
 
-/// ⌨️ The `(keys, arming command)` pair of every utility with a hotkey: a lower-case letter, or `shift+` and one for the variant of a tool.
+/// ⌨️ The `(keys, arming command)` pair of every utility with a hotkey: a lower-case letter, or `shift+` or `alt+` and one for the variant of a tool.
 pub fn keybindings() -> Vec<(&'static str, &'static str)> {
     UTILITIES.iter().filter_map(|row| row.keys.zip(row.arm)).collect()
 }

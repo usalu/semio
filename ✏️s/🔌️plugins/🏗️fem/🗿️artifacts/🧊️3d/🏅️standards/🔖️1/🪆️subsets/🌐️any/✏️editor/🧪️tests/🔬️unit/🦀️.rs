@@ -368,6 +368,16 @@ fn history_keys_bind_undo_and_both_redo_chords() {
     assert_eq!(bound("undo"), ["mod+z"]);
     assert_eq!(bound("redo"), ["mod+shift+z", "mod+y"]);
 }
+/// 🚀️ LAW: the bare `space` chord fires playback at once. The host opens a staged form instead of firing for an action with any user-facing argument, so every `setResultAnimation` argument is hidden; a visible one would make Space open a form and never toggle playback. The panel controls and the agent lane still pass the fields by name.
+#[test]
+fn the_space_chord_fires_playback_without_a_staged_form_3d() {
+    let definition = create_fem3d_app();
+    assert!(definition.keybindings.iter().any(|binding| binding.keys == "space" && binding.action.action == "setResultAnimation"), "space is bound to the playback toggle");
+    let window = definition.window_kinds.iter().find(|window| window.id == window_results::FEM3D_WINDOW_RESULTS).expect("results window declared");
+    let action = semio_framework::window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setResultAnimation").expect("the results window declares setResultAnimation");
+    assert!(!action.args.is_empty() && action.args.iter().all(|arg| arg.presentation == Some(semio_framework::ArgPresentation::Hidden)), "every argument is hidden: {:?}", action.args.iter().map(|arg| (&arg.id, &arg.presentation)).collect::<Vec<_>>());
+}
+
 /// 🧮️ LAW: every palette mutation's declared action args cover its command payload's required wire fields, each one either asked for or defaulted and every toggle starting on or off, so the action palette can always author a valid payload (language-neutral vectors in `🧮️action-args/🔣️.json`).
 #[test]
 fn every_mutation_action_declares_args_covering_its_payload() {

@@ -79,3 +79,16 @@ fn viewer_meta_layer_pans_with_primary_and_secondary_drag() {
     let layer = canvas_2d_viewer_meta_layer();
     assert_eq!((layer["role"].as_str(), layer["leftDragPans"].as_bool(), layer["rightDragPans"].as_bool()), (Some("meta"), Some(true), Some(true)));
 }
+
+/// 📚️ LAW: the example options are the empty example first, then every registered example in registration order, and the `exampleId` select carries them with the given default.
+#[test]
+fn example_options_offer_the_empty_example_then_every_registered_example() {
+    use semio_ui_locale::Locale;
+    use semio_ui_locale::Terminology;
+    let examples = vec![semio_plugin::ExampleSource::new("demo", LocalizedLabel::native("Demo", "Demo"), "{}", "file"), semio_plugin::ExampleSource::new("house", LocalizedLabel::native("House", "Haus"), "{}", "file")];
+    let rows: Vec<(String, String, String)> = example_options(&examples).iter().map(|option| (option.value.clone(), option.label.resolve(Terminology::Native, Locale::En).to_string(), option.label.resolve(Terminology::Native, Locale::De).to_string())).collect();
+    assert_eq!(rows, vec![(String::new(), "No example".into(), "Kein Beispiel".into()), ("demo".into(), "Demo".into(), "Demo".into()), ("house".into(), "House".into(), "Haus".into())]);
+    let arg = set_active_example_arg(&examples, "house");
+    assert_eq!(arg.id, "exampleId");
+    assert_eq!(arg.default.as_ref().and_then(|value| value.as_str()), Some("house"));
+}

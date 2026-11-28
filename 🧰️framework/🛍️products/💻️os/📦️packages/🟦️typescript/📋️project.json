@@ -32,6 +32,14 @@
       { "env": "SEMIO_BUILD_BUDGET_MS" }
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts",
+        "{projectRoot}/../../🧪️tests/🧩️dom-components/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "generate-wgpu": {
       "executor": "repo:script",

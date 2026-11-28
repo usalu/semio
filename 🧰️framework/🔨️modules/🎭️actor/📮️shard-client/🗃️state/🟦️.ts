@@ -9,6 +9,12 @@ import { DEFAULT_MAX_OUTSTANDING_EFFECTS_PER_ACTOR } from "../💓️heartbeat/�
 import { ShardCoreModules } from "../🧊️core-modules/🟦️.ts";
 
 /** 🗃️ The single private state object of one {@link ShardClient}: every mutable field and every injected policy of the transport lives here, and the facade and its collaborators share it instead of holding many private fields. */
+/** 🎞️ Whether the page asked every activation to record its guest trace. */
+export function guestTraceRequested(): boolean {
+  const page = globalThis as { readonly __semioGuestTrace?: unknown; readonly location?: { readonly search?: string } };
+  return page.__semioGuestTrace === true || new URLSearchParams(page.location?.search ?? "").get("semio-guest-trace") === "1";
+}
+
 export class ShardClientState {
   readonly residentLedger: OwnedResidentLedger;
   readonly shards: ShardSlot[] = [];
@@ -47,6 +53,8 @@ export class ShardClientState {
   readonly originalClosures = new Map<bigint, ShardActivation>();
   readonly originalReturns = new Map<bigint, Promise<void>>();
   /** 🧊️ The core modules the activations of this client hold, keyed by served URL and held per activation generation: seeded into every activation so a worker never compiles a module another worker already compiled. The page itself never compiles. */
+  /** 🎞️ Every activation records its guest trace when the page asks for it (`?semio-guest-trace=1` or `globalThis.__semioGuestTrace = true`). */
+  readonly guestTrace = guestTraceRequested();
   readonly coreModules = new ShardCoreModules<WebAssembly.Module>((url) => Promise.reject(new Error(`shard-core-module.unseeded: ${url}`)));
   constructor(options: ShardClientOptions) {
     if (!(options.originalWorkStock instanceof OriginalBootstrapOwner)) throw new Error("original-bootstrap.invalid-owner");

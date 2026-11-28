@@ -12,7 +12,7 @@ fn layer_drop_fixtures() {
     let document = DrawingSnapshot { layers:layers.into(), ..Default::default() };
     let cases: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🚚️move-layer/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in cases.as_array().unwrap() {
-        let result = plan(&document, &MoveLayer { layer_id: case["source"].as_str().unwrap().into(), target_row_id: case["target"].as_str().unwrap().into(), drop_position: case["position"].as_str().unwrap().into() });
+        let result = plan(&document, &MoveLayer { layer_id: case["source"].as_str().unwrap().into(), target_id: case["target"].as_str().unwrap().into(), drop_position: case["position"].as_str().unwrap().into() });
         assert_eq!(result.is_ok(), case["accepted"].as_bool().unwrap(), "{case}");
         if let Some(index) = case["index"].as_u64() { let DrawingMutation::ReorderLayer(payload) = result.unwrap() else { panic!("Expected a reorder") }; assert_eq!(payload.index, index as usize); }
     }

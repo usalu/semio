@@ -71,7 +71,7 @@
     "position": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Position",
@@ -88,7 +88,7 @@
     "elevation": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Elevation (m)",
@@ -159,11 +159,18 @@
             {
               "type": "string"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Host wall",
+              "de": "Trägerwand"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Host wall",
@@ -192,11 +199,56 @@
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/MepSystem"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "System",
+              "de": "System"
+            },
+            "options": {
+              "Supply": {
+                "en": "Supply air",
+                "de": "Zuluft"
+              },
+              "Return": {
+                "en": "Return air",
+                "de": "Abluft"
+              },
+              "Exhaust": {
+                "en": "Exhaust air",
+                "de": "Fortluft"
+              },
+              "DomesticWater": {
+                "en": "Domestic water",
+                "de": "Trinkwasser"
+              },
+              "Waste": {
+                "en": "Waste water",
+                "de": "Abwasser"
+              },
+              "Gas": {
+                "en": "Gas",
+                "de": "Gas"
+              },
+              "Power": {
+                "en": "Power",
+                "de": "Strom"
+              },
+              "Data": {
+                "en": "Data",
+                "de": "Daten"
+              },
+              "Lighting": {
+                "en": "Lighting circuit",
+                "de": "Beleuchtungskreis"
+              }
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "System",

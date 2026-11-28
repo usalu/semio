@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "baseMilliseconds": 30000,
+ "maximumMilliseconds": 240000,
+ "delays": [
+  {
+   "failures": -1,
+   "delay": 0
+  },
+  {
+   "failures": 0,
+   "delay": 0
+  },
+  {
+   "failures": 1,
+   "delay": 30000
+  },
+  {
+   "failures": 2,
+   "delay": 60000
+  },
+  {
+   "failures": 3,
+   "delay": 120000
+  },
+  {
+   "failures": 4,
+   "delay": 240000
+  },
+  {
+   "failures": 5,
+   "delay": 240000
+  },
+  {
+   "failures": 40,
+   "delay": 240000
+  }
+ ],
+ "codes": [
+  "breaker-open",
+  "capacity",
+  "unavailable"
+ ]
+}

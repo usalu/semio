@@ -33,7 +33,10 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeAnchorTendon w
         crate::change_anchor_tendon::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_anchor_tendon::inverse::inverse(self, base)
+        Ok(match crate::change_anchor_tendon::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
     }
 }
 

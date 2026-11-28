@@ -3,8 +3,8 @@
 use crate::change_placement_y::ChangePlacementY;
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 
-pub fn inverse<Op>(payload: &ChangePlacementY, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_placement_y::ChangePlacementY> {
-    Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
+pub fn inverse(payload: &ChangePlacementY, base: &En1997Snapshot) -> Option<crate::change_placement_y::ChangePlacementY> {
+    previous(payload, base).map(|restore| Some(restore)).unwrap_or_default()
 }
 
 fn previous(payload: &ChangePlacementY, base: &En1997Snapshot) -> Option<ChangePlacementY> {

@@ -244,4 +244,7 @@ pub fn pin_bending_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { 1.5 *
 pub fn pin_bearing_resistance(t: f64, d: f64, f_o: f64, gamma_m1: f64) -> f64 { 1.5 * t * d * f_o / gamma_m1 }
 
 /// 📌 Pin bending moment M_Ed = F_Ed·b/8 of a double-shear pin without gaps (a = c = 0, b = plate thickness).
-pub fn pin_bending_moment(f_ed: f64, t_p: f64) -> f64 { f_ed * t_p / 8.0 }
+pub fn pin_bending_moment(f_ed: f64, t_p: f64) -> f64 { pin_bending_moment_with_gaps(f_ed, 0.0, t_p, 0.0) }
+
+/// 📌 Design bending moment M_Ed = F (b + 4 c + 2 a) / 8 of a double-shear pin with uniform bearing pressures: outer plates `a`, inner plate `b`, gap `c` (EN 1993-1-8 Table 3.10 note).
+pub fn pin_bending_moment_with_gaps(f_ed: f64, a: f64, b: f64, c: f64) -> f64 { f_ed * (b + 4.0 * c + 2.0 * a) / 8.0 }

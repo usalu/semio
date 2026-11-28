@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "flow-extension-bim",
-    "label": "Bim",
+    "label": {
+      "native": {
+        "en": "Bim",
+        "de": "BIM"
+      },
+      "reuse": {
+        "en": "Bim",
+        "de": "BIM"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

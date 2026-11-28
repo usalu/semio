@@ -34,7 +34,7 @@ fn denials(g:RetainedCloneGrant,d:RetirementDemand)->Vec<RetainedCloneGrant>{
     match poll{RetainedWorkPoll::Complete(turn)=>{assert_eq!(turn.work,0,"denied turn worked");match turn.result{Ok(step)=>assert_eq!(step.progress(),Default::default(),"denied turn progressed"),Err(error)=>panic!("denied turn failed: {error:?}")}},RetainedWorkPoll::Pending{..}=>panic!("denied turn parked")}
 }
 /// 📥️ Admits one genuine Source.
-pub fn admit<I:RetireOwned+Sync+'static>(bank:&mut EffectBank,value:I)->RetainedCloneSource<I>{let g=bank.loan(1,RETIRE_BODY);match semio_framework_value_testing_admission::admit_owned(bank,value,(),g).result{Ok((source,_))=>source,Err(_)=>panic!("fixture source admission refused")}}
+pub fn admit<I:RetireOwned+Sync+'static>(bank:&mut EffectBank,value:I)->RetainedCloneSource<I>{let g=bank.loan(1,RETIRE_BODY.max(1<<20));match semio_framework_value_testing_admission::admit_owned(bank,value,(),g).result{Ok((source,_))=>source,Err(_)=>panic!("fixture source admission refused")}}
 fn faulted<E:std::fmt::Debug+RetireOwned>(bank:&mut EffectBank,poll:RetainedWorkPoll<RetainedCloneStep,E>,heap:(usize,usize),attempts:usize,work:u128){
     assert_eq!(attempts,1,"refused allocation not requested once");assert_eq!(heap,(0,0),"refused allocation left heap");
     match poll{RetainedWorkPoll::Complete(turn)=>{assert_eq!(turn.work,work,"refused turn worked differently");match turn.result{Err(error)=>retire(error,bank),Ok(step)=>panic!("refused allocation did not fail: {step:?}")}},RetainedWorkPoll::Pending{..}=>panic!("refused allocation parked")}

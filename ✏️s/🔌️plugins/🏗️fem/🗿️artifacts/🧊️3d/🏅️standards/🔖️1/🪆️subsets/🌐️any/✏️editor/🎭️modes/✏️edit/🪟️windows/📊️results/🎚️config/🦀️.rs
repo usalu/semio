@@ -298,6 +298,11 @@ pub fn addressed_to(window_id: &str, config: Fem3dResultsWindowConfig) -> semio_
     semio_plugin::WindowConfigMutation::of::<Fem3dResultsWindowConfigOwner>(window_id, Fem3dResultsWindowConfigMutation::Update(Fem3dResultsWindowConfigUpdate { patch: Box::new(Fem3dResultsWindowConfigPatch::replacing(&config)) }))
 }
 
+/// 🎬️ The sparse publication of ONLY the playback state, so a gesture made while another pane holds focus never resets the camera, source or mode it did not touch.
+pub fn addressed_animation(window_id: &str, animation: semio_s_fem_app_surface::FemResultsAnimation) -> semio_plugin::WindowConfigMutation {
+    semio_plugin::WindowConfigMutation::of::<Fem3dResultsWindowConfigOwner>(window_id, Fem3dResultsWindowConfigMutation::Update(Fem3dResultsWindowConfigUpdate { patch: Box::new(Fem3dResultsWindowConfigPatch { animation: Some(animation), ..Default::default() }) }))
+}
+
 pub fn addressed(view: &semio_plugin::ViewModel, config: Fem3dResultsWindowConfig) -> Result<semio_plugin::WindowConfigMutation, semio_plugin::Fault> {
     let id = view.window_id.as_deref().ok_or_else(|| semio_plugin::Fault::from("fem.window.required: command has no addressed window instance"))?;
     let kind = view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()).ok_or_else(|| semio_plugin::Fault::from("fem.window.stale: addressed window instance is not open"))?;

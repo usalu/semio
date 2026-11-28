@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "description": "EN: Ticket output is local by design: `.gitignore` keeps `🗑️generated` folders out of the shared worktree, so the replica neither copies them to another machine nor propagates their deletion. A folder that a lane left behind therefore stays on the machine that wrote it until something here removes it. This policy says which folders, how long they must have been idle and when the volume is short. DE: Ticket-Ausgaben sind absichtlich lokal: `.gitignore` hält `🗑️generated`-Ordner aus dem gemeinsamen Arbeitsbaum, das Replikat kopiert sie also nicht auf andere Rechner und gibt ihre Löschung nicht weiter. Ein Ordner, den eine Spur zurückgelassen hat, bleibt deshalb auf dem schreibenden Rechner, bis hier etwas ihn entfernt. Diese Richtlinie sagt, welche Ordner, wie lange sie ruhen müssen und wann das Volume knapp ist.",
+  "description": "EN: Ticket output is local by design: the boundary policy keeps `🗑️generated` folders out of the shared worktree, so the replica neither copies them nor propagates their deletion. This sweep is the one designated local worker that clears them: only folders of CLOSED tickets, only when no live process works on them, only after the idle limits of the local output policy, always with a dry run available and every decision written to the audit log. An open ticket's output is never touched. DE: Ticket-Ausgaben sind absichtlich lokal: die Grenzrichtlinie hält `🗑️generated`-Ordner aus dem gemeinsamen Arbeitsbaum, das Replikat kopiert sie also nicht und gibt ihre Löschung nicht weiter. Dieser Sweep ist der eine bestimmte lokale Worker, der sie aufräumt: nur Ordner GESCHLOSSENER Tickets, nur wenn kein laufender Prozess daran arbeitet, nur nach den Ruhegrenzen der Richtlinie für lokale Ausgaben, stets mit Probelauf und jede Entscheidung im Prüfprotokoll. Ausgaben eines offenen Tickets werden nie angerührt.",
   "definitions": {
     "Policy": {
       "const": {
@@ -10,8 +10,7 @@
         "names": ["🗑️generated", "🗑generated"],
         "firstDelayMilliseconds": 120000,
         "intervalMilliseconds": 600000,
-        "idleMilliseconds": 86400000,
-        "pressureIdleMilliseconds": 7200000,
+        "sweepDeadlineMilliseconds": 300000,
         "pressureFreeBytes": 34359738368,
         "pressureFreeBasisPoints": 300,
         "entryBudget": 4000000,
@@ -25,24 +24,32 @@
         "languages": ["en", "de"],
         "messages": {
           "sweep.removed": {
-            "en": "Removed idle ticket output {path}: {files} files, {bytes}, untouched for {hours} h ({why}).",
-            "de": "Ruhende Ticket-Ausgabe {path} entfernt: {files} Dateien, {bytes}, seit {hours} h unberührt ({why})."
+            "en": "Removed ticket output {path}: {files} files, {bytes}, untouched for {hours} h ({why}).",
+            "de": "Ticket-Ausgabe {path} entfernt: {files} Dateien, {bytes}, seit {hours} h unberührt ({why})."
           },
           "sweep.would-remove": {
-            "en": "Would remove idle ticket output {path}: {files} files, {bytes}, untouched for {hours} h ({why}).",
-            "de": "Würde ruhende Ticket-Ausgabe {path} entfernen: {files} Dateien, {bytes}, seit {hours} h unberührt ({why})."
+            "en": "Would remove ticket output {path}: {files} files, {bytes}, untouched for {hours} h ({why}).",
+            "de": "Würde Ticket-Ausgabe {path} entfernen: {files} Dateien, {bytes}, seit {hours} h unberührt ({why})."
           },
           "sweep.failed": {
             "en": "Could not remove ticket output {path}: {message}",
             "de": "Ticket-Ausgabe {path} konnte nicht entfernt werden: {message}"
+          },
+          "sweep.deadline": {
+            "en": "The sweep ran out of its {seconds} s deadline after {done} folders; {left} folders wait for the next run.",
+            "de": "Der Sweep hat seine Frist von {seconds} s nach {done} Ordnern erreicht; {left} Ordner warten auf den nächsten Lauf."
+          },
+          "sweep.abandoned": {
+            "en": "The previous sweep hung for {seconds} s and is abandoned; a new one starts.",
+            "de": "Der vorige Sweep hing seit {seconds} s und wird aufgegeben; ein neuer beginnt."
           },
           "sweep.pressure": {
             "en": "the volume has {free} free",
             "de": "das Volume hat {free} frei"
           },
           "sweep.age": {
-            "en": "older than the idle limit",
-            "de": "älter als die Ruhegrenze"
+            "en": "the idle limit has passed",
+            "de": "die Ruhegrenze ist überschritten"
           }
         }
       }

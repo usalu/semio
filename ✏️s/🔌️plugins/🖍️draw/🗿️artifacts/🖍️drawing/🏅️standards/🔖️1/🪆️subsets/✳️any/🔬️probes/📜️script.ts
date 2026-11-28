@@ -18,9 +18,9 @@
 // packages here. The child crate declares its own `[workspace]` and links no repository crate at all,
 // so it builds and runs independently of the plugin (which does not currently compile).
 //
-// THE CARRIER DECIDES WHAT IS CHECKABLE. `drawing`'s own dwg/dxf/pdf/png export dialects are confirmed
-// `serde_json::to_value`/`from_value` structural-coercion stubs — read in full, see this subset's own
-// `🔣️oracle.json` rationale — so svg is the ONLY real carrier this probe is registered against. A
+// THE CARRIER DECIDES WHAT IS CHECKABLE. `drawing`'s own dwg/dxf/pdf/png exports are real owned
+// serializers without a registered carrier reader (see this subset's own `🔣️oracle.json` rationale),
+// so svg is the ONLY carrier this probe is registered against. A
 // probe handed anything but a `.svg` returns `unsupported`, never an empty `ok`.
 //
 // Usage — one probe per invocation, one typed report on stdout:

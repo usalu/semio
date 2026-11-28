@@ -196,7 +196,8 @@ test("a ready role restarts for new code even in the middle of a stage, because 
  appendFileSync(world.inside,"// edit\n");test.advance(30*SECOND);
  expect(test.events).toEqual([]);expect(work.restartPending).toBe(true);expect(test.lines.length).toBe(1);expect(test.lines[0]).toContain("ready:");expect(test.lines[0]).not.toContain("serve in flight");
  for(let tick=0;tick<4;tick++)test.advance(30*SECOND);
- expect(test.events.map(event=>event.split("@")[0])).toEqual(["begin","abort"]);expect(work.busy).toBe(true);expect(test.lines[test.lines.length-1]).toContain("quiet period over");
+ expect(test.events.map(event=>event.split("@")[0])).toEqual(["begin","drain"]);expect(test.timers[0]!.ms,"a stage in flight is no step: nothing to wait for").toBe(0);test.timers[0]!.run();
+ expect(test.events.map(event=>event.split("@")[0])).toEqual(["begin","drain","abort"]);expect(work.busy).toBe(true);expect(test.lines.some(line=>line.includes("quiet period over"))).toBe(true);
 });
 
 test("a graph role in the middle of a serve still waits for it, up to the serve deferral",()=>{
@@ -285,7 +286,7 @@ test("the cache server, whose restart is a hand-over, restarts for landings at m
 
 test("every role reloads within the bound of the schema after the first edit of its closure: the deferral plus the drain of the role never exceeds it, only the graph server serving a read is exempt",()=>{
  for(const role of ["agent","scheduler","spool","pool","ready","cache"] as const){
-  const policy=sidecarRestartPolicyForV1(role),drain=role==="agent"?policy.drainMaximumMilliseconds!:role==="cache"||role==="pool"||role==="ready"?0:policy.graceMilliseconds;
+  const policy=sidecarRestartPolicyForV1(role),drain=role==="agent"||role==="ready"?policy.drainMaximumMilliseconds!:role==="cache"||role==="pool"?0:policy.graceMilliseconds;
   expect(policy.maximumDeferralMilliseconds+drain,role).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
   expect(policy.quietMilliseconds,role).toBeLessThanOrEqual(policy.maximumDeferralMilliseconds);
  }

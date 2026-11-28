@@ -7,7 +7,7 @@ use super::*;
 //#region 🧰️FixedArena
 impl MountedState {
     pub(super) fn step(&mut self, cx: &mut StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
-        if self.snapshot.as_ref().is_some_and(|snapshot| !snapshot.commit_authority_matches(self.identity.generation.0, self.identity.canonical_base_revision)) {
+        if semio_plugin::supersede_epoch(self.identity.app_instance_id) != self.supersede_epoch || self.snapshot.as_ref().is_some_and(|snapshot| !snapshot.commit_authority_matches(self.identity.generation.0, self.identity.canonical_base_revision)) {
             self.cancel.cancel_now();
         }
         if self.cancel.is_cancelled_now() {
@@ -333,7 +333,7 @@ impl MountedState {
                         return Ok(self.progress(b"fem2d.region-complete"));
                     }
                     let model = self.model_build.as_mut().and_then(MountedModelBuild::take_complete).expect("complete model transfers exactly once");
-                    self.assembly_build = Some(AssemblyJobConstruction::new_mounted(model, self.identity.operation(cx.operation(), cx.generation()), 1));
+                    self.assembly_build = Some(AssemblyJobConstruction::new_mounted_symmetric(model, self.identity.operation(cx.operation(), cx.generation())));
                     self.stage = MountedStage::PrepareAssembly;
                     self.visual.state = FemVisualState::Assembling;
                     cx.consume_fuel(1);
@@ -384,7 +384,7 @@ impl MountedState {
                     }
                     let rhs = std::mem::take(&mut self.load_build.as_mut().expect("assembled loads retained").free);
                     self.pcg_build = match PcgJobConstruction::new_with_mounted_rhs(self.identity.operation(cx.operation(), cx.generation()), matrix, rhs) {
-                        Ok(builder) => Some(builder),
+                        Ok(builder) => Some(builder.with_preconditioner(semio_s_fem_sparse_pcg::PcgPreconditioner::SymmetricGaussSeidel)),
                         Err((matrix, rhs)) => { self.rejected_pcg_matrix = Some(matrix); self.load_build.as_mut().expect("load owner retained").free = rhs; return Ok(self.fail(b"fem2d.pcg-rhs-shape".to_vec())); }
                     };
                     self.stage = MountedStage::PreparePcg;

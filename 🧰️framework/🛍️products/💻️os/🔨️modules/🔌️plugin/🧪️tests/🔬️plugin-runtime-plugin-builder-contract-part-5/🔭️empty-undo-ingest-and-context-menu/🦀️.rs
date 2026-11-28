@@ -38,8 +38,8 @@
         let files = app.document_pack().await.expect("document pack");
 
         let mut restored = contract_app(mounted_policy, &mut identity).await;
-        artifact_app_laws::load_document(&mut restored, &files, &mut identity).await.expect("load document pack");
-        assert_eq!(restored.test_snapshot().await, TestSnapshot { count: 1, label: "hi".into(), slot: Vec::new() });
+        artifact_app_laws::load_document(&mut restored, &files, &mut identity, cx).await.expect("load document pack");
+        assert_eq!(restored.stores.test_snapshot().await, TestSnapshot { count: 1, label: "hi".into(), slot: Vec::new() });
 
         artifact_app_laws::close_registered_fixture_app(&mut restored.0,restored.1,cx).expect("original contract fixture paid terminal close");
 
@@ -75,9 +75,9 @@
         let operations = protocol::encode_envelopes(&envelopes);
 
         let mut receiver = contract_app(mounted_policy, &mut identity).await;
-        receiver.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("ingest once");
-        receiver.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("ingest twice");
-        assert_eq!(receiver.test_snapshot().await.count, 1, "feeding the same operation twice must not double-apply");
+        receiver.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("ingest once");
+        receiver.ingest_operations(&operations, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("ingest twice");
+        assert_eq!(receiver.stores.test_snapshot().await.count, 1, "feeding the same operation twice must not double-apply");
 
         artifact_app_laws::close_registered_fixture_app(&mut receiver.0,receiver.1,cx).expect("original contract fixture paid terminal close");
 
@@ -251,8 +251,8 @@
         let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
         let result = app.dispatch_typed(TestCommand::SetActiveUtility { utility_id: "brush".into() }, &meta(), &mut identity,cx).await.expect("setActiveUtility is a valid View command");
         assert!(result.mutations.is_empty(), "utility switching must not create history");
-        let event = result.events.iter().find(|event| event.kind == "active-utility").expect("echoed active utility");
-        assert_eq!(event.payload, semio_framework_value::DslValue::from(json!({ "utilityId": "brush" })));
+        assert!(result.events.is_empty(), "the framework-owned setActiveUtility carries its value in the action args and applies it in the shell: the app reducer never echoes it");
+        assert!(app.render_ctx().test_history().await.commands.is_empty(), "utility switching records no history row");
 
         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
 

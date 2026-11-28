@@ -115,6 +115,9 @@ pub fn composite_copy_bytes<T>(components: &[usize]) -> usize {
     if std::mem::needs_drop::<T>() || components.contains(&0) { 0 } else { size_of::<T>() }
 }
 
+/// ❄️ The most heap bytes one cold release may return: a larger value retires through its ladder, so no grant that funds the ordinary quote can be starved by an aggregate cold quote.
+pub const COLD_RELEASE_CEILING_BYTES:usize=65_536;
+
 pub enum RetirementStep {
     Pending(u128),
     Progress(crate::retained_clone::RetainedCloneProgress,u128),
@@ -416,12 +419,14 @@ impl Drop for Bytes {
 impl RetireOwned for String {
     type RetirementCursor=Bytes;
     fn retirement_seed(self)->Self::RetirementCursor{bytes(self.into_bytes())}
+    fn retirement_cold_bytes(&self)->Option<usize>{Some(self.capacity())}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<Bytes>()) }
     fn controlled_retirement_supported() -> bool { true }
 }
 impl RetireOwned for std::path::PathBuf {
     type RetirementCursor=Bytes;
     fn retirement_seed(self)->Self::RetirementCursor{bytes(self.into_os_string().into_encoded_bytes())}
+    fn retirement_cold_bytes(&self)->Option<usize>{Some(self.capacity())}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<Bytes>()) }
     fn controlled_retirement_supported() -> bool { true }
 }
@@ -605,6 +610,8 @@ impl<T: RetireOwned> RetireOwned for Option<T> {
     fn retirement_seed(self)->Self::RetirementCursor{
         Optional { original:ManuallyDrop::new(Some(self)) }}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<Optional<T>>()) }
+    fn retirement_cold_bytes(&self)->Option<usize>{self.as_ref().map_or(Some(0),RetireOwned::retirement_cold_bytes)}
+    fn retirement_cold_release(self)->Result<usize,Self>{match self{None=>Ok(0),Some(value)=>value.retirement_cold_release().map_err(Some)}}
     fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}
     fn retirement_element_copy_bytes() -> usize { composite_copy_bytes::<Self>(&[T::retirement_element_copy_bytes()]) }
 }
@@ -640,6 +647,8 @@ impl<T: RetireOwned> RetireOwned for Box<T> {
     type RetirementCursor=BoxedOwner<T>;
     fn retirement_seed(self)->Self::RetirementCursor{ BoxedOwner::new(self)}
     fn retirement_birth_bytes(&self) -> Option<usize> { Some(size_of::<BoxedOwner<T>>()) }
+    fn retirement_cold_bytes(&self)->Option<usize>{T::retirement_cold_bytes(&**self)?.checked_add(size_of::<T>())}
+    fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match (*self).retirement_cold_release(){Ok(bytes)=>Ok(bytes.saturating_add(size_of::<T>())),Err(_)=>unreachable!("a cold quote covers the boxed value")}}
     fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}
 }
 macro_rules! retire_tuple {
@@ -647,6 +656,8 @@ macro_rules! retire_tuple {
         impl<$($type:RetireOwned),+> RetireOwned for ($($type,)+) {
             type RetirementCursor=crate::retirement_fields_type!($($type),+);
             fn retirement_ready(&self)->bool{true$(&&self.$index.retirement_ready())+}
+            fn retirement_cold_bytes(&self)->Option<usize>{Some(0usize)$(.and_then(|sum|sum.checked_add(self.$index.retirement_cold_bytes()?)))+}
+            fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}let mut sum=0usize;$(sum=sum.saturating_add(match self.$index.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")});)+Ok(sum)}
             fn retirement_seed(self)->Self::RetirementCursor{crate::retirement_fields_seed!($(self.$index),+)}
             fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(size_of::<Self::RetirementCursor>())}
             fn controlled_retirement_supported()->bool {crate::retirement::support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{true$(&&path.supports::<$type>())+}
@@ -738,19 +749,28 @@ pub struct Deferred<T:RetireOwned>{original:ManuallyDrop<Option<T>>}
 impl<T:RetireOwned> RetirementCursor for Deferred<T>{
  native_retirement_reply!();
     fn next_computational_work(&self,_:usize)->Result<u64,crate::ValueError>{Ok(u64::from(self.original.is_some()))}
-    fn next_demand(&self,_:usize)->Result<crate::RetirementDemand,crate::ValueError>{let Some(original)=self.original.as_ref()else{return Ok(Default::default())};let mut demand=retirement_cursor_birth_demand(original)?;demand.depth+=1;Ok(demand)}
+    fn next_demand(&self,_:usize)->Result<crate::RetirementDemand,crate::ValueError>{let Some(original)=self.original.as_ref()else{return Ok(Default::default())};if let Some(release_bytes)=self.cold(){return Ok(crate::RetirementDemand{release_bytes,depth:1,..Default::default()})}let mut demand=retirement_cursor_birth_demand(original)?;demand.depth+=1;Ok(demand)}
  
 
  fn terminal_is_empty(&self)->bool{self.original.is_none()}
  fn next_work_byte_demand(&self)->Result<usize,crate::ValueError>{Ok(0)}
- fn next_birth_bytes(&self,_:usize)->Option<usize>{self.original.as_ref().map_or(Some(0),RetireOwned::retirement_birth_bytes)}
- fn next_close_byte_demand(&self)->Option<usize>{Some(0)}
- fn next_depth_demand(&self)->Result<usize,crate::ValueError>{Ok(if self.original.is_some(){2}else{0})}
+ fn next_birth_bytes(&self,_:usize)->Option<usize>{if self.cold().is_some(){return Some(0)}self.original.as_ref().map_or(Some(0),RetireOwned::retirement_birth_bytes)}
+ fn next_close_byte_demand(&self)->Option<usize>{Some(self.cold().unwrap_or(0))}
+ fn next_depth_demand(&self)->Result<usize,crate::ValueError>{Ok(if self.original.is_none(){0}else if self.cold().is_some(){1}else{2})}
  fn terminal_release_bytes(&self)->Option<usize>{self.terminal_is_empty().then_some(size_of::<Self>())}
 }
 impl<T:RetireOwned> Deferred<T>{
+ /// ❄️ Quotes the heap a cold field releases when it is dropped at once instead of walking its own cursor.
+ fn cold(&self)->Option<usize>{self.original.as_ref()?.retirement_cold_bytes().filter(|bytes|*bytes<=COLD_RELEASE_CEILING_BYTES)}
  fn close_step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{
-  if self.original.is_none(){return RetirementStep::Complete(0)}let grant=effect.grant();if grant.maximum_depth<2{return RetirementStep::BudgetExhausted}
+  if self.original.is_none(){return RetirementStep::Complete(0)}let grant=effect.grant();
+  if let Some(quote)=self.cold(){
+   if grant.maximum_items==0||grant.maximum_depth<1||grant.maximum_release_bytes<quote||effect.maximum_work_units()==0{return RetirementStep::BudgetExhausted}
+   let work=match record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};
+   let Some(value)=self.original.take()else{return RetirementStep::Complete(work)};
+   return match value.retirement_cold_release(){Ok(released_bytes)=>RetirementStep::Progress(crate::retained_clone::RetainedCloneProgress{copied_items:1,released_bytes,..Default::default()},work),Err(value)=>{*self.original=Some(value);RetirementStep::Failure(crate::ValueError::invariant("cold field lost its quote before its release").into(),work)}}
+  }
+  if grant.maximum_depth<2{return RetirementStep::BudgetExhausted}
   let mut child=effect.nested(RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant});
   let turn=admit_retirement_cursor(&mut self.original,&mut child);match turn.result{Ok(Some((cursor,progress)))=>RetirementStep::ChildProgress(cursor,progress,turn.work),Ok(None)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),turn.work)}
  }

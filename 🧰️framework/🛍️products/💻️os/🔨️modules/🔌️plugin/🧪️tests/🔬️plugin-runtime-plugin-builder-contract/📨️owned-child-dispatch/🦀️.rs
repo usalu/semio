@@ -44,7 +44,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use semio_os_kernel::{MemberFactory, Mutation, SpaceMember};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_label::SetLabel;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, drain_and_close_composed_fixture, meta, prepare_original_fixture_child, register_test_child};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, drain_and_close_composed_fixture, meta, prepare_original_fixture_child, register_test_child};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::TestConfigMutation;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::TestMutation;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::TestSnapshot;
@@ -52,14 +52,18 @@ use serde_json::Value;
 use semio_framework_job::InteractiveJob as _;
 use semio_plugin_job::original_emission::OriginalEmissionInput;
 use semio_plugin_instance_app::VcsArtifactApp;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 use semio_plugin_testing_laws::artifact_app_laws::OriginalFixtureScope;
 
 async fn mount_owned_emit(app: &mut VcsArtifactApp<TestApp, TestMembers>, verb: &str, emit: Emit<TestMutation, TestConfigMutation>, receipt: &mut Option<semio_framework::kernel::InvocationResult>, scope: &mut OriginalFixtureScope) -> Result<(), semio_framework_job::OriginalTurnFailure> {
     artifact_app_laws::ensure_fixture_cancellation_issuer(app, scope.cx())?;
     let mut input = Some(OriginalEmissionInput::<TestApp> { verb: verb.into(), meta: meta(), emit });
+    semio_framework_job::testkit::issue_initiating_event(scope.cx(), semio_plugin_testing_caller::OriginalFixtureCaller::event_stock())?;
     for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
-        if app.dispatch_ctx().dispatch_original_emission(&mut input, receipt, scope.cx()).await? { return Ok(()); }
+        let cx = scope.cx();
+        artifact_app_laws::fixture_next_host_turn(cx)?;
+        if app.dispatch_ctx().dispatch_original_emission(&mut input, receipt, cx).await? { return Ok(()); }
+        PluginApp::maintenance_step(app, cx, artifact_app_laws::fixture_mounted_policy().maintenance).map_err(semio_framework_job::OriginalTurnFailure::from)?;
     }
     Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "owned child emission exceeded its supplied mount turn bound").into())
 }
@@ -89,7 +93,6 @@ async fn direct_owned_child_dispatch_retains_original_parent_and_children() {
         assert!(artifact_app_laws::retire_fixture_owned(&mut receipt, &mut retirement, artifact_app_laws::fixture_mounted_policy().close, scope.cx()).unwrap());
         drain_and_close_composed_fixture(&mut app, artifact_app_laws::fixture_mounted_policy(), scope.cx());
         scope.retire();
-        drain_and_close_composed_fixture(&mut app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy());
     }
 }
 
@@ -112,9 +115,10 @@ async fn direct_owned_child_dispatch_retains_original_output_when_authority_capt
         let mounted = mount_owned_emit(&mut app, verb, emit, &mut receipt, &mut scope).await;
         if refused {
             let failure = mounted.expect_err("an unregistered verb refuses before its mounted birth");
-            assert!(failure.to_string().contains("registered native publication owner"));
+            assert!(failure.diagnostic().contains("registered native publication owner"));
             assert_eq!(app.tools.test_original_admission_emit_observation(), Some((1, 1, original)), "the refused admission keeps the original owned output");
             assert!(receipt.is_none());
+            scope.retire_failure(failure);
         } else {
             mounted.expect("the registered verb mounts its original owned output");
             let operation = mounted_operation(receipt.as_ref().unwrap());

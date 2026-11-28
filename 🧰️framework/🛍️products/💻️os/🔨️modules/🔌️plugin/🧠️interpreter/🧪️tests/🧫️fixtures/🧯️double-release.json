@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "description": "A guest buffer that its own retirement frees must not also be handed to the host-visible deallocator: the second release of one resident output is a heap fault in every engine.",
+  "cases": [
+    { "name": "closed-only", "calls": ["close"], "outcome": "ok" },
+    { "name": "released-then-closed", "calls": ["dealloc", "close"], "outcome": "trap" },
+    { "name": "closed-then-released", "calls": ["close", "dealloc"], "outcome": "trap" }
+  ]
+}

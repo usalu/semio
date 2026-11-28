@@ -7,7 +7,7 @@ use store::{ArtifactStore, ErasedSnapshotRetirement, SpaceMember};
 
 type TestStore = ArtifactStore<protocol::InteractionState, InteractionConfigMutation>;
 type Query = LocalInteractionLiveQuery<protocol::InteractionState, protocol::InteractionState>;
-use crate::query::tests::original_receiving_recipient;
+use crate::query::tests::{original_close_turn,original_receiving_recipient};
 
 async fn stores() -> ([TestStore; 3],crate::io::control::NativeSnapshotBodyWallet) {
     let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(fixture_path!("../../../../../../../🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🧪️tests/🧫️fixtures/🏠️local-interaction/🔣️.json")).expect("fixture read at run time")).unwrap();
@@ -36,12 +36,12 @@ fn advance_original<D,C,Q:LocalInteractionQueryCapture>(query:&mut LocalInteract
     recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));step
 }
 fn close_original<D,C,Q:LocalInteractionQueryCapture>(query:&mut LocalInteractionLiveQuery<D,C,Q>,recipient:&mut crate::io::control::NativeSnapshotBodyWallet)->RetainedCloneStep{
-    let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||query.close_step(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));step
+    original_close_turn(recipient,|effect|query.close_step(effect))
 }
 fn pump(stores:&mut[TestStore;3],owners:&mut[Option<Box<dyn ErasedSnapshotRetirement>>;3],recipient:&mut crate::io::control::NativeSnapshotBodyWallet){
     for(store,owner)in stores.iter_mut().zip(owners.iter_mut()){
-        if owner.is_none(){let((received,progress),physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||store.take_returned_snapshot_read_retirement(recipient.remaining_grant()).unwrap());recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));*owner=received;}
-        if let Some(active)=owner.as_mut(){let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||active.close_step(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));if matches!(step,RetainedCloneStep::Complete(_)){assert!(active.terminal_is_empty());let(_,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner.take()));assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));}}
+        if owner.is_none(){let((received,progress),physical)=semio_framework_value::testing::fx(recipient.remaining_grant(),|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||store.take_returned_snapshot_read_retirement(effect).unwrap()));recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));*owner=received;}
+        if let Some(active)=owner.as_mut(){let step=original_close_turn(recipient,|effect|{let body=effect.grant().maximum_copy_bytes;active.close_step(body,effect)});if matches!(step,RetainedCloneStep::Complete(_)){assert!(active.terminal_is_empty());let(_,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(owner.take()));assert_eq!((physical.requested_bytes,physical.released_bytes),(0,0));}}
     }
 }
 fn reclaim_returned_leases(stores:&mut[TestStore;3],recipient:&mut crate::io::control::NativeSnapshotBodyWallet){
@@ -49,7 +49,7 @@ fn reclaim_returned_leases(stores:&mut[TestStore;3],recipient:&mut crate::io::co
     panic!("the capture Stores never reclaimed their exact returned read leases");
 }
 fn finish_close(stores:&mut[TestStore;3],query:&mut Query,recipient:&mut crate::io::control::NativeSnapshotBodyWallet)->LocalInteractionQueryReply{
-    for _ in 0..1_000_000{let(step,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||query.close_step(recipient.remaining_grant()).unwrap());let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));if matches!(step,RetainedCloneStep::Complete(_)){assert!(query.owners_are_empty());}assert!(query.take_reply_admitted(|_|false).is_none());assert!(!query.terminal_is_empty());if let Some(reply)=query.take_reply(){assert!(query.terminal_is_empty());reclaim_returned_leases(stores,recipient);return reply}}
+    for _ in 0..1_000_000{let step=original_close_turn(recipient,|effect|query.close_step(effect));if matches!(step,RetainedCloneStep::Complete(_)){assert!(query.owners_are_empty());}assert!(query.take_reply_admitted(|_|false).is_none());assert!(!query.terminal_is_empty());if let Some(reply)=query.take_reply(){assert!(query.terminal_is_empty());reclaim_returned_leases(stores,recipient);return reply}}
     panic!("live query never returned all three exact roots");
 }
 fn close_stores(stores:&mut[TestStore;3],recipient:&mut crate::io::control::NativeSnapshotBodyWallet){

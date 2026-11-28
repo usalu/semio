@@ -17,8 +17,8 @@ fn scheduled() -> ModelSnapshot {
     snapshot
 }
 
-fn mounted() -> semio_plugin::ArtifactInstanceOperationOwnerHandle {
-    semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(semio_plugin::plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner))
+fn mounted() -> semio_s_artifact_bim_model_bim::editor::bim::fixture::support::EmptyInstance {
+    semio_s_artifact_bim_model_bim::editor::bim::fixture::support::empty_instance()
 }
 
 fn downloaded(emit: &Emit<ModelMutation, NoConfigMutation>) -> (String, String, String) {

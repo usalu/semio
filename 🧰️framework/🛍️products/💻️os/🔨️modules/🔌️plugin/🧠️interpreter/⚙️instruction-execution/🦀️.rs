@@ -325,7 +325,7 @@ fn keep_results(machine: &mut Machine, stack_height: usize, types: &[ValueType])
     Ok(())
 }
 
-pub(super) fn pop(machine: &mut Machine) -> Result<Value, CoreError> {
+pub fn pop(machine: &mut Machine) -> Result<Value, CoreError> {
     machine.values.pop().ok_or_else(|| CoreError::Trap("operand stack underflow".into()))
 }
 
@@ -355,7 +355,7 @@ fn check_stack_tail(values: &[Value], types: &[ValueType]) -> Result<(), CoreErr
     check_values(&values[start..], types)
 }
 
-pub(super) fn check_values(values: &[Value], types: &[ValueType]) -> Result<(), CoreError> {
+pub fn check_values(values: &[Value], types: &[ValueType]) -> Result<(), CoreError> {
     if values.len() != types.len() {
         return Err(CoreError::Trap(format!("expected {} values, received {}", types.len(), values.len())));
     }
@@ -365,7 +365,7 @@ pub(super) fn check_values(values: &[Value], types: &[ValueType]) -> Result<(), 
     Ok(())
 }
 
-pub(super) fn expect_type(value: Value, expected: ValueType) -> Result<(), CoreError> {
+pub fn expect_type(value: Value, expected: ValueType) -> Result<(), CoreError> {
     if value.value_type() == expected {
         Ok(())
     } else {

@@ -36,22 +36,28 @@ pub const ENTITY_KINDS: &[EntityKindSpec] = &[
     kind("ventSystem", "ventSystems", "Ventilation system", "Lüftungsanlage", "wind", EntityKind::Solid),
 ];
 
-fn rows_of(d: &model::Din16798Snapshot) -> [(&'static str, Vec<&str>); 2] {
-    [
-        ("zones", d.zones.iter().map(|e| e.id.as_str()).collect()),
-        ("ventSystems", d.vent_systems.iter().map(|e| e.id.as_str()).collect()),
-    ]
+fn collection_of(d: &model::Din16798Snapshot, id: &str) -> Option<&'static str> {
+    if d.zones.iter().any(|e| e.id == id) {
+        Some("zones")
+    } else if d.vent_systems.iter().any(|e| e.id == id) {
+        Some("ventSystems")
+    } else {
+        None
+    }
 }
 
 /// 🧭️ The registry row owning an entity id, searching every collection of the document.
 pub fn entity_kind_of(document: &model::Din16798Snapshot, id: &str) -> Option<&'static EntityKindSpec> {
-    let base = base_id(id);
-    rows_of(document).iter().find(|(_, ids)| ids.contains(&base)).and_then(|(collection, _)| ENTITY_KINDS.iter().find(|k| k.collection == *collection))
+    let collection = collection_of(document, base_id(id))?;
+    ENTITY_KINDS.iter().find(|k| k.collection == collection)
 }
 
 /// 🆔️ Every document entity in outliner order: the canonical order of the scene.
 pub fn entities_of(document: &model::Din16798Snapshot) -> Vec<EntityRef> {
-    rows_of(document).iter().flat_map(|(collection, ids)| ENTITY_KINDS.iter().find(|k| k.collection == *collection).into_iter().flat_map(move |k| ids.iter().map(move |id| entity_ref(k.scene_kind, id, collection)))).collect()
+    let rows = |collection: &'static str| ENTITY_KINDS.iter().find(|k| k.collection == collection).map(|k| (k.scene_kind, collection));
+    let zones = rows("zones").into_iter().flat_map(|(kind, collection)| document.zones.iter().map(move |e| entity_ref(kind, &e.id, collection)));
+    let vents = rows("ventSystems").into_iter().flat_map(|(kind, collection)| document.vent_systems.iter().map(move |e| entity_ref(kind, &e.id, collection)));
+    zones.chain(vents).collect()
 }
 
 /// 🔗️ The entities a projection of `id` reads besides itself: a zone reads the ventilation system it is linked to, a ventilation system reads the zones it serves.
@@ -64,7 +70,7 @@ pub fn entity_dependencies(document: &model::Din16798Snapshot, id: &str) -> Vec<
     if document.vent_systems.iter().any(|v| v.id == base) {
         out.extend(document.zones.iter().filter(|z| z.vent_system_id == base).map(|z| z.id.clone()));
     }
-    out.retain(|other| other != base && rows_of(document).iter().any(|(_, ids)| ids.contains(&other.as_str())));
+    out.retain(|other| other != base && collection_of(document, other).is_some());
     out.sort();
     out.dedup();
     out
@@ -99,6 +105,19 @@ pub fn focus_of_outcome(document: &model::Din16798Snapshot, report: &norm::Check
 /// 📶️ The governing binding among the checks owned by any of the rows `ids`.
 pub fn binding(document: &model::Din16798Snapshot, report: &norm::CheckReport, ids: &[&str]) -> Option<UtilisationBinding> {
     projection_kit::binding_where(report, |check| owner_entity(document, check).is_some_and(|owner| ids.contains(&owner.as_str())))
+}
+
+/// 📶️ The governing binding of every document row that owns a check, in one pass over the report and equal to [`binding`] of that row alone; the projection reads it per row instead of scanning the report once per row.
+pub fn bindings(document: &model::Din16798Snapshot, report: &norm::CheckReport) -> std::collections::HashMap<String, UtilisationBinding> {
+    let rows: std::collections::HashSet<&str> = document.zones.iter().map(|e| e.id.as_str()).chain(document.vent_systems.iter().map(|e| e.id.as_str())).collect();
+    let mut governing: std::collections::HashMap<&str, &norm::CheckResult> = std::collections::HashMap::new();
+    for check in report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()) {
+        let owner = base_id(&check.subject.entity_id);
+        if rows.contains(owner) && governing.get(owner).is_none_or(|known| check.utilization.total_cmp(&known.utilization).is_ge()) {
+            governing.insert(owner, check);
+        }
+    }
+    governing.into_iter().map(|(owner, check)| (owner.to_owned(), projection_kit::binding_of_check(check))).collect()
 }
 
 /// 🧱️ Everything one scene entity needs before sealing; `channel` is the colour channel the entity is drawn with.

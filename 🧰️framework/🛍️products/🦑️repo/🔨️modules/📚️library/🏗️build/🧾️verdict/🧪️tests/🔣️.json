@@ -1,0 +1,25 @@
+{
+  "failures": [
+    {"name": "bun error with the frame inside the test file", "root": "/repo", "file": "src/a.test.ts", "tail": ["src/a.test.ts:", "12 |   expect(1).toBe(2);", "                ^", "error: expect(received).toBe(expected)", "", "Expected: 2", "Received: 1", "", "      at <anonymous> (/repo/src/a.test.ts:12:15)", "(fail) adds [0.5ms]"], "expected": {"file": "src/a.test.ts", "line": 12, "column": 15, "message": "expect(received).toBe(expected); Expected: 2; Received: 1"}},
+    {"name": "node_modules and bun frames never win and the own file is preferred", "root": "/repo", "file": "src/b.test.ts", "tail": ["error: boom", "      at foo (/repo/node_modules/x/y.js:1:2)", "      at bar (bun:main:3:4)", "      at helper (/repo/src/helper.ts:7:8)", "      at <anonymous> (/repo/src/b.test.ts:30:5)"], "expected": {"file": "src/b.test.ts", "line": 30, "column": 5, "message": "boom"}},
+    {"name": "bun error without own frame takes the first usable frame", "root": "/repo", "file": "src/c.test.ts", "tail": ["error: late", "      at helper (/repo/src/helper.ts:7:8)"], "expected": {"file": "src/helper.ts", "line": 7, "column": 8, "message": "late"}},
+    {"name": "bun frame without a function name", "root": "/repo", "tail": ["error: anonymous", "      at /repo/src/d.test.ts:4:2"], "expected": {"file": "src/d.test.ts", "line": 4, "column": 2, "message": "anonymous"}},
+    {"name": "windows path and backslashes", "root": "C:\\repo", "file": "src\\w.test.ts", "tail": ["error: win", "      at <anonymous> (C:\\repo\\src\\w.test.ts:3:4)"], "expected": {"file": "src/w.test.ts", "line": 3, "column": 4, "message": "win"}},
+    {"name": "tsc parenthesis format", "root": "/repo", "tail": ["src/x.ts(10,5): error TS2322: Type 'string' is not assignable to type 'number'."], "expected": {"file": "src/x.ts", "line": 10, "column": 5, "message": "TS2322: Type 'string' is not assignable to type 'number'."}},
+    {"name": "tsc colon format", "root": "/repo", "tail": ["src/y.ts:11:6 - error TS2304: Cannot find name 'q'."], "expected": {"file": "src/y.ts", "line": 11, "column": 6, "message": "TS2304: Cannot find name 'q'."}},
+    {"name": "rustc error with arrow", "root": "/repo", "tail": ["   Compiling a v0.1.0", "error[E0308]: mismatched types", " --> src/lib.rs:12:5", "  |", "12 |     1", "error: could not compile `a` (lib) due to 1 previous error"], "expected": {"file": "src/lib.rs", "line": 12, "column": 5, "message": "E0308: mismatched types"}},
+    {"name": "rustc noise lines are skipped", "root": "/repo", "tail": ["error: aborting due to 2 previous errors", "error[E0425]: cannot find value `x` in this scope", "  --> crates/a/src/lib.rs:3:9"], "expected": {"file": "crates/a/src/lib.rs", "line": 3, "column": 9, "message": "E0425: cannot find value `x` in this scope"}},
+    {"name": "rust panic", "root": "/repo", "tail": ["thread 'tests::it' panicked at src/lib.rs:20:9:", "assertion failed: x == 1"], "expected": {"file": "src/lib.rs", "line": 20, "column": 9, "message": "assertion failed: x == 1"}},
+    {"name": "rust old panic format", "root": "/repo", "tail": ["thread 'main' panicked at 'boom', src/main.rs:5:3"], "expected": {"file": "src/main.rs", "line": 5, "column": 3, "message": "boom"}},
+    {"name": "colour codes are stripped", "root": "/repo", "tail": ["\u001b[31merror\u001b[0m: coloured", "      at <anonymous> (/repo/src/c.test.ts:2:2)"], "expected": {"file": "src/c.test.ts", "line": 2, "column": 2, "message": "coloured"}},
+    {"name": "no location falls back to the first error-like line", "tail": ["some output", "Command failed with exit code 1", "tail"], "expected": {"message": "Command failed with exit code 1"}},
+    {"name": "nothing error-like falls back to the last line", "tail": ["alpha", "", "omega", ""], "expected": {"message": "omega"}},
+    {"name": "long message is cut at 200 characters", "tail": ["error: mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"], "expected": {"message": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm…"}}
+  ],
+  "typecheck": {
+    "root": "/repo",
+    "output": ["src/a.ts(1,1): error TS1: first a", "src/a.ts(2,2): error TS2: second a", "src/b.ts(3,3): error TS3: only b", "Found 3 errors in 2 files."],
+    "files": [{"file": "src/a.ts", "line": 1, "column": 1, "message": "TS1: first a"}, {"file": "src/b.ts", "line": 3, "column": 3, "message": "TS3: only b"}],
+    "count": 3
+  }
+}

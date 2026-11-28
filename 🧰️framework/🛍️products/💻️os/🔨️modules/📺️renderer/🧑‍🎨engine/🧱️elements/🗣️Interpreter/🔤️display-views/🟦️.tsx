@@ -76,6 +76,7 @@ export function ButtonView({ record, context }: { readonly record: UiNodeRecord;
         text={component.label}
         icon={resolveControlIconNode(component.icon)}
         disabled={context.controls.disabled(record) || state.busy}
+        title={record.accessibility.description ?? undefined}
         aria-label={record.accessibility.label ?? undefined}
         aria-labelledby={context.field?.label}
         aria-describedby={[aria["aria-describedby"], context.field?.describedBy].filter(Boolean).join(" ") || undefined}

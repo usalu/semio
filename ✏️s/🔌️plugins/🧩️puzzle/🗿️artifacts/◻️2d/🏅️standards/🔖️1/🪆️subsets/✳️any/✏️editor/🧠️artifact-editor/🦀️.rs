@@ -263,7 +263,11 @@ impl ArtifactEditor for Puzzle2dPlayApp {
             "applyBoardEvents" => work!(|request| Puzzle2dWindowCommandWork::<Puzzle2dPlayApp>::new("applyBoardEvents", puzzle2d_board_events_extent)),
             generic if PUZZLE2D_GENERIC_TOOL_IDS.contains(&generic) => work!(|request| Puzzle2dWindowCommandWork::<Puzzle2dPlayApp>::new(generic, puzzle2d_generic_extent)),
             host_only if PUZZLE2D_HOST_ONLY_TOOL_IDS.contains(&host_only) => work!(|request| crate::retained_command::NoopPuzzleCommandWork::new(host_only)),
-            "redrawHandles" => owned!(Puzzle2dRedrawHandlesWork,|scope| Puzzle2dRedrawHandlesWork::from_original_construction(scope)),
+            "redrawHandles" => {
+                let extent = Puzzle2dRedrawHandlesWork::board_extent(&original.snapshot);
+                let demand = Puzzle2dRedrawHandlesWork::original_birth_demands(extent)?;
+                semio_plugin::retained_command::producer::admit_retained_tool_producer_measured_scoped(request,output,cx,Puzzle2dCommand::action_id,PUZZLE2D_COMMAND_RAW_BYTES,crate::retained_command::PUZZLE_COMMAND_WORK_ITEMS,true,demand,|_request,scope|Puzzle2dRedrawHandlesWork::from_original_construction(extent,scope))
+            }
             _ => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"puzzle2d-command-tool-unmapped").into()),
         }
     }

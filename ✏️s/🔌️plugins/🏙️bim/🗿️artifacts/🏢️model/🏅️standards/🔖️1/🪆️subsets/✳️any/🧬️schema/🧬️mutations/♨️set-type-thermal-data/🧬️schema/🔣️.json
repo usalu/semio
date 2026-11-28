@@ -43,11 +43,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "U-value (W/m²K)",
+              "de": "U-Wert (W/m²K)"
+            },
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "U-value (W/m²K)",
@@ -72,11 +81,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "g-value (0..1)",
+              "de": "g-Wert (0..1)"
+            },
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "g-value (0..1)",
@@ -101,11 +119,20 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Frame fraction (0..1)",
+              "de": "Rahmenanteil (0..1)"
+            },
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Frame fraction (0..1)",

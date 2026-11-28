@@ -57,7 +57,7 @@
       {
         "id": "sl-1",
         "patch": {
-          "foundationId": "x",
+          "foundationId": "fd-2",
           "thicknessM": null,
           "unitWeightNM3": null,
           "shearWaveVelocityMS": null,

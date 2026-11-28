@@ -58,19 +58,48 @@ import { selectOptionDomId } from "../🎛️control-port/label-target.ts";
 
 //#region 🔖️UiInterpreter
 //#region ComponentRenderers
-/** 🖊️ Queues commits for one authored target and preserves newer drafts across acknowledgements.
+type DraftPending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined };
+type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion;
+type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; render: (() => void) | null; sender: DraftSender };
+const DRAFT_NO_LIFETIME: object = {};
+const draftOwners = new WeakMap<object, Map<string, DraftState>>();
+
+/** 🧷️ A draft is owned by its document lifetime and authored target, never by the element that happens to show it, so a node the host replaces (a window re-centred, a body re-minted) keeps the typed value and its queued commit. */
+function draftStateOf(lifetime: object, scope: string, create: () => DraftState): DraftState {
+  let scopes = draftOwners.get(lifetime);
+  if (!scopes) { scopes = new Map(); draftOwners.set(lifetime, scopes); }
+  let state = scopes.get(scope);
+  if (!state) { state = create(); scopes.set(scope, state); }
+  return state;
+}
+
+/** 🧹️ Forgets a draft once nothing shows it and nothing is left to settle. */
+function releaseDraftState(state: DraftState): void {
+  if (state.instances > 0 || state.busy || state.awaiting !== null || state.queue.length > 0 || state.conflicted || state.draft !== state.published) return;
+  const scopes = draftOwners.get(state.lifetime);
+  if (scopes?.get(state.scope) === state) scopes.delete(state.scope);
+}
+
+/** 🖊️ Queues commits for one authored target and preserves newer drafts across acknowledgements and node replacement.
  * External changes retain a conflicting draft until discarded; a target change starts a fresh draft. */
-function useCommitDraft(published: string, scope: string, guard: string, revision: string | null, send: (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion, publication: (value: string) => string, lifetime?: object | null): [string, (next: string) => void, (value: string) => void, () => void, boolean] {
-  type Pending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined };
+function useCommitDraft(published: string, scope: string, guard: string, revision: string | null, send: DraftSender, publication: (value: string) => string, lifetime?: object | null): [string, (next: string) => void, (value: string) => void, () => void, boolean] {
   const [, render] = useState(0);
-  const create = () => ({ scope, lifetime, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [] as { value: string; publication: string }[], awaiting: null as Pending | null, busy: false, conflicted: false });
-  const owner = useRef(create());
-  const mounted = useRef(true);
-  const sender = useRef(send);
-  sender.current = send;
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; owner.current.queue = []; for (const listener of owner.current.listeners) listener(); }; }, []);
-  if (owner.current.scope !== scope || owner.current.lifetime !== lifetime) { const previous = owner.current; owner.current = create(); for (const listener of previous.listeners) listener(); }
-  const state = owner.current;
+  const rerender = useRef(() => {});
+  rerender.current = () => render((value) => value + 1);
+  const owner = lifetime ?? DRAFT_NO_LIFETIME;
+  const state = draftStateOf(owner, scope, () => ({ scope, lifetime: owner, listeners: new Set<() => void>(), guard, revision, published, draft: published, committed: published, queue: [], awaiting: null, busy: false, conflicted: false, instances: 0, render: null, sender: send }));
+  state.sender = send;
+  useEffect(() => {
+    const show = () => rerender.current();
+    state.instances += 1;
+    state.render = show;
+    return () => {
+      state.instances -= 1;
+      if (state.render === show) state.render = null;
+      for (const listener of state.listeners) listener();
+      releaseDraftState(state);
+    };
+  }, [state]);
   const acknowledge = (): boolean => {
     const pending = state.awaiting;
     if (!pending || !pending.settled) return false;
@@ -99,17 +128,16 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
     if (state.draft === previous && state.queue.length === 0) { state.draft = published; state.committed = published; }
     else if (!accepted && !state.awaiting) state.conflicted = state.draft !== published;
   }
-  const update = () => { if (mounted.current && owner.current === state) render((value) => value + 1); };
+  const update = () => { state.render?.(); };
   const drain = async () => {
     if (state.busy || state.awaiting !== null || state.queue.length === 0 || state.conflicted) return;
     state.busy = true;
     try {
-      while (mounted.current && owner.current === state && state.queue.length > 0 && !state.conflicted && state.awaiting === null) {
+      while (state.queue.length > 0 && !state.conflicted && state.awaiting === null) {
         const next = state.queue.shift()!;
-        const pending: Pending = { value: next.publication, raw: next.value, baseRevision: state.revision, cancelled: false, settled: false, outcome: undefined };
+        const pending: DraftPending = { value: next.publication, raw: next.value, baseRevision: state.revision, cancelled: false, settled: false, outcome: undefined };
         state.awaiting = pending;
-        const outcome = await sender.current(next.value, () => mounted.current && owner.current === state && !pending.cancelled, (listener) => { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; });
-        if (!mounted.current || owner.current !== state) return;
+        const outcome = await state.sender(next.value, () => !pending.cancelled, (listener) => { state.listeners.add(listener); return () => { state.listeners.delete(listener); }; });
         if (pending.cancelled) { state.awaiting = null; continue; }
         if (outcome?.kind === "refused" && outcome.draftDisposition === "discard") {
           state.awaiting = null;
@@ -128,7 +156,7 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
       const cancelled = state.awaiting?.cancelled === true;
       state.awaiting = null;
       if (!cancelled) { state.queue = []; state.committed = state.published; state.conflicted = true; }
-    } finally { state.busy = false; update(); }
+    } finally { state.busy = false; update(); releaseDraftState(state); }
   };
   useEffect(() => { void drain(); });
   return [state.draft, (next) => { state.draft = next; update(); }, (value) => {
@@ -337,7 +365,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       disabled={context.controls.disabled(record)}
       type={inputType}
       className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
-      value={component.kind === "file" ? undefined : commitOnBlur ? draft : published}
+      value={component.kind === "file" ? undefined : component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published}
       placeholder={component.placeholder ?? undefined}
       min={shown(component.min)}
       max={shown(component.max)}

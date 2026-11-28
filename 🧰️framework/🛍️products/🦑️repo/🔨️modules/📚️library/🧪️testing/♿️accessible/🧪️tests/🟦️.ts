@@ -1,4 +1,4 @@
-/** ♿️ Locating by role and accessible name: the in-repo resolver returns the vector ids in jsdom, `@testing-library/dom` (dom-accessibility-api) returns the same elements for every query, and the page script is the very same function. */
+/** ♿️ Locating by role, stable schema id and accessible name: the in-repo resolver returns the vector ids in jsdom, `@testing-library/dom` (dom-accessibility-api) returns the same elements for every query, and the page script is the very same function. */
 import {describe,expect,test} from "bun:test";
 import {JSDOM} from "jsdom";
 import {queryAllByRole} from "@testing-library/dom";
@@ -15,7 +15,7 @@ describe("accessible locator",()=>{
    const ours=api.queryAll(window.document.body,query);
    expect(ids(ours),describeAccessibleTargetV1(query)).toEqual(query.ids);
    if(query.within!==undefined||(row as {oracle?:boolean}).oracle===false)continue;
-   const theirs=queryAllByRole(window.document.body,query.role as never,{name:query.exact===false?(name:string)=>name.toLowerCase().includes(query.name.toLowerCase()):query.name,hidden:false});
+   const wanted=query.name,theirs=queryAllByRole(window.document.body,query.role as never,wanted===undefined?{hidden:false}:{name:query.exact===false?(name:string)=>name.toLowerCase().includes(wanted.toLowerCase()):wanted,hidden:false}).filter(element=>query.id===undefined||element.id===query.id||element.getAttribute("data-ui-node-key")===query.id);
    expect(ids(theirs),describeAccessibleTargetV1(query)+" testing-library").toEqual(ids(ours));
   }
  });

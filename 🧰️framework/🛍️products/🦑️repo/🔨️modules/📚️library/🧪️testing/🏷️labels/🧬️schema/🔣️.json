@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.repo.testing.labels.v1",
+  "description": "🏷️ A reference to one product label in one of the product's own text catalogues: `<catalogue>:<path>`. A journey never spells a label; it names where the product keeps it, and the label is read from that catalogue in the language of the run, so renaming a label in the catalogue renames it in every journey and every language at once. A path is dot-separated names; `[key]` selects the array element whose `id`, `name` or `pluginId` is `key` (keys may contain dots). A leaf is a string, a per-language object, or a `native`, `label` or terminology (`normal`, `beginner`) wrapper around one.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "languages": ["en", "de"],
+        "terminologies": ["normal", "beginner"],
+        "selectorKeys": ["id", "name", "pluginId"],
+        "wrappers": ["native", "label"],
+        "maximumDepth": 16
+      }
+    },
+    "Reference": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 288,
+      "pattern": "^[a-z][a-z0-9-]{0,31}:(?:[A-Za-z0-9_-]+|\\[[^\\]\\s]+\\])(?:\\.[A-Za-z0-9_-]+|\\[[^\\]\\s]+\\])*$"
+    }
+  },
+  "$ref": "#/definitions/Reference"
+}

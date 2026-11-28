@@ -19,6 +19,7 @@ import { componentModuleOwnerV1, MODULE_BRIDGE_FILE, MODULE_SHARD_DIRECTORY, mod
 import type { ComponentSourceOwnerV1 } from "@semio-tech/plugin-registry/discovery";
 import { builtPluginModulesRootIn } from "../../../../🧑‍💻dev/📦️packages/🟦️typescript/♻️activation/🟦️.ts";
 import { COMPONENT_PROFILE_POLICIES, COMPONENT_RECEIPT_FILE,encodeComponentReceiptV1, readComponentReceiptV1, type ComponentDeliverableV1, type ComponentReceiptV1 } from "../../../🖨️describe/🏷️component-receipt/🟦️.ts";
+import { COMPONENT_SOURCES_FILE, encodeComponentSourcesV1, type ComponentSourcesV1 } from "../../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import { CATALOG_DESCRIPTOR_MAX_BYTES } from "../../../📇️registry/✅️catalog-verification/🟦️.ts";
 import { PLUGIN_DESCRIPTOR_PROBE_SOURCE, finalizePluginDescriptor } from "../../🛂️descriptor/🟦️.ts";
 import { artifactFiles, fileDigest,readArtifactBytesV1 } from "../../📦️distribution/📋️inventory/🟦️.ts";
@@ -254,14 +255,17 @@ async function probeComponentModuleV1(work: ComponentModuleWorkV1, module: strin
   return readArtifactBytesV1(join(output,"semantic.bin"),CATALOG_DESCRIPTOR_MAX_BYTES,work.control.signal);
 }
 
-/** 📦️ Publishes the assembled module: its semantic descriptor, the bridge and a copy of the receipt that binds the two, staged atomically under the
- * component's one ownership key. The module's `describe()` must hash to the receipt's semantic descriptor. */
-async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,maximumFiles:number,maximumBytes:number): Promise<string> {
+/** 📦️ Publishes the assembled module: its semantic descriptor, the bridge, a copy of the receipt that binds the two and the source list the receipt's
+ * source tree digest names, staged atomically under the component's one ownership key. The module's `describe()` must hash to the receipt's semantic
+ * descriptor and the sources to its source tree digest, so activation can refuse the module once its sources move on.
+ * @see ../../../🖨️describe/🏷️component-receipt/🌳️sources/🧬️schema/🔣️.json */
+async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,sources:ComponentSourcesV1,maximumFiles:number,maximumBytes:number): Promise<string> {
   checkResourceLeaseControl(work.control);
   const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,output=join(builtPluginModulesRootIn(work.repoRoot,mode),work.target.directoryName!),base=componentBaseV1(work.target);
   if(receipt.profile!==mode)throw Error("Component receipt must match its actual Original mode");
     if (createHash("sha256").update(semantic).digest("hex") !== receipt.semanticDescriptorSha256) throw new Error(`${work.target.pluginId}: the module's describe() is not the semantic descriptor its receipt names`);
-    const descriptor=finalizePluginDescriptor(semantic,work.target.pluginId),payload=new Map<string,Uint8Array|string>([["🛂️.descriptor.semio",descriptor.pack],["🔣️.json",descriptor.json],[MODULE_BRIDGE_FILE,pluginComponentBridgeSource(base,monolithicComponentTable(JSON.parse(descriptor.json),base))],[COMPONENT_RECEIPT_FILE,encodeComponentReceiptV1(receipt)]]),existing=artifactFiles(module,maximumFiles,maximumBytes);let bytes=0,count=existing.size;
+    if (sources.sourceTreeDigest !== receipt.sourceTreeDigest) throw new Error(`${work.target.pluginId}: the published sources are not the sources its receipt names`);
+    const descriptor=finalizePluginDescriptor(semantic,work.target.pluginId),payload=new Map<string,Uint8Array|string>([["🛂️.descriptor.semio",descriptor.pack],["🔣️.json",descriptor.json],[MODULE_BRIDGE_FILE,pluginComponentBridgeSource(base,monolithicComponentTable(JSON.parse(descriptor.json),base))],[COMPONENT_RECEIPT_FILE,encodeComponentReceiptV1(receipt)],[COMPONENT_SOURCES_FILE,encodeComponentSourcesV1(sources)]]),existing=artifactFiles(module,maximumFiles,maximumBytes);let bytes=0,count=existing.size;
     for(const[name,path]of existing)if(!payload.has(name))bytes+=lstatSync(path).size;for(const[name,value]of payload){if(!existing.has(name))count++;bytes+=typeof value==="string"?Buffer.byteLength(value):value.byteLength;}if(count>maximumFiles||bytes>maximumBytes)throw Error("Final browser module exceeds combined scratch grant");for(const[name,value]of payload)writeFileSync(join(module,name),value);
     work.control.signal?.throwIfAborted();
     const files=artifactFiles(module);
@@ -270,7 +274,7 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
 }
 
 /** 🌐️ Retains one genuine vendor reader and funded assembled module through actual probe and final publication. */
-export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:string,optimized:string|null,receipt:ComponentReceiptV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<void>{
+export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:string,optimized:string|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<void>{
  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,policy=publicationSchema.definitions.Protocol.const;if(receipt.profile!==mode)throw Error("Exact actual browser publication mode required");
  await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(builtPluginModulesRootIn(work.repoRoot,mode),PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2",maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}},reader=>withRepositoryArtifactTaskV1(reader,work.invocation,async artifact=>{
   await withArtifactScratchV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,request:{version:1,mode,owner:"browser/module/"+work.target.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,work.invocation,async sink=>{
@@ -283,7 +287,7 @@ export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,trans
     return {module,semantic:await probeComponentModuleV1(compilerWork,module,vendor)};
    });
    await artifact.recheck();
-   await publishComponentModuleV1({...work,control:sink.control},module,semantic,receipt,maximumFiles,maximumBytes);
+   await publishComponentModuleV1({...work,control:sink.control},module,semantic,receipt,sources,maximumFiles,maximumBytes);
   }));
  })));
 }

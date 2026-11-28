@@ -16,6 +16,9 @@ pub struct ArtifactMutationPages<T> {
 }
 
 impl<T> ArtifactMutationPages<T> {
+    /// 📏️ How many mutations one retained data page holds, the bound of one publishing step's writes.
+    pub const ITEMS_PER_PAGE: usize = PAGE_ITEMS;
+
     pub fn needs_pages(capacity: usize) -> bool { capacity > PAGE_ITEMS }
 
     /// 🔢️ Counts the independently admitted data pages for an edit.

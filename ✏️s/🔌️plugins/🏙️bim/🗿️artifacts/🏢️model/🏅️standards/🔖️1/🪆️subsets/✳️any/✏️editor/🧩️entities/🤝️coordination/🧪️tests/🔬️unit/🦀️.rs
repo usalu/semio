@@ -77,7 +77,7 @@ fn issues_show_their_clash_and_viewpoint_and_comments_nest_under_their_issue() {
     assert_eq!(read(&ISSUE, "clash").as_deref(), Some("cs-1: b-1 ↔ w-1"));
     assert_eq!(read(&ISSUE, "viewpoint").as_deref(), Some("camera 12 m, section box, 1 isolated"));
     assert_eq!((ISSUE_COMMENT.parent)(&model, "c-1").as_deref(), Some("i-1"));
-    assert_eq!((ISSUE_COMMENT.name)(&model, "c-1").as_deref(), Some("On it, will check the bearing before Frida"));
+    assert_eq!((ISSUE_COMMENT.name)(&model, "c-1").as_deref(), Some("On it, will check the bearing before Fri"), "named by its first forty characters");
 }
 
 #[test]

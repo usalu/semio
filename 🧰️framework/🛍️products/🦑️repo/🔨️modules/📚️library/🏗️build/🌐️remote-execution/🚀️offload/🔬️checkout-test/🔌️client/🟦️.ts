@@ -10,7 +10,7 @@ import {shipOffloadActionV1} from "../../📜️action/🟦️.ts";
 import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,readOffloadOutputsV1,runBoundedOffloadPhaseV1,type OffloadStageV1} from "../../🔌️client/🟦️.ts";
 import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
 import type {OffloadReasonV1} from "../../📐️policy/🟦️.ts";
-import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestRequestV1,type CheckoutTestResultV1} from "../📐️policy/🟦️.ts";
+import {checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1} from "../📐️policy/🟦️.ts";
 import {fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
@@ -24,13 +24,13 @@ const NEXT_MACHINE_V1:ReadonlySet<OffloadReasonV1>=new Set<OffloadReasonV1>(["no
 /** 🏁️ How one remote test run ended: the origin that ran the file with its structured result, its exit status and its output; or a reason to run the file here. A failing test file is a result, never a reason to run it again here. */
 export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unknown;exitCode:number;stderr:string;streamed:boolean;seconds:number}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string}>;
 
-/** 🚀️ Hands one test file to an idle Ready machine of the fleet and waits for it: takes the Ready machines of this platform from their readiness records (`peers`), ships the request (the file's digest and this replica's applied cut) as the one input file of an action pinned to one of them at a time (`if-idle`: a machine without room or that refuses the file answers at once and the next one is tried, at most `maximumCandidates`; without `peers` the scheduler picks; when every one had no room all are asked again every `pauseMilliseconds` for at most `retryMilliseconds`), follows its stages, cancels it when `signal` aborts, and reads the worker's result from the standard output of the action. Every fault (no scheduler, no credential, no idle machine, refusal, replica behind, lost operation, deadline, unreadable answer) is a `local` outcome with its reason and the caller runs the file here; nothing throws. Output of the worker is delivered when its file ends, with the stages (`QUEUED`, `EXECUTING`) as progress meanwhile. */
-export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot:string;environment:Environment;file:string;budgetSeconds:number;stretchBasisPoints?:number;language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
+/** 🚀️ Hands one test file to an idle Ready machine of the fleet and waits for it: takes the Ready machines of this platform from their readiness records (`peers`), ships the request (the file's digest and this replica's applied cut) as the one input file of an action pinned to one of them at a time (`if-idle`: a machine without room or that refuses the file answers at once and the next one is tried, at most `maximumCandidates`; without `peers` the scheduler picks; when every one had no room all are asked again every `pauseMilliseconds` for at most `retryMilliseconds`), follows its stages, cancels it when `signal` aborts, and reads the worker's result from the standard output of the action. With `overlay` the work is one gate of a changeset (the delta travels as input files, the worker checks its replica against the bases of the entries and `file` only names the gate); every other fault (no scheduler, no credential, no idle machine, refusal, replica behind, lost operation, deadline, unreadable answer) is a `local` outcome with its reason and the caller runs the file here; nothing throws. Output of the worker is delivered when its file ends, with the stages (`QUEUED`, `EXECUTING`) as progress meanwhile. */
+export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
  const policy=CHECKOUT_TEST_POLICY_V1,local=(reason:OffloadReasonV1,detail=""):CheckoutTestOutcomeV1=>({kind:"local",reason,detail:detail.slice(0,300)}),ports=input.ports??{},cancelled=input.signal??new AbortController().signal,started=Date.now();
  try{
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root);
   if(replica===undefined)return local("no-endpoint",checkoutTestBothV1("detail.no-fleet"));
-  const cut=await replica.cut(),sha=replica.digest(input.file);
+  const cut=await replica.cut(),sha=input.overlay===undefined?replica.digest(input.file):input.overlay.value.entries.find(row=>row.after!==undefined)?.after??"0".repeat(64);
   if(cut===undefined)return local("infrastructure",checkoutTestBothV1("detail.no-cut"));
   if(sha===undefined)return local("unreadable-input",input.file);
   const peers=await replica.peers?.();
@@ -39,15 +39,17 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
   if("decline" in session)return local(session.decline,session.detail);
   const {endpoint,content,instance,executionToken,workspace}=session as OffloadSessionV1,origin=workspace===undefined?replica.origin:remoteExecutionOriginV1(workspace,input.environment),seconds=input.budgetSeconds+policy.timeouts.marginSeconds;
   const attempt=async(pin:string|undefined):Promise<CheckoutTestOutcomeV1>=>{
-   const request:CheckoutTestRequestV1={version:1,nonce:randomBytes(16).toString("hex"),file:input.file,fileSha256:sha,cut,language:input.language,budgetSeconds:input.budgetSeconds,...input.stretchBasisPoints===undefined?{}:{stretchBasisPoints:input.stretchBasisPoints},...checkoutTestForwardedV1(input.environment)},text=JSON.stringify(request);
+   const request:CheckoutTestRequestV1={version:1,nonce:randomBytes(16).toString("hex"),file:input.file,fileSha256:sha,...input.overlay===undefined?{}:{overlay:input.overlay.value},cut,language:input.language,budgetSeconds:input.budgetSeconds,...input.stretchBasisPoints===undefined?{}:{stretchBasisPoints:input.stretchBasisPoints},...checkoutTestForwardedV1(input.environment)},text=JSON.stringify(request);
    requireCheckoutTestShapeV1("Request",request,"Closed checkout test request required");
    if(Buffer.byteLength(text)>policy.limits.maximumRequestBytes)return local("inputs-too-large","request");
    const staging=mkdtempSync(join(tmpdir(),"semio-checkout-test-"));
    try{
     const real=join(staging,"request.json");
     writeFileSync(real,text);
+    const shipped=new Map<string,string>([[policy.request.path,real]]);
+    for(const [after,bytes] of input.overlay?.bytes??[]){const path=join(staging,after);writeFileSync(path,bytes);shipped.set(checkoutTestOverlayInputV1(after),path);}
     const platform=checkoutTestPlatformV1(remoteExecutionHostPropertiesV1(),origin,pin);
-    const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({spec:{files:new Map([[policy.request.path,real]]),arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content,instance,platform,signal}),{cancelled,milliseconds:policy.timeouts.uploadMilliseconds});
+    const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({spec:{files:shipped,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content,instance,platform,signal}),{cancelled,milliseconds:policy.timeouts.uploadMilliseconds});
     if(phase.kind==="timeout")return local("infrastructure",checkoutTestBothV1("detail.upload"));
     if(phase.kind==="cancelled")return local("cancelled");
     const built=phase.value;

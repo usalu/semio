@@ -51,21 +51,57 @@
           "de": "Prüfung"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "options": {
+          "MinClearHeight": {
+            "en": "Minimum clear height",
+            "de": "Mindest-Raumhöhe"
+          },
+          "MaxRiser": {
+            "en": "Maximum riser height",
+            "de": "Maximale Steigungshöhe"
+          },
+          "MinTread": {
+            "en": "Minimum tread depth",
+            "de": "Mindest-Auftrittstiefe"
+          },
+          "MinStairWidth": {
+            "en": "Minimum stair width",
+            "de": "Mindest-Treppenbreite"
+          },
+          "MinDoorWidth": {
+            "en": "Minimum door width",
+            "de": "Mindest-Türbreite"
+          },
+          "MaxRampSlope": {
+            "en": "Maximum ramp slope",
+            "de": "Maximale Rampenneigung"
+          },
+          "MinCorridorWidth": {
+            "en": "Minimum corridor width",
+            "de": "Mindest-Flurbreite"
+          },
+          "MaxCompartmentArea": {
+            "en": "Maximum compartment area",
+            "de": "Maximale Brandabschnittsfläche"
+          }
+        }
       }
     },
     "limit": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Limit",
           "de": "Grenzwert"
         },
         "group": "value",
-        "order": 40
+        "order": 40,
+        "step": 0.01,
+        "precision": 3
       }
     },
     "severity": {
@@ -78,13 +114,27 @@
           "de": "Schwere"
         },
         "group": "value",
-        "order": 50
+        "order": 50,
+        "options": {
+          "Error": {
+            "en": "Error",
+            "de": "Fehler"
+          },
+          "Warning": {
+            "en": "Warning",
+            "de": "Warnung"
+          },
+          "Note": {
+            "en": "Note",
+            "de": "Hinweis"
+          }
+        }
       }
     },
     "scope": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/RuleScope",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Scope",

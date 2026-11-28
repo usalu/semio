@@ -9,6 +9,10 @@ description = "reasoning wires artifact"
 [package.metadata.semio]
 role = "artifact"
 
+[package.metadata.semio.preparation]
+script = "📜️script.ts"
+command = ["graph-generate"]
+
 [lints]
 workspace = true
 

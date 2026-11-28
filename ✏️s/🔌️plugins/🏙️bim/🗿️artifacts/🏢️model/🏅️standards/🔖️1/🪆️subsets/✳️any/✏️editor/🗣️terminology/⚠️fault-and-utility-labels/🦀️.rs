@@ -97,6 +97,19 @@ macro_rules! bim_label_rows_faults {
     utility_sweep: "Wall sweep", "Wandprofil";
 
     kind_wall_sweep: "Wall sweep", "Wandprofil";
+    kind_support: "Support", "Auflager";
+    kind_load_case: "Load case", "Lastfall";
+    kind_load: "Load", "Last";
+    group_supports: "Supports", "Auflager";
+    group_load_cases: "Load cases", "Lastfälle";
+    group_loads: "Loads", "Lasten";
+    field_member: "Member", "Bauteil";
+    field_load_position: "Position on the member", "Lage am Bauteil";
+    field_restraints: "Restrained degrees of freedom", "Gesperrte Freiheitsgrade";
+    field_factor: "Factor", "Faktor";
+    field_load_case: "Load case", "Lastfall";
+    field_force: "Force (N)", "Kraft (N)";
+    field_moment: "Moment (Nm)", "Moment (Nm)";
     kind_option_group: "Option group", "Variantengruppe";
     kind_design_option: "Design option", "Entwurfsvariante";
     kind_workset: "Workset", "Bearbeitungsbereich";
@@ -229,7 +242,7 @@ macro_rules! bim_label_rows_faults {
     sf_host: "Host", "Trägerbauteil";
     sf_number: "Number", "Nummer";
     sf_usage: "Usage", "Nutzung";
-    sf_surface: "Finish surface", "Oberflächenart";
+    sf_surface: "Component side", "Bauteilseite";
     sf_swing: "Swing", "Anschlag";
     sf_leaves: "Leaves", "Flügel";
     sf_panes: "Panes", "Scheiben";

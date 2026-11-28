@@ -13,6 +13,31 @@ const JOB_REPLAY_CHECKPOINT_PAGE_CAPACITY: usize = semio_framework_actor::JOB_RE
 
 pub const JOB_REPLAY_SEED_SLOT_CAPACITY: usize = SHARD_DEFERRED_ITEMS;
 
+/// 🧰️ Seed slots only framework reserved tool jobs (undo, redo, selection, clipboard) may take: a pile of stuck solve seeds can never starve them.
+pub const JOB_REPLAY_TOOL_SLOT_RESERVE: usize = 16;
+
+/// 🚪️ What the shard answers one `Effect::SpawnJob` before it mounts a seed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReplaySeedAdmission {
+    /// ✅️ Mount the seed.
+    Admit,
+    /// 🔁️ The shard already holds this job (a repeat of an unacknowledged spawn): answer nothing.
+    AlreadyOwned,
+    /// 🚫️ No seed slot is left for this kind: refuse with the named reason.
+    Refuse(&'static [u8]),
+}
+
+/// 🚪️ Decides one spawn from the free seed slots, its kind and whether the shard already owns the job. Tool jobs may take every free slot; every other job leaves [`JOB_REPLAY_TOOL_SLOT_RESERVE`] slots to them.
+pub fn replay_seed_admission(free_slots: usize, tool: bool, owned: bool) -> ReplaySeedAdmission {
+    if owned {
+        return ReplaySeedAdmission::AlreadyOwned;
+    }
+    if free_slots > if tool { 0 } else { JOB_REPLAY_TOOL_SLOT_RESERVE } {
+        return ReplaySeedAdmission::Admit;
+    }
+    ReplaySeedAdmission::Refuse(if free_slots == 0 { b"fixed replay seed slots are exhausted" } else { b"fixed replay seed slots are reserved for tool jobs" })
+}
+
 pub const JOB_REPLAY_REFUSAL_SLOT_CAPACITY: usize = 512;
 
 const JOB_REPLAY_SEED_PROCESS_PAGES: usize = semio_framework_actor::JOB_REPLAY_PROCESS_PAGE_CAPACITY;
@@ -323,5 +348,41 @@ pub fn try_replay_abi_buffer(bytes: usize) -> Result<Vec<u8>, ()> {
         return Err(());
     }
     Ok(buffer)
+}
+
+#[cfg(test)]
+mod admission_laws {
+    use super::*;
+
+    /// 🚪️ LAW: over the language-agnostic vectors, a repeat of an owned job is answered with nothing, tool jobs take every free slot, and every other job leaves the reserve to them.
+    #[test]
+    fn seed_admission_follows_the_language_agnostic_vectors() {
+        let vectors: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("vectors parse");
+        assert_eq!(vectors["toolSlotReserve"].as_u64(), Some(JOB_REPLAY_TOOL_SLOT_RESERVE as u64));
+        for case in vectors["cases"].as_array().expect("cases") {
+            let got = match replay_seed_admission(case["freeSlots"].as_u64().expect("free") as usize, case["tool"].as_bool().expect("tool"), case["owned"].as_bool().expect("owned")) {
+                ReplaySeedAdmission::Admit => "admit".to_owned(),
+                ReplaySeedAdmission::AlreadyOwned => "alreadyOwned".to_owned(),
+                ReplaySeedAdmission::Refuse(reason) => format!("refuse:{}", String::from_utf8_lossy(reason)),
+            };
+            assert_eq!(got, case["answer"].as_str().expect("answer"), "{}", case["name"]);
+        }
+    }
+
+    /// 🧰️ LAW: a pile of stuck solve seeds never starves the tool jobs. Solves take slots until only the reserve is left and are then refused by name, while an undo, redo or selection job still admits into the reserve until the very last slot.
+    #[test]
+    fn stuck_solve_seeds_never_starve_tool_job_seeds() {
+        let mut free = JOB_REPLAY_SEED_SLOT_CAPACITY;
+        while replay_seed_admission(free, false, false) == ReplaySeedAdmission::Admit {
+            free -= 1;
+        }
+        assert_eq!(free, JOB_REPLAY_TOOL_SLOT_RESERVE, "solves stop at the reserve");
+        assert!(matches!(replay_seed_admission(free, false, false), ReplaySeedAdmission::Refuse(_)), "the surplus solve is refused by name");
+        for _ in 0..JOB_REPLAY_TOOL_SLOT_RESERVE {
+            assert_eq!(replay_seed_admission(free, true, false), ReplaySeedAdmission::Admit, "a tool job mounts while solves are stuck");
+            free -= 1;
+        }
+        assert!(matches!(replay_seed_admission(free, true, false), ReplaySeedAdmission::Refuse(_)));
+    }
 }
 //#endregion 📄️FixedReplaySeed

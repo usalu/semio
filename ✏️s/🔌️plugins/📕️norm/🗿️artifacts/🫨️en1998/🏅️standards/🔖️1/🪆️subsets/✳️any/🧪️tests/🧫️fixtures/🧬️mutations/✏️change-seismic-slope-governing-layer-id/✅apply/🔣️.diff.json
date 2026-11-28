@@ -129,9 +129,9 @@
     "moved": [],
     "modified": [
       {
-        "id": "en1998-tie-beam-1",
+        "id": "tb-1",
         "patch": {
-          "foundationAId": "F1",
+          "foundationAId": "fd-1",
           "foundationBId": null,
           "span": null,
           "width": null,
@@ -150,9 +150,9 @@
     "moved": [],
     "modified": [
       {
-        "id": "en1998-slope-1",
+        "id": "sl-1",
         "patch": {
-          "governingLayerId": "L1",
+          "governingLayerId": "l2",
           "height": null,
           "angle": null,
           "frictionAngle": null,

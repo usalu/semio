@@ -314,6 +314,10 @@ pub trait ArtifactOwnedValueRetirementFactory<T>:FactoryRetirement+Send+Sync+std
  fn retirement_birth_bytes(&self,value:&T)->usize;
  fn retire_owned_work_demand(&self,value:&T)->Result<u64,ValueError>;
  fn retire_owned_demands(&self,value:&T)->Result<RetirementDemand,ValueError>;
+ /// ❄️ Quotes the heap bytes released when this value is dropped at once, or `None` when it needs retirement steps; a cold value retires in one item without birthing a cursor.
+ fn retirement_cold_bytes(&self,_value:&T)->Option<usize>{None}
+ /// ❄️ Drops a cold value through its own release protocol and returns the heap bytes it actually released; any other value comes back unchanged.
+ fn retirement_cold_release(&self,value:T)->Result<usize,T>{Err(value)}
  fn retire_owned<'reply>(&self,value:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>,reply:FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,OriginalRetirementFailure>)->FactoryProducerReplyComplete<'reply,OriginalRetirementFailure>;
  fn recover_retire_owned<'reply>(&self,value:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>,reply:FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,OriginalRetirementFailure>)->FactoryProducerReplyComplete<'reply,OriginalRetirementFailure>;
 }
@@ -356,6 +360,8 @@ impl<T:RetireOwned> ArtifactOwnedValueRetirementFactory<T> for OwnedValueRetirem
     fn retirement_birth_bytes(&self,_:&T)->usize {size_of::<retirement::controlled::ControlledRetirement<T>>()}
     fn retire_owned_work_demand(&self,_:&T)->Result<u64,ValueError>{Ok(u64::from(T::controlled_retirement_supported()))}
     fn retire_owned_demands(&self,value:&T)->Result<RetirementDemand,ValueError>{retirement::controlled::controlled_retirement_birth_demand(value)}
+    fn retirement_cold_bytes(&self,value:&T)->Option<usize>{value.retirement_cold_bytes()}
+    fn retirement_cold_release(&self,value:T)->Result<usize,T>{value.retirement_cold_release()}
     fn retire_owned<'reply>(&self,value:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>,mut reply:FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,OriginalRetirementFailure>)->FactoryProducerReplyComplete<'reply,OriginalRetirementFailure>{let boundary=effect.performed_boundary();let turn=retirement::admit_owned_retirement(value,effect);let result=match turn.result{Ok(Some((owner,progress)))=>{reply.publish(owner);Ok(progress)},Ok(None)=>Ok(Default::default()),Err(error)=>Err(error.into())};reply.complete_observed(effect,boundary,result)}
     fn recover_retire_owned<'reply>(&self,_value:&mut Option<T>,_effect:&mut RetainedAllocationEffect<'_>,reply:FactoryProducerReply<'reply,dyn ErasedSnapshotRetirement,OriginalRetirementFailure>)->FactoryProducerReplyComplete<'reply,OriginalRetirementFailure>{reply.pending()}
 }

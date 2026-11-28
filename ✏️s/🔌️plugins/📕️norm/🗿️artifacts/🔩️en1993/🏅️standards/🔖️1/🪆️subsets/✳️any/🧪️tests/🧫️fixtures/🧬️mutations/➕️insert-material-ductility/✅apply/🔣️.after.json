@@ -11,6 +11,17 @@
       "subgrade": "arbitrary",
       "kind": "Carbon",
       "rambergOsgoodN": 0.0
+    },
+    {
+      "id": "steel-s355",
+      "grade": "arbitrary",
+      "fy": 0.5,
+      "fu": 0.5,
+      "eModulus": 0.5,
+      "gModulus": 0.5,
+      "subgrade": "arbitrary",
+      "kind": "Carbon",
+      "rambergOsgoodN": 0.0
     }
   ],
   "sections": [

@@ -83,6 +83,9 @@ impl OpBinary for Puzzle3dMutation {
         dsl::variants_binary::decode_tagged_op(include_str!("📡️.protocol.semio"), bytes)
     }
 }
+
+dsl::original_tagged_operation_receiving!(Puzzle3dMutation, COMPONENT_PROTOCOL_SEMIO);
+dsl::artifact_persisted_encoded_binary_operation!(Puzzle3dMutation);
 }
 
 /// 🫳️ Borrows the original concrete leaf of a mutation and its canonical protocol tag before publication: the authoring wire source the artifact store requires.

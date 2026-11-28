@@ -102,7 +102,7 @@ impl<V:crate::retirement::RetireOwned+Sync> semio_framework_value_retained_clone
 }
 impl<V:crate::retirement::RetireOwned+Sync> semio_framework_value_retained_clone::RetainedClone for OrderedMap<V>{type Cursor=semio_framework_value_retained_clone::RetainedAliasCursor<Self>;fn retained_clone_cursor()->Self::Cursor{Default::default()}}
 impl<V> Drop for OrderedMap<V> {
-    fn drop(&mut self) { if !std::thread::panicking() { assert!(self.root.is_none(), "ordered-map root must be explicitly retired before drop"); } }
+    fn drop(&mut self) { if !std::thread::panicking() { assert!(self.root.is_none(), "ordered-map root must be explicitly retired before drop: OrderedMap<{}> len={}", std::any::type_name::<V>(), len(&self.root)); } }
 }
 
 impl<V> OrderedMap<V> {

@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "flow-extension-dictionary",
-    "label": "Dictionary",
+    "label": {
+      "native": {
+        "en": "Dictionary",
+        "de": "Wörterbuch"
+      },
+      "reuse": {
+        "en": "Dictionary",
+        "de": "Wörterbuch"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

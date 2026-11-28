@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "an absent Cargo manifest of a registered row is the stale owner",
+      "workspace": "/w",
+      "owners": [{ "name": "probe-a", "root": "p/a/rust", "manifest": "p/a/rust/Cargo.toml" }],
+      "observed": "probe-a",
+      "error": { "code": "ENOENT", "path": "/w/p/a/rust/Cargo.toml", "message": "ENOENT: no such file or directory, lstat '/w/p/a/rust/Cargo.toml'" },
+      "expected": { "code": "BUILD_OWNER_MANIFEST_ABSENT", "message": "Build owner manifest absent: p/a/rust/Cargo.toml (required by probe-a; stale owner probe-a)", "roots": ["p/a/rust"] }
+    },
+    {
+      "name": "the withheld-source failure that carries the ENOENT as its cause is seen through",
+      "workspace": "/w",
+      "owners": [{ "name": "probe-a", "root": "p/a/rust", "manifest": "p/a/rust/Cargo.toml" }, { "name": "@t/user", "root": "u", "manifest": "u/📋️project.json" }],
+      "observed": "@t/user",
+      "error": { "code": "BUILD_SOURCE_UNPARSEABLE", "message": "wrapped", "cause": { "code": "ENOENT", "path": "/w/p/a/rust/Cargo.toml", "message": "ENOENT" } },
+      "expected": { "code": "BUILD_OWNER_MANIFEST_ABSENT", "message": "Build owner manifest absent: p/a/rust/Cargo.toml (required by @t/user; stale owner probe-a)", "roots": ["p/a/rust"] }
+    },
+    {
+      "name": "a message that crossed a worker boundary names the path in quotes",
+      "workspace": "/w",
+      "owners": [{ "name": "probe-b", "root": "p/b", "manifest": "p/b/📋️project.json" }],
+      "observed": "probe-b",
+      "error": { "code": "BUILD_SOURCE_UNPARSEABLE", "message": "ENOENT: no such file or directory, lstat '/w/p/b/📋️project.json' (imported by x)" },
+      "expected": { "code": "BUILD_OWNER_MANIFEST_ABSENT", "message": "Build owner manifest absent: p/b/📋️project.json (required by probe-b; stale owner probe-b)", "roots": ["p/b"] }
+    },
+    {
+      "name": "a native root manifest of a registered row is the stale owner",
+      "workspace": "/w",
+      "owners": [{ "name": "@t/host", "root": "h", "manifest": "h/📋️project.json", "nativeRoots": ["h/rust"] }],
+      "observed": "@t/host",
+      "error": { "code": "ENOENT", "path": "/w/h/rust/Cargo.toml", "message": "ENOENT" },
+      "expected": { "code": "BUILD_OWNER_MANIFEST_ABSENT", "message": "Build owner manifest absent: h/rust/Cargo.toml (required by @t/host; stale owner @t/host)", "roots": ["h/rust"] }
+    },
+    {
+      "name": "an absent file that no row owns stays what it was",
+      "workspace": "/w",
+      "owners": [{ "name": "probe-a", "root": "p/a/rust", "manifest": "p/a/rust/Cargo.toml" }],
+      "observed": "probe-a",
+      "error": { "code": "ENOENT", "path": "/w/p/a/rust/src/lib.rs", "message": "ENOENT: no such file or directory, lstat '/w/p/a/rust/src/lib.rs'" },
+      "expected": null
+    },
+    {
+      "name": "a failure that is not an absent file stays what it was",
+      "workspace": "/w",
+      "owners": [{ "name": "probe-a", "root": "p/a/rust", "manifest": "p/a/rust/Cargo.toml" }],
+      "observed": "probe-a",
+      "error": { "code": "EACCES", "message": "EACCES: permission denied, open '/w/p/a/rust/Cargo.toml'" },
+      "expected": null
+    }
+  ]
+}

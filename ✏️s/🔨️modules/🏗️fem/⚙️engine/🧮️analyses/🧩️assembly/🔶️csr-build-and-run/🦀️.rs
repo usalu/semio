@@ -9,6 +9,8 @@ use super::*;
 pub struct AssemblyCsrBuild {
     pub(super) assembly: Option<AssemblyJob<'static>>,
     pub(super) csr: CsrTripletBuild,
+    pub(super) expansion: Option<FreeExpansion>,
+    pub(super) row_hint: std::cell::Cell<usize>,
 }
 
 impl AssemblyCsrBuild {
@@ -22,26 +24,83 @@ impl AssemblyCsrBuild {
         if assembly.state.stage != AssemblyJobStage::Complete { return Err(assembly); }
         let entries = std::mem::take(&mut assembly.state.merged_full);
         let csr = CsrTripletBuild::new(assembly.plan.ndof, entries);
-        Ok(Self { assembly: Some(assembly), csr })
+        Ok(Self { assembly: Some(assembly), csr, expansion: None, row_hint: std::cell::Cell::new(0) })
     }
-    /// 🧮️ Transfers the original unconstrained free×free triplets into the same conversion cursor.
+    /// 🧮️ Transfers the original unconstrained free×free triplets into the same conversion cursor. A symmetric assembly holds only the upper
+    /// triangle of the full stiffness: it is merged into a full-order upper CSR first, then funded-expanded into the free matrix.
     pub fn new_free(mut assembly: AssemblyJob<'static>) -> Result<Self, AssemblyJob<'static>> {
         if assembly.state.stage != AssemblyJobStage::Complete { return Err(assembly); }
+        if assembly.state.symmetric {
+            let entries = std::mem::take(&mut assembly.state.merged_full);
+            let csr = CsrTripletBuild::new(assembly.plan.ndof, entries);
+            return Ok(Self { assembly: Some(assembly), csr, expansion: None, row_hint: std::cell::Cell::new(0) });
+        }
         let entries = std::mem::take(&mut assembly.state.merged_free);
         let csr = CsrTripletBuild::new(assembly.plan.free_new.len(), entries);
-        Ok(Self { assembly: Some(assembly), csr })
+        Ok(Self { assembly: Some(assembly), csr, expansion: None, row_hint: std::cell::Cell::new(0) })
     }
-    pub fn next_demands(&self) -> Result<RetirementDemand, &'static [u8]> { self.csr.next_demands() }
-    pub fn step_one_funded(&mut self, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), &'static [u8]> { self.csr.step_one_funded(grant) }
-    pub fn step_one_in(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(bool, RetainedCloneProgress), &'static [u8]> { self.csr.step_one_in(effect) }
-    pub fn take_demands(&self) -> Option<RetirementDemand> { self.csr.take_demands() }
-    pub fn take_complete(&mut self, grant: RetainedCloneGrant) -> Option<(Csr, RetainedCloneProgress)> { self.csr.take_complete(grant) }
+    fn is_symmetric(&self) -> bool { self.assembly.as_ref().is_some_and(|assembly| assembly.state.symmetric) }
+    pub fn next_demands(&self) -> Result<RetirementDemand, &'static [u8]> {
+        match (&self.expansion, &self.assembly) {
+            (Some(expansion), Some(assembly)) => expansion.next_demands(&assembly.plan.compact_of_new),
+            _ => self.csr.next_demands(),
+        }
+    }
+    pub fn step_one_funded(&mut self, grant: RetainedCloneGrant) -> Result<(bool, RetainedCloneProgress), &'static [u8]> {
+        match semio_framework_value::AuthoringWallet::new(grant, 64).run(grant, 64, |effect| self.step_one_in(effect)).map_err(|_| &b"fem.triplet-csr-quote"[..])? {
+            Some(done) => done.output,
+            None => Ok((false, RetainedCloneProgress::default())),
+        }
+    }
+    pub fn step_one_in(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<(bool, RetainedCloneProgress), &'static [u8]> {
+        if !self.is_symmetric() { return self.csr.step_one_in(effect); }
+        if let (Some(expansion), Some(assembly)) = (self.expansion.as_mut(), self.assembly.as_ref()) {
+            return expansion.step_one_in(&assembly.plan.compact_of_new, effect);
+        }
+        let (complete, progress) = self.csr.step_one_in(effect)?;
+        if complete {
+            let upper = self.csr.matrix.take().ok_or(&b"fem.triplet-csr-missing-matrix"[..])?;
+            let order = self.assembly.as_ref().map_or(0, |assembly| assembly.plan.free_new.len());
+            self.expansion = Some(FreeExpansion::new(order, upper));
+        }
+        Ok((false, progress))
+    }
+    pub fn take_demands(&self) -> Option<RetirementDemand> {
+        match &self.expansion {
+            Some(expansion) => expansion.take_demands(),
+            None if self.is_symmetric() => None,
+            None => self.csr.take_demands(),
+        }
+    }
+    pub fn take_complete(&mut self, grant: RetainedCloneGrant) -> Option<(Csr, RetainedCloneProgress)> {
+        let symmetric = self.is_symmetric();
+        match self.expansion.as_mut() {
+            Some(expansion) => expansion.take_complete(grant),
+            None if symmetric => None,
+            None => self.csr.take_complete(grant),
+        }
+    }
     /// 📐 Returns the full equation count, including constrained equations.
     pub fn visual_full_order(&self) -> Option<usize> { Some(self.assembly.as_ref()?.visual_full_order()) }
-    /// ⚖️ Borrows one original full-system triplet for reaction recovery.
+    /// ⚖️ Borrows one original full-system triplet for reaction recovery. A symmetric build walks the merged upper triangle first, then its
+    /// mirror image; the mirror of a diagonal entry is a structural zero, so recovery sums every coefficient of the full matrix exactly once.
     pub fn visual_full_entry(&self, index: usize) -> Option<(usize, usize, f64)> {
-        let entry = self.assembly.as_ref()?.state.merged_full.get(index)?;
-        Some((entry.row as usize, entry.col as usize, entry.value))
+        let Some(upper) = self.expansion.as_ref().and_then(|expansion| expansion.upper.as_ref()) else {
+            let entry = self.assembly.as_ref()?.state.merged_full.get(index)?;
+            return Some((entry.row as usize, entry.col as usize, entry.value));
+        };
+        let count = upper.entries_len();
+        let (mirror, entry) = if index < count { (false, index) } else { (true, index - count) };
+        if entry >= count { return None; }
+        let mut row = self.row_hint.get().min(upper.n.saturating_sub(1));
+        if upper.indptr(row)? as usize > entry { row = 0; }
+        while upper.indptr(row + 1)? as usize <= entry {
+            row += 1;
+            if row >= upper.n { return None; }
+        }
+        self.row_hint.set(row);
+        let (column, value) = (upper.index(entry)? as usize, upper.value(entry)?);
+        Some(match (mirror, row == column) { (false, _) => (row, column, value), (true, true) => (row, column, 0.0), (true, false) => (column, row, value) })
     }
     pub fn visual_compact_index(&self, new_index: usize) -> Option<usize> { self.assembly.as_ref()?.plan.compact_of_new.get(new_index).copied().flatten() }
     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize, usize) {
@@ -50,6 +109,10 @@ impl AssemblyCsrBuild {
             if !step.0 { return step; }
             self.assembly = None;
             return (false, 1, 0);
+        }
+        if let Some(expansion) = self.expansion.as_mut() {
+            let step = expansion.close_step(maximum_bytes);
+            if !step.0 { return step; }
         }
         self.csr.close_step(maximum_bytes)
     }
@@ -126,7 +189,12 @@ impl AssemblyJob<'_> {
                     if !self.reclaim_element_owner() {
                         if self.state.pending.is_none() {
                             if self.state.element_cursor == self.state.total_elements {
-                                self.state.stage = AssemblyJobStage::MergeFull;
+                                if self.state.symmetric && self.state.partitions.len() == 1 {
+                                    std::mem::swap(&mut self.state.merged_full, &mut self.state.partitions[0].full);
+                                    self.state.stage = AssemblyJobStage::Complete;
+                                } else {
+                                    self.state.stage = AssemblyJobStage::MergeFull;
+                                }
                             } else {
                                 let result = if matches!(&self.model, AnalysisModelOwner::Owned(_) | AnalysisModelOwner::Mounted(_)) { self.advance_element_build(context.retained_grant().maximum_depth).map(|_| ()) } else { self.begin_borrowed_element() };
                                 if result.is_err() {

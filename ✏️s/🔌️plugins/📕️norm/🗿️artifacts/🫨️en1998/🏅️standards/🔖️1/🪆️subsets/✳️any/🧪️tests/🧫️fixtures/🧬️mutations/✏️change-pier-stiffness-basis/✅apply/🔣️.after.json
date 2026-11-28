@@ -391,7 +391,7 @@
       "concreteFckMpa": 0.0,
       "steelFykMpa": 0.0,
       "axialLoadN": 0.0,
-      "stiffnessBasis": "declared"
+      "stiffnessBasis": "computed"
     }
   ],
   "bearings": [],

@@ -201,6 +201,27 @@ mod window_kits_tests {
     }
 
     #[semio_framework_async_macros::async_test]
+    async fn selectable_table_kit_scopes_its_window_kind_to_the_domain_and_binds_picks_to_it() {
+        let kind = TableWindowKit::selectable_window_kind("rows");
+        assert_eq!(kind.id, TableWindowKit::KIND_ID);
+        assert!(kind.actions.is_empty(), "a selectable table dispatches the app-level framework interaction verbs, not a window-private action");
+        assert_eq!(kind.interactions.iter().map(|interaction| interaction.as_str()).collect::<Vec<_>>(), vec!["rows"]);
+        assert!(TableWindowKit::window_kind().interactions.is_empty());
+        let view = TableView { columns: vec!["a".into()], rows: vec![vec!["1".into()], vec!["2".into()]] };
+        let ids = vec!["kind-a".to_string(), "kind-b".to_string()];
+        let node = TableWindowKit::render_selectable(&view, &ids, &["kind-b".to_string()], "rows", "object", Locale::En).expect("selectable table");
+        let Component::Surface(props) = &node.component else { panic!("expected Surface") };
+        let mut scene: semio_ui_scene::TableScene = semio_ui_scene::decode(props).expect("table scene");
+        for carrier in &node.children {
+            assert!(semio_ui_scene::SceneDoc::merge_lane(&mut scene, carrier.key.as_str(), artifact_app_laws::built_carrier_text(carrier)));
+        }
+        assert_eq!((scene.domain_id.as_deref(), scene.domain_granularity_id.as_deref()), (Some("rows"), Some("object")));
+        assert_eq!(scene.rows_json, r#"[{"0":"1","id":"kind-a"},{"0":"2","id":"kind-b"}]"#);
+        let selection: serde_json::Value = serde_json::from_str(scene.selection_json.as_deref().expect("selection")).expect("selection json");
+        assert_eq!(selection["selectedIds"], serde_json::json!(["kind-b"]));
+    }
+
+    #[semio_framework_async_macros::async_test]
     async fn table_kit_editable_cells_preserve_stable_address_and_revision_arguments() {
         let mut args = UiMapBuilder::try_new().expect("argument map");
         args.try_insert("sheetName".into(), UiValue::Text(UiText::try_from_str("Sheet 1").unwrap())).unwrap();

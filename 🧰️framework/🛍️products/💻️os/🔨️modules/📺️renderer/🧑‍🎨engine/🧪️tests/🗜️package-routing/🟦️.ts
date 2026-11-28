@@ -104,7 +104,7 @@ describe("the open flow on a content mismatch", () => {
       select: async () => picked,
       claim: () => true,
       release: () => { log.push("release"); },
-      track: () => ({ signal: idle, progress: () => undefined, finish: () => { log.push("finish"); } }),
+      track: () => ({ signal: idle, progress: () => undefined, cancel: () => undefined, finish: () => { log.push("finish"); } }),
       route: async () => ({ kind: "refused", reason: "content-mismatch" }),
       resolveOwner: async () => { log.push("resolveOwner"); return { id: "o" }; },
       importInto: async () => { log.push("create"); return 1; },

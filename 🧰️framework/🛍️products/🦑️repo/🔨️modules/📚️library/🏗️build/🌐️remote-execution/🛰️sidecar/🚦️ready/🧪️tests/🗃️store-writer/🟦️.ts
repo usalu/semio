@@ -1,0 +1,90 @@
+import {expect,test} from "bun:test";
+import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {rename} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import {createReadyMemoryMirrorV1,createReadyStatusV1,createReadyStoreWriterV1,readyWriteStoreFileV1} from "../../🟦️.ts";
+import {withProvisionedPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
+
+/** 🗃️ Contract: the store writers of the readiness service never block the event loop; per file only the newest pending text is written, in order, through a temporary file renamed over the target; a write that fails leaves the same outcome as the synchronous writer (nothing thrown, no temporary file left). The final contents agree with an independent model in Python. */
+const scratch=():string=>mkdtempSync(join(tmpdir(),"ready-store-writer-"));
+const gate=():{opened:Promise<void>;open():void}=>{let open!:()=>void;const opened=new Promise<void>(done=>{open=done;});return{opened,open};};
+const python=withProvisionedPythonV1(process.env,import.meta.dir).SEMIO_PYTHON??"python3";
+
+test("only the newest pending text of a file is written, the one in flight finishes first, and the order of the texts is kept",async()=>{
+ const root=scratch(),file=join(root,"a","status.json"),other=join(root,"b","memory.json"),renames:string[]=[],hold=gate();
+ try{
+  const writer=createReadyStoreWriterV1({rename:async(from,to)=>{renames.push(to);if(to===file&&renames.filter(path=>path===file).length===1)await hold.opened;await rename(from,to);}});
+  writer.write(file,"one");
+  for(const text of ["two","three","four","five"])writer.write(file,text);
+  writer.write(other,"x");writer.write(other,"y");
+  expect(writer.pending()).toBe(2);
+  await Bun.sleep(30);
+  expect(existsSync(file),"the first write waits for its rename").toBe(false);
+  hold.open();await writer.flush();
+  expect(readFileSync(file,"utf8")).toBe("five");expect(readFileSync(other,"utf8")).toBe("y");
+  expect(renames.filter(path=>path===file).length,"one write in flight plus the newest pending one").toBe(2);
+  expect(writer.pending()).toBe(0);
+  expect(readdirSync(join(root,"a")),"no temporary file is left").toEqual(["status.json"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a refused rename falls back to a direct write and a total failure is silent, as with the synchronous writer",async()=>{
+ const root=scratch(),refused=join(root,"refused.json"),blocked=join(root,"blocked");
+ try{
+  writeFileSync(blocked,"a file where a directory is needed");
+  const writer=createReadyStoreWriterV1({rename:async()=>{throw Object.assign(Error("EPERM"),{code:"EPERM"});}});
+  writer.write(refused,"direct");writer.write(join(blocked,"never.json"),"lost");
+  await writer.flush();
+  expect(readFileSync(refused,"utf8")).toBe("direct");expect(readdirSync(root).sort()).toEqual(["blocked","refused.json"]);
+  const synchronous=join(root,"sync.json");readyWriteStoreFileV1(synchronous,"direct",()=>{throw Object.assign(Error("EPERM"),{code:"EPERM"});});
+  expect(readFileSync(synchronous,"utf8")).toBe(readFileSync(refused,"utf8"));
+  writer.write(refused,"again");await writer.flush();expect(readFileSync(refused,"utf8"),"a failed file does not poison later writes").toBe("again");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a write that takes 400 ms on the store does not delay the timers of the event loop beyond 100 ms",async()=>{
+ const root=scratch();
+ try{
+  const writer=createReadyStoreWriterV1({rename:async(from,to)=>{await Bun.sleep(400);await rename(from,to);}});
+  let last=performance.now(),worst=0;
+  const timer=setInterval(()=>{const at=performance.now();worst=Math.max(worst,at-last-10);last=at;},10);
+  for(let index=0;index<6;index++)writer.write(join(root,`f${index}.json`),String(index));
+  await writer.flush();clearInterval(timer);
+  expect(worst).toBeLessThan(100);expect(readdirSync(root).length).toBe(6);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the status and the memory mirror written through the writer equal the synchronous ones, and an update burst is one write after the first",async()=>{
+ const sync=scratch(),async_=scratch(),clock={now:1_000_000};
+ try{
+  const writer=createReadyStoreWriterV1(),make=(store:string,asynchronous:boolean)=>createReadyStatusV1({store,origin:"g1-m94",platform:"linux",now:()=>clock.now,...asynchronous?{writer}:{}});
+  const first=make(sync,false),second=make(async_,true);
+  for(const status of [first,second]){status.update({state:"running",ready:false,stage:"workspace"});status.update({tail:["a"]});status.update({tail:["b"]});}
+  clock.now+=60_000;for(const status of [first,second])status.update({state:"ready",ready:true,stage:null});
+  await writer.flush();
+  const read=(store:string):string=>readFileSync(join(store,"v1","origins","g1-m94","ready.json"),"utf8");
+  expect(read(async_)).toBe(read(sync));
+  const record=(state:unknown)=>({version:1,atMs:5,level:"normal",counters:{suspended:0,resumed:0,cancelled:0},...state as object});
+  const mirror=createReadyMemoryMirrorV1({store:async_,origin:"g1-m94",now:()=>clock.now,ensure:()=>undefined,current:()=>record({}) as never,writer});
+  expect(mirror.tick()).toBe(true);await writer.flush();
+  expect(JSON.parse(readFileSync(join(async_,"v1","origins","g1-m94","memory.json"),"utf8")).level).toBe("normal");
+  expect(existsSync(join(async_,"v1","origins","g1-m94","ready.json.tmp"))).toBe(false);
+ }finally{rmSync(sync,{recursive:true,force:true});rmSync(async_,{recursive:true,force:true});}
+});
+
+test("the final files agree with an independent model of last-write-wins per file (Python)",async()=>{
+ const root=scratch(),writer=createReadyStoreWriterV1(),rows:{file:string;text:string}[]=[];
+ try{
+  for(let index=0;index<60;index++){const file=`d${index%4}/f${index%7}.json`;rows.push({file,text:`${index}:${"x".repeat(index%5)}`});}
+  for(const row of rows){writer.write(join(root,row.file),row.text);if(row.text.startsWith("30:"))await Bun.sleep(5);}
+  await writer.flush();
+  const run=spawnSync(python,["-I","-c","import json,sys\nrows=json.loads(sys.argv[1]);out={}\nfor r in rows:out[r['file']]=r['text']\nprint(json.dumps(out,sort_keys=True))",JSON.stringify(rows)],{encoding:"utf8"});
+  expect(run.status).toBe(0);
+  const model=JSON.parse(run.stdout) as Record<string,string>,actual:Record<string,string>={};
+  for(const file of Object.keys(model))actual[file]=readFileSync(join(root,file),"utf8");
+  const tails=Object.keys(model).filter(file=>actual[file]!==model[file]);
+  expect(tails,"files whose newest text was not the last written one").toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

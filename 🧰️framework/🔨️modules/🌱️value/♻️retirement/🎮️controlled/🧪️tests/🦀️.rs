@@ -6,6 +6,9 @@ use crate::effect::{observed,settled};
 fn stepped_narrow<T:RetireOwned>(owner:&mut ControlledRetirement<T>,grant:RetainedCloneGrant)->(RetainedCloneStep,(usize,usize),RetainedCloneGrant){let first=stepped(owner,grant);if first.0.progress()!=Default::default(){return(first.0,first.1,grant)}assert_eq!(first.1,(0,0));let need=owner.next_demand(grant.maximum_copy_bytes).unwrap().copy_bytes;let wide=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.max(need),..grant};let second=stepped(owner,wide);(second.0,second.1,wide)}
 fn drove(grant:RetainedCloneGrant,call:impl FnMut(&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll)->(RetainedWorkOutcome<RetainedCloneStep,OriginalRetirementFailure>,(usize,usize)){poll_drive::warm();crate::observe_retirement_allocations(||poll_drive::drive(grant,1<<16,call))}
 fn stepped<T:RetireOwned>(owner:&mut ControlledRetirement<T>,grant:RetainedCloneGrant)->(RetainedCloneStep,(usize,usize)){poll_drive::warm();let(outcome,heap)=crate::observe_retirement_allocations(||poll_drive::drive(grant,1<<16,|effect|owner.step(grant.maximum_copy_bytes,effect)));(outcome.result.expect("original controlled step"),heap)}
+/// 🪜️ Wraps an original so it declares no cold quote and walks the full retirement ladder.
+struct Ladder<T:RetireOwned>(T);
+impl<T:RetireOwned> RetireOwned for Ladder<T>{type RetirementCursor=T::RetirementCursor;fn retirement_seed(self)->Self::RetirementCursor{self.0.retirement_seed()}fn retirement_birth_bytes(&self)->Option<usize>{self.0.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}}
 struct ExcessAllocation;
 unsafe impl crate::list::PageAllocation for ExcessAllocation {
     fn reserve<T>(owner:&mut Vec<T>,slots:usize,actual:Option<&mut Option<usize>>)->Result<(),std::collections::TryReserveError>{let allocating=size_of::<T>()!=0&&owner.capacity()<owner.len().saturating_add(slots*2);let result=owner.try_reserve_exact(slots*2);if allocating{if let Some(actual)=actual{*actual=Some(if result.is_ok(){owner.capacity()*size_of::<T>()}else{0})}}result}
@@ -13,13 +16,13 @@ unsafe impl crate::list::PageAllocation for ExcessAllocation {
 #[test]
 fn original_controlled_failed_reservation_retains_actual_receipt_and_same_owner(){
     let law:serde_json::Value=serde_json::from_str(fixture_text!("../../🎮️controlled/🧪️tests/🧫️fixtures/🔣️reservation.json")).unwrap();
-    let original=law["original"].as_str().unwrap().to_owned();let pointer=original.as_ptr();let mut owner=ControlledRetirement::new(original).unwrap();
+    let original=law["original"].as_str().unwrap().to_owned();let pointer=original.as_ptr();let mut owner=ControlledRetirement::new(Ladder(original)).map_err(|(error,_)|error).unwrap();
     let quote=owner.next_capacity_byte_demand(4096).unwrap();let reserve_copy=owner.next_demand(4096).unwrap().copy_bytes;
     let(result,heap)=observed(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:quote,maximum_release_bytes:0,maximum_depth:64},|effect|owner.reserve_cursor_slot(effect,&mut |list,effect|list.reserve_one_using::<ExcessAllocation>(effect)));
-    let error=result.unwrap_err();assert_eq!(error.kind,ValueRefusalKind::InvariantViolated);let progress=owner.step_progress();assert_eq!(error.retained_progress(),progress);assert_eq!(progress.copied_items,1);assert_eq!(progress.copied_bytes,reserve_copy);assert_eq!(progress.released_bytes,0);assert!(progress.retained_capacity_bytes>quote);assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),heap);assert_eq!(owner.original().unwrap().as_ptr(),pointer);assert_eq!(owner.original().unwrap(),law["original"].as_str().unwrap());
+    let error=result.unwrap_err();assert_eq!(error.kind,ValueRefusalKind::InvariantViolated);let progress=owner.step_progress();assert_eq!(error.retained_progress(),progress);assert_eq!(progress.copied_items,1);assert_eq!(progress.copied_bytes,reserve_copy);assert_eq!(progress.released_bytes,0);assert!(progress.retained_capacity_bytes>quote);assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),heap);assert_eq!(owner.original().unwrap().0.as_ptr(),pointer);assert_eq!(owner.original().unwrap().0,law["original"].as_str().unwrap());
     let denied=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:quote,maximum_release_bytes:262144,maximum_depth:64};
     let(error,heap)=crate::allocation_testing::observe_retirement_allocations(||crate::retained_clone::admit_retained_clone_progress(denied,progress,"original failed reservation").unwrap_err());assert_eq!(error.retained_progress(),progress);assert_eq!(heap,(0,0));
-    let admitted=RetainedCloneGrant{maximum_capacity_bytes:progress.retained_capacity_bytes,..denied};let(error,heap)=crate::allocation_testing::observe_retirement_allocations(||crate::retained_clone::admit_retained_clone_close(admitted,RetainedCloneStep::Complete(progress),false,"original failed terminal").unwrap_err());assert_eq!(error.retained_progress(),progress);assert_eq!(heap,(0,0));assert_eq!(owner.original().unwrap().as_ptr(),pointer);
+    let admitted=RetainedCloneGrant{maximum_capacity_bytes:progress.retained_capacity_bytes,..denied};let(error,heap)=crate::allocation_testing::observe_retirement_allocations(||crate::retained_clone::admit_retained_clone_close(admitted,RetainedCloneStep::Complete(progress),false,"original failed terminal").unwrap_err());assert_eq!(error.retained_progress(),progress);assert_eq!(heap,(0,0));assert_eq!(owner.original().unwrap().0.as_ptr(),pointer);
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:65536,maximum_release_bytes:262144,maximum_depth:64};let mut turns=0;
     while !owner.terminal_is_empty(){turns+=1;assert!(turns<1024);let(step,heap)=stepped(&mut owner,grant);assert_eq!(owner.step_progress(),step.progress());assert_eq!((step.progress().retained_capacity_bytes,step.progress().released_bytes),heap);}
     let(_,heap)=crate::allocation_testing::observe_retirement_allocations(||drop(owner));assert_eq!(heap,(0,0));
@@ -40,7 +43,7 @@ fn original_controlled_root_transfer_preserves_same_source_with_narrow_copy_poli
 
 #[test]
 fn original_controlled_narrow_child_keeps_real_semantic_minimum_and_same_grant(){
- for copy in [1,3,64]{let(original,born)=crate::allocation_testing::observe_retirement_allocations(||vec![u128::MAX;3]);let pointer=original.as_ptr();let mut owner=ControlledRetirement::new(original).unwrap();assert_eq!(owner.original().unwrap().as_ptr(),pointer);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:65536,maximum_release_bytes:262144,maximum_depth:64};let(mut births,mut releases,mut narrow,mut turns)=(born.0,born.1,false,0);
+ for copy in [1,3,64]{let(original,born)=crate::allocation_testing::observe_retirement_allocations(||vec![u128::MAX;3]);let pointer=original.as_ptr();let mut owner=ControlledRetirement::new(Ladder(original)).map_err(|(error,_)|error).unwrap();assert_eq!(owner.original().unwrap().0.as_ptr(),pointer);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:65536,maximum_release_bytes:262144,maximum_depth:64};let(mut births,mut releases,mut narrow,mut turns)=(born.0,born.1,false,0);
   while !owner.terminal_is_empty(){turns+=1;assert!(turns<1000);let demand=owner.next_copy_byte_demand().unwrap();let quote=owner.next_demand(copy).unwrap().copy_bytes;let(step,heap)=stepped(&mut owner,RetainedCloneGrant{maximum_items:0,..grant});assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));let(step,heap,used)=stepped_narrow(&mut owner,grant);let progress=step.progress();assert!(progress.fits(used));assert_eq!(owner.step_progress(),progress);assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),heap);if demand>copy&&used.maximum_copy_bytes>copy{assert_eq!(used.maximum_copy_bytes,quote);assert_eq!(progress.copied_bytes,quote);narrow=true;}births+=heap.0;releases+=heap.1;
   }
   if copy<16{assert!(narrow);}let(_,heap)=crate::allocation_testing::observe_retirement_allocations(||drop(owner));assert_eq!(heap,(0,0));assert_eq!(births,releases);
@@ -90,10 +93,10 @@ fn controlled_frontier_forwards_its_original_effect_to_the_physical_allocator(){
  let law:serde_json::Value=serde_json::from_str(include_str!("attempt.json")).unwrap();
  let(probe,heap)=crate::allocation_testing::observe_retirement_allocations(||std::hint::black_box(vec![0u8;73]));assert_eq!(heap.0,73);drop(probe);
  for row in law["cases"].as_array().unwrap(){
-  let mut owner=ControlledRetirement::new(7u64).unwrap();let quote=owner.next_capacity_byte_demand(4096).unwrap();let mut actual=None;let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:if row["admitted"].as_bool().unwrap(){quote}else{0},maximum_release_bytes:262144,maximum_depth:64};
+  let mut owner=ControlledRetirement::new(Ladder(7u64)).map_err(|(error,_)|error).unwrap();let quote=owner.next_capacity_byte_demand(4096).unwrap();let mut actual=None;let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:if row["admitted"].as_bool().unwrap(){quote}else{0},maximum_release_bytes:262144,maximum_depth:64};
   let mut seen=(None,(0,0));let turn=poll_drive::drive(grant,1<<16,|effect|{let(poll,heap)=crate::allocation_testing::observe_retirement_allocations(||if row["failAllocator"].as_bool().unwrap(){let(poll,attempts)=crate::allocation_testing::refuse_one_allocation_on_this_thread(||owner.step(grant.maximum_copy_bytes,effect));assert_eq!(attempts,1);poll}else{owner.step(grant.maximum_copy_bytes,effect)});seen=(*effect.actual(),heap);poll});let(recorded,heap)=seen;actual=recorded;
   assert_eq!(owner.last_turn_work(),u128::from(row["work"].as_u64().unwrap()));assert_eq!(heap.1,0);match row["actual"].as_str(){Some("positive")=>{assert_eq!(actual,Some(heap.0));assert!(heap.0>0)},_ if row["actual"].is_null()=>{assert_eq!(actual,None);assert_eq!(heap.0,0)},_=>{assert_eq!(actual,Some(0));assert_eq!(heap.0,0)}}
-  if row["failAllocator"].as_bool().unwrap(){assert!(turn.result.is_err())}else{assert!(turn.result.is_ok())}assert_eq!(*owner.original().unwrap(),7);
+  if row["failAllocator"].as_bool().unwrap(){assert!(turn.result.is_err())}else{assert!(turn.result.is_ok())}assert_eq!(owner.original().unwrap().0,7);
   for _ in 0..64{if owner.terminal_is_empty(){break}drove(RetainedCloneGrant{maximum_capacity_bytes:262144,..grant},|effect|owner.step(grant.maximum_copy_bytes,effect)).0.result.unwrap();}assert!(owner.terminal_is_empty());
  }
 }
@@ -103,7 +106,7 @@ fn controlled_frontier_forwards_its_original_effect_to_the_physical_allocator(){
 #[test]
 fn controlled_piecewise_demands_equal_the_selected_quote_in_every_phase(){
  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
- let mut owner=ControlledRetirement::new("piecewise phase law".to_owned()).unwrap();let mut turns=0;
+ let mut owner=ControlledRetirement::new(Ladder("piecewise phase law".to_owned())).map_err(|(error,_)|error).unwrap();let mut turns=0;
  loop{
   for body in [0,64,4096]{let quote=owner.next_demand(body).unwrap();assert_eq!(owner.next_copy_byte_demand().unwrap(),owner.next_demand(0).unwrap().copy_bytes);assert_eq!(owner.next_capacity_byte_demand(body).unwrap(),quote.capacity_bytes);assert_eq!(owner.next_release_byte_demand().unwrap(),owner.next_demand(0).unwrap().release_bytes);}
   if owner.terminal_is_empty(){break}
@@ -117,4 +120,32 @@ fn controlled_terminal_ticket_has_an_explicit_native_header_release(){
  let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
  let mut o=ControlledRetirement::new(1u8).unwrap();while !o.terminal_is_empty(){stepped(&mut o,g);}
  let t=Box::new(o);assert_eq!(crate::factory_ticket_demands(&t,0).unwrap().release_bytes,size_of_val(t.as_ref()));
+}
+
+#[test]
+fn original_controlled_cold_original_retires_in_one_item_and_releases_exactly_its_quote(){
+ let law:serde_json::Value=serde_json::from_str(fixture_text!("../../🎮️controlled/🧪️tests/🧫️fixtures/❄️cold-root.json")).unwrap();
+ let texts=|count:usize|(0..count).map(|index|{let mut text=String::with_capacity(8+index);text.push_str(law["text"].as_str().unwrap());text}).collect::<Vec<String>>();
+ let wide=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+ let cold=texts(law["coldElements"].as_u64().unwrap() as usize);
+ let quote=cold.retirement_cold_bytes().unwrap();
+ let(mut owner,_)=crate::allocation_testing::observe_retirement_allocations(||ControlledRetirement::new(cold).map_err(|(error,_)|error).unwrap());
+ let(step,heap)=stepped(&mut owner,RetainedCloneGrant{maximum_release_bytes:quote,..wide});
+ assert_eq!(step.progress(),RetainedCloneProgress{copied_items:1,released_bytes:quote,..Default::default()});
+ assert_eq!(heap,(0,quote));
+ assert!(owner.terminal_is_empty());
+ let(_,heap)=crate::allocation_testing::observe_retirement_allocations(||drop(owner));assert_eq!(heap,(0,0));
+ let unfunded=texts(law["coldElements"].as_u64().unwrap() as usize);
+ let mut owner=ControlledRetirement::new(unfunded).map_err(|(error,_)|error).unwrap();
+ assert_eq!(owner.next_demand(4096).unwrap().release_bytes,quote);
+ let(step,heap)=stepped(&mut owner,RetainedCloneGrant{maximum_release_bytes:quote-1,..wide});
+ assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));assert!(!owner.terminal_is_empty());
+ let(step,_)=stepped(&mut owner,RetainedCloneGrant{maximum_release_bytes:quote,..wide});
+ assert_eq!(step.progress().released_bytes,quote);assert!(owner.terminal_is_empty());
+ let warm=texts(law["warmElements"].as_u64().unwrap() as usize);
+ assert_eq!(warm.retirement_cold_bytes(),None);
+ let mut owner=ControlledRetirement::new(warm).map_err(|(error,_)|error).unwrap();
+ let(step,_)=stepped(&mut owner,wide);
+ assert_ne!(step.progress().retained_capacity_bytes,0,"a collection longer than the cold walk takes the ladder");
+ let mut turns=0;while !owner.terminal_is_empty(){turns+=1;assert!(turns<4096);stepped(&mut owner,wide);}
 }

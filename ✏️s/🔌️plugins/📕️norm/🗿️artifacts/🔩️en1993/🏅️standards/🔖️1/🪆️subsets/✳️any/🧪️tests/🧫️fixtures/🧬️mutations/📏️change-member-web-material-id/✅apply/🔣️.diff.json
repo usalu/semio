@@ -42,7 +42,7 @@
           "marginShift": null,
           "strainRateShift": null,
           "coldFormingRadius": null,
-          "webMaterialId": "alt",
+          "webMaterialId": "mat-s355-web",
           "torsionLoad": null,
           "torquePosition": null,
           "warpingSupport": null

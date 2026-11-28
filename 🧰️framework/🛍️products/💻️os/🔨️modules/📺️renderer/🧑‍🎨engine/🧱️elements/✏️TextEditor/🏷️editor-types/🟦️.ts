@@ -47,6 +47,7 @@ export type TextEditorExplicitDraftState = Readonly<{ surfaceId: string; base: s
 export type RetainedTextEditorDraftV1 = { readonly owner: LocalDocumentOwnerV1; readonly key: string; readonly bucket: RetainedTextEditorDraftBucketV1; state: TextEditorExplicitDraftState; attached: boolean; readonly listeners: Set<(state: TextEditorExplicitDraftState) => void> };
 export type RetainedTextEditorDraftBucketV1 = { readonly entries: Map<string, RetainedTextEditorDraftV1>; unsubscribe: () => void };
 export type WasmEditorSurfaceProps = {
+  readonly onAttachFailure?: (error: unknown) => void;
   readonly scene: TextEditorScene;
   readonly controllerId: string;
   readonly surfaceId: string;

@@ -60,7 +60,7 @@
     "plane": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ViewPlane",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Plane",
@@ -73,7 +73,7 @@
     "camera": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ViewCamera",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Camera",
@@ -98,11 +98,21 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Cut height (m, empty = convention)",
+              "de": "Schnitthöhe (m, leer = Vorgabe)"
+            },
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Cut height (m, empty = convention)",
@@ -115,14 +125,17 @@
     "depth": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Depth (m)",
           "de": "Tiefe (m)"
         },
         "group": "value",
-        "order": 70
+        "order": 70,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "crop": {
@@ -140,11 +153,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Crop (empty = none)",
+              "de": "Zuschnitt (leer = keiner)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Crop (empty = none)",
@@ -160,7 +180,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ViewCategory"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Hidden categories",
@@ -185,11 +205,36 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "select",
+            "role": "value",
+            "label": {
+              "en": "Phase filter (empty = all)",
+              "de": "Phasenfilter (leer = alle)"
+            },
+            "options": {
+              "Existing": {
+                "en": "Existing",
+                "de": "Bestand"
+              },
+              "New": {
+                "en": "New",
+                "de": "Neubau"
+              },
+              "Demolished": {
+                "en": "Demolished",
+                "de": "Abbruch"
+              },
+              "Temporary": {
+                "en": "Temporary",
+                "de": "Temporär"
+              }
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "select",
         "role": "value",
         "label": {
           "en": "Phase filter (empty = all)",
@@ -204,14 +249,15 @@
       "minimum": 1,
       "maximum": 10000,
       "x-semio-ui": {
-        "widget": "integer",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Scale 1:n",
           "de": "Massstab 1:n"
         },
         "group": "value",
-        "order": 110
+        "order": 110,
+        "step": 1
       }
     },
     "detail": {
@@ -224,7 +270,21 @@
           "de": "Detailgrad"
         },
         "group": "value",
-        "order": 120
+        "order": 120,
+        "options": {
+          "Coarse": {
+            "en": "Coarse",
+            "de": "Grob"
+          },
+          "Medium": {
+            "en": "Medium",
+            "de": "Mittel"
+          },
+          "Fine": {
+            "en": "Fine",
+            "de": "Fein"
+          }
+        }
       }
     }
   }

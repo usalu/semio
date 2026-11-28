@@ -494,7 +494,7 @@ fn an_inverse_needing_more_parts_than_its_bound_is_refused_not_truncated() {
     let base = DslValue::Object(vec![("words".into(), words)]);
     let patch = SnapshotPatch::Set { path: "/words".into(), value: DslValue::Array(Vec::new()) };
     let error = inverse_snapshot_patches_within(&base, &patch, 160).unwrap_err();
-    assert_eq!(error.code, "snapshot-edit.inverse-limit");
+    assert_eq!(error.code, "stdio.snapshot-edit.inverse-limit");
     assert_eq!(error.outcome_code(), kernel::OutcomeCode::TargetMismatch);
     assert!((5..=6).contains(&inverse_snapshot_patches_within(&base, &patch, 16_384).unwrap().len()));
 }

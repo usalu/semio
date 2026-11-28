@@ -9,5 +9,6 @@
   ],
   "newStep": { "windows": 3, "readsForTheFirstCall": 0 },
   "stepReadsOutsideTheJob": 2,
+  "detachedLoan": { "calls": 20000, "unitCostUs": 1, "maxReads": 400, "maxCallsPastDeadline": 4096 },
   "declaredWork": { "warmCalls": 20000, "unitCostUs": 1, "maxReadsWhileWarm": 400, "readsAfterOneLargeDeclaredUnit": 1 }
 }

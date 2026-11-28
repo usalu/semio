@@ -70,7 +70,8 @@ async fn bad_values_unknown_fields_and_missing_windows_are_refused_with_their_ow
     assert_eq!(code(set(world::WINDOW_KIND_ID, "section_axis", "w", None).0), Some("bim.view.value-invalid".to_string()));
     assert_eq!(code(set(section::WINDOW_KIND_ID, "view", "v-plan-st-ground", None).0), Some("bim.view.view-missing".to_string()), "a plan is no section");
     assert_eq!(code(set(plan::WINDOW_KIND_ID, "projection", "x", None).0), Some("bim.view.field-unknown".to_string()));
-    assert_eq!(code(set("bim-edit-schedule", "view", "v-plan-st-first", None).0), Some("bim.view.window-unsupported".to_string()));
+    assert_eq!(code(set("bim-edit-family", "view", "v-plan-st-first", None).0), Some("bim.view.window-unsupported".to_string()));
+    assert_eq!(code(set("bim-edit-schedule", "view", "v-plan-st-first", None).0), Some("bim.view.field-unknown".to_string()), "a schedule window has view parameters, but not this one");
     let snapshot = demo();
     let mut windowless = BimDispatchCtx::default();
     let refused = run(&snapshot, |doc, cfg| handle(&SetView { field: "view".into(), value: "v-plan-st-first".into(), pressed: None }, doc, cfg, &mut windowless));

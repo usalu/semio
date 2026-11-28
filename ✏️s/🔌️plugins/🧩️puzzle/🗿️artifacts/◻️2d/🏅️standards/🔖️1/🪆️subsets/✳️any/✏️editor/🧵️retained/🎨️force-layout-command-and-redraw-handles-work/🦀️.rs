@@ -3,6 +3,8 @@
 use super::*;
 use semio_framework_job::StepContext;
 
+type Pages = semio_os_kernel::os_store::one_item_publication::ArtifactMutationPages<Puzzle2dMutation>;
+
 //#region 🔖️PlayApp
 //#region 🧵️RetainedCommands
 impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<EditorApp<A>> for Puzzle2dForceLayoutWork {
@@ -228,6 +230,7 @@ struct Puzzle2dRedrawHandlesWorkOwners {
     handle_locations: ScratchHashMap<String, (usize, usize)>,
     angles: std::collections::BTreeMap<(usize, usize), f64>,
     pub mutations: Vec<Puzzle2dMutation>,
+    pub mutation_pages: Option<semio_os_kernel::os_store::one_item_publication::ArtifactMutationPages<Puzzle2dMutation>>,
 }
 
 pub struct Puzzle2dRedrawHandlesWork {
@@ -239,6 +242,9 @@ pub struct Puzzle2dRedrawHandlesWork {
     handle_locations: ScratchHashMap<String, (usize, usize)>,
     angles: std::collections::BTreeMap<(usize, usize), f64>,
     pub mutations: Vec<Puzzle2dMutation>,
+    mutation_pages: Option<semio_os_kernel::os_store::one_item_publication::ArtifactMutationPages<Puzzle2dMutation>>,
+    node_capacity: usize,
+    handle_capacity: usize,
     pub retained_bytes: usize,
     pub(super) close_owners: crate::puzzle_job::WorkClosing<Puzzle2dRedrawHandlesWorkOwners>,
 }
@@ -250,10 +256,13 @@ impl Default for Puzzle2dRedrawHandlesWork {
             node_cursor: 0,
             handle_cursor: 0,
             edge_cursor: 0,
-            shapes: Vec::with_capacity(PUZZLE2D_REDRAW_MAX_NODES),
-            handle_locations: ScratchHashMap::try_with_capacity(PUZZLE2D_REDRAW_MAX_HANDLES).expect("bounded Puzzle2D scratch table allocation"),
+            shapes: Vec::new(),
+            handle_locations: ScratchHashMap::default(),
             angles: std::collections::BTreeMap::new(),
-            mutations: Vec::with_capacity(PUZZLE2D_REDRAW_MAX_HANDLES),
+            mutations: Vec::new(),
+            mutation_pages: None,
+            node_capacity: 0,
+            handle_capacity: 0,
             retained_bytes: 0,
         }
     }
@@ -302,7 +311,7 @@ impl Puzzle2dRedrawHandlesWork {
             return Ok(());
         };
         let object = node.as_object().ok_or_else(|| Fault::from("puzzle2d-redraw-node-not-object"))?;
-        if self.shapes.len() >= PUZZLE2D_REDRAW_MAX_NODES {
+        if self.shapes.len() >= self.node_capacity {
             return Err(Fault::from("puzzle2d-redraw-node-capacity"));
         }
         let visible = semio_os_infinite::board::board_visible_or_true(&semio_os_infinite::board::BoardVisibility {hidden:object.get("hidden").and_then(|v|v.as_bool()),visible:object.get("visible").and_then(|v|v.as_bool()),locked:object.get("locked").and_then(|v|v.as_bool())});
@@ -330,7 +339,7 @@ impl Puzzle2dRedrawHandlesWork {
             return Ok(());
         }
         let Some(handle_id) = handle_object.get("id").and_then(Value::as_str) else { return Ok(()) };
-        if self.handle_locations.len() >= PUZZLE2D_REDRAW_MAX_HANDLES {
+        if self.handle_locations.len() >= self.handle_capacity {
             return Err(Fault::from("puzzle2d-redraw-handle-capacity"));
         }
         self.admit_bytes(handle_id.len())?;
@@ -379,7 +388,15 @@ impl Puzzle2dRedrawHandlesWork {
             return Ok(false);
         }
         self.admit_bytes(node_id.len().saturating_add(next.id.len()))?;
-        self.mutations.push(crate::standards::v1::subsets::any::schema::mutations::replace_node_handle(node_id.into(), next.id.clone(), next));
+        let mutation = crate::standards::v1::subsets::any::schema::mutations::replace_node_handle(node_id.into(), next.id.clone(), next);
+        if let Some(pages) = self.mutation_pages.as_mut() {
+            pages.push(mutation).map_err(|_| Fault::from("puzzle2d-redraw-output-capacity"))?;
+        } else {
+            if self.mutations.len() >= self.mutations.capacity() {
+                return Err(Fault::from("puzzle2d-redraw-output-capacity"));
+            }
+            self.mutations.push(mutation);
+        }
         Ok(false)
     }
 
@@ -419,21 +436,33 @@ impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         if nodes.len() > PUZZLE2D_REDRAW_MAX_NODES || edges > PUZZLE2D_REDRAW_MAX_EDGES || handles > PUZZLE2D_REDRAW_MAX_HANDLES {
             return None;
         }
+        let paged = Pages::needs_pages(handles);
+        let (emit_chunk, pages) = if paged { (Pages::ITEMS_PER_PAGE, Pages::page_count(handles)) } else { (PUZZLE2D_REDRAW_UNITS_PER_STEP, 0) };
         let items = nodes
             .len()
             .checked_add(handles)?
             .div_ceil(PUZZLE2D_REDRAW_UNITS_PER_STEP)
             .checked_add(edges.div_ceil(PUZZLE2D_REDRAW_UNITS_PER_STEP))?
-            .checked_add(handles.div_ceil(PUZZLE2D_REDRAW_UNITS_PER_STEP))?
+            .checked_add(handles.div_ceil(emit_chunk))?
+            .checked_add(pages)?
             .checked_add(PUZZLE2D_REDRAW_STAGE_STEPS)?;
         (items <= crate::retained_command::PUZZLE_COMMAND_WORK_ITEMS).then_some(items.max(1))
     }
 
     fn work_demands(&self, _input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if let Some(demand) = self.mutation_pages.as_ref().and_then(|pages| pages.next_page_demand()) {
+            return Ok(demand);
+        }
         crate::retained_command::step_demands::<EditorApp<A>>(size_of::<Self>())
     }
 
-    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, _cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
+    fn step(&mut self, input: &semio_plugin::retained_command::ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut StepContext<'_>) -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
+        if let Some(pages) = self.mutation_pages.as_mut().filter(|pages| pages.next_page_demand().is_some()) {
+            let progress = pages.admit_page(cx.retained_grant())?;
+            cx.consume_retained(progress)?;
+            cx.consume_fuel(1);
+            return Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle2d-redraw-page", "Preparing handle edit", "Anschlussänderung wird vorbereitet"));
+        }
         let original = (|| -> Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
 
         let original: Result<_, Fault> = (|| {
@@ -461,10 +490,11 @@ impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle2d-redraw-edge", "Resolving handle angle", "Anschlusswinkel wird bestimmt"))
             }
             Puzzle2dRedrawStage::Emit => {
-                for _ in 0..PUZZLE2D_REDRAW_UNITS_PER_STEP {
+                let emit_chunk = if self.mutation_pages.is_some() { Pages::ITEMS_PER_PAGE } else { PUZZLE2D_REDRAW_UNITS_PER_STEP };
+                for _ in 0..emit_chunk {
                     if self.publish_handle_one(nodes)? {
                         let mutations = std::mem::take(&mut self.mutations);
-                        return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }));
+                        return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete(Emit { artifact_mutations: mutations, artifact_mutation_pages: self.mutation_pages.take(), ui_scope: UiDirtyScope::Full, ..Default::default() }));
                     }
                 }
                 Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle2d-redraw-emit", "Publishing handle angle", "Anschlusswinkel wird veröffentlicht"))
@@ -481,7 +511,7 @@ impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
 
     fn begin_close(&mut self) {
         self.stage = Puzzle2dRedrawStage::Closing;
-        self.close_owners.stage(Puzzle2dRedrawHandlesWorkOwners { shapes: std::mem::take(&mut self.shapes), handle_locations: std::mem::take(&mut self.handle_locations), angles: std::mem::take(&mut self.angles), mutations: std::mem::take(&mut self.mutations) });
+        self.close_owners.stage(Puzzle2dRedrawHandlesWorkOwners { shapes: std::mem::take(&mut self.shapes), handle_locations: std::mem::take(&mut self.handle_locations), angles: std::mem::take(&mut self.angles), mutations: std::mem::take(&mut self.mutations), mutation_pages: self.mutation_pages.take() });
     }
 
     fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
@@ -516,17 +546,28 @@ impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
 //#endregion 🔖️PlayApp
 
 impl Puzzle2dRedrawHandlesWork{
- /// 📏️ Every typed buffer and initialized scratch vacancy has a concrete native construction quote.
- pub fn original_birth_demands()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
-  let handle_locations=ScratchHashMap::<String,(usize,usize)>::allocation_demands(PUZZLE2D_REDRAW_MAX_HANDLES)?;
-
-  Ok(semio_framework_value::RetirementDemand{copy_bytes:handle_locations.copy_bytes,capacity_bytes:(PUZZLE2D_REDRAW_MAX_NODES as usize)*size_of::<Option<Puzzle2dRedrawShape>>() + (PUZZLE2D_REDRAW_MAX_HANDLES as usize)*size_of::<Puzzle2dMutation>()+handle_locations.capacity_bytes,depth:1,..Default::default()})
+ /// 🧮️ Counts the nodes and visible-or-hidden handles of `snapshot`, the exact extent one redraw sizes its scratch and output to; zero when the board exceeds the redraw ceilings.
+ pub fn board_extent(snapshot: &Puzzle2dPlaySnapshot) -> (usize, usize) {
+  let Some(nodes) = snapshot.value().get("nodes").and_then(Value::as_array) else { return (0, 0) };
+  let handles = nodes.iter().filter_map(|node| node.get("handles")).filter_map(Value::as_array).map(Vec::len).sum::<usize>();
+  if nodes.len() > PUZZLE2D_REDRAW_MAX_NODES || handles > PUZZLE2D_REDRAW_MAX_HANDLES { return (0, 0) }
+  (nodes.len(), handles)
+ }
+ /// 📏️ Every typed buffer and initialized scratch vacancy has a concrete native construction quote sized to the board; the mutation output is one exact vector up to a page and a page directory beyond it.
+ pub fn original_birth_demands((nodes, handles): (usize, usize))->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+  let handle_locations=ScratchHashMap::<String,(usize,usize)>::allocation_demands(handles)?;
+  let mutation_bytes=if Pages::needs_pages(handles){Pages::directory_demand(handles).capacity_bytes}else{handles*size_of::<Puzzle2dMutation>()};
+  Ok(semio_framework_value::RetirementDemand{copy_bytes:handle_locations.copy_bytes,capacity_bytes:nodes*size_of::<Option<Puzzle2dRedrawShape>>() + mutation_bytes+handle_locations.capacity_bytes,depth:1,..Default::default()})
  }
  /// 🏭️ The initiating original scope authorizes the whole workspace before any backing is born.
- pub fn from_original_construction(scope:&mut semio_framework_action_bus::OriginalToolConstructionScope<'_>)->Result<(Self,semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>{
-  scope.admit_owner(Self::original_birth_demands()?)?;let work=Self::default();let handle_locations=work.handle_locations.allocation_progress();
-
-  let progress=semio_framework_value::RetainedCloneProgress{copied_bytes:handle_locations.copied_bytes,retained_capacity_bytes:work.shapes.capacity()*size_of::<Option<Puzzle2dRedrawShape>>() + work.mutations.capacity()*size_of::<Puzzle2dMutation>() + handle_locations.retained_capacity_bytes,..Default::default()};Ok((work,progress))
+ pub fn from_original_construction((nodes, handles): (usize, usize), scope:&mut semio_framework_action_bus::OriginalToolConstructionScope<'_>)->Result<(Self,semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>{
+  scope.admit_owner(Self::original_birth_demands((nodes, handles))?)?;
+  let refused=|what:&'static str|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed,what);
+  let mut work=Self{node_capacity:nodes,handle_capacity:handles,..Self::default()};
+  work.shapes.try_reserve_exact(nodes).map_err(|_|refused("original Puzzle2D redraw shape allocation was refused"))?;
+  work.handle_locations=ScratchHashMap::try_with_capacity(handles)?;
+  let handle_locations=work.handle_locations.allocation_progress();
+  let mutation_bytes=if Pages::needs_pages(handles){let pages=Pages::new(handles)?;let bytes=pages.directory_bytes();work.mutation_pages=Some(pages);bytes}else{work.mutations.try_reserve_exact(handles).map_err(|_|refused("original Puzzle2D redraw mutation allocation was refused"))?;work.mutations.capacity()*size_of::<Puzzle2dMutation>()};
+  let progress=semio_framework_value::RetainedCloneProgress{copied_bytes:handle_locations.copied_bytes,retained_capacity_bytes:work.shapes.capacity()*size_of::<Option<Puzzle2dRedrawShape>>() + mutation_bytes + handle_locations.retained_capacity_bytes,..Default::default()};Ok((work,progress))
  }
 }
-

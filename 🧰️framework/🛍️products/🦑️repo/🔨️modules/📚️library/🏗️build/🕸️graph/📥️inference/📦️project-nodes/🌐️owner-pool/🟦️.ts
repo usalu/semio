@@ -89,6 +89,10 @@ export const ownerPoolRepublishV1=(input:Readonly<{published:number|undefined;co
  * @see ./🧪️tests/🔔️keep-alive/🟦️.ts */
 export const ownerPoolKeepAliveV1=(input:Readonly<{published:number|undefined;sinceMs:number}>,policy:typeof P=P):boolean=>input.published!==undefined&&input.sinceMs>=policy.republishKeepAliveMilliseconds;
 
+/** ⏳️ How long a reader waits before it offers a wave again after `failures` transient refusals in a row (a breaker that is open, a full store, a pointer that did not answer): `faultRetryMilliseconds` after the first, doubled after each further one, never more than `faultRetryMaximumMilliseconds`; none before a first refusal. A success resets the count, so a fleet that comes back is offered the wave within one delay and a fleet that stays away is asked ever more rarely.
+ * @see ./🧪️tests/🧯️backoff/🟦️.ts */
+export const ownerPoolRetryDelayV1=(failures:number,policy:typeof P=P):number=>failures<=0?0:Math.min(policy.faultRetryMaximumMilliseconds,policy.faultRetryMilliseconds*2**Math.min(failures-1,16));
+
 /** 💤️ Why a pool that holds waves works none: the key of the schema's `Status.reason`, `null` when it works or nothing needs saying. A target of the capacity gate that says why (waiting, yielding) is passed through while it holds the pool where it is or below (a target above the children that run is a pool that is starting, whatever bound the gate names); no wave at all is `no-wave`; waves that are all declined or of another revision are `no-current-wave`; waves that rest are `waves-done`, waves the children could not open `waves-backoff`; open waves with a target of zero children are `nothing-fits`.
  * @see ./🧪️tests/🌊️early-wave/🟦️.ts */
 export function ownerPoolWhyIdleV1(input:Readonly<{waves:readonly Readonly<{state:string;backoffUntil:number;acceptable:boolean}>[];open:number;children:number;targetChildren:number;targetReason:string|null;now:number}>):string|null{
@@ -167,6 +171,13 @@ export async function readOwnerPoolV1(client:GraphFleetClientV1,id:string):Promi
   return parsed.version===1&&parsed.id===id?{head:parsed,session,units:JSON.parse(Buffer.from(units).toString("utf8")) as OwnerPoolUnitV1[]}:undefined;
  }catch{return undefined;}
 }
+
+/** 🔌️ Where the supervisor reads the waves from, the only seam between it and the fleet cache: the pointer, the manifest of one wave and how long the cache's circuit breaker stays open; the cache is the one production wiring ({@link ownerPoolWaveSourceV1}), a test brings the waves from memory.
+ * @see ./🧪️tests/🟦️.ts */
+export type OwnerPoolWaveSourceV1=Readonly<{pointer(now:()=>number):Promise<OwnerPoolPointerV1|undefined|"fault">;manifest(id:string):Promise<OwnerPoolManifestV1|undefined>;breakerRemainingMilliseconds?():number}>;
+
+/** 🚰️ The wave source of the fleet cache: the pointer and the manifests it holds. */
+export const ownerPoolWaveSourceV1=(client:GraphFleetClientV1):OwnerPoolWaveSourceV1=>({pointer:now=>readOwnerPoolPointerV1(client,now),manifest:id=>readOwnerPoolV1(client,id),breakerRemainingMilliseconds:()=>client.breakerRemainingMilliseconds?.()??0});
 
 /** 🌱️ A deterministic 32 bit number from a text: the first eight hex digits of its digest. */
 export const ownerPoolSeedV1=(text:string)=>parseInt(sha(text).slice(0,8),16)>>>0;

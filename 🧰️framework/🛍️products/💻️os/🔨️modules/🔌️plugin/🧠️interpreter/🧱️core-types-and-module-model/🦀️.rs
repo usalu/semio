@@ -3,11 +3,11 @@
 use super::*;
 
 //#region 🧬️CoreTypes
-pub(super) const WASM_PAGE_BYTES: usize = 65_536;
+pub const WASM_PAGE_BYTES: usize = 65_536;
 
-pub(super) const CHECKPOINT_MAGIC: &[u8; 8] = b"SEMIOWCP";
+pub const CHECKPOINT_MAGIC: &[u8; 8] = b"SEMIOWCP";
 
-pub(super) const CHECKPOINT_VERSION: u8 = 1;
+pub const CHECKPOINT_VERSION: u8 = 1;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HostCall {
@@ -64,26 +64,26 @@ pub enum ExportKind {
 //#region 📦️ModuleModel
 #[derive(Clone, Debug)]
 pub struct CoreModule {
-    pub(super) bytes_fingerprint: u64,
-    pub(super) types: Vec<FunctionType>,
-    pub(super) functions: Vec<FunctionDecl>,
-    pub(super) tables: Vec<TableLimits>,
-    pub(super) memories: Vec<MemoryLimits>,
-    pub(super) globals: Vec<GlobalDecl>,
-    pub(super) exports: BTreeMap<String, ExportKind>,
-    pub(super) start: Option<u32>,
-    pub(super) elements: Vec<ElementDecl>,
-    pub(super) data: Vec<DataDecl>,
+    pub bytes_fingerprint: u64,
+    pub types: Vec<FunctionType>,
+    pub functions: Vec<FunctionDecl>,
+    pub tables: Vec<TableLimits>,
+    pub memories: Vec<MemoryLimits>,
+    pub globals: Vec<GlobalDecl>,
+    pub exports: BTreeMap<String, ExportKind>,
+    pub start: Option<u32>,
+    pub elements: Vec<ElementDecl>,
+    pub data: Vec<DataDecl>,
 }
 
 #[derive(Clone, Debug)]
-pub(super) enum FunctionDecl {
+pub enum FunctionDecl {
     Import { module: String, name: String, type_index: u32 },
-    Defined { type_index: u32, locals: Vec<ValueType>, body: Arc<[u8]>, controls: Arc<BTreeMap<usize, ControlBounds>> },
+    Defined { type_index: u32, locals: Vec<ValueType>, body: Arc<[u8]>, controls: Arc<ControlTable> },
 }
 
 impl FunctionDecl {
-    pub(super) fn type_index(&self) -> u32 {
+    pub fn type_index(&self) -> u32 {
         match self {
             Self::Import { type_index, .. } | Self::Defined { type_index, .. } => *type_index,
         }
@@ -91,46 +91,62 @@ impl FunctionDecl {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct GlobalDecl {
-    pub(super) value_type: ValueType,
-    pub(super) mutable: bool,
-    pub(super) initializer: ConstExpr,
+pub struct GlobalDecl {
+    pub value_type: ValueType,
+    pub mutable: bool,
+    pub initializer: ConstExpr,
 }
 
 #[derive(Clone, Debug)]
-pub(super) enum ConstExpr {
+pub enum ConstExpr {
     Value(Value),
     Global(u32),
     RefFunction(u32),
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct ElementDecl {
-    pub(super) mode: SegmentMode,
-    pub(super) table: u32,
-    pub(super) offset: Option<ConstExpr>,
-    pub(super) values: Vec<Option<u32>>,
+pub struct ElementDecl {
+    pub mode: SegmentMode,
+    pub table: u32,
+    pub offset: Option<ConstExpr>,
+    pub values: Vec<Option<u32>>,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct DataDecl {
-    pub(super) mode: SegmentMode,
-    pub(super) memory: u32,
-    pub(super) offset: Option<ConstExpr>,
-    pub(super) bytes: Vec<u8>,
+pub struct DataDecl {
+    pub mode: SegmentMode,
+    pub memory: u32,
+    pub offset: Option<ConstExpr>,
+    pub bytes: Vec<u8>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum SegmentMode {
+pub enum SegmentMode {
     Active,
     Passive,
     Declarative,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct ControlBounds {
-    pub(super) else_pc: Option<usize>,
-    pub(super) end_pc: usize,
+pub struct ControlBounds {
+    pub else_pc: Option<usize>,
+    pub end_pc: usize,
+}
+
+/// 🗂️ Structured instruction bounds sorted by pc, found by binary search.
+#[derive(Clone, Debug)]
+pub struct ControlTable(Vec<(usize, ControlBounds)>);
+
+impl ControlTable {
+    pub fn get(&self, pc: &usize) -> Option<&ControlBounds> {
+        self.0.binary_search_by_key(pc, |(start, _)| *start).ok().map(|index| &self.0[index].1)
+    }
+}
+
+impl From<BTreeMap<usize, ControlBounds>> for ControlTable {
+    fn from(controls: BTreeMap<usize, ControlBounds>) -> Self {
+        Self(controls.into_iter().collect())
+    }
 }
 
 impl CoreModule {

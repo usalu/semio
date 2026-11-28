@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "law": "A cold owner quotes exactly the heap bytes its drop releases: the sum of the String capacities it holds, plus the inline size of every Box it owns; a collection of drop-owning elements is cold only while it is at most coldElementScan elements long.",
+  "row": { "id": "puzzle-object-7", "label": "capsule", "origin": [1.5, -2.0, 0.25], "tag": ["north", 3] },
+  "rename": { "id": "puzzle-object-7", "to": "puzzle-object-8" },
+  "emptyLabelBytes": 0,
+  "coldRelease": true,
+  "coldElementScan": 16,
+  "coldFields": 2,
+  "collectionOfOwners": ["a", "b"]
+}

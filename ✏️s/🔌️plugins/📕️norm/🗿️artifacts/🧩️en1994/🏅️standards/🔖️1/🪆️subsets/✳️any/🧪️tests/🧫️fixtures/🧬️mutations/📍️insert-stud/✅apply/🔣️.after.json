@@ -72,6 +72,76 @@
           "xM": 0.0
         }
       ]
+    },
+    {
+      "id": "beam-B1",
+      "spanM": 6.0,
+      "spacingM": 3.0,
+      "support": "simplySupported",
+      "construction": "propped",
+      "steel": {
+        "designation": "自製\u0000",
+        "heightM": 0.3,
+        "widthM": 0.2,
+        "twM": 0.01,
+        "tfM": 0.02,
+        "aM2": 0.012,
+        "wPlYM3": 0.0009,
+        "iYM4": 0.0002,
+        "aVM2": 0.003,
+        "rM": 0.0
+      },
+      "slabThicknessM": 0.12,
+      "concreteFCkPa": 30000000.0,
+      "concreteECmPa": 33000000000.0,
+      "sheeting": {
+        "profile": "trapezoidal",
+        "heightM": 0.06,
+        "ribWidthM": 0.15,
+        "thicknessM": 0.001,
+        "ribsParallelToBeam": true
+      },
+      "transverseAsM2PerM": 0.0005,
+      "ltbLengthM": 3.0,
+      "asHoggingM2PerM": 0.0004,
+      "barSpacingM": 0.15,
+      "wkLimitM": 0.0003,
+      "nCycles": 2000000.0,
+      "adjacentSpanM": 0.0,
+      "patchBearingLengthM": 0.1,
+      "bridgeLanes": 0,
+      "crackedLengthFraction": 0.15,
+      "studTransverseSpacingM": 0.0,
+      "studEdgeDistanceM": 0.0,
+      "transverseAsTopM2PerM": 0.0,
+      "endPlateWidthM": 0.0,
+      "endPlateHeightM": 0.0,
+      "endZoneLengthM": 0.0,
+      "reinforcementProduct": "hotRolled",
+      "actions": [
+        {
+          "id": "duplicate",
+          "kind": "permanent",
+          "category": "任意\u0000",
+          "stage": "composite",
+          "qAreaPa": 2000.0,
+          "fKN": 5000.0,
+          "deltaSigmaKPa": 1000000.0,
+          "deltaTauKPa": 2000000.0,
+          "xM": 0.0
+        },
+        {
+          "id": "duplicate-2",
+          "kind": "permanent",
+          "category": "",
+          "stage": "composite",
+          "qAreaPa": 0.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        }
+      ]
     }
   ],
   "columns": [

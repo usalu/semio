@@ -6,7 +6,8 @@ import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {retainRemovedLaneV1} from "../📤️retention/🟦️.ts";
 import {nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeImageCommitmentRequestCostBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
-import {ensureLaneImageV1,laneImagePathV1,laneImagePortsV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1} from "./🧩️image/🟦️.ts";
+import {ensureLaneImageV1,laneImagePathV1,laneImagePortsV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1} from "./🧩️image/🟦️.ts";
+import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
 import {crateKeyV1,enterLaneV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,removeLaneV1,type LaneOwnerV1} from "../🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
@@ -142,7 +143,13 @@ export async function admitNewLaneV1(root:string,id:string,ports:LaneImagePortsV
 }
 
 /** 📣️ What the pool tells its caller, to be rendered in the caller's language. */
-export type PoolReportV1=(kind:"overflow"|"trimmed"|"poolBusy"|"poolSameCrates"|"poolAdmitted"|"poolCannotHold"|"productLaneHeld"|"productLaneQueued"|"productLaneWaiting"|"retentionConflict",parameters:Readonly<Record<string,string|number>>)=>void;
+export type PoolReportV1=(kind:"laneUnitsPruned"|"overflow"|"trimmed"|"poolBusy"|"poolSameCrates"|"poolAdmitted"|"poolCannotHold"|"productLaneHeld"|"productLaneQueued"|"productLaneWaiting"|"retentionConflict",parameters:Readonly<Record<string,string|number>>)=>void;
+/** 🪓️ Prunes the superseded build units of a lane that is about to be entered (see `pruneLaneUnitsV1`); a failure of the pruning never fails the acquisition, a cancellation does.
+ * @see ../../🧹️gc/🪦️lane-units/🟦️.ts */
+export async function pruneLaneUnitsBeforeBuildV1(root:string,id:string,signal?:AbortSignal,report?:PoolReportV1):Promise<void>{
+ try{await pruneLaneUnitsV1(root,id,{...signal===undefined?{}:{signal},...report===undefined?{}:{report}});}catch(error){signal?.throwIfAborted();}
+}
+
 /** 🎒️ A lane taken from the pool: its directories, how it was chosen and the release that frees it. */
 export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"lru"|"new";release():void}>;
 
@@ -152,7 +159,9 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{crates:r
  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),now=options.now??Date.now;
  mkdirSync(join(root,layout.lanes),{recursive:true});
  const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,key);
- if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);await retireIdleLaneImagesV1(root,lanePorts,now());await retireClampedLaneImagesV1(root,lanePorts,now());}catch{}
+ if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);}catch{}
+ if(lanePorts!==undefined)try{await reclaimLeakedLaneImagesV1(root,lanePorts,now());}catch{}
+ if(lanePorts!==undefined)try{await retireIdleLaneImagesV1(root,lanePorts,now());await retireClampedLaneImagesV1(root,lanePorts,now());}catch{}
  let poll=rules.pollMilliseconds,reported=false;
  for(;;){
   options.signal?.throwIfAborted();
@@ -167,7 +176,7 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{crates:r
   }
   const id=choice.id??"p"+randomBytes(3).toString("hex"),claim=tryClaimV1(locks,"lane-"+id);
   if(!claim)return undefined;
-  let entered:ReturnType<typeof enterLaneV1>;try{if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),crateKey:key}}});const image=await ensureLaneImageV1(root,id,lanePorts);if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused")process.stderr.write(`[lane] image of lane ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"} / Image der Spur ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"}\n`);entered=enterLaneV1(root,id,request.owner,request.crates,request.flavour);}catch(error){claim.release();throw error;}
+  let entered:ReturnType<typeof enterLaneV1>;try{if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),crateKey:key}}});const image=await ensureLaneImageV1(root,id,lanePorts);if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused")process.stderr.write(`[lane] image of lane ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"} / Image der Spur ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"}\n`);await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);entered=enterLaneV1(root,id,request.owner,request.crates,request.flavour);}catch(error){claim.release();throw error;}
   if(choice.kind==="new"&&lanes.filter(lane=>lane.held!==true).length>=bounds.maximumLanes)options.report?.("overflow",{busy:lanes.filter(lane=>lane.claimed).length,total:lanes.filter(lane=>lane.held!==true).length,lane:id});
   try{const trimmed=trimPoolV1(root,bounds,now(),options.report,{requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}});if(trimmed.removed>0)options.report?.("trimmed",{count:readPoolV1(root,now()).length,quotaMib:Math.round(bounds.quotaBytes/1048576),removed:trimmed.removed});}catch{}
   return Object.freeze({paths:entered.paths,choice:choice.kind,release(){try{entered.release();}finally{claim.release();}}});

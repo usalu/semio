@@ -1,10 +1,11 @@
 /** ⚖️ Laws of every Play interaction matrix: the matrix meets its schema, it has exactly one mount file and exactly one file per row (so a suite spreads rows over machines one file at a time), every file declares the row it names, and no row file locates anything by CSS or XPath. */
 import {readdirSync,readFileSync} from "node:fs";
 import {join} from "node:path";
+import {fileURLToPath} from "node:url";
 import {describe,expect,test} from "bun:test";
 import {parseMatrixV1} from "../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
 
-const root=new URL("..",import.meta.url).pathname,matrices=readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&!entry.name.includes("laws")&&!entry.name.includes("texts")).map(entry=>entry.name);
+const root=fileURLToPath(new URL("..",import.meta.url)),matrices=readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&!entry.name.includes("laws")&&!entry.name.includes("texts")).map(entry=>entry.name);
 
 describe("play interaction matrices",()=>{
  test("at least one matrix exists",()=>{expect(matrices.length).toBeGreaterThan(0);});

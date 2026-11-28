@@ -283,6 +283,14 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn config_spec() -> ConfigSpec {
         ConfigSpec::default()
     }
+    /// 📋️ The media type this viewer's `copy` writes onto the workspace clipboard; `None` (the default) makes `copy` complete with the empty emission. A viewer never cuts or pastes, so it declares no other clipboard hook.
+    fn clipboard_media_type() -> Option<MediaType> {
+        None
+    }
+    /// 🌆️ Builds the `ClipboardFragment` of the framework interaction selection — read-only, so it never emits a document mutation.
+    fn copy_fragment(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+        Err(ClipboardError::EmptySelection)
+    }
     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }

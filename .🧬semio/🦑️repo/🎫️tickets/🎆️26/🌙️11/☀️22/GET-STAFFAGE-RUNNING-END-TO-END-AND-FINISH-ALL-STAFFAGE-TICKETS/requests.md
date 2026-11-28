@@ -1216,3 +1216,7 @@ CX-JSON changed the shared GLB writer (compact: shared buffer views, glTF defaul
 CL-T5 rewrote horse-chestnut at 2026-11-28 00:14:28
 
 CL-T5 rewrote sweetgum at 2026-11-28 01:18:19
+
+CL-T5 rewrote small-leaved-lime at 2026-11-28 02:15:23
+
+CL-T6 rewrote english-oak at 2026-11-28 02:16:15

@@ -51,7 +51,8 @@ impl CommandBatchDriver {
                 });
             }
             CommandIngressStatus::PageAccepted(cursor) | CommandIngressStatus::Backpressure(cursor) => (cursor, CursorShape::Page),
-            CommandIngressStatus::CommandPending(cursor) | CommandIngressStatus::CommandComplete(cursor) => (cursor, CursorShape::Terminal),
+            CommandIngressStatus::CommandPending(cursor) => (cursor, CursorShape::Pending),
+            CommandIngressStatus::CommandComplete(cursor) => (cursor, CursorShape::Terminal),
             CommandIngressStatus::Fault { cursor, .. } => (cursor, CursorShape::Fault),
         };
         self.validate_cursor(cursor, shape)?;
@@ -184,6 +185,9 @@ impl CommandBatchDriver {
     /// the same number in both shapes, and a fault's cursor is accepted at either end of that range —
     /// a fault must attribute itself to its owner, never be replaced by a cursor complaint that hides
     /// the guest's own message (ticket 26/09/18 slice A2).
+    /// `CommandPending` names either end too: the held page (`page_index`, an owner still working on a
+    /// page it has not accepted yet, as `command_ingress_while_owned` reports it) or the terminal (every
+    /// page accepted, the command still running). Both only make the host wait and release nothing.
     fn validate_cursor(&self, cursor: &CommandPageCursor, shape: CursorShape) -> Result<(), semio_framework_diagnostic::Fault> {
         let Some(command) = self.batch.commands.front() else {
             return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-owner-missing"), "ingress status has no exact host owner"));
@@ -192,7 +196,7 @@ impl CommandBatchDriver {
         let page_index_matches = match shape {
             CursorShape::Page => cursor.page_index == self.page_index,
             CursorShape::Terminal => cursor.page_index == terminal_page_index,
-            CursorShape::Fault => cursor.page_index == self.page_index || cursor.page_index == terminal_page_index,
+            CursorShape::Pending | CursorShape::Fault => cursor.page_index == self.page_index || cursor.page_index == terminal_page_index,
         };
         let mismatch = if cursor.owner != self.owner {
             Some(("owner", u64::from(cursor.owner), self.owner))

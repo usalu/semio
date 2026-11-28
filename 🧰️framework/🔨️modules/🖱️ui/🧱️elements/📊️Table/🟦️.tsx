@@ -59,6 +59,39 @@ export function tableSortAriaV1(columnId: string, sortColumn: string | undefined
   return sortDirection === "desc" ? "descending" : "ascending";
 }
 
+/** 👥️ One peer's mark on a table row: whose it is, whether it is a selection or a hover, the CSS colour of the peer and the localized sentence a screen reader speaks. */
+export interface TablePeerMark {
+  readonly actor: string;
+  readonly label: string;
+  readonly kind: "selection" | "hover";
+  readonly color: string;
+  readonly description: string;
+}
+
+/** 👥️ The row attributes that carry peer marks: a distinct inset bar per mark (width, hover style and colour read from the `--peer-mark-*` theme variables), the marks as data attributes and their descriptions as the row's `aria-description`; nothing for an unmarked row. */
+export function tablePeerMarkRowPropsV1(marks: readonly TablePeerMark[] | undefined): Record<string, unknown> {
+  if (marks === undefined || marks.length === 0) return {};
+  return {
+    "data-peer-marks": marks.map((mark) => `${mark.kind}:${mark.actor}`).join(" "),
+    "aria-description": marks.map((mark) => mark.description).join(", "),
+    style: { boxShadow: marks.map((mark, index) => `inset calc(var(--peer-mark-width, 1) * ${(index + 1) * 3}px) 0 0 0 ${mark.color}`).join(", ") },
+  };
+}
+
+/** 👥️ The visible peer badges of a row (initials in the peer colour, dashed outline for a hover); hidden from assistive tech because the row itself speaks the marks. */
+function TablePeerBadges({ marks }: { readonly marks: readonly TablePeerMark[] | undefined }) {
+  if (marks === undefined || marks.length === 0) return null;
+  return (
+    <span aria-hidden="true" data-slot="table-peer-badges" className="pointer-events-none flex shrink-0 items-center gap-px">
+      {marks.map((mark) => (
+        <span key={`${mark.kind}:${mark.actor}`} data-peer-badge={mark.kind} data-peer-actor={mark.actor} className="rounded-sm px-1 text-[0.625rem] leading-4 text-white" style={{ background: mark.color, outline: mark.kind === "hover" ? "1px dashed currentColor" : undefined, opacity: mark.kind === "hover" ? "var(--peer-mark-hover-opacity, 0.7)" : 1 }}>
+          {mark.label.slice(0, 2).toUpperCase()}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * 🗺️ Configuration interface for a table column definition.
  **/
@@ -137,9 +170,12 @@ export interface TableProps<T = unknown> {
   /** 🧲️ Native (cross-window) HTML5 drag attributes for a row — for `declarativeTreeDragController`-style dataTransfer drags; independent of {@link TableProps.dragDrop}'s dnd-kit reordering. */
   rowDragProps?: (row: T, index: number) => React.HTMLAttributes<HTMLTableRowElement>;
   wrapperComponent?: React.ComponentType<{ children: React.ReactNode }>;
+  /** 👥️ The peers' marks on one row, from the presence roster; unmarked rows return nothing. */
+  rowPeerMarks?: (rowId: string) => readonly TablePeerMark[];
 }
 
 interface TableDraggableRowProps<T> {
+  peerMarks?: readonly TablePeerMark[];
   row: T;
   rowId: string;
   index: number;
@@ -158,6 +194,7 @@ interface TableDraggableRowProps<T> {
 
 /** 🖱 Native HTML5 table-row drag that honors the UI driver (handle vs surface). */
 function TableHtml5DragRow<T>({
+  peerMarks,
   row,
   rowId,
   index,
@@ -173,6 +210,7 @@ function TableHtml5DragRow<T>({
   onRowMouseEnter,
   onRowMouseLeave,
 }: {
+  readonly peerMarks?: readonly TablePeerMark[];
   readonly row: T;
   readonly rowId: string;
   readonly index: number;
@@ -209,6 +247,7 @@ function TableHtml5DragRow<T>({
       {...tableBandBorder}
       data-shared-border-interactive={onRowClick ? "" : undefined}
       data-active={isSelected ? "true" : undefined}
+      {...tablePeerMarkRowPropsV1(peerMarks)}
       {...dragSourceAttributes(isDragging)}
       {...restDragProps}
       onDragStart={(event) => {
@@ -237,6 +276,7 @@ function TableHtml5DragRow<T>({
             {wantsDrag && !driverSurfaceDrag && columnIndex === 0 ? (
               <DragHandle labelId="ui.tree.drag.transfer" iconKind="move" onPointerDown={arm} onClick={(event) => event.stopPropagation()} />
             ) : null}
+            {columnIndex === 0 ? <TablePeerBadges marks={peerMarks} /> : null}
             {column.accessor(row)}
             {onRowContextMenu !== undefined && columnIndex === visibleColumns.length - 1 ? <ContextMenuTriggerButton className="ml-auto" resolveTarget={(button) => button.closest("tr")} /> : null}
           </div>
@@ -246,7 +286,7 @@ function TableHtml5DragRow<T>({
   );
 }
 
-function TableDraggableRow<T>({ row, rowId, index, isSelected, customRowClassName, activeId, rowHeightClass, visibleColumns, dragDrop, onRowClick, onRowContextMenu, onRowDoubleClick, onRowMouseEnter, onRowMouseLeave }: TableDraggableRowProps<T>) {
+function TableDraggableRow<T>({ peerMarks, row, rowId, index, isSelected, customRowClassName, activeId, rowHeightClass, visibleColumns, dragDrop, onRowClick, onRowContextMenu, onRowDoubleClick, onRowMouseEnter, onRowMouseLeave }: TableDraggableRowProps<T>) {
   const driverSurfaceDrag = useUiDriverDragSurface();
   const canDragRow = !dragDrop?.canDrag || dragDrop.canDrag(rowId);
   const {
@@ -279,6 +319,7 @@ function TableDraggableRow<T>({ row, rowId, index, isSelected, customRowClassNam
       {...tableBandBorder}
       data-shared-border-interactive={onRowClick ? "" : undefined}
       data-active={isSelected ? "true" : undefined}
+      {...tablePeerMarkRowPropsV1(peerMarks)}
       {...(canDragRow && driverSurfaceDrag ? { ...attributes, ...listeners } : canDragRow ? { ...attributes } : {})}
       onClick={(e) => {
         if (e.detail >= 2) {
@@ -302,6 +343,7 @@ function TableDraggableRow<T>({ row, rowId, index, isSelected, customRowClassNam
             {canDragRow && !driverSurfaceDrag && columnIndex === 0 ? (
               <DragHandle labelId="ui.tree.drag.sort" attributes={attributes} listeners={listeners} onClick={(event) => event.stopPropagation()} />
             ) : null}
+            {columnIndex === 0 ? <TablePeerBadges marks={peerMarks} /> : null}
             {column.accessor(row)}
             {onRowContextMenu !== undefined && columnIndex === visibleColumns.length - 1 ? <ContextMenuTriggerButton className="ml-auto" resolveTarget={(button) => button.closest("tr")} /> : null}
           </div>
@@ -344,6 +386,7 @@ const Table = <T,>({
   dragDrop,
   rowDragProps,
   wrapperComponent: WrapperComponent,
+  rowPeerMarks,
 }: TableProps<T>) => {
   const noDataLabel = useLabel("ui.common.noData");
   const resolvedEmptyMessage = emptyMessage ?? noDataLabel;
@@ -494,6 +537,7 @@ const Table = <T,>({
                       index={index}
                       isSelected={isSelected}
                       customRowClassName={customRowClassName}
+                      peerMarks={rowPeerMarks?.(rowId)}
                       activeId={activeId}
                       rowHeightClass={rowHeightClass}
                       visibleColumns={visibleColumns}
@@ -517,6 +561,7 @@ const Table = <T,>({
                     index={index}
                     isSelected={isSelected}
                     customRowClassName={customRowClassName}
+                    peerMarks={rowPeerMarks?.(rowId)}
                     isDragging={isDragging}
                     rowHeightClass={rowHeightClass}
                     visibleColumns={visibleColumns}

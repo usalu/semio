@@ -149,6 +149,14 @@ fn severity_key(severity: Severity) -> &'static str {
 pub fn category_label<'a>(labels: &'a BimLabels, category: &'a str) -> &'a str {
     match category {
         "annotation" => labels.diag_cat_annotation.as_str(),
+        "classification" => labels.diag_cat_classification.as_str(),
+        "column" => labels.diag_cat_column.as_str(),
+        "component" => labels.diag_cat_component.as_str(),
+        "energy" => labels.diag_cat_energy.as_str(),
+        "family" => labels.diag_cat_family.as_str(),
+        "inference" => labels.diag_cat_inference.as_str(),
+        "mep" => labels.diag_cat_mep.as_str(),
+        "property" => labels.diag_cat_property.as_str(),
         "ceiling" => labels.diag_cat_ceiling.as_str(),
         "clash" => labels.diag_cat_clash.as_str(),
         "curtain-wall" => labels.diag_cat_curtain_wall.as_str(),

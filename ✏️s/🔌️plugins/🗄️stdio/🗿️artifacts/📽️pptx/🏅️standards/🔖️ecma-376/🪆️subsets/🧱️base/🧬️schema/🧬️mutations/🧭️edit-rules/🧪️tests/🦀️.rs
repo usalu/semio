@@ -56,7 +56,7 @@ fn a_child_removal_replaces_the_parent_and_an_unchanged_edit_publishes_nothing()
 fn a_package_pointer_has_no_kind_and_is_refused() {
     let base = demo_fixture();
     let event = SnapshotEditEvent::RemoveValue { path: "/opc/parts/0".into() };
-    assert_eq!(EDIT_RULES.resolve::<PptxSnapshot, PptxMutation>(&base, &event).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<PptxSnapshot, PptxMutation>(&base, &event).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]

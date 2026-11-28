@@ -415,18 +415,23 @@ export async function takePollV1({ queue, attempt, arrived, stop, signal, hot, h
 /** 📊️ What the adopt and poll path of a read did, by outcome, so that a read that adopts few records of a fleet that stored many says where the others went: the owners the fleet listed, the looks (by the lane that asked: the adopt loop, the look before a local inference, the pass), what each look answered (fetched, present, stale by the kind of its first failing row, incomplete, missed, faulted), the listed owners it did not look at because they were inferring here, the waits of looks at the memory gate and the owners inferred here although listed. An owner counts once as listed and once as skipped; every look counts.
  * @see ./🧪️tests/📊️adopt-counters */
 export function createAdoptCountersV1() {
-  const lookupFaults = Object.fromEntries(LOOKUP_FAULT_KEYS_V1.map(key => [key, 0]));
+  const lookupFaults = Object.fromEntries(LOOKUP_FAULT_KEYS_V1.map(key => [key, 0])), faultedOwners = new Map();
   let cancelled = 0;
   const addFault = key => { lookupFaults[key] = Math.min(Number.MAX_SAFE_INTEGER, lookupFaults[key] + 1); };
   const listed = new Set(), skipped = new Set(), staleKinds = new Map(), sum = { looks: 0, adoptLooks: 0, inferLooks: 0, passLooks: 0, fetched: 0, present: 0, stale: 0, incomplete: 0, miss: 0, fault: 0, gateWaits: 0, gateMilliseconds: 0, inferredListed: 0 };
   const lookups = () => Object.freeze({ misses: Math.min(Number.MAX_SAFE_INTEGER, sum.miss), cancelled, faults: Object.freeze({ ...lookupFaults }) });
+  const faulted = () => Object.freeze({ total: faultedOwners.size, first: Object.freeze([...faultedOwners.values()].slice(0, TAKE_POLICY_V1.faultedOwnersMaximum)) });
   const counts = () => Object.freeze({ listed: listed.size, ...sum, adopted: sum.fetched + sum.present, skippedInferring: skipped.size, gateSeconds: Math.round(sum.gateMilliseconds / 1000), staleKinds: Object.freeze(Object.fromEntries([...staleKinds].sort())) });
   return Object.freeze({
     list(names) { for (const name of names) listed.add(name); },
     look(lane) { sum.looks++; if (lane === "adopt") sum.adoptLooks++; else if (lane === "infer") sum.inferLooks++; else sum.passLooks++; },
-    outcome(outcome, reason) {
+    outcome(outcome, reason, subject) {
       if (outcome === "cancelled") { cancelled = Math.min(Number.MAX_SAFE_INTEGER, cancelled + 1); return; }
-      if (outcome === "fault") addFault(typeof reason === "string" && Object.hasOwn(lookupFaults, reason) ? reason : "unknown");
+      if (outcome === "fault") {
+        const key = typeof reason === "string" && Object.hasOwn(lookupFaults, reason) ? reason : "unknown";
+        addFault(key);
+        if (typeof subject?.owner === "string" && !faultedOwners.has(subject.owner)) faultedOwners.set(subject.owner, Object.freeze({ owner: subject.owner, reason: key, ...key === "other" ? { code: subject.code ?? "", message: subject.message ?? "" } : {} }));
+      }
       if (["fetched", "present", "stale", "incomplete", "miss", "fault"].includes(outcome)) sum[outcome]++;
     },
     staleRow(kind) { const key = typeof kind === "string" && kind !== "" ? kind : "unnamed"; staleKinds.set(key, (staleKinds.get(key) ?? 0) + 1); },
@@ -435,10 +440,11 @@ export function createAdoptCountersV1() {
     inferredListed() { sum.inferredListed++; },
     counts,
     lookups,
+    faulted,
     line(language) {
-      const row = counts(), { faults } = lookups();
+      const row = counts(), { faults } = lookups(), texts = TEXTS[language === "de" ? "de" : "en"], { total, first } = faulted();
       const tally = counts => Object.entries(counts).filter(([, count]) => count > 0).map(([kind, count]) => kind + " " + count).join(", ") || "-";
-      return fill(TEXTS[language === "de" ? "de" : "en"].adopt, { ...row, staleKinds: tally(row.staleKinds), faultKinds: tally(faults), cancelled });
+      return fill(texts.adopt, { ...row, staleKinds: tally(row.staleKinds), faultKinds: tally(faults), faultOwners: total === 0 ? "" : fill(texts.faultOwners, { count: first.length, total, owners: first.map(faultedOwnerTextV1).join(", ") }), cancelled });
     },
   });
 }
@@ -449,12 +455,32 @@ export function staleRowEventV1(name, source, row, ledger) {
   return Object.freeze({ owner: name, source, kind: row.kind, path: row.path, ...(row.fact === undefined ? {} : { fact: row.fact }), recorded: row.recorded ?? "-", current: row.current ?? "-", ...(row.why === undefined ? {} : { why: row.why }), text: Object.freeze({ en: ledger.staleRowLine("en", name, row), de: ledger.staleRowLine("de", name, row) }) });
 }
 
-/** 🩺️ Counts one unsuccessful look and lets the take pass move on when the exchange is already unavailable. */
-export function recordTakeLookFailureV1(error, counters, cancelled) {
+/** 🏷️ The sentence part of one faulted owner: its name and reason, and for `other` the code and the head of the message. */
+const faultedOwnerTextV1 = row => row.owner + " (" + row.reason + (row.reason === "other" ? " " + row.code + (row.message === "" ? "" : ": " + row.message) : "") + ")";
+
+/** 🏷️ The typed reason of a failure of one look that is not a take miss, as the schema `LookupFaultCounts` lists it: the farm refusing the look, a deferred owner, a store that changed, else `other` (kept with its code and the head of its message). */
+export function lookFaultReasonV1(error) {
+  if (error?.code === "graph.farm-job-failed") return "farm-job";
+  if (error?.code === "BUILD_OWNER_DEFERRED") return "owner-deferred";
+  if (error?.code === "BUILD_STORE_CHANGED" || error?.storeChanged === true) return "store-changed";
+  return "other";
+}
+
+/** 🏷️ The owner, the code and the head of the message (one line, bounded) that name a faulted look. */
+function lookFaultSubjectV1(error, owner) {
+  const code = typeof error?.code === "string" && error.code !== "" ? error.code : typeof error?.name === "string" && error.name !== "" ? error.name : typeof error;
+  const text = typeof error?.message === "string" ? error.message : typeof error === "string" ? error : "";
+  return { owner, code: code.slice(0, 80), message: text.replace(/\s+/gu, " ").trim().slice(0, TAKE_POLICY_V1.faultMessageCharacters) };
+}
+
+/** 🩺️ Counts one unsuccessful look by a typed reason (see {@link lookFaultReasonV1}), names its owner, and lets the take pass move on when the exchange is already unavailable.
+ * @see ./🧪️tests/📊️adopt-counters */
+export function recordTakeLookFailureV1(error, counters, cancelled, owner) {
   if (cancelled) { counters.outcome("cancelled"); return "miss"; }
-  if (error?.code !== "BUILD_TAKE_MISS") { counters.outcome("fault"); return "miss"; }
+  if (error?.code !== "BUILD_TAKE_MISS") { counters.outcome("fault", lookFaultReasonV1(error), lookFaultSubjectV1(error, owner)); return "miss"; }
   const seen = error.outcome, result = seen === "fetched" ? "stale" : seen === "fault" ? "fault" : "miss";
-  counters.outcome(seen === "incomplete" ? "incomplete" : error.lookupFault !== undefined ? "fault" : result, error.lookupFault);
+  const faulted = seen !== "incomplete" && (error.lookupFault !== undefined || result === "fault");
+  counters.outcome(seen === "incomplete" ? "incomplete" : faulted ? "fault" : result, faulted ? error.lookupFault ?? "other" : undefined, faulted ? lookFaultSubjectV1(error, owner) : undefined);
   return seen === "fault" && error.lookupFault === "unavailable" ? "miss" : result;
 }
 

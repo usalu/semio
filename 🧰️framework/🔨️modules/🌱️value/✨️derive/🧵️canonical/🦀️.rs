@@ -150,6 +150,13 @@ pub(super) fn expand(input:&DeriveInput)->syn::Result<proc_macro2::TokenStream>{
             }else{roles(named_roles(&data.fields,&attrs,Some(&quote!(self)),&owner)?,&owner)}
         }
         Data::Enum(data)if data.variants.is_empty()=>(quote!(match *self{}),quote!(match *self{}),quote!(match *self{})),
+        Data::Enum(data)if attrs.grouped=>{
+            let groups=grouped_variants(data)?;
+            let nodes=groups.iter().map(|(name,_)|quote!(Self::#name(group)=>#owner::ArtifactCanonicalJsonTree::canonical_tree_node(group)));
+            let children=groups.iter().map(|(name,_)|quote!(Self::#name(group)=>#owner::ArtifactCanonicalJsonTree::canonical_tree_child(group,ordinal)));
+            let keys=groups.iter().map(|(name,_)|quote!(Self::#name(group)=>#owner::ArtifactCanonicalJsonTree::canonical_tree_key(group,ordinal)));
+            (quote!(match self{#(#nodes),*}),quote!(match self{#(#children),*}),quote!(match self{#(#keys),*}))
+        }
         Data::Enum(data)=>{
             let mut nodes=Vec::new();let mut children=Vec::new();let mut keys=Vec::new();
             for variant in &data.variants {

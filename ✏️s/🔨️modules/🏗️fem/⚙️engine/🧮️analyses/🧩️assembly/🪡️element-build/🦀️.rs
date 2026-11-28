@@ -137,6 +137,7 @@ impl<'model> AssemblyJob<'model> {
                 resume_target: 0,
                 merge_scan_partition: 0,
                 merge_candidate: None,
+                symmetric: false,
             },
             close_lane: 0,
             model_close: AnalysisModelCloseCursor::default(),
@@ -172,8 +173,8 @@ impl<'model> AssemblyJob<'model> {
             stage: self.state.stage,
             completed_elements: self.state.element_cursor,
             total_elements: self.state.total_elements,
-            full_triplets: self.state.partitions.iter().map(|partition| partition.full.len()).sum(),
-            free_triplets: self.state.partitions.iter().map(|partition| partition.free.len()).sum(),
+            full_triplets: self.state.partitions.iter().map(|partition| partition.full.len()).sum::<usize>().max(self.state.merged_full.len()),
+            free_triplets: self.state.partitions.iter().map(|partition| partition.free.len()).sum::<usize>().max(self.state.merged_free.len()),
             assembled_element_ids: (self.state.preview_cursor..self.state.element_cursor).filter_map(|index| self.model.element(index)).map(|element| element.id().to_string()).collect(),
         }
     }
@@ -576,11 +577,23 @@ impl<'model> AssemblyJob<'model> {
     }
 
     pub(super) fn assemble_cell(&mut self) -> Result<(), FemError> {
+        let symmetric = self.state.symmetric;
         let pending = self.state.pending.as_mut().ok_or(FemError::Singular)?;
         if pending.side == 0 {
             pending.complete = true;
             self.state.element_cursor += 1;
             return Ok(());
+        }
+        let cells = pending.side * pending.side;
+        if symmetric {
+            while pending.cell_cursor < cells && (pending.stiffness[pending.cell_cursor] == 0.0 || pending.indices_new[pending.cell_cursor / pending.side] > pending.indices_new[pending.cell_cursor % pending.side]) {
+                pending.cell_cursor += 1;
+            }
+            if pending.cell_cursor == cells {
+                self.state.element_cursor += 1;
+                pending.complete = true;
+                return Ok(());
+            }
         }
         let local_row = pending.cell_cursor / pending.side;
         let local_col = pending.cell_cursor % pending.side;
@@ -591,8 +604,7 @@ impl<'model> AssemblyJob<'model> {
             let sequence = ((pending.element_index as u64) << 32) | pending.cell_cursor as u64;
             let partition = pending.element_index.checked_rem(self.state.partitions.len()).ok_or(FemError::EmptyModel)?;
             let full = SparseTriplet { sequence, row: new_row as u32, col: new_col as u32, value };
-            let free =
-                if let (Some(compact_row), Some(compact_col)) = (self.plan.compact_of_new[new_row], self.plan.compact_of_new[new_col]) { Some(SparseTriplet { sequence, row: compact_row as u32, col: compact_col as u32, value }) } else { None };
+            let free = if symmetric { None } else if let (Some(compact_row), Some(compact_col)) = (self.plan.compact_of_new[new_row], self.plan.compact_of_new[new_col]) { Some(SparseTriplet { sequence, row: compact_row as u32, col: compact_col as u32, value }) } else { None };
             let owner = &mut self.state.partitions[partition];
             if !owner.full.has_reserved_slot() || free.is_some() && !owner.free.has_reserved_slot() {
                 return Err(FemError::Singular);
@@ -603,7 +615,7 @@ impl<'model> AssemblyJob<'model> {
             }
         }
         pending.cell_cursor += 1;
-        if pending.cell_cursor == pending.side * pending.side {
+        if pending.cell_cursor == cells {
             self.state.element_cursor += 1;
             pending.complete = true;
         }

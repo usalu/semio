@@ -141,7 +141,11 @@ pub fn railing_geometry(railing: &Railing, own: &StoreyLevel) -> RailingGeometry
     }
     let mut infill_mesh = TriMesh::new();
     if let Infill::Glass { thickness } | Infill::Panel { thickness } = railing.infill {
-        let (inset, foot) = (extents_of(&railing.post_profile).0 / 2.0, base_z + INFILL_FOOT);
+        let across = match &railing.post_profile {
+            semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Profile::Circle { diameter } => *diameter,
+            other => extents_of(other).0,
+        };
+        let (inset, foot) = (across / 2.0, base_z + INFILL_FOOT);
         for bay in &bays {
             let reach = bay.start.distance(bay.end) - 2.0 * inset;
             if reach > 1e-9 && underside - foot > 1e-9 {

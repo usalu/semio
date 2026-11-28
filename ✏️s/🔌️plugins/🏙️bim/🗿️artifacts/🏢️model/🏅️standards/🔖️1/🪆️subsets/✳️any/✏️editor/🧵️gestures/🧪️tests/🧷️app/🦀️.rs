@@ -9,7 +9,7 @@ const WINDOW: &str = "bim-plan";
 fn on_a_big_stack<F: std::future::Future<Output = ()>>(test: impl FnOnce() -> F + Send + 'static) {
     std::thread::Builder::new()
         .name("bim-gesture-app".into())
-        .stack_size(std::env::var("BIM_STACK_MB").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(8) * 1024 * 1024)
+        .stack_size(std::env::var("BIM_STACK_MB").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(32) * 1024 * 1024)
         .spawn(move || {
             let mut future = std::pin::pin!(test());
             let mut context = std::task::Context::from_waker(std::task::Waker::noop());

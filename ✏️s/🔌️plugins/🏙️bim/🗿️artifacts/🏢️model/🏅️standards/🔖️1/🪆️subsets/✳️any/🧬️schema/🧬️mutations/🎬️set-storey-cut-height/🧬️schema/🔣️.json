@@ -40,11 +40,21 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Plan cut height (m, empty = default 1.2 m)",
+              "de": "Schnitthöhe im Grundriss (m, leer = Standard 1,2 m)"
+            },
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Plan cut height (m, empty = default 1.2 m)",

@@ -352,17 +352,43 @@ fn sample_curve_segment(curve: &Curve3, t0: f64, t1: f64, samples: usize) -> Vec
     (0..n).map(|i| curve.eval(t0 + (t1 - t0) * (i as f64) / ((n - 1) as f64))).collect()
 }
 
+/// 📦 Points whose box bounds the curve segment `t0..t1` conservatively: both ends, plus for circles and ellipses the exact world-axis extremes inside the range (a few chord samples miss the bulge of a full circle), plus a dense chord sampling for splines.
+// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+fn curve_segment_bound_points(curve: &Curve3, t0: f64, t1: f64) -> Vec<Pnt3> {
+    let mut points = vec![curve.eval(t0), curve.eval(t1)];
+    let (lo, hi) = (t0.min(t1), t0.max(t1));
+    let (frame, major, minor) = match curve {
+        Curve3::Line { .. } => return points,
+        Curve3::Nurbs { .. } => {
+            points.extend(sample_curve_segment(curve, t0, t1, 16));
+            return points;
+        }
+        Curve3::Circle { frame, radius } => (frame, *radius, *radius),
+        Curve3::Ellipse { frame, major_radius, minor_radius } => (frame, *major_radius, *minor_radius),
+    };
+    let (x_axis, y_axis) = ([frame.x.x, frame.x.y, frame.x.z], [frame.y.x, frame.y.y, frame.y.z]);
+    for axis in 0..3 {
+        let (cos_part, sin_part) = (x_axis[axis] * major, y_axis[axis] * minor);
+        if cos_part.abs() + sin_part.abs() < 1e-300 {
+            continue;
+        }
+        let base = sin_part.atan2(cos_part);
+        let first = ((lo - base) / std::f64::consts::PI).ceil() as i64;
+        let last = ((hi - base) / std::f64::consts::PI).floor() as i64;
+        for k in first..=last.min(first + 4) {
+            points.push(curve.eval(base + k as f64 * std::f64::consts::PI));
+        }
+    }
+    points
+}
+
 /// 📦 Conservative world-space AABB for one edge's used curve segment.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn edge_aabb(body: &Body, edge: EdgeId) -> Result<Aabb, KernelError> {
     let edge_rec = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity(edge.to_string()))?;
     let curve = body.curves3.get(edge_rec.curve).ok_or_else(|| KernelError::MissingEntity(format!("curve-{}", edge_rec.curve)))?;
     let (t0, t1) = edge_rec.range;
-    let sample_count = match curve {
-        Curve3::Line { .. } => 2,
-        _ => 12,
-    };
-    let points = sample_curve_segment(curve, t0, t1, sample_count);
+    let points = curve_segment_bound_points(curve, t0, t1);
     let Some(first) = points.first() else {
         return Err(KernelError::Operation("edge produced no samples".into()));
     };
@@ -395,7 +421,7 @@ pub fn face_aabb(body: &Body, face: FaceId) -> Result<Aabb, KernelError> {
         vertices.push(v1.position);
         let curve = body.curves3.get(edge_rec.curve).ok_or_else(|| KernelError::MissingEntity(format!("curve-{}", edge_rec.curve)))?;
         let (t0, t1) = edge_rec.range;
-        vertices.extend(sample_curve_segment(curve, t0, t1, 4));
+        vertices.extend(curve_segment_bound_points(curve, t0, t1));
     }
     if let Some(face_ent) = body.faces.get(face) {
         if let Some(surface) = body.surfaces.get(face_ent.surface) {

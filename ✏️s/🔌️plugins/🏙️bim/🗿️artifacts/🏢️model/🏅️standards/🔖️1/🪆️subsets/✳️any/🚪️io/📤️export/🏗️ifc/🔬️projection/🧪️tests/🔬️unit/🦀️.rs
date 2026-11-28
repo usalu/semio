@@ -149,7 +149,8 @@ fn the_report_counts_the_coverings_and_measures_only_the_flat_ceilings_with_stra
     use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::ceilings;
     let report = projection(&ceilings());
     assert_eq!((report.counts["IfcCovering"], report.counts["IfcCoveringType"]), (4, 3));
-    assert_eq!(report.containment["st-ground"], ["c-curved", "c-diagonal-slope", "c-holed", "c-sloped"]);
+    assert_eq!(report.containment["st-ground"], ["c-holed", "c-sloped"]);
+    assert_eq!(report.containment["st-first"], ["c-curved", "c-diagonal-slope"]);
     assert_eq!(report.volumes.keys().collect::<Vec<_>>(), ["c-holed"], "the sloped ceilings are breps and the curved one is tessellated by the kernel");
     assert!((report.volumes["c-holed"] - (24.0 - 1.0) * 0.0625).abs() < 1e-9, "the net area of the outline less its hole times the layer thickness");
 }

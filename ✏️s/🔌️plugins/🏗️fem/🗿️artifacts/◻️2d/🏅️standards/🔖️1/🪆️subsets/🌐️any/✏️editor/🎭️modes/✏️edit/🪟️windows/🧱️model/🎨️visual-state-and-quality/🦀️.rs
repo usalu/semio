@@ -69,6 +69,7 @@ pub enum FemVisualState {
     SolvingConverged,
     ValidatedFinal,
     FaultedCancelled,
+    Cancelled,
 }
 
 impl FemVisualState {
@@ -82,6 +83,7 @@ impl FemVisualState {
             Self::SolvingConverged => "solving-converged",
             Self::ValidatedFinal => "validated-final",
             Self::FaultedCancelled => "faulted-cancelled-last-valid",
+            Self::Cancelled => "cancelled-superseded",
         }
     }
 }

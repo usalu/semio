@@ -70,6 +70,8 @@ impl ClaimRetirement{
 
 impl RetireOwned for PublicationClaimHandle {
  type RetirementCursor=ClaimRetirement;
+ fn retirement_cold_bytes(&self)->Option<usize>{if self.is_claimed()||Arc::weak_count(&self.inner)!=0{return None}let others=Arc::strong_count(&self.inner)-1-usize::from(self.has_returned_alias());Some(if others>0{0}else{Self::frame_bytes()})}
+ fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}self.drain_returned_alias();Ok(match self.return_original(){Some(original)=>{drop(original);Self::frame_bytes()},None=>0})}
  fn retirement_seed(self)->ClaimRetirement{ClaimRetirement{source:Some(self)}}
  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ClaimRetirement>())}
  fn controlled_retirement_supported()->bool{true}

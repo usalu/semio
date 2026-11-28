@@ -111,6 +111,8 @@ fault_notices! {
     "bim.family.axis-unknown" => fault_family_axis_unknown;
     "bim.family.axis-unavailable" => fault_family_axis_unavailable;
     "bim.create.component-family-missing" => fault_create_component_family_missing;
+    "bim.create.member-missing" => fault_create_member_missing;
+    "bim.create.load-case-missing" => fault_create_load_case_missing;
     "bim.place.family-unavailable" => fault_place_family_unavailable;
     "bim.override.component-missing" => fault_override_component_missing;
     "bim.override.parameter-missing" => fault_override_parameter_missing;

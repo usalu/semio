@@ -1,5 +1,5 @@
 import {spawn} from "node:child_process";
-import {constants,copyFileSync,cpSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,symlinkSync,writeFileSync} from "node:fs";
+import {constants,copyFileSync,cpSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync} from "node:fs";
 import {dirname,isAbsolute,join,normalize,relative,resolve} from "node:path";
 import {readTypecheckPolicyV1,resolveTypecheckPathsV1,renderTypecheckResultV1,runTypecheckV1,typecheckCacheDirectoryV1,typecheckImportersV1,type TypecheckPolicyV1} from "../../🔬️typecheck/🟦️.ts";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -7,11 +7,12 @@ import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦�
 import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
 /** 🚦️ The checks of a landing in the order they run. */
-export type LandGateIdV1="debug-lines"|"dangling-imports"|"typecheck"|"rust"|"suite-law"|"tests"|"bench";
+export type LandGateIdV1="debug-lines"|"dangling-imports"|"limits"|"typecheck"|"rust"|"suite-law"|"tests"|"bench";
 /** 🧾️ The verdict of one check. */
 export type LandGateRowV1=Readonly<{id:LandGateIdV1;status:"passed"|"failed"|"skipped";seconds:number;detail:readonly string[]}>;
-/** 🧪️ The outcome of a test run: the lines to show and, per failing file, a signature of its failure (timings and roots removed) used to tell a pre-existing failure from a new one. */
-export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly Readonly<{file:string;signature:string;bound?:boolean}>[]}>;
+/** 🧪️ The outcome of a test run: the lines to show and, per failing file, the names of its failing tests (empty when the file failed without naming one, then `detail` holds the tail of its output). `bound` marks a failure caused by the live workspace binding of the file. */
+export type LandTestFailureV1=Readonly<{file:string;names:readonly string[];detail:string;bound?:boolean}>;
+export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly LandTestFailureV1[]}>;
 
 /** 🔌️ The seams of the checks; tests replace them, the defaults run the real tools against the overlay. */
 export type LandGatePortsV1=Readonly<{
@@ -28,7 +29,7 @@ const REGEX_PRECEDERS=new Set([..."(,=:[!&|?{};+-*%<>~^","return","typeof","case
 type TokenV1=readonly ["str"|"word"|"punct"|"num",string];
 const isWordStart=(c:string):boolean=>/[\p{L}_$]/u.test(c)||c.charCodeAt(0)>127,isWordPart=(c:string):boolean=>/[\p{L}\p{N}_$]/u.test(c)||c.charCodeAt(0)>127;
 
-/** 🔤️ Tokenizes a TypeScript or JavaScript source into words, punctuation and string literals; comments, template text and regular expressions are skipped, so fixtures and `toContain("import …")` never count as imports. */
+/** 🔤️ Tokenizes a TypeScript or JavaScript source into words, punctuation and string literals (a template literal without substitutions is a string literal, so `import(`../x.ts`)` is seen); comments, template text with substitutions and regular expressions are skipped, so fixtures and `toContain("import …")` never count as imports. */
 export function landScanV1(text:string):readonly TokenV1[]{
  const n=text.length,out:TokenV1[]=[],braces:string[]=[];let i=0;
  const template=(resume=false):"expr"|undefined=>{
@@ -43,7 +44,7 @@ export function landScanV1(text:string):readonly TokenV1[]{
   else if(text.startsWith("//",i)){const j=text.indexOf("\n",i);i=j<0?n:j;}
   else if(text.startsWith("/*",i)){const j=text.indexOf("*/",i+2);i=j<0?n:j+2;}
   else if(c==="\""||c==="'"){let j=i+1;while(j<n&&text[j]!==c&&text[j]!=="\n")j+=text[j]==="\\"?2:1;out.push(["str",decode(text.slice(i+1,j))]);i=j+1;}
-  else if(c==="`"){if(template()==="expr")out.push(["punct","${"]);}
+  else if(c==="`"){const begin=i+1;if(template()==="expr")out.push(["punct","${"]);else if(text[i-1]==="`"&&i-1>=begin)out.push(["str",decode(text.slice(begin,i-1))]);}
   else if(c==="{"){braces.push("b");out.push(["punct",c]);i++;}
   else if(c==="}"){if(braces.length&&braces.pop()==="t"){out.push(["punct","}"]);i++;if(template(true)==="expr")out.push(["punct","${"]);}else{out.push(["punct",c]);i++;}}
   else if(c==="/"&&regexAllowed()){let j=i+1,inClass=false;while(j<n&&text[j]!=="\n"){if(text[j]==="\\"){j+=2;continue;}if(text[j]==="[")inClass=true;else if(text[j]==="]")inClass=false;else if(text[j]==="/"&&!inClass)break;j++;}i=j+1;while(i<n&&/\p{L}/u.test(text[i]!))i++;out.push(["num","regex"]);}
@@ -106,7 +107,7 @@ export async function landCloneTreeV1(source:string,target:string,signal?:AbortS
 /** 🗂️ The folder of the scratch overlay of one lane below the short overlay base: stable per checkout and lane so the compiler's incremental state survives between runs. */
 export const landOverlayRootV1=(overlayBase:string,lane:string):string=>join(overlayBase,lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"")||"lane");
 
-/** 🔗️ Binds the dependencies of an overlay to the overlay itself: `node_modules` becomes a real folder (an unmanaged namespace, which the launcher accepts for any root, where a link to the managed generation names only the live checkout as its Source) whose entries are the links of the live generation, except the workspace packages, which point to their folder inside the overlay, so a module imported by package name is the overlay's copy and never the live one. */
+/** 🔗️ Binds the dependencies of an overlay to the overlay itself: `node_modules` becomes a real folder (an unmanaged namespace, which the launcher accepts for any root, where a link to the managed generation names only the live checkout as its Source) whose entries are the links of the live generation, except the workspace packages, which point to their folder inside the overlay, so a module imported by package name is the overlay's copy and never the live one; a link already at `node_modules` (a cloned one, or one a dependency install made) is replaced and never followed, because a write through it would rewrite the links of the generation the live checkout shares. */
 export function landBindDependenciesV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
  const realRoot=realpathSync(root),source=realpathSync(join(root,"node_modules")),target=join(overlay,"node_modules"),inside=(path:string):string|undefined=>{
   for(const name of limits.overlay.roots){const folder=join(realRoot,name),offset=relative(folder,path);if(offset===""||(!offset.startsWith("..")&&!isAbsolute(offset))){const mapped=join(overlay,name,offset);if(existsSync(mapped))return mapped;}}
@@ -114,6 +115,7 @@ export function landBindDependenciesV1(root:string,overlay:string,limits:LandPol
  },bind=(from:string,to:string):void=>{
   const real=realpathSync(from);symlinkSync(inside(real)??real,to,"junction");
  };
+ if(lstatSync(target,{throwIfNoEntry:false})?.isSymbolicLink())unlinkSync(target);
  mkdirSync(target,{recursive:true});
  for(const entry of readdirSync(source,{withFileTypes:true})){
   const from=join(source,entry.name),to=join(target,entry.name);
@@ -133,8 +135,9 @@ export function landMirrorDirectoriesV1(source:string,target:string,depth:number
  }
 }
 
-/** 📜️ Gives every top-level folder of the live tree that the overlay does not hold (other Cargo workspaces and packages outside the cloned roots) its own manifests and locks, so a law that reads `<folder>/Cargo.toml` finds the same file as on the live tree; the folders stay otherwise empty. */
+/** 📜️ Gives every top-level folder of the live tree that the overlay does not hold (other Cargo workspaces and packages outside the cloned roots) its own manifests and locks, and every project manifest the owner registry of the root names inside such a folder, so a law that reads `<folder>/Cargo.toml` or a declared owner finds the same file as on the live tree; the folders stay otherwise empty. */
 export function landManifestFoldersV1(root:string,overlay:string,limits:LandPolicyV1=readLandPolicyV1()):void{
+ const held=new Set(readdirSync(overlay));
  for(const entry of readdirSync(root,{withFileTypes:true})){
   if(!entry.isDirectory()||existsSync(join(overlay,entry.name))||limits.refusedSegments.includes(entry.name))continue;
   const files=limits.overlay.manifestFiles.filter(name=>existsSync(join(root,entry.name,name)));
@@ -142,6 +145,28 @@ export function landManifestFoldersV1(root:string,overlay:string,limits:LandPoli
   mkdirSync(join(overlay,entry.name));
   for(const name of files)copyFileSync(join(root,entry.name,name),join(overlay,entry.name,name),constants.COPYFILE_FICLONE);
  }
+ let owners:readonly {readonly manifest?:string}[]=[];
+ try{owners=JSON.parse(readFileSync(join(root,limits.overlay.ownerRegistry),"utf8")).owners??[];}catch{}
+ for(const owner of owners){
+  const manifest=owner.manifest??"",top=manifest.split("/")[0]??"";
+  if(!manifest.includes("/")||held.has(top)||limits.refusedSegments.includes(top)||manifest.split("/").includes("..")||!existsSync(join(root,manifest))||existsSync(join(overlay,manifest)))continue;
+  mkdirSync(dirname(join(overlay,manifest)),{recursive:true});
+  copyFileSync(join(root,manifest),join(overlay,manifest),constants.COPYFILE_FICLONE);
+ }
+}
+
+/** 🔗️ Links what an overlay (or a source snapshot) shares with the live tree: the root files it lacks, the dependency folder bound to the overlay, the mirrored cache folders, the heavy members of the Rust roots and the other declared links; whatever already exists is kept, so the call is repeatable. */
+export async function landLinkWorkspaceV1(root:string,overlay:string,clone:(source:string,target:string,signal?:AbortSignal)=>Promise<void>=landCloneTreeV1,signal?:AbortSignal,limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
+ const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
+ for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
+ for(const name of limits.overlay.links)if(existsSync(join(root,name))&&!existsSync(join(overlay,name))){
+  if(name==="node_modules")landBindDependenciesV1(root,overlay,limits);
+  else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!);
+  else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory()){mkdirSync(join(overlay,name));for(const child of readdirSync(join(root,name))){const from=join(realpathSync(join(root,name)),child);if(limits.overlay.heavyMembers.includes(child))symlinkSync(from,join(overlay,name,child),"junction");else if(statSync(from).isDirectory())await clone(from,join(overlay,name,child),signal);else copyFileSync(from,join(overlay,name,child),constants.COPYFILE_FICLONE);}}
+  else symlinkSync(realpathSync(join(root,name)),join(overlay,name),"junction");
+ }
+ landManifestFoldersV1(root,overlay,limits);
+ for(const name of limits.overlay.rustRoots)if(existsSync(join(overlay,name))&&existsSync(join(root,name)))for(const child of limits.overlay.heavyMembers)if(existsSync(join(root,name,child))&&!existsSync(join(overlay,name,child)))symlinkSync(join(realpathSync(join(root,name)),child),join(overlay,name,child),"junction");
 }
 
 /** 🧱️ Builds the scratch overlay of the live tree (a Rust root that is not staged is a real folder: its small members are cloned, its heavy members linked, because the source capture refuses a symbolic link inside it): the clone of the declared roots (and the top folder of every staged path), the root files, the dependency links, then the staged writes and deletes. The live tree is only read. */
@@ -158,15 +183,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
   if(existsSync(source)&&statSync(source).isDirectory())await clone(source,join(overlay,name),ports.signal);
   else if(existsSync(source))copyFileSync(source,join(overlay,name));
  }
- const rootFiles=limits.overlay.rootFiles.includes("*")?readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isFile()).map(entry=>entry.name):limits.overlay.rootFiles;
- for(const name of rootFiles)if(existsSync(join(root,name))&&!existsSync(join(overlay,name)))copyFileSync(join(root,name),join(overlay,name),constants.COPYFILE_FICLONE);
- for(const name of limits.overlay.links)if(existsSync(join(root,name))&&!existsSync(join(overlay,name))){
-  if(name==="node_modules")landBindDependenciesV1(root,overlay,limits);
-  else if((limits.overlay.mirrors as Record<string,number>)[name]!==undefined)landMirrorDirectoriesV1(realpathSync(join(root,name)),join(overlay,name),(limits.overlay.mirrors as Record<string,number>)[name]!);
-  else if(limits.overlay.rustRoots.includes(name)&&statSync(join(root,name)).isDirectory()){mkdirSync(join(overlay,name));for(const child of readdirSync(join(root,name))){const from=join(realpathSync(join(root,name)),child);if(limits.overlay.heavyMembers.includes(child))symlinkSync(from,join(overlay,name,child),"junction");else if(statSync(from).isDirectory())await clone(from,join(overlay,name,child),ports.signal);else copyFileSync(from,join(overlay,name,child),constants.COPYFILE_FICLONE);}}
-  else symlinkSync(realpathSync(join(root,name)),join(overlay,name),"junction");
- }
- landManifestFoldersV1(root,overlay,limits);
+ await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits);
  for(const entry of changeset.entries){
   const path=resolve(overlay,entry.path);
   if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
@@ -252,13 +269,9 @@ export const landRustV1:NonNullable<LandGatePortsV1["rust"]>=async request=>{
  return {passed,lines};
 };
 
-/** ✍️ A signature of a failure text: the names of the failing tests when the runner printed them, else the text with the roots replaced by `<root>`, timings removed and whitespace folded. */
-export function landFailureSignatureV1(text:string,roots:readonly string[]):string{
- let value=text;
- for(const root of roots)value=value.split(root).join("<root>");
- const failed=[...value.matchAll(/\(fail\) ([^\n|[]*)/gu)].map(match=>match[1]!.trim()).sort();
- if(failed.length)return "failed: "+[...new Set(failed)].join("; ");
- return value.replace(/\[(?:script|budget)\][^\n|]*/gu,"").replace(/\[\d+(?:\.\d+)?m?s\]/gu,"").replace(/\b\d+(?:\.\d+)? ?(?:ms|s)\b/gu,"<t>").replace(/\s+/gu," ").trim().slice(0,600);
+/** 🧾️ The names of the failing tests in a runner output: every `(fail) <name>` line, timing removed, each name once, sorted. */
+export function landFailedTestNamesV1(output:string):readonly string[]{
+ return Object.freeze([...new Set([...output.matchAll(/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/gmu)].map(match=>match[1]!.trim()).filter(Boolean))].sort());
 }
 
 /** ⚙️ The default test run: `repo test-file --json` over the files, in the overlay, with the checkout-test offload switched off (a worker would run the live copy of the files, not the overlay). */
@@ -269,25 +282,28 @@ export const landTestsV1:NonNullable<LandGatePortsV1["tests"]>=async request=>{
  let code:number;
  try{code=await runTestFileCliV1(real,["--json","--",...request.files],{...process.env,...policy.gates.offloadEnvironment},line=>out.push(line),{directory:real});}
  finally{if(saved===undefined)delete process.env[name];else process.env[name]=saved;}
- const lines:string[]=[],failures:{file:string;signature:string;bound?:boolean}[]=[];
+ const lines:string[]=[],failures:LandTestFailureV1[]=[];
  try{
   const result=JSON.parse(out.join("\n")) as {files:readonly {file:string;status:string;error?:string;tail?:string}[]};
-  for(const row of result.files)if(row.status!=="passed"){lines.push(row.file+": "+row.status+" "+(row.error??"")+" "+(row.tail??"").split("\n").slice(-6).join(" | "));{const output=(row.error??"")+(row.tail??"");failures.push({file:row.file,signature:landFailureSignatureV1(output,[request.overlay,real]),bound:policy.gates.workspaceBound.some(marker=>output.includes(marker))});}}
+  for(const row of result.files)if(row.status!=="passed"){
+   const output=(row.error??"")+"\n"+(row.tail??""),detail=row.status+" "+output.split("\n").filter(Boolean).slice(-6).join(" | ");
+   lines.push(row.file+": "+detail);
+   failures.push({file:row.file,names:landFailedTestNamesV1(output),detail,bound:policy.gates.workspaceBound.some(marker=>output.includes(marker))});
+  }
  }catch{lines.push(...out.slice(-6));}
- return {passed:code===0,lines,failures};
+ return {passed:code===0&&failures.length===0,lines,failures};
 };
 
 /** 🚦️ Runs the checks of a landing against the overlay and returns one verdict per check; a check with nothing to look at is skipped, never passed. */
 export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;cacheDirectory:string;changeset:LandChangesetV1;language:LandLanguageV1;bench:boolean}>,ports:LandGatePortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<readonly LandGateRowV1[]>{
  const now=ports.now??Date.now,notice=ports.notice??(()=>{}),rows:LandGateRowV1[]=[],language=input.language,text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),cut=(lines:readonly string[])=>lines.slice(0,20).map(line=>line.slice(0,limits.limits.diagnosticCharacters));
- const baseline=async(files:readonly string[],outcome:LandTestOutcomeV1):Promise<LandTestOutcomeV1>=>{
-  if(outcome.passed||outcome.failures===undefined||!outcome.failures.length)return outcome;
-  const present=outcome.failures.map(row=>row.file).filter(file=>existsSync(join(input.root,file))),live=present.length?await (ports.tests??landTestsV1)({overlay:input.root,files:present,signal:ports.signal}):{passed:true,lines:[]} as LandTestOutcomeV1,known=new Map((live.failures??[]).map(row=>[row.file,row.signature]));
-  const unequal=outcome.failures.filter(row=>known.get(row.file)!==row.signature),old=outcome.failures.filter(row=>known.get(row.file)===row.signature);
-  const later=unequal.filter(row=>row.bound===true&&!known.has(row.file)&&ports.deferred!==undefined),fresh=unequal.filter(row=>!later.includes(row));
+ const judge=async(outcome:LandTestOutcomeV1):Promise<LandTestOutcomeV1>=>{
+  if(outcome.passed||outcome.failures===undefined)return outcome;
+  const bound=outcome.failures.filter(row=>row.bound===true&&existsSync(join(input.root,row.file))&&ports.deferred!==undefined),live=bound.length?await (ports.tests??landTestsV1)({overlay:input.root,files:bound.map(row=>row.file),signal:ports.signal}):{passed:true,lines:[]} as LandTestOutcomeV1,red=new Set((live.failures??[]).map(row=>row.file));
+  const later=bound.filter(row=>!red.has(row.file)),fresh=outcome.failures.filter(row=>!later.includes(row));
   for(const row of later)ports.deferred!.push(row.file);
-  const notes=[...old.map(row=>row.file+": pre-existing (fails the same way on the live tree)"),...later.map(row=>text("tests.deferred",{file:row.file}))];
-  return {passed:fresh.length===0,lines:[...notes,...outcome.lines.filter(line=>fresh.some(row=>line.startsWith(row.file+":")))],failures:fresh};
+  const named=(row:LandTestFailureV1)=>row.names.length?text("tests.failed",{file:row.file,count:row.names.length,names:row.names.join("; ")}):text("tests.crashed",{file:row.file,detail:row.detail});
+  return {passed:fresh.length===0,lines:[...later.map(row=>text("tests.deferred",{file:row.file})),...fresh.map(named)],failures:fresh};
  };
  const timed=async(id:LandGateIdV1,skip:LandTextKeyV1|undefined,work:()=>Promise<{passed:boolean;lines:readonly string[]}>):Promise<void>=>{
   if(ports.signal?.aborted)throw refuseLandV1("cancelled","cancelled");
@@ -300,15 +316,22 @@ export async function landRunGatesV1(input:Readonly<{root:string;overlay:string;
   notice(text(outcome.passed?"gate.passed":"gate.failed",{gate:id,seconds}));
  };
  const state=join(realpathSync(input.root),".cache"),scripts=landCheckedScriptsV1(input.overlay,input.changeset,input.cacheDirectory,limits),crates=landTouchedCratesV1(input.overlay,input.changeset,limits),law=input.changeset.entries.some(entry=>limits.gates.suiteLawTriggers.some(trigger=>("/"+entry.path).endsWith(trigger)));
+ const limitPaths=input.changeset.entries.filter(entry=>entry.op==="write").map(entry=>entry.path);
  const debugRoots=input.changeset.entries.some(entry=>entry.op==="write"&&limits.areas.some(rule=>entry.path.startsWith(rule.prefix+"/")));
  await timed("debug-lines",debugRoots?undefined:"skip.roots",async()=>{const found=landDebugLinesV1(input.changeset,limits);return {passed:!found.length,lines:found.map(row=>text("debug.row",{file:row.file,line:row.line}))};});
  await timed("dangling-imports",scripts.length?undefined:"skip.scripts",async()=>{const found=landDanglingImportsV1(input.overlay,scripts);return {passed:!found.length,lines:found.map(row=>text("dangling.row",{file:row.file,specifier:row.specifier}))};});
+ await timed("limits",limitPaths.length?undefined:"skip.limits",async()=>{
+  const {limitsCheckV1,limitsFormatV1}=await import("../../🚧️limits/🟦️.ts"),{journalMachineV1}=await import("../../📜️change-journal/🟦️.ts"),machine=journalMachineV1(input.root,ports.environment??process.env);
+  const lines=limitsFormatV1(limitsCheckV1(input.overlay,limitPaths,{...machine===undefined?{}:{store:machine.store}}),language);
+  for(const line of lines)notice(line);
+  return {passed:true,lines};
+ });
  await timed("typecheck",scripts.length?undefined:"skip.scripts",()=>(ports.typecheck??landTypecheckV1)(input.overlay,scripts,language,ports.signal));
  await timed("rust",crates.length?undefined:"skip.rust",()=>(ports.rust??landRustV1)({overlay:input.overlay,crates,signal:ports.signal}));
- await timed("suite-law",law?undefined:"skip.law",async()=>baseline(limits.gates.suiteLawTests,await (ports.tests??landTestsV1)({overlay:input.overlay,state,files:limits.gates.suiteLawTests,signal:ports.signal})));
+ await timed("suite-law",law?undefined:"skip.law",async()=>judge(await (ports.tests??landTestsV1)({overlay:input.overlay,state,files:limits.gates.suiteLawTests,signal:ports.signal})));
  const declared=landDeclaredTestsV1(input.overlay,input.changeset),chosen=declared.slice(0,limits.gates.maximumTests);
  if(declared.length>chosen.length)notice(text("tests.truncated",{count:declared.length,maximum:limits.gates.maximumTests}));
- await timed("tests",chosen.length?undefined:"skip.tests",async()=>baseline(chosen,await (ports.tests??landTestsV1)({overlay:input.overlay,state,files:chosen,signal:ports.signal})));
+ await timed("tests",chosen.length?undefined:"skip.tests",async()=>judge(await (ports.tests??landTestsV1)({overlay:input.overlay,state,files:chosen,signal:ports.signal})));
  await timed("bench",input.bench?undefined:"skip.bench",()=>(ports.bench??landBenchV1)({root:input.root,signal:ports.signal}));
  return Object.freeze(rows);
 }

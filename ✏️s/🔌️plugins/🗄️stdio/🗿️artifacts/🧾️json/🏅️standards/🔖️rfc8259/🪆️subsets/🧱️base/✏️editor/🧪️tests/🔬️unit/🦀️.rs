@@ -261,5 +261,5 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_node() {
     assert!(matches!(dropped.artifact_mutations.as_slice(), [JsonMutation::RemoveMember(_)]));
     let renamed = emit(semio_s_artifact_stdio_contract::editing::SnapshotEditEvent::SetValue { path: "/value/members/0/key".into(), value: semio_framework_value::DslValue::String("b".into()) }).expect("a key rename resolves");
     assert!(matches!(renamed.artifact_mutations.as_slice(), [JsonMutation::RemoveMember(_), JsonMutation::SetMember(_)]));
-    assert_eq!(emit(semio_s_artifact_stdio_contract::editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(semio_s_artifact_stdio_contract::editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }

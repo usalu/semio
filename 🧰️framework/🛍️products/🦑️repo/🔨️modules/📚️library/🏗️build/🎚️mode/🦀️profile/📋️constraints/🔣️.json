@@ -128,11 +128,23 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-poll-events",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-poll-session",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
           "optLevel": "3"
         },
         {
           "package": "semio-plugin-interpreter",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-interpreter-instance",
           "optLevel": "3"
         },
         {
@@ -534,6 +546,14 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-poll-events",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-poll-session",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
           "optLevel": "3"
         },
@@ -928,11 +948,23 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-poll-events",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-poll-session",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
           "optLevel": "3"
         },
         {
           "package": "semio-plugin-interpreter",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-interpreter-instance",
           "optLevel": "3"
         },
         {
@@ -1278,11 +1310,23 @@
           "optLevel": "3"
         },
         {
+          "package": "semio-plugin-host-poll-events",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-host-poll-session",
+          "optLevel": "3"
+        },
+        {
           "package": "semio-plugin-host-wake",
           "optLevel": "3"
         },
         {
           "package": "semio-plugin-interpreter",
+          "optLevel": "3"
+        },
+        {
+          "package": "semio-plugin-interpreter-instance",
           "optLevel": "3"
         },
         {

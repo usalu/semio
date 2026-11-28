@@ -268,7 +268,16 @@ export const readFleetRatesV1:FleetReaderV1=async context=>{
  return Object.keys(origins).length===0?{}:{rates:{windowsSeconds:policy.rates.windowsSeconds,origins}};
 };
 
-export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
+/** 💥️ The broken crates of the fleet: the boards every sweeping machine publishes in the fleet store, merged to the freshest check per crate; nothing when no machine publishes one. @see ../../💥️broken/🟦️.ts */
+export const readFleetBrokenV1:FleetReaderV1=async context=>{
+ const [{brokenReadBoardsV1,brokenSectionV1},{fleetStoreRootV1}]=await Promise.all([import("../../💥️broken/🟦️.ts"),import("../../🌐️remote-cache/🛰️fleet/🟦️.ts")]);
+ const store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
+ if(store===undefined||store==="")return {};
+ const boards=brokenReadBoardsV1(store);
+ return boards.length===0?{}:{broken:brokenSectionV1(boards,context.now())};
+};
+
+export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({broken:readFleetBrokenV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
 
 /** 🧺️ Runs every reader at once, times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
 export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds):Promise<FleetFactsV1>{

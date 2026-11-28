@@ -8,6 +8,7 @@ use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
 use semio_renderer_wgpu_shell_chrome_state::{ChromeState, DOCK_SKELETON_VERSION, DockSkeleton, DockTabSkeleton, DockUiState, reference_selection_ids, window_pane_owner};
 use semio_renderer_wgpu_shell_commands::{CommandState, FUZZY_SEARCH_LIMIT, FUZZY_SEARCH_THRESHOLD, rank_fuzzy_items};
 use semio_renderer_wgpu_shell_directory::{DirectoryState, HISTORY_MUTATION_ROW_KEY_PREFIX};
+pub use semio_renderer_wgpu_shell_doc_open::import_transfer_notice;
 use semio_renderer_wgpu_shell_doc_open::{OpeningState, present_media_export_bytes_cancellable};
 use semio_renderer_wgpu_shell_dock::{DockInputIdentity, ShellDock, ShellDockState, dock_tab_path, os_shell_config_document, shell_sync_pill_text};
 use semio_renderer_wgpu_shell_docs::{DocumentState, FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, FRAMEWORK_MARKETPLACE_TAB_ID, FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, FRAMEWORK_TOOL_PANEL_TAB_PREFIX, SearchPaletteItem, SpacePanelState, SpawnedAppEntry, shell_offered_examples, take_spawned_entry};

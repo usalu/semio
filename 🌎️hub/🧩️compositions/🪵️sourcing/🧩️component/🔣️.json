@@ -5085,6 +5085,21 @@
                 "en": "Select"
               }
             }
+          },
+          {
+            "allowsActionsWhileActive": false,
+            "iconId": "lasso",
+            "id": "selectLasso",
+            "label": {
+              "native": {
+                "de": "Lasso-Auswahl",
+                "en": "Lasso Select"
+              },
+              "reuse": {
+                "de": "Lasso-Auswahl",
+                "en": "Lasso Select"
+              }
+            }
           }
         ],
         "windowKinds": [
@@ -5195,7 +5210,8 @@
             },
             "surfaceKind": "world-3d",
             "utilities": [
-              "select"
+              "select",
+              "selectLasso"
             ]
           }
         ]
@@ -5539,6 +5555,639 @@
             }
           },
           {
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  },
+                  "reuse": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "targets",
+                "label": {
+                  "native": {
+                    "de": "Ziele",
+                    "en": "Targets"
+                  },
+                  "reuse": {
+                    "de": "Ziele",
+                    "en": "Targets"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "merge",
+                "label": {
+                  "native": {
+                    "de": "Zusammenführen",
+                    "en": "Merge"
+                  },
+                  "reuse": {
+                    "de": "Zusammenführen",
+                    "en": "Merge"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Ersetzen",
+                          "en": "Replace"
+                        },
+                        "reuse": {
+                          "de": "Ersetzen",
+                          "en": "Replace"
+                        }
+                      },
+                      "value": "replace"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Additiv",
+                          "en": "Additive"
+                        },
+                        "reuse": {
+                          "de": "Additiv",
+                          "en": "Additive"
+                        }
+                      },
+                      "value": "additive"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Subtraktiv",
+                          "en": "Subtractive"
+                        },
+                        "reuse": {
+                          "de": "Subtraktiv",
+                          "en": "Subtractive"
+                        }
+                      },
+                      "value": "subtractive"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Invertierend",
+                          "en": "Invertive"
+                        },
+                        "reuse": {
+                          "de": "Invertierend",
+                          "en": "Invertive"
+                        }
+                      },
+                      "value": "invertive"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Bereich",
+                          "en": "Range"
+                        },
+                        "reuse": {
+                          "de": "Bereich",
+                          "en": "Range"
+                        }
+                      },
+                      "value": "range"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "method",
+                "label": {
+                  "native": {
+                    "de": "Methode",
+                    "en": "Method"
+                  },
+                  "reuse": {
+                    "de": "Methode",
+                    "en": "Method"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Auswahl",
+                          "en": "Pick"
+                        },
+                        "reuse": {
+                          "de": "Auswahl",
+                          "en": "Pick"
+                        }
+                      },
+                      "value": "pick"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Rechteck",
+                          "en": "Rectangle"
+                        },
+                        "reuse": {
+                          "de": "Rechteck",
+                          "en": "Rectangle"
+                        }
+                      },
+                      "value": "rectangle"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Lasso",
+                          "en": "Lasso"
+                        },
+                        "reuse": {
+                          "de": "Lasso",
+                          "en": "Lasso"
+                        }
+                      },
+                      "value": "lasso"
+                    }
+                  ]
+                }
+              }
+            ],
+            "iconId": "mouse-pointer",
+            "id": "interactionSelect",
+            "inPalette": false,
+            "kind": "interaction",
+            "label": {
+              "native": {
+                "de": "Auswählen",
+                "en": "Select"
+              },
+              "reuse": {
+                "de": "Auswählen",
+                "en": "Select"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  },
+                  "reuse": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "channel",
+                "label": {
+                  "native": {
+                    "de": "Kanal",
+                    "en": "Channel"
+                  },
+                  "reuse": {
+                    "de": "Kanal",
+                    "en": "Channel"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "targets",
+                "label": {
+                  "native": {
+                    "de": "Ziele",
+                    "en": "Targets"
+                  },
+                  "reuse": {
+                    "de": "Ziele",
+                    "en": "Targets"
+                  }
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "targetId",
+                "label": {
+                  "native": {
+                    "de": "Ziel",
+                    "en": "Target"
+                  },
+                  "reuse": {
+                    "de": "Ziel",
+                    "en": "Target"
+                  }
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "granularityId",
+                "label": {
+                  "native": {
+                    "de": "Granularität",
+                    "en": "Granularity"
+                  },
+                  "reuse": {
+                    "de": "Granularität",
+                    "en": "Granularity"
+                  }
+                },
+                "required": false,
+                "schema": {
+                  "kind": "string"
+                }
+              }
+            ],
+            "iconId": "eye",
+            "id": "interactionHover",
+            "inPalette": false,
+            "kind": "interaction",
+            "label": {
+              "native": {
+                "de": "Darüberfahren",
+                "en": "Hover"
+              },
+              "reuse": {
+                "de": "Darüberfahren",
+                "en": "Hover"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "iconId": "mouse-pointer-2",
+            "id": "clearSelection",
+            "inPalette": true,
+            "keys": "escape",
+            "kind": "interaction",
+            "label": {
+              "native": {
+                "de": "Auswahl aufheben",
+                "en": "Clear Selection"
+              },
+              "reuse": {
+                "de": "Auswahl aufheben",
+                "en": "Clear Selection"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [],
+            "iconId": "maximize-2",
+            "id": "selectAll",
+            "inPalette": true,
+            "keys": "mod+a",
+            "kind": "interaction",
+            "label": {
+              "native": {
+                "de": "Alles auswählen",
+                "en": "Select All"
+              },
+              "reuse": {
+                "de": "Alles auswählen",
+                "en": "Select All"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  },
+                  "reuse": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "mode",
+                "label": {
+                  "native": {
+                    "de": "Modus",
+                    "en": "Mode"
+                  },
+                  "reuse": {
+                    "de": "Modus",
+                    "en": "Mode"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Einzeln",
+                          "en": "Single"
+                        },
+                        "reuse": {
+                          "de": "Einzeln",
+                          "en": "Single"
+                        }
+                      },
+                      "value": "single"
+                    },
+                    {
+                      "label": {
+                        "native": {
+                          "de": "Mehrfach",
+                          "en": "Multiple"
+                        },
+                        "reuse": {
+                          "de": "Mehrfach",
+                          "en": "Multiple"
+                        }
+                      },
+                      "value": "multiple"
+                    }
+                  ]
+                }
+              }
+            ],
+            "iconId": "sliders-horizontal",
+            "id": "setSelectionMode",
+            "inPalette": true,
+            "kind": "interaction",
+            "label": {
+              "native": {
+                "de": "Auswahlmodus festlegen",
+                "en": "Set Selection Mode"
+              },
+              "reuse": {
+                "de": "Auswahlmodus festlegen",
+                "en": "Set Selection Mode"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  },
+                  "reuse": {
+                    "de": "Domäne",
+                    "en": "Domain"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              },
+              {
+                "id": "granularityId",
+                "label": {
+                  "native": {
+                    "de": "Granularität",
+                    "en": "Granularity"
+                  },
+                  "reuse": {
+                    "de": "Granularität",
+                    "en": "Granularity"
+                  }
+                },
+                "required": true,
+                "schema": {
+                  "kind": "string"
+                }
+              }
+            ],
+            "iconId": "layers",
+            "id": "setInteractionGranularity",
+            "inPalette": true,
+            "kind": "interaction",
+            "label": {
+              "native": {
+                "de": "Granularität festlegen",
+                "en": "Set Granularity"
+              },
+              "reuse": {
+                "de": "Granularität festlegen",
+                "en": "Set Granularity"
+              }
+            },
+            "semantics": {
+              "effects": {
+                "destructive": false,
+                "external": false,
+                "reads": [
+                  "config:{self}"
+                ],
+                "reversible": false
+              },
+              "execution": {
+                "cancellable": false,
+                "class": "interactive",
+                "expectedRevision": false,
+                "idempotency": "none",
+                "interactiveJob": "migrated",
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                }
+              },
+              "policy": {
+                "approval": "never",
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ]
+              }
+            }
+          },
+          {
             "args": [],
             "iconId": "square",
             "id": "cancelTypedOperation",
@@ -5837,7 +6486,66 @@
         "faultNotices": [],
         "iconId": "library",
         "id": "s.sourcing.curation@1/*#viewer",
-        "interactions": [],
+        "interactions": [
+          {
+            "granularities": [
+              {
+                "iconId": "box",
+                "id": "object",
+                "label": {
+                  "native": {
+                    "de": "Objekt",
+                    "en": "Object"
+                  },
+                  "reuse": {
+                    "de": "Objekt",
+                    "en": "Object"
+                  }
+                }
+              }
+            ],
+            "hierarchy": {
+              "kind": "topology"
+            },
+            "hover": {
+              "broadcast": true,
+              "channels": [
+                "pointer"
+              ],
+              "enabled": true,
+              "transitive": false
+            },
+            "id": "rows",
+            "label": {
+              "native": {
+                "de": "Zeilen",
+                "en": "Rows"
+              },
+              "reuse": {
+                "de": "Zeilen",
+                "en": "Rows"
+              }
+            },
+            "selection": {
+              "broadcast": true,
+              "merges": [
+                "replace",
+                "additive",
+                "subtractive",
+                "invertive",
+                "range"
+              ],
+              "methods": [
+                "pick"
+              ],
+              "modes": [
+                "single",
+                "multiple"
+              ],
+              "transitive": false
+            }
+          }
+        ],
         "io": {
           "artifact": {
             "componentKind": "",
@@ -5861,6 +6569,20 @@
               "controllerId": "s.sourcing.curation@1/*#viewer"
             },
             "keys": "mod+c"
+          },
+          {
+            "action": {
+              "action": "clearSelection",
+              "controllerId": "s.sourcing.curation@1/*#viewer"
+            },
+            "keys": "escape"
+          },
+          {
+            "action": {
+              "action": "selectAll",
+              "controllerId": "s.sourcing.curation@1/*#viewer"
+            },
+            "keys": "mod+a"
           }
         ],
         "label": {
@@ -5928,7 +6650,9 @@
             "capabilities": [],
             "iconId": "table-2",
             "id": "framework.window.table",
-            "interactions": [],
+            "interactions": [
+              "rows"
+            ],
             "label": {
               "native": {
                 "de": "Tabelle",

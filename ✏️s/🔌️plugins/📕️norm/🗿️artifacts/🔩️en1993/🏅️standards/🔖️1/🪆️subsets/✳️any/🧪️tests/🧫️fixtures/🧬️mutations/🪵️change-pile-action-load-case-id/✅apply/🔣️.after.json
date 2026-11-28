@@ -87,6 +87,12 @@
       "name": "Wind",
       "kind": "Wind",
       "category": "wind"
+    },
+    {
+      "id": "g-permanent-alt",
+      "name": "Permanent G",
+      "kind": "Permanent",
+      "category": "self"
     }
   ],
   "memberActions": [

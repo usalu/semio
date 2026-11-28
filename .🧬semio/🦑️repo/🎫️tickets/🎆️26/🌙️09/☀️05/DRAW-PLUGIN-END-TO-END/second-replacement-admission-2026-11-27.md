@@ -40,3 +40,51 @@ A peer added `impl Drop for SnapshotReadLease` (23:49), which made `store/read/r
 - `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️archive-load/🦀️.rs` (new law)
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🧰️store-replacement-initializer-and-retirement/🦀️.rs` (`[DEBUG]` claim reason)
 - `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/♻️retirement/🦀️.rs` (E0509 repair)
+
+
+## Follow-up (static analysis, browser roster, small law) - 2026-11-28
+
+### New evidence
+1. Browser roster (probe `PROBE_DIAG=1`, `m-sr-diag-1.log`, one panel): at the stall exactly ONE archive load (op 206, `AwaitingMembers`) and ONE replacement (op 448, `Initializing`, `worker=None`, `store_close=none`) are live. The first replacement is gone from `store_replacement_jobs`. So there is no replacement-level circular wait with the displaced store (retirement waiting on the replacement waiting on the table): the displaced store is not an entry the replacement orders against.
+2. The stall reproduces with NO panels (`m-sr-none-1.log`), so it is not panel or mounted-job row pressure.
+3. The ladder quote is funded (`demand.capacity_bytes=25376`, `funded=true`, grant capacity 16 MB): the grant is not short.
+
+### Code-path trace
+- Origin (candidate 1): `OriginalJobReturnReceiver::prepare` -> `admit_original_return_origin` is `table.is_some() && admit_return_origin`, i.e. `budget.origin().source_turn() == cx.original_source_turn_identity()`. The origin is re-published every turn by `OriginalJobReturnBirth::service`, called in `OriginalActorContext::borrow_context_with_delivery` for every turn while `return_birth_requested()` (never cleared) and paid from the turn's grant (`original_return_refresh_turn_quote`). `advance_inner` answers `Narrow`/`Unaffordable`/`Admitting` silently when the grant cannot pay the refresh. A stale origin therefore persists only while refresh keeps being unaffordable; `OriginalReturnBudget::succeed` resets `spent` on every succession, so the lifetime stock does not drain. The first replacement runs through the identical refresh, so nothing in the code distinguishes the second.
+- Rows (candidate 2): table = 32 rows (`ORIGINAL_RETURN_ESCROW_CELLS`), one table per Source, rows free only after redeem (state 3) AND acknowledgement AND no header guard (`reclaim_one`). Core-wire delivery acknowledges through `hand_back_snapshot` (host) unless `local_acknowledgement`. One admission claims ONE row (the worker page reservation's receiver credit); each claim holds 2 items. Owners are worker sessions and their receivers (decode ingress, initializer, reserved tool jobs), not the displaced store: store close and retirement use `plugin_effect_close` without claiming rows, so no row-based cycle with the displaced store exists in code.
+- Neither candidate can be confirmed or ruled out from code alone; both are inside the one function `receiver.prepare`, behind a bool with no progress posted.
+
+### Tiny law (passes, so the defect is not generic sequential admission)
+`👷️job/🚪️session/🫴️refusal/🧪️tests/🦀️.rs` `a_second_pending_worker_is_admitted_on_the_same_source_while_the_first_is_live_or_closed`: two `RefusedWorkerSource::pending` admissions on one `OriginalJobFixtureCaller` Source (op 17), with the first session left live and with it closed first; asserts the second reaches its session within 2000 turns and everything retires. Native, package `semio-plugin-ownership`, memory 2600: `1 passed` (370 units, about 16 min cold, `sr-small-2.log`). The fixture delivers locally (`LocalWitness`), so the production-only conditions remain: Core-wire row acknowledgement and the per-turn grant-paid origin refresh.
+
+### Decision and next step
+No source fix is made: a fix chosen without knowing which bool fails would be a guess at framework custody code. The next single wasm rebuild decides it. The existing `[DEBUG] store initializer admission zero` line now prints, in addition to `claim=`, `return=` = `origin_current`, budget `debug_summary` (claims, held items/copy/fuel, serial, renewable) and the escrow table `debug_summary` (row states, acknowledged and guard bitmaps, free rows, stage, borrowed). Reading it:
+- `origin_current=Some(false)` -> candidate 1: fix the refresh (pay it before business, or compare the issuer like `PostProducer`), law = fixture with `refreshed_turn` and a business grant just below the refresh quote.
+- `claim=table_full_nothing_reclaimable` or `free 0` with `acknowledged` bits unset -> candidate 2 in its Core-wire form: rows await host hand-back; fix = acknowledge settled rows locally for hosts that never hand headers back (`acknowledge_return_rows_locally` is not called for the plugin Source), law = fixture with Core-wire delivery and 32 settled-unacknowledged rows.
+- `claim=stock_*_below*` -> the held-stock plan; quote the claim's stock in `admission_demands`.
+
+### Files changed (this round)
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🚪️session/🫴️refusal/🧪️tests/🦀️.rs` (new law)
+- `🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs` (`last_return_summary`, `[DEBUG]` support; compile not yet verified natively)
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🧰️store-replacement-initializer-and-retirement/🦀️.rs` (`[DEBUG]` line prints the return summary)
+- Ticket scratch: `🗑️generated/sr-small.sh`, `sr-small-*.log`, `m-sr-*.log` (delete when done).
+
+## Decisive browser evidence (2026-11-28 03:2x, component 766b2be5, run m-fin28a)
+`claim=should_yield return=origin_current=Some(true) … table[states [2,2,2,0…] acknowledged 0 guard 0 free 29 …] fuel=49999844 deadline_us=31536003007500 now_us=Some(4236900)`. Origin is current and the table has 29 free rows: both candidates ruled out. The claim stops in `claim_stop_reason` on `cx.should_yield()` although the outer initializer turn is not yielding: the context the claim receives has an exceeded deadline (zero step budget, retirement/child context, or stale clock).
+
+## Follow-up 2 (fin28a result: `claim=should_yield`, origin current, 29 free rows) - 2026-11-28
+Candidates 1 and 2 are ruled out by the diagnostic. Findings on the `should_yield` lead:
+- `claim=` is NOT attributable to this admission. `CLAIM_REASON` is a process-global thread-local written by every false claim and never cleared; the maintenance turn ends by yielding, so the last false claim of the previous turn is nearly always `should_yield`. `prepare` itself returns before the claim on `cx.should_yield()` without writing it, and the outer context (fuel 50M, deadline a year away, `should_yield=false`) is the same `cx` the claim sees (`admit_pending` -> `admit_step` -> `origin.admit` -> `prepare` -> `claim_original_sized_return` all take the one `&mut StepContext`). A claim would also post progress on success, and the table shows no new claim (claims 3, serial 103).
+- `step_budget_us: 0` / `fuel_per_step` only go into `BatchJobParams.config`, i.e. the worker's own step contexts after the session exists; admission never reads them. The convention is "no per-step deadline slice" for those, and it is not involved in this stall (session=false).
+- Silent no-progress exits inside one admission turn that do not touch the claim: `origin.admit` (`source.returning`, `admit_loan` returning false, `retained_work_can_enter`), `admit_loan` (`should_yield`, grant, `with_original_effect` answering `None` because its `ready` closure reads the RAW clock `self.now_us()` while `should_yield` reads the cached `ClockStride`; `ClockStride::read` returns `None` on a regressing clock, which also makes `deadline_exceeded` true), `prepare` frame `retained_work_can_enter`, `admit_step` page builder, worker admission `enter`. The fin28a line cannot tell these apart.
+
+Therefore no root fix yet. The next component carries a per-site zero tracer (all `[DEBUG]`/`Temporary`): `StepContext::zero_why` / `take_zero_reason` and a `zero=` field on the `admission zero` line that is cleared before and read after each `admit_pending`, so it names the exact silent exit of THIS call (and `claim_why` now also feeds it). Sites: `origin.admit` (4), `prepare` (3), `admit_loan` (2), `admit_step` (4), `authority.admission` (2), `session.admission` (1). Checked natively: `repo cargo check -p semio-plugin-ownership` (memory 2600) passes; the plugin initializer line itself is not compiled yet.
+
+To remove after the diagnostic: every `zero_why(`, `take_zero_reason`, `last_claim_reason`, `last_return_summary` use, the `claim=`/`zero=`/`return=` fields of the `admission zero` line, and the `[DEBUG]` comments' functions in `🧵️job/⏱️context/🦀️.rs` and `🎟️source/🦀️.rs`.
+
+Files changed (this round): `🧵️job/⏱️context/🦀️.rs`, `🧵️job/⏱️context/🎟️source/🦀️.rs`, `🧵️job/📬️outcome/⏸️continuation/🎟️origin/🦀️.rs`, `🧵️job/📬️outcome/⏸️continuation/🎟️source/🦀️.rs`, `🧵️job/📬️outcome/👷️worker/🦀️.rs`, `🧵️job/👷️worker/🎟️authority/🚪️admission/🦀️.rs`, `🧵️job/👷️worker/🚪️session-admission/🦀️.rs`, and the plugin `🧰️store-replacement-initializer-and-retirement/🦀️.rs`.
+
+## Diagnostic build 2 (2026-11-28 04:3x, run m-fin28b) and handover
+- All 177 `admission zero` lines carry an empty `zero=`: none of the 16 instrumented silent exits fired, so `RefusedWorkerSource::admit_pending` returns a zero delta through an uninstrumented path (candidates: phase dispatch skipping authority, equal copy/release netting to a zero `original_lifecycle_delta`, or the reason being cleared before it is read).
+- Next step: instrument every return of `admit_pending` and its callees down to the claim, with the before/after progress tuple, then one more component rebuild and probe run.
+- The investigating agent was stopped by an API safeguard flag (request req_011ChUbzF8H7jKWVj69VrE7f) before finishing. Temporary diagnostics (`claim=`, `zero=`, `return=`, `zero_why`, `take_zero_reason`, `last_claim_reason`, `last_return_summary`) are still in the tree and must be removed once the cause is fixed.

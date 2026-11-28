@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
-use crate::editor::sourcing::editor_vocabulary::{SOURCING_CURATION_CONFIG_CONTRIBUTIONS_BYTES, SOURCING_ROWS_DOMAIN, reset_document_effect, sourcing_curation_io};
+use crate::editor::sourcing::editor_vocabulary::{SOURCING_CONTROLLER_ID, SOURCING_CURATION_CONFIG_CONTRIBUTIONS_BYTES, SOURCING_ROWS_DOMAIN, reset_document_effect, sourcing_curation_io};
 
 /// 🪵️ Declares the owned sourcing module projection before payload production.
 static SOURCING_ORIGINAL_HOST_CONTRIBUTIONS: semio_plugin::OriginalHostConfigurationDeclaration<SourcingCurationConfigMutation> = semio_plugin::OriginalHostConfigurationDeclaration {
@@ -65,6 +65,12 @@ impl ArtifactEditor for SourcingCurationApp {
     const DIALECT: Dialect = crate::SOURCING_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = SOURCING_CURATION_SCHEMA;
 
+    /// 🏷️ A history-edit reference chip names a stock kind by its catalogue name in both languages ([`crate::schema::catalog_kind_name`]).
+    fn entity_label(snapshot: &Self::Snapshot, _kinds: &[String], id: &str) -> Option<LocalizedLabel> {
+        let kind = crate::stock_of(snapshot).into_iter().find(|kind| kind.id == id)?;
+        Some(LocalizedLabel::native(&crate::schema::catalog_kind_name(&kind, semio_plugin::Locale::En), &crate::schema::catalog_kind_name(&kind, semio_plugin::Locale::De)))
+    }
+
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         crate::curation_child_restore_projection(snapshot)
     }
@@ -122,6 +128,16 @@ impl ArtifactEditor for SourcingCurationApp {
         }
         let tool_id = original.command.command_id();
         semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, SourcingCurationCommand::command_id, sourcing_curation_retained_raw_bytes(tool_id), SOURCING_CURATION_RETAINED_WORK_ITEMS, false, |request| BoundedArtifactCommandWork::new(tool_id, sourcing_curation_retained_reduce, sourcing_curation_bounded_extent))
+    }
+
+    /// ⏳️ Live operation controls appear in every sourcing window that started an operation.
+    fn operation_progress_scope() -> semio_plugin::plugin_app_close_prelude::UiDirtyScope {
+        semio_plugin::plugin_app_close_prelude::UiDirtyScope::Partial { window_bodies: vec![pool::SOURCING_CURATION_BODY_POOL.into(), curated::SOURCING_CURATION_BODY_CURATED.into(), preview::SOURCING_CURATION_BODY_PREVIEW.into(), grid::SOURCING_CURATION_BODY_GRID.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
+    }
+
+    /// 🐁️ A hover fires on every pointer move and only the Grid draws it, so it repaints that one body; every other verb keeps the scope the framework derives from the declared windows.
+    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::plugin_app_close_prelude::UiDirtyScope> {
+        (verb == semio_plugin::InteractionVerb::Hover && domains.iter().all(|domain| *domain == SOURCING_ROWS_DOMAIN)).then(|| semio_plugin::plugin_app_close_prelude::UiDirtyScope::Partial { window_bodies: vec![grid::SOURCING_CURATION_BODY_GRID.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false })
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -252,7 +268,7 @@ impl ArtifactEditor for SourcingCurationApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, CurationSnapshot>, cfg: &ConfigView<'_, SourcingCurationConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], None)
+        render_body(body_key, doc, cfg, view_state, &[], None, &[])
     }
 
     /// 🕹️ Every window follows the framework-owned `rows` selection a table row, a grid pick or a menu action makes: the tables paint the selected rows, the grid highlights the selected kinds and the Preview shows them.
@@ -268,22 +284,37 @@ impl ArtifactEditor for SourcingCurationApp {
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let selected_ids = interaction.selection(SOURCING_ROWS_DOMAIN).ids.clone();
         let hovered = interaction.hover(SOURCING_ROWS_DOMAIN, "pointer").ids.first().cloned();
-        let rendered = render_body(body_key, doc, cfg, view_state, &selected_ids, hovered.as_deref());
+        let rendered = render_body(body_key, doc, cfg, view_state, &selected_ids, hovered.as_deref(), doc.operations());
         rendered.map(Some).map_err(Into::into)
         }
 }
 
-/// 🧭️ The one body-key router: the stock windows render against the `rows` selection they are handed.
-fn render_body(body_key: &str, doc: &ArtifactView<'_, CurationSnapshot>, cfg: &ConfigView<'_, SourcingCurationConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+/// ⏳️ The operations a window shows controls for: the ones it started, and the ones no window started in the Pool.
+pub fn operations_for_window<'a>(operations: &'a [semio_plugin::ArtifactOperationProgress], window_id: Option<&str>, body_key: &str) -> Vec<semio_plugin::ArtifactOperationProgress> {
+    operations.iter().filter(|operation| match operation.window_id.as_deref() { Some(owner) => Some(owner) == window_id, None => body_key == pool::SOURCING_CURATION_BODY_POOL }).cloned().collect()
+}
+
+/// 🧭️ The one body-key router: the stock windows render against the `rows` selection they are handed, above the Cancel controls of the operations the window started.
+fn render_body(body_key: &str, doc: &ArtifactView<'_, CurationSnapshot>, cfg: &ConfigView<'_, SourcingCurationConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>, operations: &[semio_plugin::ArtifactOperationProgress]) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let snapshot = doc.snapshot;
     let config = cfg.snapshot;
     let labels = sourcing_curation_labels(view_state);
     let grid_window = grid_config::current(cfg);
-    match body_key {
-        pool::SOURCING_CURATION_BODY_POOL => pool::render(snapshot, config, labels, selected_ids, view_state.locale).map(semio_plugin::built_to_component_tree),
-        curated::SOURCING_CURATION_BODY_CURATED => curated::render(snapshot, config, labels, selected_ids, view_state.locale).map(semio_plugin::built_to_component_tree),
-        preview::SOURCING_CURATION_BODY_PREVIEW => preview::render(snapshot, selected_ids, labels, view_state.locale).map(semio_plugin::built_to_component_tree),
-        grid::SOURCING_CURATION_BODY_GRID => grid::render(snapshot, config, &grid_window, selected_ids, hovered_id, view_state.locale).map(semio_plugin::built_to_component_tree),
-        _ => semio_plugin::built_text_to_component_tree(Label::data("")),
+    let node = match body_key {
+        pool::SOURCING_CURATION_BODY_POOL => pool::render(snapshot, config, labels, selected_ids, view_state.locale),
+        curated::SOURCING_CURATION_BODY_CURATED => curated::render(snapshot, config, labels, selected_ids, view_state.locale),
+        preview::SOURCING_CURATION_BODY_PREVIEW => preview::render(snapshot, selected_ids, labels, view_state.locale),
+        grid::SOURCING_CURATION_BODY_GRID => grid::render(snapshot, config, &grid_window, selected_ids, hovered_id, view_state.locale),
+        _ => return semio_plugin::built_text_to_component_tree(Label::data("")),
+    }?;
+    let running = operations_for_window(operations, view_state.window_id.as_deref(), body_key);
+    if running.is_empty() {
+        return Ok(semio_plugin::built_to_component_tree(node));
     }
+    use semio_plugin::{Buildable, HasBase, HasChildren};
+    let progress = semio_plugin::app::operation_progress::operation_progress_controls(&running, SOURCING_CONTROLLER_ID, view_state.locale)?;
+    fn refused<E>(_: E) -> semio_plugin::PluginAssemblyError {
+        semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "sourcing progress container admission failed")
+    }
+    semio_plugin::plugin_app_close_prelude::column().try_id(format!("{body_key}.with-progress")).map_err(refused)?.try_children([progress, node]).map_err(refused)?.try_build().map(semio_plugin::built_to_component_tree).map_err(refused)
 }

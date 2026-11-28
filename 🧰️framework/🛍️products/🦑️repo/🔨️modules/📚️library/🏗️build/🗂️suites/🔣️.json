@@ -145,6 +145,41 @@
       ]
     },
     {
+      "id": "build-feedback-loop",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "trees": [
+        "📈️progress-rate",
+        "🧾️verdict",
+        "🔁️verdict-reuse",
+        "📋️queue-view"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "tools": [
+        "python"
+      ]
+    },
+    {
+      "id": "build-watchdog",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "trees": [
+        "🩺️watchdog"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "tools": [
+        "python"
+      ]
+    },
+    {
       "id": "build-targets-selection",
       "budgetMs": 300000,
       "typecheck": "none",

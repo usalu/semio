@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { assert, awaitBeacon, dismissIntroduction, out, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+import { assert, awaitBeacon, dismissIntroduction, noticesSeen, out, recordNotices, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
 
 /** ✏️ Sourcing curation editing journey (6081): selection (click, Escape, Select All, selection modes, granularity, shift/ctrl/alt merges, grid marquee, hover), clipboard (Copy, Cut, Paste with every anchor), typed and stepped counts, the Curate row action, the row More menu, Restock, Curation Set Count, Set Active Example, Grid Instance Display and the contributions lane; English and German.
  * Usage: `JOURNEY=editing bun journey-editing.ts [en|de ...]` with the native sourcing host on 6081.
@@ -50,7 +50,8 @@ async function journey(browser: Browser, language: "en" | "de") {
     await settle(500);
   };
   const closeActions = async (_win: Win) => closeAllActions();
-  const step = (name: string, body: () => Promise<Record<string, unknown>>) => s.step(name, async () => { await closeAllActions().catch(() => undefined); return body(); });
+  const only = process.env.STEPS ? new RegExp(process.env.STEPS, "u") : undefined;
+  const step = (name: string, body: () => Promise<Record<string, unknown>>) => only && !only.test(name) ? Promise.resolve() : s.step(name, async () => { await closeAllActions(); return body(); });
   const act = async (win: Win, id: string) => {
     await openActions(win);
     await page.locator(`[id="action.${id}"]`).click();
@@ -107,9 +108,15 @@ async function journey(browser: Browser, language: "en" | "de") {
     await step("selection: Set Selection Mode… Single and Multiple, Select All, Clear Selection", async () => {
       await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 0 });
       await run(WINDOWS.pool, "selectAll");
+      await eventually(async () => sameSet(await active(pool()), [GLULAM]));
       const single = (await active(pool())).length;
-      assert.ok(single <= 1, `single mode kept ${single} selected`);
+      await clickRow(KVH);
+      await clickRow(IPE, ["Shift"]);
+      await eventually(async () => sameSet(await active(pool()), [IPE]));
+      await clickRow(HEA, ["ControlOrMeta"]);
+      await eventually(async () => sameSet(await active(pool()), [HEA]));
       await run(WINDOWS.pool, "clearSelection");
+      await eventually(async () => assert.deepEqual(await active(pool()), []));
       await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
       await run(WINDOWS.pool, "selectAll");
       const n = await total();
@@ -133,7 +140,10 @@ async function journey(browser: Browser, language: "en" | "de") {
       await form(WINDOWS.pool, "setInteractionGranularity", { domainId: "rows", granularityId: "object" });
       await clickRow(IPE);
       await eventually(async () => sameSet(await active(pool()), [IPE]));
+      await recordNotices(page);
       await form(WINDOWS.pool, "setInteractionGranularity", { domainId: "rows", granularityId: "no-such-granularity" });
+      const refusal = language === "en" ? 'The selection domain does not offer the granularity "no-such-granularity".' : 'Die Auswahldomäne bietet die Granularität "no-such-granularity" nicht an.';
+      await eventually(async () => assert.equal(((await noticesSeen(page))["interaction.granularity-undeclared"] ?? "").replace(/Close$|Schließen$/u, ""), refusal, "typed refusal notice"));
       await clickRow(HEA);
       await eventually(async () => sameSet(await active(pool()), [HEA]));
       return {};
@@ -168,35 +178,195 @@ async function journey(browser: Browser, language: "en" | "de") {
       return {};
     });
 
-    await step("selection: Grid marquee selects the curated kinds, shift adds, ctrl subtracts, hover raises no fault", async () => {
-      const box = (await grid().boundingBox())!;
+    await step("hover: the hovered Pool or Curated row paints the hover state, every other row and the unhovered tables stay plain", async () => {
+      await setPool(KVH, 1);
+      const bg = (scope: Locator, id: string) => rowIn(scope, id).evaluate(row => getComputedStyle(row).backgroundColor);
+      const plain = "rgba(0, 0, 0, 0)";
+      await page.mouse.move(5, 5);
+      await eventually(async () => { assert.equal(await bg(pool(), KVH), plain); assert.equal(await bg(curated(), KVH), plain); });
+      await cell(pool(), KVH).hover();
+      await eventually(async () => assert.notEqual(await bg(pool(), KVH), plain, "hovered Pool row not painted"));
+      await settle(800);
+      const painted = await bg(pool(), KVH);
+      assert.equal(await bg(pool(), IPE), plain, "unhovered Pool row painted");
+      assert.equal(await bg(curated(), KVH), plain, "hover leaked into the Curated row");
+      await cell(pool(), GLULAM).hover();
+      await eventually(async () => { assert.equal(await bg(pool(), KVH), plain, "hover stayed on the left row"); assert.equal(await bg(pool(), GLULAM), painted); });
+      await cell(curated(), KVH).hover();
+      await eventually(async () => { assert.equal(await bg(curated(), KVH), painted); assert.equal(await bg(pool(), GLULAM), plain, "Pool row kept the hover"); });
+      await page.mouse.move(5, 5);
+      await eventually(async () => { assert.equal(await bg(curated(), KVH), plain); assert.equal(await bg(pool(), GLULAM), plain); });
+      const gridHover = () => grid().locator("[data-selection-json]").first().getAttribute("data-selection-json").then(json => JSON.parse(json ?? "{}") as { hoverTarget?: { id: string } | null; hoveredIds?: string[] });
+      await settle(1500);
+      const idle = await canvasHash();
+      assert.ok(!(await gridHover()).hoverTarget, "Grid hover not idle");
+      await cell(pool(), KVH).hover();
+      await eventually(async () => { const hover = await gridHover(); assert.equal(hover.hoverTarget?.id, KVH, "Pool hover did not reach the Grid"); assert.deepEqual(hover.hoveredIds, [KVH]); });
+      await settle(1500);
+      const lit = await canvasHash();
+      assert.notEqual(lit, idle, "Grid canvas does not highlight the hovered kind");
+      await cell(pool(), GLULAM).hover();
+      await eventually(async () => { const hover = await gridHover(); assert.equal(hover.hoverTarget?.id, GLULAM); assert.ok(!hover.hoveredIds?.length, "an uncurated kind lit a Grid instance"); });
+      await page.mouse.move(5, 5);
+      await eventually(async () => assert.ok(!(await gridHover()).hoverTarget, "Grid kept the hover after the pointer left"));
+      await settle(1500);
+      assert.equal(await canvasHash(), idle, "Grid highlight stayed after the hover ended");
+      return { painted, idle, lit };
+    });
+
+    const marqueeTool = async () => {
       const utilities = page.locator('[id="framework.window.sourcingGrid.utilityBar"]');
       await page.locator('[id="framework.window.sourcingGrid.utilityBar.unfold"]').click();
       await utilities.getByRole("button").first().click();
       await settle(600);
-      const marquee = async (modifier?: "Shift" | "ControlOrMeta") => {
-        if (modifier) await page.keyboard.down(modifier);
+    };
+    type Mod = "Shift" | "ControlOrMeta";
+    const marquee = async (modifiers: Mod[] = [], span: readonly [number, number] = [0, 1], between?: () => Promise<void>) => {
+      const box = (await grid().boundingBox())!;
+      for (const modifier of modifiers) await page.keyboard.down(modifier);
+      await page.mouse.move(box.x + 30 + (box.width - 60) * span[0], box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 30 + (box.width - 60) * span[1], box.y + box.height - 120, { steps: 14 });
+      await between?.();
+      await page.mouse.up();
+      for (const modifier of modifiers) await page.keyboard.up(modifier);
+      await settle(1200);
+    };
+
+    await step("selection: Grid marquee selects the curated kinds inside it, shift adds, ctrl subtracts", async () => {
+      await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
+      await setPool(KVH, 2);
+      await setPool(IPE, 1);
+      await marqueeTool();
+      const left = [0, 0.5] as const, right = [0.5, 1] as const;
+      const expectSet = (expected: string[], why: string) => eventually(async () => sameSet(await active(pool()), expected), 10_000).catch(async error => { throw new Error(`${why}: ${error}`); });
+      await marquee([]);
+      await expectSet([KVH, IPE], "marquee over both");
+      await marquee([], right);
+      await expectSet([IPE], "marquee over the right kind replaces");
+      await marquee([], left);
+      await expectSet([KVH], "marquee over the left kind replaces");
+      await marquee(["Shift"], right);
+      await expectSet([KVH, IPE], "shift adds");
+      await marquee(["ControlOrMeta"], right);
+      await expectSet([KVH], "ctrl subtracts");
+      await marquee(["Shift", "ControlOrMeta"]);
+      await expectSet([IPE], "shift+ctrl inverts: the selected kind leaves, the unselected one joins");
+      await marquee(["Shift", "ControlOrMeta"], left);
+      await expectSet([KVH, IPE], "shift+ctrl over the unselected kind adds it");
+      await marquee(["Shift", "ControlOrMeta"]);
+      await expectSet([], "shift+ctrl over every selected kind clears them");
+      await run(WINDOWS.pool, "clearSelection");
+      await eventually(async () => assert.deepEqual(await active(pool()), []));
+      return {};
+    });
+
+    await step("window events: blur and captureLost in the middle of a Grid gesture end it without a trace", async () => {
+      await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
+      await run(WINDOWS.pool, "clearSelection");
+      await setPool(HEA, 3);
+      const paneEvents = () => page.evaluate(() => (window as unknown as { __paneEvents: { blur: number; captureLost: number } }).__paneEvents);
+      await grid().evaluate(scope => {
+        const pane = (scope.closest("[data-window-id]") as HTMLElement | null) ?? scope.parentElement!;
+        const counts = { blur: 0, captureLost: 0 };
+        (window as unknown as { __paneEvents: typeof counts }).__paneEvents = counts;
+        pane.addEventListener("focusout", event => { if (!(event.relatedTarget instanceof Node && pane.contains(event.relatedTarget))) counts.blur++; }, true);
+        pane.addEventListener("lostpointercapture", () => { counts.captureLost++; }, true);
+        pane.setAttribute("data-journey-pane", "grid");
+      });
+      const gridPane = page.locator('[data-journey-pane="grid"]');
+      assert.equal(await gridPane.count(), 1, "grid pane not found");
+      const history = async () => { await page.locator("body").click({ position: { x: 5, y: 5 } }); };
+      await history();
+      await page.keyboard.press("ControlOrMeta+z");
+      await eventually(async () => assert.equal(await poolCount(HEA), "0", "undo of the count edit"));
+      await page.keyboard.press("ControlOrMeta+Shift+z");
+      await eventually(async () => assert.equal(await poolCount(HEA), "3", "redo of the count edit"));
+      const box = (await grid().boundingBox())!;
+      const focusGrid = () => page.mouse.click(box.x + box.width / 2, box.y + 8);
+      await focusGrid();
+      await page.mouse.move(box.x + 30, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+      await page.evaluate(() => (document.querySelector('[data-journey-pane="grid"] [tabindex], [data-journey-pane="grid"]') as HTMLElement).focus());
+      await rowIn(pool(), HEA).focus();
+      await page.mouse.up();
+      await settle(1000);
+      const afterBlur = await paneEvents();
+      assert.ok(afterBlur.blur >= 1, `the pane saw no blur: ${JSON.stringify(afterBlur)}`);
+      await page.mouse.move(box.x + 30, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+      await page.evaluate(() => { const pane = document.querySelector('[data-journey-pane="grid"]') as HTMLElement; pane.setPointerCapture(1); pane.releasePointerCapture(1); });
+      await page.mouse.up();
+      await settle(1000);
+      const afterLost = await paneEvents();
+      assert.ok(afterLost.captureLost > afterBlur.captureLost, `the pane saw no lost capture: ${JSON.stringify(afterLost)}`);
+      assert.equal(await poolCount(HEA), "3", "a window event changed the counts");
+      await page.keyboard.press("Escape");
+      await history();
+      await page.keyboard.press("ControlOrMeta+z");
+      await eventually(async () => assert.equal(await poolCount(HEA), "0", "a window event left an undo entry of its own"));
+      await page.keyboard.press("ControlOrMeta+Shift+z");
+      await eventually(async () => assert.equal(await poolCount(HEA), "3"));
+      await marquee();
+      await eventually(async () => assert.ok((await active(pool())).length > 0, "Grid marquee dead after the window events"));
+      await page.keyboard.press("Escape");
+      return { afterBlur, afterLost };
+    });
+
+    await step("window events: blur and a lost pointer capture abort an in-flight Grid marquee, nothing is picked or selected", async () => {
+      await fresh();
+      await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
+      await setPool(HEA, 3);
+      await marqueeTool();
+      const box = (await grid().boundingBox())!;
+      const drag = async (interrupt: () => Promise<void>) => {
         await page.mouse.move(box.x + 30, box.y + 60);
         await page.mouse.down();
         await page.mouse.move(box.x + box.width - 30, box.y + box.height - 120, { steps: 14 });
+        await interrupt();
+        await settle(500);
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
         await page.mouse.up();
-        if (modifier) await page.keyboard.up(modifier);
         await settle(1200);
+        assert.deepEqual(await active(pool()), [], "an interrupted marquee left a selection");
       };
-      const before = s.faults.length;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 6 });
-      await cell(pool(), GLULAM).hover();
-      await settle(600);
-      assert.equal(s.faults.slice(before).filter(line => /pageerror|dropped action/u.test(line)).length, 0, s.faults.slice(before).join("\n"));
+      await drag(async () => { await rowIn(pool(), HEA).focus(); });
+      await drag(async () => {
+        const held = await grid().evaluate(scope => {
+          const host = scope.querySelector("[data-selection-json]") as HTMLElement;
+          const ids = [...Array(64).keys()].filter(id => host.hasPointerCapture(id));
+          for (const id of ids) host.releasePointerCapture(id);
+          return ids.length > 0;
+        });
+        assert.ok(held, "the marquee never took the pointer capture");
+      });
       await marquee();
-      await eventually(async () => sameSet(await active(pool()), [KVH, IPE]));
-      await page.keyboard.press("Escape");
+      await eventually(async () => assert.ok((await active(pool())).includes(HEA), "the next marquee is dead after the aborts"));
+      await run(WINDOWS.pool, "clearSelection");
+      return {};
+    });
+
+    await step("selection: Escape clears the selection with the Grid focused, the armed marquee tool ends first", async () => {
+      await fresh();
+      await form(WINDOWS.pool, "setSelectionMode", { domainId: "rows", mode: 1 });
+      const focusGrid = () => grid().evaluate(scope => (scope.querySelector("canvas")!.closest("[tabindex]") as HTMLElement).focus());
       await clickRow(KVH);
-      await marquee("Shift");
-      await eventually(async () => sameSet(await active(pool()), [KVH, IPE]));
-      await marquee("ControlOrMeta");
-      await eventually(async () => assert.deepEqual(await active(pool()), []));
+      await eventually(async () => sameSet(await active(pool()), [KVH]));
+      await marqueeTool();
+      await focusGrid();
+      await page.keyboard.press("Escape");
+      await settle(1200);
+      sameSet(await active(pool()), [KVH]);
+      await focusGrid();
+      await page.keyboard.press("Escape");
+      await eventually(async () => assert.deepEqual(await active(pool()), [], "second Escape with the Grid focused"));
+      await clickRow(KVH);
+      await eventually(async () => sameSet(await active(pool()), [KVH]));
+      await focusGrid();
+      await page.keyboard.press("Escape");
+      await eventually(async () => assert.deepEqual(await active(pool()), [], "Escape with the Grid focused and no tool armed"));
       return {};
     });
 
@@ -216,7 +386,30 @@ async function journey(browser: Browser, language: "en" | "de") {
       return { pasted: expected };
     });
 
+    await step("clipboard: ControlOrMeta+c, +x and +v copy, cut and paste the selected row from the keyboard", async () => {
+      await fresh();
+      await setPool(KVH, 3);
+      await clickRow(KVH);
+      await page.keyboard.press("ControlOrMeta+c");
+      await settle(800);
+      assert.equal(await curatedCount(KVH), "3", "copy changed the curation");
+      await page.keyboard.press("ControlOrMeta+x");
+      await eventually(async () => { assert.equal(await curatedCount(KVH), "absent", "cut kept the kind curated"); assert.equal(await poolCount(KVH), "0"); });
+      await page.keyboard.press("ControlOrMeta+v");
+      await eventually(async () => assert.equal(await curatedCount(KVH), "3", "paste after cut"));
+      await page.keyboard.press("ControlOrMeta+v");
+      await eventually(async () => assert.equal(await curatedCount(KVH), "6", "second paste adds again"));
+      await page.keyboard.press("Escape");
+      await clickRow(GLULAM);
+      await page.keyboard.press("ControlOrMeta+c");
+      await page.keyboard.press("ControlOrMeta+v");
+      await eventually(async () => assert.equal(await curatedCount(GLULAM), "1", "copying an uncurated row pastes one unit"));
+      assert.equal(await curatedCount(KVH), "6", "paste of another row touched the first");
+      return {};
+    });
+
     await step("clipboard: copying an uncurated Pool row pastes one unit", async () => {
+      await fresh();
       await clickRow(GLULAM);
       await run(WINDOWS.pool, "copy");
       await form(WINDOWS.pool, "paste", { anchor: 0 });
@@ -346,6 +539,24 @@ async function journey(browser: Browser, language: "en" | "de") {
         hashes[key] = await canvasHash();
       }
       assert.equal(new Set(Object.values(hashes)).size, 3, `canvas hashes ${JSON.stringify(hashes)}`);
+      return { hashes };
+    });
+
+    await step("Grid geometry: one beam, one slab and one window each draw a distinct canvas", async () => {
+      await fresh();
+      await form(WINDOWS.grid, "setGridInstanceDisplay", { value: 1 });
+      const shot = async () => { await page.mouse.move(5, 5); await settle(2500); return canvasHash(); };
+      const empty = await shot();
+      assert.equal(await shot(), empty, "empty canvas unstable");
+      await page.evaluate(() => 0);
+      const hashes: Record<string, string> = { empty };
+      for (const [kind, id] of [["beam", KVH], ["slab", "slab-clt-160"], ["window", CASEMENT]] as const) {
+        await setPool(id, 1);
+        hashes[kind] = await shot();
+        await setPool(id, 0);
+        await eventually(async () => assert.notEqual(await shot(), hashes[kind], `${kind} still drawn after removal`), 20_000);
+      }
+      assert.equal(new Set(Object.values(hashes)).size, 4, `canvas hashes ${JSON.stringify(hashes)}`);
       return { hashes };
     });
 

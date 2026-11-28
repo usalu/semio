@@ -1,0 +1,96 @@
+{
+  "description": "🧭️ Affected-journey vectors over the real generation3d suite: changed repository paths and the journeys they must select, in suite order.",
+  "suite": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json",
+  "cases": [
+    {
+      "name": "nothing changed",
+      "changed": [],
+      "selected": []
+    },
+    {
+      "name": "an unrelated path",
+      "changed": [
+        "✏️s/🔌️plugins/📋️forms/README.md"
+      ],
+      "selected": []
+    },
+    {
+      "name": "a renamed example label",
+      "changed": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🍩️sphere-cut-with-torus/🦀️.rs"
+      ],
+      "selected": [
+        "examples"
+      ]
+    },
+    {
+      "name": "a renamed UI chrome label",
+      "changed": [
+        "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts"
+      ],
+      "selected": [
+        "mount",
+        "inspection"
+      ]
+    },
+    {
+      "name": "the inspection panel",
+      "changed": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs"
+      ],
+      "selected": [
+        "inspection"
+      ]
+    },
+    {
+      "name": "one journey file",
+      "changed": [
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📚️examples/🟦️.ts"
+      ],
+      "selected": [
+        "examples"
+      ]
+    },
+    {
+      "name": "the matrix",
+      "changed": [
+        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json"
+      ],
+      "selected": [
+        "mount",
+        "examples",
+        "inspection"
+      ]
+    },
+    {
+      "name": "the shell",
+      "changed": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/x/🟦️.ts"
+      ],
+      "selected": [
+        "mount",
+        "examples",
+        "inspection"
+      ]
+    },
+    {
+      "name": "a sibling prefix is not a child",
+      "changed": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples-old/x.rs"
+      ],
+      "selected": []
+    },
+    {
+      "name": "an unused terminology table",
+      "changed": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs"
+      ],
+      "selected": []
+    }
+  ],
+  "all": [
+    "mount",
+    "examples",
+    "inspection"
+  ]
+}

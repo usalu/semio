@@ -1,0 +1,21 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "load",
+  "js": "(async()=>{const h=window.__h;await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo');await h.form('Add Step…');await h.exec();await h.stepsNow(s=>s.n===5,60000,'5');window.__lt=[];let busy=0;new PerformanceObserver(l=>{for(const e of l.getEntries())window.__lt.push([Math.round(e.startTime),Math.round(e.duration)])}).observe({entryTypes:['longtask']});window.__ticks=[];let last=performance.now();setInterval(()=>{const n=performance.now();window.__ticks.push(Math.round(n-last));last=n},100);return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 250000
+ },
+ {
+  "name": "undo",
+  "js": "(async()=>{const h=window.__h;const t0=performance.now();h.click('Undo');await h.stepsNow(s=>s.n===4,150000,'4');const dt=performance.now()-t0;const gaps=window.__ticks.filter(x=>x>300);return h.json({dt:Math.round(dt),longtasks:window.__lt.length,longtaskTotal:window.__lt.reduce((a,b)=>a+b[1],0),maxLong:Math.max(0,...window.__lt.map(x=>x[1])),loopGaps:gaps.length,maxGap:Math.max(0,...window.__ticks),workers:performance.getEntriesByType('resource').length})})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ }
+]

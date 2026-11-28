@@ -19,6 +19,8 @@ impl<T:RetireOwned+Sync> RetireOwned for ArcLease<T>{
     type RetirementCursor=ArcLeaseRetirement<T>;
     fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::from_source(self.0)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ArcLeaseRetirement<T>>())}
+    fn retirement_cold_bytes(&self)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}if Arc::strong_count(source)>1{return Some(0)}shared_retirement_allocation_bytes::<T>().checked_add(source.retirement_cold_bytes()?)}
+    fn retirement_cold_release(mut self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};let Some(source)=self.0.take()else{return Ok(quote)};Ok(match Arc::into_inner(source){None=>0,Some(payload)=>{let bytes=shared_retirement_allocation_bytes::<T>()+payload.retirement_cold_bytes().unwrap_or(0);drop(payload);bytes}})}
     fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}
 }
 /// 🪪️ The one original Arc lease cursor: Arc backing release, then the elected payload as a child cursor.

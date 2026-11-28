@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "process-extension-concrete",
-    "label": "Process Concrete Machines",
+    "label": {
+      "native": {
+        "en": "Process Concrete Machines",
+        "de": "Prozess Betonmaschinen"
+      },
+      "reuse": {
+        "en": "Process Concrete Machines",
+        "de": "Prozess Betonmaschinen"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

@@ -9,7 +9,7 @@ use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
 impl OwnedRuntime {
     /// 🌱️ A runtime whose first instance is id 1.
     pub fn new(original_clock:fn()->Option<u64>) -> Self {
-        Self { next_instance_id: std::sync::atomic::AtomicU32::new(1), original_clock, input_retirement:semio_plugin_interpreter::CoreInputRetirementAuthority::new() }
+        Self { next_instance_id: std::sync::atomic::AtomicU32::new(1), original_clock, input_retirement:semio_plugin_interpreter_instance::CoreInputRetirementAuthority::new() }
     }
 
     /// 🧩️ Parses `bytes` as an owned-ABI component, ready to instantiate; no codec origin is assembled yet.

@@ -117,7 +117,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
     }
 
     /// 🧪️ Observes actual capture authority without exposing production dispatch preparation.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     pub async fn test_capture_presence_roots(&mut self, command: &A::Command, meta: &ActionMeta) -> Result<(std::sync::Arc<PeerPresenceRoot>, std::sync::Arc<store::os_store::presence::PresencePeersRoot<A::Presence>>), Fault> {
         let TypedCommandRoots { peer_presence, presence_peers, .. } = self.capture_typed_command_roots(command, meta).await?;
         Ok((peer_presence, presence_peers))
@@ -181,7 +181,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let publication_lanes = admission.proof.publication_lanes();
         let completion = ArtifactToolCompletion::<A>::new();
         let mut identity_observer = |_: semio_framework_value::native_encoding::NativeEncodeProgress| !cancellation_lease.token.is_cancelled_now() && !cancellation_lease.publication_claim.is_cancelled();
-        let identity = semio_framework_value::NativeEncodeControl::new(admission.proof.contract().max_output_bytes, &mut identity_observer).pause().map_err(|(error,_)| plugin_sdk_fault(error.to_string()))?;
+        let identity = semio_framework_value::NativeEncodeControl::new(admission.proof.contract().max_output_bytes.saturating_add(store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES), &mut identity_observer).pause().map_err(|(error,_)| plugin_sdk_fault(error.to_string()))?;
         drop(identity_observer);
         completion.install_authoring_identity(identity, &cancellation_lease)?;
         let app_owned_retained_route = matches!(&admission.proof, QualifiedToolProof::AppOwned(_));

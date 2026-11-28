@@ -14,7 +14,7 @@ fn round_trip(base: &En1994Snapshot, operation: &En1994Mutation) -> En1994Snapsh
 
 #[test]
 fn every_kind_round_trips_through_inverse() {
-    let base = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let base = demo_mutation_base();
     for op in demo_mutation_cases() {
         let _ = round_trip(&base, &op);
     }
@@ -91,4 +91,10 @@ fn nested_action_edits_resolve_to_the_id_addressed_kinds() {
     added.id = "A-new".into();
     let insertion = resolve_edit(&base, &NormEdit::InsertItem { path: format!("beams[id={beam}].actions"), index: 1, value: Some(semio_framework_value::ToValue::to_value(&added)) }).expect("insertion resolves");
     assert_eq!(insertion, vec![En1994Mutation::InsertBeamAction(insert_beam_action::InsertBeamAction { beam_id: beam, index: 1, action: added })]);
+}
+
+#[test]
+fn every_demo_case_resolves_its_ids_and_is_accepted() {
+    let failures = semio_os_store_test_support::mutation_demo_case_failures(&demo_mutation_base(), demo_mutation_cases());
+    assert!(failures.is_empty(), "{} demo case breach(es): {failures:#?}", failures.len());
 }

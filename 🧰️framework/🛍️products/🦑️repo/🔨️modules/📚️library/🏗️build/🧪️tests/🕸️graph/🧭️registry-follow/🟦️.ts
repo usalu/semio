@@ -67,7 +67,7 @@ test("only a tree that stays inconsistent is refused, typed, English and German,
   let calls=0;
   const error=await settleOwnerRegistryV1(l.root,completedCustody(async()=>{calls++;throw ownerFault("m/rust");})).catch(value=>value);
   expect(calls).toBe(1);expect(error.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");expect(error.roots).toEqual(["m/rust"]);
-  expect(error.message).toContain("inconsistent");expect(error.message).toContain("inkonsistent");expect(error.message).toContain("m/rust");expect(error.cause.message).toBe(refusal("m/rust"));
+  expect(error.message).toContain("inconsistent");expect(error.message).toContain("inkonsistent");expect(error.message).toContain("m/rust");expect(error.cause.message).toContain("m/rust: ");expect(error.cause.cause.message).toBe(refusal("m/rust"));
   calls=0;
   const churn=await settleOwnerRegistryV1(l.root,completedCustody(async()=>{calls++;l.put([row("@t/a","a/rust"),row("@t/c"+calls,"c"+calls+"/rust")]);throw ownerFault("m/rust");})).catch(value=>value);
   expect(calls).toBe(5);expect(churn.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");

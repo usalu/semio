@@ -139,6 +139,9 @@ fn typed_values_carry_their_unit_and_land_in_the_unit_of_the_field() {
     assert_eq!(parse_quantity_entry("2 kN", "N"), Some(2000.0));
     assert_eq!(parse_quantity_entry("2 kN", "m"), None);
     assert_eq!(parse_quantity_entry("2 furlong", "m"), None);
+    assert_eq!(parse_quantity_entry("400 m³/h", "m³/h"), Some(400.0));
+    assert_eq!(parse_quantity_entry("1,5 W/(m³/s)", "W/(m³/s)"), Some(1.5));
+    assert_eq!(parse_quantity_entry("400 m³/h", "ppm"), None);
     assert_eq!(parse_quantity_entry("abc", "m"), None);
     let h = handle(Vec3::X, "m", 2.0);
     assert_eq!(entry_to_s(&h, "100 cm"), Some(0.5));

@@ -30,7 +30,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &super::StepSnapshot) -> Res
     use super::StepMutation;
     use semio_s_artifact_stdio_step_snapshot::standards::v_ap214::subsets::base::schema::snapshot::StepValue;
     let Some(transform) = semio_s_artifact_stdio_contract::editing::Transform::from_event(event) else { return Ok(None) };
-    let transform = transform.map_err(|fault| SnapshotEditError::new("snapshot-edit.transform-invalid", TRANSFORM_PATH, fault.message.to_string()))?;
+    let transform = transform.map_err(|fault| SnapshotEditError::new("stdio.snapshot-edit.transform-invalid", TRANSFORM_PATH, fault.message.to_string()))?;
     let number = |value: &StepValue| match value { StepValue::Real(real) => Some(*real), StepValue::Integer(integer) => Some(*integer as f64), _ => None };
     let mut leaves = Vec::new();
     for entity in &snapshot.entities {
@@ -44,7 +44,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &super::StepSnapshot) -> Res
         leaves.push(StepMutation::SetEntityArg(SetEntityArg { id: entity.id, arg_index: 1, value }));
     }
     if leaves.is_empty() {
-        return Err(SnapshotEditError::new("snapshot-edit.transform-empty", TRANSFORM_PATH, "the document holds no CARTESIAN_POINT or DIRECTION entity to transform"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.transform-empty", TRANSFORM_PATH, "the document holds no CARTESIAN_POINT or DIRECTION entity to transform"));
     }
     Ok(Some(leaves))
 }

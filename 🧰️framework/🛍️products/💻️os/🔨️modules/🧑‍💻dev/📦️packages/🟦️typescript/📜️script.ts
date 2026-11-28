@@ -89,6 +89,7 @@ const router = new ScriptRouter(import.meta.dirname)
   .registerLazy("prepare", async () => (await import("../../♻️activation/🧰️preparation/🟦️.ts")).PreparationScript)
   .registerLazy("activate", async () => (await import("../../♻️activation/🏃️execution/🟦️.ts")).ActivationScript)
   .registerLazy("serve", async () => (await import("../../♻️activation/🌐️serve/🟦️.ts")).ServeScript)
+  .registerLazy("journeys", async () => (await import("../../🧪️testing/🧭️journeys/🏃️execution/🟦️.ts")).JourneysScript)
   .register("serve-hold", class extends BundleScript {
     /** 🛎️ `serve-hold --serve <url> [--hub <url>] [--variant <v>]`: holds the shared development serve owner (`ensureDevServe`) until
      * SIGINT/SIGTERM, then stops only what it started — the zero-touch serve provider of the repository goal gate. */

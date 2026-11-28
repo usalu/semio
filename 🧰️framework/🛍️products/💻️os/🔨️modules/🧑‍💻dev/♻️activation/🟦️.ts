@@ -4,6 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { componentSourceVerdictNoticeV1, type ComponentSourceVerdictV1 } from "../../🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 
 export const ACTIVATION_RECEIPT_FILE = "🔣️receipt.json";
 export const PLAYGROUND_SESSION_ARTIFACT_KEY = "🎮️playground-session/🟦️.ts";
@@ -144,26 +145,33 @@ export type PreparedComponentFacts = Readonly<{
   descriptorPluginId?: string;
   bridgePresent: boolean;
   artifactMarkerPresent: boolean;
+  /** 🌳️ The staged receipt and source list judged against the live tree; absent when no directory was read.
+   * @see ../../🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🧬️schema/🔣️.json */
+  sourceVerdict?: ComponentSourceVerdictV1;
 }>;
 
 /** 🩺️ One component's prepared-staging verdict. `unstaged` and `incomplete` are different facts: the
- * first means nothing was produced, the second means something was produced and does not hold together. */
+ * first means nothing was produced, the second means something was produced and does not hold together.
+ * `stale` is a module built from sources that changed since, `unattested` one nothing binds to its sources. */
 export type PreparedComponentVerdict = Readonly<{
   pluginId: string;
-  kind: "prepared" | "unstaged" | "incomplete";
+  kind: "prepared" | "unstaged" | "incomplete" | "stale" | "unattested";
   detail?: string;
 }>;
 
 /** 🩺️ Decides one staged component's prepared-ness from already-collected facts — pure, so the
  * preparation pass and the activation receipt share ONE rule. Precedence is most-fundamental-first:
  * nothing staged beats a descriptor naming a different plugin, which beats a missing bridge or
- * Semio artifact marker. */
-export function preparedComponentVerdict(facts: PreparedComponentFacts): PreparedComponentVerdict {
+ * Semio artifact marker, which beats sources that moved on since the build or are not attested at all.
+ * `environment` chooses the language of a source refusal (both when it chooses none). */
+export function preparedComponentVerdict(facts: PreparedComponentFacts, environment: Readonly<Record<string, string | undefined>> = process.env): PreparedComponentVerdict {
   if (!facts.directoryPresent) return { pluginId: facts.pluginId, kind: "unstaged", detail: "no staged module directory" };
   if (facts.descriptorPluginId === undefined) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no readable 🔣️.json descriptor" };
   if (facts.descriptorPluginId !== facts.pluginId) return { pluginId: facts.pluginId, kind: "incomplete", detail: `descriptor names ${facts.descriptorPluginId}` };
   if (!facts.bridgePresent) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no module bridge" };
   if (!facts.artifactMarkerPresent) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no .semio-artifact.json marker" };
+  const source = facts.sourceVerdict ?? { kind: "unattested", reason: "receipt-missing" };
+  if (source.kind !== "current") return { pluginId: facts.pluginId, kind: source.kind, detail: componentSourceVerdictNoticeV1(source, environment) };
   return { pluginId: facts.pluginId, kind: "prepared" };
 }
 

@@ -305,7 +305,7 @@ pub fn set_output_intent(snapshot: &PdfSnapshot, subtype: &str, identifier: &str
 
 pub fn set_form_field(snapshot: &PdfSnapshot, name: &str, value: &str, kind: &str) -> Result<Vec<PdfMutation>, Fault> {
     if name.is_empty() {
-        return Ok(vec![PdfMutation::SetAcroForm(SetAcroForm { form: None })]);
+        return if kind == "remove" { Ok(vec![PdfMutation::SetAcroForm(SetAcroForm { form: None })]) } else { Err(fault("a form field needs a name; the kind remove clears the whole form")) };
     }
     let field_kind = match kind {
         "" | "text" => PdfFormFieldKind::Text { value: none_if_empty(value), default_value: None, max_length: None, rich_value: None },

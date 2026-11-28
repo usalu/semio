@@ -530,7 +530,7 @@ pub fn sweep_profile(outer: &[Point], holes: &[Vec<Point>], path: &[BulgeSeg], b
 
 /// 🧹️ [`sweep_profile`] along a path that climbs linearly with its arc length by `rise` metres (negative descends): the reference line of the profile starts at `base_z` and ends at `base_z + rise`, and the cross-section
 /// is turned about the horizontal lateral axis so that it stays perpendicular to the inclined path (the profile `v` runs along the up direction of the slope, not along the vertical). Corners and caps behave like [`sweep_profile`]; the horizontal
-/// sweep is unchanged, so with `rise = 0` the result is identical.
+/// sweep is unchanged, so with `rise = 0` the result is identical. On a climbing path the tilted sections make the side quads skew, so the diagonal of the quads alternates to cancel the first-order volume bias of one fixed diagonal (the volume then converges with the square of the station spacing).
 pub fn sweep_profile_ramped(outer: &[Point], holes: &[Vec<Point>], path: &[BulgeSeg], base_z: f64, rise: f64, tolerance: f64) -> TriMesh {
     let outer = dedup_ring(&oriented(&dedup_ring(outer), true));
     let holes: Vec<Vec<Point>> = holes.iter().map(|h| dedup_ring(&oriented(&dedup_ring(h), false))).filter(|h| h.len() >= 3).collect();
@@ -555,11 +555,16 @@ pub fn sweep_profile_ramped(outer: &[Point], holes: &[Vec<Point>], path: &[Bulge
         mesh.push_triangle(place(first, a), place(first, c), place(first, b));
         mesh.push_triangle(place(last, a), place(last, b), place(last, c));
     }
-    for w in st.windows(2) {
+    for (k, w) in st.windows(2).enumerate() {
         for ring in &rings {
             for i in 0..ring.len() {
                 let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
-                mesh.push_quad(place(&w[0], a), place(&w[0], b), place(&w[1], b), place(&w[1], a));
+                let corners = [place(&w[0], a), place(&w[0], b), place(&w[1], b), place(&w[1], a)];
+                if sine != 0.0 && (k + i) % 2 == 1 {
+                    mesh.push_quad(corners[1], corners[2], corners[3], corners[0]);
+                } else {
+                    mesh.push_quad(corners[0], corners[1], corners[2], corners[3]);
+                }
             }
         }
     }

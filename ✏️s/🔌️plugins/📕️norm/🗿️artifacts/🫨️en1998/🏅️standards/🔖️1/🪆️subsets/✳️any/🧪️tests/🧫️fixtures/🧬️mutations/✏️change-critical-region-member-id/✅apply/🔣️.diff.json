@@ -124,7 +124,7 @@
         "id": "cr-1",
         "patch": {
           "buildingId": null,
-          "memberId": "col-c1-2",
+          "memberId": "col-c2",
           "sectionWidthM": null,
           "sectionDepthM": null,
           "clearLengthM": null,

@@ -52,10 +52,12 @@
         "version",
         "tables",
         "plain",
+        "vitest",
         "providers",
         "launcherScript",
         "strip",
         "scrub",
+        "childScrub",
         "environment",
         "defaultBuildMode",
         "elapsedSlackMs",
@@ -113,6 +115,56 @@
             }
           }
         },
+        "vitest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "owner",
+            "route",
+            "budgetMs",
+            "projectFile",
+            "projectLocations",
+            "declaration"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "route": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "budgetMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 3600000
+            },
+            "projectFile": {
+              "type": "string",
+              "pattern": "^[^/\\\\]+\\.json$"
+            },
+            "declaration": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+            },
+            "projectLocations": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?:\\.|[^/\\\\.][^\\\\]*)$"
+              }
+            }
+          }
+        },
         "providers": {
           "type": "array",
           "uniqueItems": true,
@@ -141,6 +193,14 @@
           "minLength": 1
         },
         "strip": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "childScrub": {
           "type": "array",
           "uniqueItems": true,
           "items": {
@@ -298,7 +358,8 @@
           "enum": [
             "suite",
             "plain",
-            "oracle"
+            "oracle",
+            "vitest"
           ]
         },
         "table": {
@@ -337,6 +398,14 @@
         },
         "runsOnHost": {
           "type": "boolean"
+        },
+        "vitestRoot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vitestConfig": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -379,7 +448,8 @@
           "enum": [
             "suite",
             "plain",
-            "oracle"
+            "oracle",
+            "vitest"
           ]
         },
         "table": {

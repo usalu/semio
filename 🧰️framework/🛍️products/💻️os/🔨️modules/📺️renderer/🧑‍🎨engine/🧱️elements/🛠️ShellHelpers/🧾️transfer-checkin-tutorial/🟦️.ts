@@ -5,6 +5,7 @@
 
 // #region 🔌️Adapters
 import { deriveSavedStateV1, saveFailureTextV1 } from "../💾️saved-state/🟦️.ts";
+import { isOpenSecretRefusalV1 } from "../🎞️media-import/🟦️.ts";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import {
   type ActionDefinition,
@@ -134,6 +135,50 @@ export async function openNaturalFileOwnerV1(input: Readonly<{
     }
     throw error;
   }
+}
+
+/** 🔑️ One secret request: `attempt` 0 is the first ask, every later attempt follows a refused secret. */
+export type OpenSecretRequestV1 = Readonly<{ name: string; attempt: number; signal: AbortSignal }>;
+
+/** 🔑️ Opens a natural file, asking for its secret whenever the importer refuses it: a fresh owner per attempt, `null` from `requestSecret` cancels the whole task, any other failure is untouched. */
+export async function openNaturalFileWithSecretV1(input: Readonly<{
+  name: string;
+  signal: AbortSignal;
+  create: () => Promise<number>;
+  importBytes: (instanceId: number, secret: string | null, signal: AbortSignal) => Promise<void>;
+  retire: (instanceId: number) => Promise<void>;
+  requestSecret: (request: OpenSecretRequestV1) => Promise<string | null>;
+  cancel: () => void;
+}>): Promise<number> {
+  let secret: string | null = null;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await openNaturalFileOwnerV1({ signal: input.signal, create: input.create, importBytes: (instanceId, signal) => input.importBytes(instanceId, secret, signal), retire: input.retire });
+    } catch (error) {
+      if (input.signal.aborted || error instanceof AggregateError || !isOpenSecretRefusalV1(error)) throw error;
+      const given = await input.requestSecret({ name: input.name, attempt, signal: input.signal });
+      if (given === null || input.signal.aborted) {
+        input.cancel();
+        throw input.signal.reason ?? new DOMException("The operation was aborted", "AbortError");
+      }
+      secret = given;
+    }
+  }
+}
+
+/** 🔑️ Secret prompt text per part, authored beside the code like {@link DOCUMENT_TRANSFER_NOTICE_LABELS_V1}; `{file}` is the file name. */
+export const OPEN_SECRET_PROMPT_LABELS_V1 = {
+  title: { en: "Password required", de: "Passwort erforderlich" },
+  body: { en: "“{file}” is protected. Enter its password to open it.", de: "„{file}“ ist geschützt. Gib das Passwort ein, um die Datei zu öffnen." },
+  field: { en: "Password", de: "Passwort" },
+  wrong: { en: "The password is incorrect. Try again.", de: "Das Passwort ist falsch. Bitte erneut versuchen." },
+  submit: { en: "Open", de: "Öffnen" },
+  cancel: { en: "Cancel", de: "Abbrechen" },
+} as const satisfies Readonly<Record<string, { readonly en: string; readonly de: string }>>;
+
+/** 🔑️ One secret prompt part in the shell locale. */
+export function openSecretPromptTextV1(part: keyof typeof OPEN_SECRET_PROMPT_LABELS_V1, file: string, locale: string): string {
+  return localizedLabelTextV1(OPEN_SECRET_PROMPT_LABELS_V1[part], locale).replaceAll("{file}", file);
 }
 
 /** 📦️ The bytes of a `readAs: "dataUrl"` pick (`data:<type>;base64,<payload>`). */

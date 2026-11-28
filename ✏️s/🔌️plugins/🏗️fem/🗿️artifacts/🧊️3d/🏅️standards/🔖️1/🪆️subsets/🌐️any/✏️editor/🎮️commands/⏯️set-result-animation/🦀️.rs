@@ -16,6 +16,7 @@ use semio_plugin::WindowConfigMutation;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::apply_field;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::merge;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::rearm_effect;
+pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::result_animation_arguments;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::set_result_animation_step;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::FemPlaybackStep;
 pub use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::set_result_animation::FemPlaybackTransport;
@@ -49,8 +50,20 @@ impl FemPlaybackTransport for Fem3dResultsPlayback {
         results::config::addressed_window_id(cfg, view, requested)
     }
 
-    fn addressed_to(window_id: &str, config: Self::Config) -> WindowConfigMutation {
-        results::config::addressed_to(window_id, config)
+    fn addressed_animation(window_id: &str, animation: FemResultsAnimation) -> WindowConfigMutation {
+        results::config::addressed_animation(window_id, animation)
+    }
+
+    fn captured(cfg: &ConfigView<'_, NoConfig>) -> Option<Self::Config> {
+        results::config::captured(cfg)
+    }
+
+    fn remembered(window_id: &str) -> Option<Self::Config> {
+        results::config::remembered(window_id)
+    }
+
+    fn remember(window_id: &str, config: &Self::Config) {
+        results::config::remember(window_id, config)
     }
 
     /// 🪟️ The results body and the panel that reads its transport.

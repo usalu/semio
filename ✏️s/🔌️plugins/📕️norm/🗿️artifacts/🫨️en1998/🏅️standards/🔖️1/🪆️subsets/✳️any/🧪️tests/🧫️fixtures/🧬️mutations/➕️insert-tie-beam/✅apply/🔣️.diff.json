@@ -91,9 +91,9 @@
       {
         "index": 1,
         "row": {
-          "id": "en1998-tie-beam-2",
-          "foundationAId": "F1",
-          "foundationBId": "F2",
+          "id": "tb-2",
+          "foundationAId": "fd-1",
+          "foundationBId": "fd-2",
           "span": 6.0,
           "width": 0.4,
           "depth": 0.6,

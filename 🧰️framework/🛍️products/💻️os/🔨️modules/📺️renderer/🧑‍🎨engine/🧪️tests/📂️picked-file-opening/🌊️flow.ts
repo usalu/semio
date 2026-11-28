@@ -15,7 +15,7 @@ function harness(overrides: Partial<PickedFileFlowPortV1<Owner, typeof picked>> 
     select: async () => picked,
     claim: () => { if (slot) return false; slot = true; log.push("claim"); return true; },
     release: () => { slot = false; log.push("release"); },
-    track: () => ({ signal: abort.signal, progress: () => undefined, finish: () => { log.push("finish"); } }),
+    track: () => ({ signal: abort.signal, progress: () => undefined, cancel: () => abort.abort(), finish: () => { log.push("finish"); } }),
     route: async () => ({ kind: "routed", artifactRef: "ref", resolution: {} as never }),
     resolveOwner: async () => ({ id: "o" }),
     importInto: async () => 7,

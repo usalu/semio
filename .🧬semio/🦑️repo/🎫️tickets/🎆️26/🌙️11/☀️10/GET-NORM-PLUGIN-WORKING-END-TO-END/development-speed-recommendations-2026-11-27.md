@@ -111,3 +111,21 @@ Next: owner-tagged processes and work claims (§5), and the continuous backgroun
 10. **Atomic framework changes need a global compile signal.** An API change such as a typed enum, a `Result` return or an owner-API signature broke about 10 nested workspaces, each found only after a 30–120 min run. A continuous, memory-capped `check --tests` of every workspace on the fleet, run per change, would surface all of them within minutes. A static prescan agent found 97 call sites in 5 minutes; that is the cheap version of this.
 11. **Size sources limits before they bite.** Crates hit hard limits (`maxActiveLines` 4,000, unit memory 1,536 MB) only at build time, hours in. Lint them on edit, with early warnings at 85 %, so the carve is planned.
 12. **Agent memory footprint.** Agent tooling (`bun` MCP and repo processes) held about 4 GB of the 16 GB host. That is the largest single "other application" consumer. Share one long-lived repo daemon per host instead of one per agent, and lazy-load its modules.
+
+## Addendum, 2026-11-28 noon
+
+13. **Cache images at most 32 GiB, never one huge image.** macOS only returns blocks from containers up to 32 GiB, so the 55 GiB rust image can never give space back. Shard the rust partition per lane or per profile into images of 32 GiB or less, so freed space returns to the host.
+14. **Collectors for every kind of cache output, not only declared units.** A 15.9 GiB stale target directory from an old ticket filled the rust image, and no collector ever reached it. Every directory under a cache root needs an owner and an age policy, and anything unowned is reclaimable by default.
+15. **Framework change protocol for shared crates.** Six breaks in 24 h came from in-flight edits: renamed re-exports, trait methods removed before callers, debug helpers in shared code. The clean fix:
+    - Edit atomically: callee and all callers in one write batch.
+    - Run a pre-write `check` of dependents, or use the continuous fleet check from item 10.
+    - Keep debug instrumentation out of shared crates (item 5).
+    - Let consumers gate expensive runs on a cheap compile, as the nested driver now does.
+16. **Large agent contexts degrade.** Agents past about 450k tokens spent hours tracing. Fresh agents with a written brief solved the same problems in 1–2 h. Coordinators should hand over proactively at about 400k, with the ticket report as the brief.
+
+## Addendum, 2026-11-28 evening
+
+17. **Bounded codegen by construction.** Flat derived enums such as `Mutations` (695 variants → 3.7 GB per unit) and all-in-one hub crates turn the per-unit memory budget into a constant firefight. Make the derives emit grouped, per-family dispatch, one crate per family, and enforce a norm-wide unit-ceiling law in tests, so oversize units fail at edit time, not publication time.
+18. **Never trust "recently used" alone in eviction.** Cargo plans unit directories at build start and fills them hours later. Collectors must treat every unit of a lane with a live cargo as held, with a concurrency test against real cargo. Speed comes from never breaking a running build, not from more aggressive eviction.
+19. **Preparation recipes must be complete or absent.** Adding a `[package.metadata.semio.preparation]` without the custody step broke every build in the repo. A schema test should require each declared recipe's script to call `completeCargoPreparationObservationV1`, with a clear error that names the recipe (now in place).
+20. **Ticket working folders need ownership.** A peer deleted this ticket's `🗑️generated`, orphaning the live drivers. Long-running drivers live in the ticket root, and cleanup must skip folders with live writers: check an open file handle or a lock file.

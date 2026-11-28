@@ -45,7 +45,8 @@ async fn several_entities_are_set_at_once_and_the_selection_is_the_default_targe
 async fn an_invalid_value_unknown_field_or_read_only_parameter_is_refused_with_its_own_code() {
     assert_eq!(code(set(&["st-ground"], "height", "tall", &[])), Some("bim.set.value-invalid".to_string()));
     assert_eq!(code(set(&["st-ground"], "colour", "red", &[])), Some("bim.set.field-unknown".to_string()));
-    assert_eq!(code(set(&["w-south"], "phase", "Old", &[])), Some("bim.set.read-only".to_string()));
+    assert_eq!(code(set(&["v-3d"], "kind", "Plan", &[])), Some("bim.set.read-only".to_string()));
+    assert_eq!(code(set(&["w-south"], "phase", "Old", &[])), Some("bim.set.value-invalid".to_string()));
     assert_eq!(code(set(&["w-south"], "axis", "0,0", &[])), Some("bim.set.value-invalid".to_string()));
     assert_eq!(code(set(&["nowhere"], "name", "X", &[])), Some("bim.set.target-missing".to_string()));
 }

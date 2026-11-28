@@ -1,4 +1,6 @@
 /** 🪢️ Host shim source of the plugin web materialization: the generated host shim that implements the pure and host async import interfaces of the actor world. */
+import { guestFaultError } from "../../../🧬️schema/🩹️guest-fault/🟦️.ts";
+
 /**
  * 🧬️ MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME (A2/H2, design-abi.md §1) + 🧪️ terra-web-bridges
  * (async-worlds). `pure` (`interface pure { log; now-ms; trace-span; }`, component.wit ~:823) stays
@@ -32,6 +34,8 @@ export function hostShimSource(): string {
  * (component.wit ~:823 / ~:887). See plugin-web-materialize.ts's hostShimSource doc for the design
  * this file is generated from. */
 
+const guestFaultError = ${guestFaultError.toString()};
+
 export function createActorHost(actorId, activationGeneration) {
   let originalClock;
   function __bindOriginalClock(clock) { if (originalClock || typeof clock !== "function") throw new Error("original-turn.clock-binding-refused"); originalClock = clock; }
@@ -53,6 +57,9 @@ export function createActorHost(actorId, activationGeneration) {
     else console.log(\`[actor] \${message}\`);
   }
   function __takeActorFault() { const fault = actorFault; actorFault = undefined; return fault; }
+  let guestFault;
+  function reportFault(bytes) { const error = guestFaultError(bytes); guestFault = error; throw error; }
+  function __guestFault() { return guestFault; }
 
   function nowMs() {
     return BigInt(Date.now());
@@ -177,7 +184,7 @@ export function createActorHost(actorId, activationGeneration) {
   function emitPatch(patch) {
     postFireAndForget("ui-patch-emit", patch);
   }
-  return Object.freeze({ __bindOriginalClock, operationClockUs, actorExecutionClockUs, __checkoutOriginal, __returnOriginal, operationBegin, operationProgress, operationAllocation, operationReserveReturn, operationFinish, log, __takeActorFault, nowMs, traceSpan, __resolveEffect, __rejectEffect, storageRead, storageWrite, storageDelete, blobLoad, blobWrite, blobRead, httpFetch, artifactRead, documentWrite, linkResolve, registryQuery, ioCompose, ioRun, cacheDerive, cacheRead, invokeExtension, openWindow, openDialog, dispatchAction, spawnPluginInstance, requestFileOpen, requestMediaFrames, requestCapability, spawnJob, emit, emitPatch });
+  return Object.freeze({ __bindOriginalClock, operationClockUs, actorExecutionClockUs, __checkoutOriginal, __returnOriginal, operationBegin, operationProgress, operationAllocation, operationReserveReturn, operationFinish, log, __takeActorFault, reportFault, __guestFault, nowMs, traceSpan, __resolveEffect, __rejectEffect, storageRead, storageWrite, storageDelete, blobLoad, blobWrite, blobRead, httpFetch, artifactRead, documentWrite, linkResolve, registryQuery, ioCompose, ioRun, cacheDerive, cacheRead, invokeExtension, openWindow, openDialog, dispatchAction, spawnPluginInstance, requestFileOpen, requestMediaFrames, requestCapability, spawnJob, emit, emitPatch });
 }
 `;
 }

@@ -1,0 +1,2187 @@
+{
+  "app": "s.stdio.pdf@1.7/*#editor",
+  "features": [
+    {
+      "id": "insert-text",
+      "feature": "Insert Text",
+      "action": true,
+      "steps": [
+        "^content: insert-text: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^journey: en: insert page, rectangle, text and rotation survive Save in a third-party reader$",
+        "^journey: de: insert page, rectangle, text and rotation survive Save in a third-party reader$",
+        "^content: de insert-text: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "insert-rectangle",
+      "feature": "Insert Rectangle",
+      "action": true,
+      "steps": [
+        "^content: insert-rectangle: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^journey: en: insert page, rectangle, text and rotation survive Save in a third-party reader$",
+        "^journey: de: insert page, rectangle, text and rotation survive Save in a third-party reader$",
+        "^content: de insert-rectangle: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "insert-line",
+      "feature": "Insert Line",
+      "action": true,
+      "steps": [
+        "^content: insert-line: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de insert-line: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-text",
+      "feature": "Set Text",
+      "action": true,
+      "steps": [
+        "^content: set-text: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de set-text: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "move",
+      "feature": "Move",
+      "action": true,
+      "steps": [
+        "^content: move: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de move: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "resize",
+      "feature": "Resize",
+      "action": true,
+      "steps": [
+        "^content: resize: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de resize: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-fill",
+      "feature": "Set Fill",
+      "action": true,
+      "steps": [
+        "^content: set-fill: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de set-fill: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-stroke",
+      "feature": "Set Stroke",
+      "action": true,
+      "steps": [
+        "^content: set-stroke: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de set-stroke: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-font",
+      "feature": "Set Font",
+      "action": true,
+      "steps": [
+        "^content: set-font: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de set-font: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-font-size",
+      "feature": "Set Font Size",
+      "action": true,
+      "steps": [
+        "^content: set-font-size: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de set-font-size: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-image",
+      "feature": "Set Image Samples",
+      "action": true,
+      "steps": [
+        "^content: set-image: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de set-image: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "delete",
+      "feature": "Delete",
+      "action": true,
+      "steps": [
+        "^content: delete: apply, undo, redo$",
+        "^content: content-rail: Save File output passes the third-party oracle$",
+        "^content: content-rail: reopen shows the saved changes$",
+        "^content: de delete: apply, undo, redo$",
+        "^content: de content-rail: Save File output passes the third-party oracle$",
+        "^content: de content-rail: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "insert-page",
+      "feature": "Insert Page",
+      "action": true,
+      "steps": [
+        "^content: structure-en insert-page: apply, undo, redo$",
+        "^content: structure-en: Save File output passes the third-party oracle$",
+        "^content: structure-en: reopen shows the saved changes$",
+        "^content: structure-de insert-page: apply, undo, redo$",
+        "^content: structure-de: Save File output passes the third-party oracle$",
+        "^content: structure-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "remove-page",
+      "feature": "Remove Page",
+      "action": true,
+      "steps": [
+        "^content: structure-en remove-page: apply, undo, redo$",
+        "^content: structure-en: Save File output passes the third-party oracle$",
+        "^content: structure-en: reopen shows the saved changes$",
+        "^content: structure-de remove-page: apply, undo, redo$",
+        "^content: structure-de: Save File output passes the third-party oracle$",
+        "^content: structure-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "move-page",
+      "feature": "Move Page",
+      "action": true,
+      "steps": [
+        "^content: structure-en move-page: apply, undo, redo$",
+        "^content: structure-en: Save File output passes the third-party oracle$",
+        "^content: structure-en: reopen shows the saved changes$",
+        "^content: structure-de move-page: apply, undo, redo$",
+        "^content: structure-de: Save File output passes the third-party oracle$",
+        "^content: structure-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "replace-page",
+      "feature": "Replace Page",
+      "action": true,
+      "steps": [
+        "^content: structure-en replace-page blank: apply, undo, redo$",
+        "^content: structure-en replace-page from payload: apply, undo, redo$",
+        "^content: structure-en: Save File output passes the third-party oracle$",
+        "^content: structure-en: reopen shows the saved changes$",
+        "^content: structure-de replace-page blank: apply, undo, redo$",
+        "^content: structure-de replace-page from payload: apply, undo, redo$",
+        "^content: structure-de: Save File output passes the third-party oracle$",
+        "^content: structure-de: reopen shows the saved changes$",
+        "^content: structure-en payload: Save File output passes the third-party oracle$",
+        "^content: structure-en payload: reopen shows the saved changes$",
+        "^content: structure-de payload: Save File output passes the third-party oracle$",
+        "^content: structure-de payload: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "merge-document",
+      "feature": "Merge PDF Pages",
+      "action": true,
+      "steps": [
+        "^content: structure-en merge-document payload: apply, undo, redo$",
+        "^content: structure-de merge-document payload: apply, undo, redo$",
+        "^content: structure-en payload: Save File output passes the third-party oracle$",
+        "^content: structure-en payload: reopen shows the saved changes$",
+        "^content: structure-de payload: Save File output passes the third-party oracle$",
+        "^content: structure-de payload: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "merge-pick",
+      "feature": "Insert Pages from PDF",
+      "action": true,
+      "steps": [
+        "^content: picks-en merge-pick: picker opens and the chosen page is inserted$",
+        "^content: picks-de merge-pick: picker opens and the chosen page is inserted$",
+        "^content: picks-en: Save File output passes the third-party oracle$",
+        "^content: picks-en: reopen shows the saved changes$",
+        "^content: picks-de: Save File output passes the third-party oracle$",
+        "^content: picks-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "replace-page-pick",
+      "feature": "Replace Page from PDF",
+      "action": true,
+      "steps": [
+        "^content: picks-en replace-page-pick: picker opens and page 1 is replaced$",
+        "^content: picks-de replace-page-pick: picker opens and page 1 is replaced$",
+        "^content: picks-en: Save File output passes the third-party oracle$",
+        "^content: picks-en: reopen shows the saved changes$",
+        "^content: picks-de: Save File output passes the third-party oracle$",
+        "^content: picks-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "extract-pages",
+      "feature": "Extract Pages to PDF",
+      "action": true,
+      "steps": [
+        "^content: picks-en extract-pages: download is a PDF the oracle opens$",
+        "^content: picks-de extract-pages: download is a PDF the oracle opens$",
+        "^content: picks-en extract-pages: reopened extracted page has the selected dimensions$",
+        "^content: picks-de extract-pages: reopened extracted page has the selected dimensions$"
+      ]
+    },
+    {
+      "id": "set-page-rotation",
+      "feature": "Set Page Rotation",
+      "action": true,
+      "steps": [
+        "^content: props-en set-page-rotation: apply, undo, redo$",
+        "^content: props-de set-page-rotation: apply, undo, redo$",
+        "^content: props-en visible: Save File output passes the third-party oracle$",
+        "^content: props-en visible: reopen shows the saved changes$",
+        "^content: props-de: Save File output passes the third-party oracle$",
+        "^content: props-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-page-size",
+      "feature": "Set Page Size",
+      "action": true,
+      "steps": [
+        "^content: props-en set-page-size: apply, undo, redo$",
+        "^content: props-en visible: Save File output passes the third-party oracle$",
+        "^content: props-en visible: reopen shows the saved changes$",
+        "^content: props-de set-page-size: apply, undo, redo$",
+        "^content: props-de visible: Save File output passes the third-party oracle$",
+        "^content: props-de visible: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-page-box",
+      "feature": "Set Page Box",
+      "action": true,
+      "steps": [
+        "^content: props-en set-page-box crop: apply, undo, redo$",
+        "^content: props-en visible: Save File output passes the third-party oracle$",
+        "^content: props-en visible: reopen shows the saved changes$",
+        "^content: props-de set-page-box crop: apply, undo, redo$",
+        "^content: props-de visible: Save File output passes the third-party oracle$",
+        "^content: props-de visible: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-page-user-unit",
+      "feature": "Set Page User Unit",
+      "action": true,
+      "steps": [
+        "^content: props-en set-page-user-unit: apply, undo, redo$",
+        "^content: props-en visible: Save File output passes the third-party oracle$",
+        "^content: props-en visible: reopen shows the saved changes$",
+        "^content: props-de set-page-user-unit: apply, undo, redo$",
+        "^content: props-de visible: Save File output passes the third-party oracle$",
+        "^content: props-de visible: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-page-label",
+      "feature": "Set Page Label",
+      "action": true,
+      "steps": [
+        "^content: props-en set-page-label: apply, undo, redo$",
+        "^content: props-en visible: Save File output passes the third-party oracle$",
+        "^content: props-en visible: reopen shows the saved changes$",
+        "^content: props-de set-page-label: apply, undo, redo$",
+        "^content: props-de visible: Save File output passes the third-party oracle$",
+        "^content: props-de visible: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-page-extra",
+      "feature": "Set Page Extra",
+      "action": true,
+      "steps": [
+        "^content: props-en set-page-extra box\\.trim: apply, undo, redo$",
+        "^content: props-en visible: Save File output passes the third-party oracle$",
+        "^content: props-en visible: reopen shows the saved changes$",
+        "^content: props-de set-page-extra box\\.trim: apply, undo, redo$",
+        "^content: props-de visible: Save File output passes the third-party oracle$",
+        "^content: props-de visible: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "set-page-transition",
+      "feature": "Set Page Transition",
+      "action": true,
+      "steps": [
+        "^content: props-en: Save File output with Trans, Group and MyKey passes the third-party oracle$",
+        "^content: props-en: undo of transition, group and entry removes them from the saved file$",
+        "^content: props-en: redo of transition, group and entry restores them in the saved file$",
+        "^content: props-en: reopen of a saved file with a page transition$",
+        "^content: props-de: Save File output with Trans, Group and MyKey passes the third-party oracle$",
+        "^content: props-de: undo of transition, group and entry removes them from the saved file$",
+        "^content: props-de: redo of transition, group and entry restores them in the saved file$",
+        "^content: props-de: reopen of a saved file with a page transition$",
+        "^content: props-en: editing the reopened transition and undoing restores its original direction and duration$",
+        "^content: props-de: editing the reopened transition and undoing restores its original direction and duration$"
+      ]
+    },
+    {
+      "id": "insert-image",
+      "feature": "Insert PNG Image",
+      "action": true,
+      "steps": [
+        "^content: images-en insert-image \\(PNG picker\\): chooser opens, PNG lands as a second image$",
+        "^content: images-en insert-image: undo and redo$",
+        "^content: images-en: Save File output passes the third-party oracle$",
+        "^content: images-en: reopen shows the saved changes$",
+        "^content: images-de insert-image \\(PNG picker\\): chooser opens, PNG lands as a second image$",
+        "^content: images-de insert-image: undo and redo$",
+        "^content: images-de: Save File output passes the third-party oracle$",
+        "^content: images-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "replace-image",
+      "feature": "Replace Image with PNG",
+      "action": true,
+      "steps": [
+        "^content: images-en replace-image: Object pane shows the replace button$",
+        "^content: images-en replace-image: file chooser opens from the button$",
+        "^content: images-en: Save File output passes the third-party oracle$",
+        "^content: images-en: reopen shows the saved changes$",
+        "^content: images-de replace-image: Object pane shows the replace button$",
+        "^content: images-de replace-image: file chooser opens from the button$",
+        "^content: images-de: Save File output passes the third-party oracle$",
+        "^content: images-de: reopen shows the saved changes$",
+        "^content: images-en replace-image: undo and redo restore the expected image dimensions$",
+        "^content: images-de replace-image: undo and redo restore the expected image dimensions$"
+      ]
+    },
+    {
+      "id": "import-local-image",
+      "feature": "Import PNG Samples",
+      "action": true,
+      "steps": [
+        "^content: images-en insert-image \\(PNG picker\\): chooser opens, PNG lands as a second image$",
+        "^content: images-en: Save File output passes the third-party oracle$",
+        "^content: images-en: reopen shows the saved changes$",
+        "^content: images-de insert-image \\(PNG picker\\): chooser opens, PNG lands as a second image$",
+        "^content: images-de: Save File output passes the third-party oracle$",
+        "^content: images-de: reopen shows the saved changes$",
+        "^native: PNG import publishes the RGB samples and soft mask atomically and rejects stale or reused picker input$"
+      ]
+    },
+    {
+      "id": "set-info",
+      "feature": "Set Document Info",
+      "action": true,
+      "steps": [
+        "^document: en: clear author: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: clear author: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$",
+        "^document: en: en-cleared-author saved file passes the third-party oracle$",
+        "^document: de: de-cleared-author saved file passes the third-party oracle$"
+      ]
+    },
+    {
+      "id": "set-language",
+      "feature": "Set Language",
+      "action": true,
+      "steps": [
+        "^document: en: set-language: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-language: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-page-layout",
+      "feature": "Set Page Layout",
+      "action": true,
+      "steps": [
+        "^document: en: set-page-layout: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-page-layout: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-page-mode",
+      "feature": "Set Page Mode",
+      "action": true,
+      "steps": [
+        "^document: en: set-page-mode: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-page-mode: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-outline",
+      "feature": "Set Outline",
+      "action": true,
+      "steps": [
+        "^document: en: set-outline: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-outline: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-mark-info",
+      "feature": "Set Mark Info",
+      "action": true,
+      "steps": [
+        "^document: en: set-mark-info: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-mark-info: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-metadata",
+      "feature": "Set Metadata",
+      "action": true,
+      "steps": [
+        "^document: en: set-metadata: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-metadata: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-viewer-preferences",
+      "feature": "Set Viewer Preference",
+      "action": true,
+      "steps": [
+        "^document: en: set-viewer-preferences fitWindow: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-viewer-preferences numCopies: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-viewer-preferences printPageRange: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-viewer-preferences direction: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-viewer-preferences fitWindow: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-viewer-preferences numCopies: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-viewer-preferences printPageRange: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-viewer-preferences direction: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-open-action",
+      "feature": "Set Open Action",
+      "action": true,
+      "steps": [
+        "^document: en: set-open-action page: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-open-action page: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-document-id",
+      "feature": "Set Document Id",
+      "action": true,
+      "steps": [
+        "^document: en: set-document-id: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-document-id: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-named-destination",
+      "feature": "Set Named Destination",
+      "action": true,
+      "steps": [
+        "^document: en: set-named-destination: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-named-destination: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "remove-named-destination",
+      "feature": "Remove Named Destination",
+      "action": true,
+      "steps": [
+        "^document: en: remove-named-destination: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: remove-named-destination: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-embedded-file",
+      "feature": "Set Embedded File",
+      "action": true,
+      "steps": [
+        "^document: en: set-embedded-file: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-embedded-file: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "remove-embedded-file",
+      "feature": "Remove Embedded File",
+      "action": true,
+      "steps": [
+        "^document: en: remove-embedded-file: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: remove-embedded-file: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-output-intent",
+      "feature": "Set Output Intent",
+      "action": true,
+      "steps": [
+        "^document: en: set-output-intent: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-output-intent: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-catalog-entry",
+      "feature": "Set Catalog Entry",
+      "action": true,
+      "steps": [
+        "^document: en: set-catalog-entry: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-catalog-entry: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-trailer-entry",
+      "feature": "Set Trailer Entry",
+      "action": true,
+      "steps": [
+        "^document: en: set-trailer-entry: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-trailer-entry: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-entry",
+      "feature": "Set Entry",
+      "action": true,
+      "steps": [
+        "^document: en: set-entry catalog: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-entry info: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-entry catalog: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-entry info: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-extra-entry",
+      "feature": "Set Extra Entry",
+      "action": true,
+      "steps": [
+        "^document: en: set-extra-entry info: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-extra-entry viewer: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-extra-entry info: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-extra-entry viewer: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-optional-content",
+      "feature": "Set Optional Content",
+      "action": true,
+      "steps": [
+        "^document: en: set-optional-content: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-optional-content: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-indirect-object",
+      "feature": "Set Indirect Object",
+      "action": true,
+      "steps": [
+        "^document: en: set-indirect-object: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: set-indirect-object: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-info-field",
+      "feature": "Set Info Field",
+      "action": true,
+      "steps": [
+        "^journey: en: new document shows a page and keeps the title$",
+        "^journey: en: reopen keeps the title and the inserted text$",
+        "^journey: de: new document shows a page and keeps the title$",
+        "^journey: de: reopen keeps the title and the inserted text$",
+        "^document: en: invalid set-info-field unknown field shows a localized alert",
+        "^document: en: invalid set-info-field bad date shows a localized alert",
+        "^document: de: invalid set-info-field unknown field shows a localized alert",
+        "^document: de: invalid set-info-field bad date shows a localized alert",
+        "^document: en: set-info-field keywords: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field creator: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field producer: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field trapped: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field creationDate: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field modificationDate: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field author: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field subject: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: set-info-field title: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field keywords: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field creator: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field producer: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field trapped: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field creationDate: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field modificationDate: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field author: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field subject: applies visibly, undo reverts, redo reapplies$",
+        "^document: de: set-info-field title: applies visibly, undo reverts, redo reapplies$",
+        "^document: en: en-docA saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-undone saved file passes the third-party oracle$",
+        "^document: en: en-docA-all-redone saved file passes the third-party oracle$",
+        "^document: en: en-docA-second-generation saved file passes the third-party oracle$",
+        "^document: en: reopen of the saved docA file shows the edits again$",
+        "^document: de: de-docA saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-undone saved file passes the third-party oracle$",
+        "^document: de: de-docA-all-redone saved file passes the third-party oracle$",
+        "^document: de: de-docA-second-generation saved file passes the third-party oracle$",
+        "^document: de: reopen of the saved docA file shows the edits again$"
+      ]
+    },
+    {
+      "id": "set-encryption",
+      "feature": "Set Encryption",
+      "action": true,
+      "steps": [
+        "^document: en: set-encryption aes128 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: en: set-encryption aes128 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption aes256 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: en: set-encryption aes256 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption rc4-128 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: en: set-encryption rc4-128 undo then Save writes the unencrypted document$",
+        "^document: en: set-encryption rc4-40 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: en: set-encryption rc4-40 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption aes128 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: de: set-encryption aes128 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption aes256 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: de: set-encryption aes256 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption rc4-128 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: de: set-encryption rc4-128 undo then Save writes the unencrypted document$",
+        "^document: de: set-encryption rc4-40 then Save File writes a PDF the oracle opens with the user password$",
+        "^document: de: set-encryption rc4-40 undo then Save writes the unencrypted document$"
+      ],
+      "gap": "Application password entry and encrypted reopen, redo, and verified removal from an encrypted input remain uncovered."
+    },
+    {
+      "id": "create-annotation",
+      "feature": "Create Annotation",
+      "action": true,
+      "steps": [
+        "^annotations: create-annotation rail: all 8 kinds add a text-layer row$",
+        "^annotations: create-annotation: undo removes, redo restores$",
+        "^annotations: create-annotation: saved file in pymupdf/pypdf$",
+        "^annotations: create-annotation: reopen shows annotations$",
+        "^annotations: de-DE: create-annotation adds a localized row$",
+        "^annotations: de-DE: saved note in pymupdf$",
+        "^annotations: de create-annotation rail: all 8 kinds add a text-layer row$",
+        "^annotations: de create-annotation: undo removes, redo restores$",
+        "^annotations: de create-annotation: saved file in pymupdf/pypdf$",
+        "^annotations: de create-annotation: reopen shows annotations$"
+      ]
+    },
+    {
+      "id": "set-annotation",
+      "feature": "Set Annotation",
+      "action": true,
+      "steps": [
+        "^annotations: annotation edits: set-annotation .+ runs without refusal$",
+        "^annotations: annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: annotation edits: reopening the saved file works$",
+        "^annotations: annotation edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de annotation edits: set-annotation .+ runs without refusal$",
+        "^annotations: de annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: de annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de annotation edits: reopening the saved file works$",
+        "^annotations: de annotation edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-annotation-style",
+      "feature": "Set Annotation Style",
+      "action": true,
+      "steps": [
+        "^annotations: annotation edits: set-annotation-style .+ runs without refusal$",
+        "^annotations: annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: annotation edits: reopening the saved file works$",
+        "^annotations: annotation edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de annotation edits: set-annotation-style .+ runs without refusal$",
+        "^annotations: de annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: de annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de annotation edits: reopening the saved file works$",
+        "^annotations: de annotation edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-annotation-border",
+      "feature": "Set Annotation Border",
+      "action": true,
+      "steps": [
+        "^annotations: annotation edits: set-annotation-border .+ runs without refusal$",
+        "^annotations: annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: annotation edits: reopening the saved file works$",
+        "^annotations: annotation edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de annotation edits: set-annotation-border .+ runs without refusal$",
+        "^annotations: de annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: de annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de annotation edits: reopening the saved file works$",
+        "^annotations: de annotation edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-annotation-markup",
+      "feature": "Set Annotation Markup",
+      "action": true,
+      "steps": [
+        "^annotations: annotation edits: set-annotation-markup .+ runs without refusal$",
+        "^annotations: annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: annotation edits: reopening the saved file works$",
+        "^annotations: annotation edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de annotation edits: set-annotation-markup .+ runs without refusal$",
+        "^annotations: de annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: de annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de annotation edits: reopening the saved file works$",
+        "^annotations: de annotation edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-annotation-kind",
+      "feature": "Set Annotation Kind",
+      "action": true,
+      "steps": [
+        "^annotations: annotation edits: set-annotation-kind .+ runs without refusal$",
+        "^annotations: annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: annotation edits: reopening the saved file works$",
+        "^annotations: annotation edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de annotation edits: set-annotation-kind .+ runs without refusal$",
+        "^annotations: de annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: de annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de annotation edits: reopening the saved file works$",
+        "^annotations: de annotation edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-annotation-appearance",
+      "feature": "Set Annotation Appearance",
+      "action": true,
+      "steps": [
+        "^annotations: annotation edits: set-annotation-appearance .+ runs without refusal$",
+        "^annotations: annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: annotation edits: reopening the saved file works$",
+        "^annotations: annotation edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de annotation edits: set-annotation-appearance .+ runs without refusal$",
+        "^annotations: de annotation edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de annotation edits: undoing every action restores the original in the saved file$",
+        "^annotations: de annotation edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de annotation edits: reopening the saved file works$",
+        "^annotations: de annotation edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-form-field",
+      "feature": "Set Form Field",
+      "action": true,
+      "steps": [
+        "^annotations: form edits: set-form-field .+ runs without refusal$",
+        "^annotations: form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: form edits: undoing every action restores the original in the saved file$",
+        "^annotations: form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: form edits: reopening the saved file works$",
+        "^annotations: form edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de form edits: set-form-field .+ runs without refusal$",
+        "^annotations: de form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de form edits: undoing every action restores the original in the saved file$",
+        "^annotations: de form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de form edits: reopening the saved file works$",
+        "^annotations: de form edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "fill-form-field",
+      "feature": "Fill Form Field",
+      "action": true,
+      "steps": [
+        "^annotations: form edits: fill-form-field .+ runs without refusal$",
+        "^annotations: form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: form edits: undoing every action restores the original in the saved file$",
+        "^annotations: form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: form edits: reopening the saved file works$",
+        "^annotations: form edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de form edits: fill-form-field .+ runs without refusal$",
+        "^annotations: de form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de form edits: undoing every action restores the original in the saved file$",
+        "^annotations: de form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de form edits: reopening the saved file works$",
+        "^annotations: de form edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-field-data",
+      "feature": "Set Field Data",
+      "action": true,
+      "steps": [
+        "^annotations: form edits: set-field-data .+ runs without refusal$",
+        "^annotations: form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: form edits: undoing every action restores the original in the saved file$",
+        "^annotations: form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: form edits: reopening the saved file works$",
+        "^annotations: form edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de form edits: set-field-data .+ runs without refusal$",
+        "^annotations: de form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de form edits: undoing every action restores the original in the saved file$",
+        "^annotations: de form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de form edits: reopening the saved file works$",
+        "^annotations: de form edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-form-settings",
+      "feature": "Set Form Settings",
+      "action": true,
+      "steps": [
+        "^annotations: form edits: set-form-settings .+ runs without refusal$",
+        "^annotations: form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: form edits: undoing every action restores the original in the saved file$",
+        "^annotations: form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: form edits: reopening the saved file works$",
+        "^annotations: form edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de form edits: set-form-settings .+ runs without refusal$",
+        "^annotations: de form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de form edits: undoing every action restores the original in the saved file$",
+        "^annotations: de form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de form edits: reopening the saved file works$",
+        "^annotations: de form edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-form-content",
+      "feature": "Set Form Content",
+      "action": true,
+      "steps": [
+        "^annotations: form edits: set-form-content .+ runs without refusal$",
+        "^annotations: form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: form edits: undoing every action restores the original in the saved file$",
+        "^annotations: form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: form edits: reopening the saved file works$",
+        "^annotations: form edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de form edits: set-form-content .+ runs without refusal$",
+        "^annotations: de form edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de form edits: undoing every action restores the original in the saved file$",
+        "^annotations: de form edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de form edits: reopening the saved file works$",
+        "^annotations: de form edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-resource-detail",
+      "feature": "Set Resource Detail",
+      "action": true,
+      "steps": [
+        "^annotations: resource edits: set-resource-detail .+ runs without refusal$",
+        "^annotations: resource edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: resource edits: undoing every action restores the original in the saved file$",
+        "^annotations: resource edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: resource edits: reopening the saved file works$",
+        "^annotations: resource edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de resource edits: set-resource-detail .+ runs without refusal$",
+        "^annotations: de resource edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de resource edits: undoing every action restores the original in the saved file$",
+        "^annotations: de resource edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de resource edits: reopening the saved file works$",
+        "^annotations: de resource edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-image-mask",
+      "feature": "Set Image Mask",
+      "action": true,
+      "steps": [
+        "^annotations: resource edits: set-image-mask .+ runs without refusal$",
+        "^annotations: resource edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: resource edits: undoing every action restores the original in the saved file$",
+        "^annotations: resource edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: resource edits: reopening the saved file works$",
+        "^annotations: resource edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de resource edits: set-image-mask .+ runs without refusal$",
+        "^annotations: de resource edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de resource edits: undoing every action restores the original in the saved file$",
+        "^annotations: de resource edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de resource edits: reopening the saved file works$",
+        "^annotations: de resource edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-font-metrics",
+      "feature": "Set Font Metrics",
+      "action": true,
+      "steps": [
+        "^annotations: resource edits: set-font-metrics .+ runs without refusal$",
+        "^annotations: resource edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: resource edits: undoing every action restores the original in the saved file$",
+        "^annotations: resource edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: resource edits: reopening the saved file works$",
+        "^annotations: resource edits: reopened edits survive a second save and independent inspection$",
+        "^annotations: de resource edits: set-font-metrics .+ runs without refusal$",
+        "^annotations: de resource edits: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de resource edits: undoing every action restores the original in the saved file$",
+        "^annotations: de resource edits: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de resource edits: reopening the saved file works$",
+        "^annotations: de resource edits: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-graphics-state",
+      "feature": "Set Graphics State",
+      "action": true,
+      "steps": [
+        "^annotations: state resources: set-graphics-state .+ runs without refusal$",
+        "^annotations: state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: state resources: undoing every action restores the original in the saved file$",
+        "^annotations: state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: state resources: reopening the saved file works$",
+        "^annotations: state resources: reopened edits survive a second save and independent inspection$",
+        "^annotations: de state resources: set-graphics-state .+ runs without refusal$",
+        "^annotations: de state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de state resources: undoing every action restores the original in the saved file$",
+        "^annotations: de state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de state resources: reopening the saved file works$",
+        "^annotations: de state resources: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-pattern",
+      "feature": "Set Pattern",
+      "action": true,
+      "steps": [
+        "^annotations: state resources: set-pattern .+ runs without refusal$",
+        "^annotations: state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: state resources: undoing every action restores the original in the saved file$",
+        "^annotations: state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: state resources: reopening the saved file works$",
+        "^annotations: state resources: reopened edits survive a second save and independent inspection$",
+        "^annotations: de state resources: set-pattern .+ runs without refusal$",
+        "^annotations: de state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de state resources: undoing every action restores the original in the saved file$",
+        "^annotations: de state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de state resources: reopening the saved file works$",
+        "^annotations: de state resources: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-color-space",
+      "feature": "Set Color Space",
+      "action": true,
+      "steps": [
+        "^annotations: state resources: set-color-space .+ runs without refusal$",
+        "^annotations: state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: state resources: undoing every action restores the original in the saved file$",
+        "^annotations: state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: state resources: reopening the saved file works$",
+        "^annotations: state resources: reopened edits survive a second save and independent inspection$",
+        "^annotations: de state resources: set-color-space .+ runs without refusal$",
+        "^annotations: de state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de state resources: undoing every action restores the original in the saved file$",
+        "^annotations: de state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de state resources: reopening the saved file works$",
+        "^annotations: de state resources: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-properties",
+      "feature": "Set Properties",
+      "action": true,
+      "steps": [
+        "^annotations: state resources: set-properties .+ runs without refusal$",
+        "^annotations: state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: state resources: undoing every action restores the original in the saved file$",
+        "^annotations: state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: state resources: reopening the saved file works$",
+        "^annotations: state resources: reopened edits survive a second save and independent inspection$",
+        "^annotations: de state resources: set-properties .+ runs without refusal$",
+        "^annotations: de state resources: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de state resources: undoing every action restores the original in the saved file$",
+        "^annotations: de state resources: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de state resources: reopening the saved file works$",
+        "^annotations: de state resources: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-glyph",
+      "feature": "Set Glyph",
+      "action": true,
+      "steps": [
+        "^annotations: Type3 glyph: set-glyph .+ runs without refusal$",
+        "^annotations: Type3 glyph: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: Type3 glyph: undoing every action restores the original in the saved file$",
+        "^annotations: Type3 glyph: redoing every undone action reapplies it in the saved file$",
+        "^annotations: Type3 glyph: reopening the saved file works$",
+        "^annotations: Type3 glyph: reopened edits survive a second save and independent inspection$",
+        "^annotations: de Type3 glyph: set-glyph .+ runs without refusal$",
+        "^annotations: de Type3 glyph: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de Type3 glyph: undoing every action restores the original in the saved file$",
+        "^annotations: de Type3 glyph: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de Type3 glyph: reopening the saved file works$",
+        "^annotations: de Type3 glyph: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "set-mesh-reference",
+      "feature": "Set Mesh Reference",
+      "action": true,
+      "steps": [
+        "^annotations: mesh reference: set-mesh-reference .+ runs without refusal$",
+        "^annotations: mesh reference: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: mesh reference: undoing every action restores the original in the saved file$",
+        "^annotations: mesh reference: redoing every undone action reapplies it in the saved file$",
+        "^annotations: mesh reference: reopening the saved file works$",
+        "^annotations: mesh reference: reopened edits survive a second save and independent inspection$",
+        "^annotations: de mesh reference: set-mesh-reference .+ runs without refusal$",
+        "^annotations: de mesh reference: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de mesh reference: undoing every action restores the original in the saved file$",
+        "^annotations: de mesh reference: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de mesh reference: reopening the saved file works$",
+        "^annotations: de mesh reference: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "undo",
+      "feature": "Undo",
+      "action": true,
+      "steps": [
+        "^views: rail-en: undo removes the inserted text; Save keeps the title and lacks the text$",
+        "^views: keys-en: undo removes the inserted text; Save keeps the title and lacks the text$",
+        "^views: rail-de: undo removes the inserted text; Save keeps the title and lacks the text$",
+        "^views: keys-de: undo removes the inserted text; Save keeps the title and lacks the text$",
+        "^views: rail-en: reopen of the redone file shows title and text$",
+        "^views: rail-de: reopen of the redone file shows title and text$"
+      ]
+    },
+    {
+      "id": "redo",
+      "feature": "Redo",
+      "action": true,
+      "steps": [
+        "^views: rail-en: redo reapplies the title and the text; Save has both$",
+        "^views: keys-en: redo reapplies the title and the text; Save has both$",
+        "^views: rail-de: redo reapplies the title and the text; Save has both$",
+        "^views: keys-de: redo reapplies the title and the text; Save has both$",
+        "^views: rail-en: reopen of the redone file shows title and text$",
+        "^views: rail-de: reopen of the redone file shows title and text$"
+      ]
+    },
+    {
+      "id": "commitCheckpoint",
+      "feature": "Commit Checkpoint",
+      "action": true,
+      "steps": [
+        "^views: ckpt-en: Commit Checkpoint then Checkout Checkpoint returns the document to the committed state$",
+        "^views: ckpt-de: Commit Checkpoint then Checkout Checkpoint returns the document to the committed state$",
+        "^views: ckpt-en: reopened checkpoint contains its expected edits$",
+        "^views: ckpt-de: reopened checkpoint contains its expected edits$"
+      ]
+    },
+    {
+      "id": "checkoutCheckpoint",
+      "feature": "Checkout Checkpoint",
+      "action": true,
+      "steps": [
+        "^views: ckpt-en: Commit Checkpoint then Checkout Checkpoint returns the document to the committed state$",
+        "^views: ckpt-de: Commit Checkpoint then Checkout Checkpoint returns the document to the committed state$",
+        "^views: ckpt-en: reopened checkpoint contains its expected edits$",
+        "^views: ckpt-de: reopened checkpoint contains its expected edits$"
+      ]
+    },
+    {
+      "id": "createAlternative",
+      "feature": "Create Alternative",
+      "action": true,
+      "steps": [
+        "^views: ckpt-en: Create Alternative then Switch Alternative to the main line drops the alternative's edit$",
+        "^views: ckpt-de: Create Alternative then Switch Alternative to the main line drops the alternative's edit$",
+        "^views: ckpt-en: reopened main contains its expected edits$",
+        "^views: ckpt-de: reopened main contains its expected edits$",
+        "^views: ckpt-en: reopened alternative contains its expected edits$",
+        "^views: ckpt-de: reopened alternative contains its expected edits$"
+      ]
+    },
+    {
+      "id": "switchAlternative",
+      "feature": "Switch Alternative",
+      "action": true,
+      "steps": [
+        "^views: ckpt-en: Create Alternative then Switch Alternative to the main line drops the alternative's edit$",
+        "^views: ckpt-en: Switch Alternative back restores the alternative's edit$",
+        "^views: ckpt-de: Create Alternative then Switch Alternative to the main line drops the alternative's edit$",
+        "^views: ckpt-de: Switch Alternative back restores the alternative's edit$",
+        "^views: ckpt-en: reopened main contains its expected edits$",
+        "^views: ckpt-de: reopened main contains its expected edits$",
+        "^views: ckpt-en: reopened alternative contains its expected edits$",
+        "^views: ckpt-de: reopened alternative contains its expected edits$"
+      ]
+    },
+    {
+      "id": "revertToCommand",
+      "feature": "Revert to Command",
+      "action": true,
+      "steps": [
+        "^views: rev-en: Revert to Command rewinds to the selected entry and persists through Save and Open$",
+        "^views: rev-de: Revert to Command rewinds to the selected entry and persists through Save and Open$"
+      ]
+    },
+    {
+      "id": "historyEditBegin",
+      "feature": "Edit Mutation",
+      "action": true,
+      "steps": [
+        "^views: tedit-new-en: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-new-de: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: history-opened: history opens the title edit$"
+      ],
+      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+    },
+    {
+      "id": "historyEditInput",
+      "feature": "Set Mutation Input",
+      "action": true,
+      "steps": [
+        "^views: tedit-new-en: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-new-de: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$"
+      ],
+      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+    },
+    {
+      "id": "historyEditAccept",
+      "feature": "Accept Draft",
+      "action": true,
+      "steps": [
+        "^views: tedit-new-en: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-new-de: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: history-withdraw-en: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$",
+        "^views: history-withdraw-de: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$"
+      ],
+      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+    },
+    {
+      "id": "historyEditFinalize",
+      "feature": "Finalize History Edit",
+      "action": true,
+      "steps": [
+        "^views: tedit-new-en: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-new-de: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$"
+      ],
+      "gap": "The real opened-PDF page-content mutation path needs its own assertions."
+    },
+    {
+      "id": "historyEditCommit",
+      "feature": "Commit History Edit",
+      "action": true,
+      "steps": [
+        "^views: tedit-new-en: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-new-de: history edit of the title, Finalize, dialog choice new: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-en: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$",
+        "^views: tedit-overwrite-de: history edit of the title, Finalize, dialog choice overwrite: UI title, saved file and reopened title$"
+      ]
+    },
+    {
+      "id": "historyEditBack",
+      "feature": "Back to Review",
+      "action": true,
+      "steps": [
+        "^views: tedit-back-en: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$",
+        "^views: tedit-back-de: history edit of the title, Finalize, dialog choice back: UI title, saved file and reopened title$"
+      ]
+    },
+    {
+      "id": "historyEditUseSelection",
+      "feature": "Use Selection",
+      "action": true,
+      "steps": [],
+      "gap": "No browser assertion exercises this history branch."
+    },
+    {
+      "id": "historyEditWithdraw",
+      "feature": "Withdraw Mutation",
+      "action": true,
+      "steps": [
+        "^views: history-withdraw-en: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$",
+        "^views: history-withdraw-de: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$"
+      ]
+    },
+    {
+      "id": "historyEditDiscard",
+      "feature": "Discard Draft",
+      "action": true,
+      "steps": [
+        "^views: history-withdraw-en: Discard closes the withdrawn draft and restores the title$",
+        "^views: history-withdraw-de: Discard closes the withdrawn draft and restores the title$"
+      ]
+    },
+    {
+      "id": "historyEditRestore",
+      "feature": "Restore Mutation",
+      "action": true,
+      "steps": [
+        "^views: history-withdraw-en: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$",
+        "^views: history-withdraw-de: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$"
+      ]
+    },
+    {
+      "id": "historyEditExit",
+      "feature": "Exit History Editing",
+      "action": true,
+      "steps": [
+        "^views: history-withdraw-en: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$",
+        "^views: history-withdraw-de: Withdraw changes the review title, Restore returns it, and Exit discards a second withdrawal$"
+      ]
+    },
+    {
+      "id": "historyEditCancelReplay",
+      "feature": "Cancel Replay",
+      "action": true,
+      "steps": [],
+      "gap": "No browser assertion exercises this history branch."
+    },
+    {
+      "id": "historyEditRerun",
+      "feature": "Replay Again",
+      "action": true,
+      "steps": [],
+      "gap": "No browser assertion exercises this history branch."
+    },
+    {
+      "id": "setHistoryCommandFilter",
+      "feature": "Set History Filter",
+      "action": true,
+      "steps": [
+        "^views: history-filter-en: mutation and nonmutation filters show different command rows, and All restores both$",
+        "^views: history-filter-de: mutation and nonmutation filters show different command rows, and All restores both$"
+      ]
+    },
+    {
+      "id": "recordTutorial",
+      "feature": "Record Tutorial",
+      "action": true,
+      "steps": [],
+      "excluded": "The PDF editor has no declared tutorial to record."
+    },
+    {
+      "id": "noteShellCommand",
+      "feature": "Note Shell Command",
+      "action": true,
+      "steps": [],
+      "excluded": "Framework bookkeeping without a user action or PDF behavior of its own."
+    },
+    {
+      "id": "hostEvent",
+      "feature": "Window Event",
+      "action": true,
+      "steps": [],
+      "excluded": "Framework bookkeeping without a user action or PDF behavior of its own."
+    },
+    {
+      "id": "copy",
+      "feature": "Copy",
+      "action": true,
+      "steps": [
+        "^content: clipboard-en: copy preserves the source and paste duplicates it$",
+        "^content: clipboard-en: Save File output passes the third-party oracle$",
+        "^content: clipboard-en: reopen shows the saved changes$",
+        "^content: clipboard-de: copy preserves the source and paste duplicates it$",
+        "^content: clipboard-de: Save File output passes the third-party oracle$",
+        "^content: clipboard-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "cut",
+      "feature": "Cut",
+      "action": true,
+      "steps": [
+        "^content: clipboard-en: cut removes the selected text$",
+        "^content: clipboard-en: Save File output passes the third-party oracle$",
+        "^content: clipboard-en: reopen shows the saved changes$",
+        "^content: clipboard-de: cut removes the selected text$",
+        "^content: clipboard-de: Save File output passes the third-party oracle$",
+        "^content: clipboard-de: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "paste",
+      "feature": "Paste",
+      "action": true,
+      "steps": [
+        "^content: clipboard-en: copy preserves the source and paste duplicates it$",
+        "^content: clipboard-en: paste restores the cut text$",
+        "^content: clipboard-en: Save File output passes the third-party oracle$",
+        "^content: clipboard-en: reopen shows the saved changes$",
+        "^content: clipboard-de: copy preserves the source and paste duplicates it$",
+        "^content: clipboard-de: paste restores the cut text$",
+        "^content: clipboard-de: Save File output passes the third-party oracle$",
+        "^content: clipboard-de: reopen shows the saved changes$"
+      ],
+      "gap": "Other supported object kinds and placement anchors are unexercised."
+    },
+    {
+      "id": "cancelTypedOperation",
+      "feature": "Cancel Operation",
+      "action": true,
+      "steps": [
+        "^views: shell: cancellation of a long Open$",
+        "^views: de shell: cancellation of a long Open$"
+      ]
+    },
+    {
+      "id": "exportArtifactDocument",
+      "feature": "Export Document",
+      "action": true,
+      "steps": [
+        "^journey: en: export document then import document",
+        "^journey: de: export document then import document"
+      ]
+    },
+    {
+      "id": "importArtifactDocument",
+      "feature": "Import Document…",
+      "action": true,
+      "steps": [
+        "^journey: en: export document then import document",
+        "^journey: de: export document then import document",
+        "^document: en: Import Document of a garbage file is refused with an alert and keeps the document$",
+        "^document: de: Import Document of a garbage file is refused with an alert and keeps the document$"
+      ]
+    },
+    {
+      "id": "openArtifactFile",
+      "feature": "Open File…",
+      "action": true,
+      "steps": [
+        "^journey: en: open the two-page fixture",
+        "^journey: de: open the two-page fixture"
+      ]
+    },
+    {
+      "id": "saveArtifactFile",
+      "feature": "Save File",
+      "action": true,
+      "steps": [
+        "^journey: en: edit the opened PDF and save it incrementally",
+        "^journey: de: edit the opened PDF and save it incrementally"
+      ]
+    },
+    {
+      "id": "exportMediaFile",
+      "feature": "Export PDF File",
+      "action": true,
+      "steps": [],
+      "gap": "The browser probe checks for absence from the palette. It does not invoke the action funnel or validate its PDF output."
+    },
+    {
+      "id": "set-page",
+      "feature": "Set Page Text",
+      "action": true,
+      "steps": [
+        "^native: revision-guarded page draft applies, undoes, redoes and refuses stale input$"
+      ]
+    },
+    {
+      "id": "set-font-reference",
+      "feature": "Set Font Reference",
+      "action": true,
+      "steps": [
+        "^annotations: resource edits: set-font-reference with invalid input is refused",
+        "^annotations: font program reference: set-font-reference .+ runs without refusal$",
+        "^annotations: font program reference: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: font program reference: undoing every action restores the original in the saved file$",
+        "^annotations: font program reference: redoing every undone action reapplies it in the saved file$",
+        "^annotations: font program reference: reopening the saved file works$",
+        "^annotations: font program reference: reopened edits survive a second save and independent inspection$",
+        "^annotations: de font program reference: set-font-reference .+ runs without refusal$",
+        "^annotations: de font program reference: saved file shows every edit in pymupdf/pypdf$",
+        "^annotations: de font program reference: undoing every action restores the original in the saved file$",
+        "^annotations: de font program reference: redoing every undone action reapplies it in the saved file$",
+        "^annotations: de font program reference: reopening the saved file works$",
+        "^annotations: de font program reference: reopened edits survive a second save and independent inspection$"
+      ]
+    },
+    {
+      "id": "interactionSelect",
+      "feature": "Select",
+      "action": true,
+      "steps": [
+        "^content: selection-en: canvas click selects the text and outlines it on the canvas$",
+        "^content: selection-en: Text layer row selects the text and outlines it on the canvas$",
+        "^content: selection-de: canvas click selects the text and outlines it on the canvas$",
+        "^content: selection-de: Text layer row selects the text and outlines it on the canvas$"
+      ]
+    },
+    {
+      "id": "canvasPointerDown",
+      "feature": "Canvas Pointer Down",
+      "action": true,
+      "steps": [
+        "^content: selection-en: canvas click selects the text and outlines it on the canvas$",
+        "^content: selection-en: Text layer row selects the text and outlines it on the canvas$",
+        "^content: selection-de: canvas click selects the text and outlines it on the canvas$",
+        "^content: selection-de: Text layer row selects the text and outlines it on the canvas$"
+      ]
+    },
+    {
+      "id": "canvasPointerMove",
+      "feature": "Canvas Pointer Move",
+      "action": true,
+      "steps": [],
+      "excluded": "Current PDF window hooks perform no pointer-drag mutation. Selection is handled by canvasPointerDown."
+    },
+    {
+      "id": "canvasPointerUp",
+      "feature": "Canvas Pointer Up",
+      "action": true,
+      "steps": [],
+      "excluded": "Current PDF window hooks perform no pointer-drag mutation. Selection is handled by canvasPointerDown."
+    },
+    {
+      "id": "interactionHover",
+      "feature": "Hover",
+      "action": true,
+      "steps": [],
+      "gap": "No browser assertion verifies the hovered object or hover dismissal."
+    },
+    {
+      "id": "clearSelection",
+      "feature": "Clear Selection",
+      "action": true,
+      "steps": [
+        "^content: selection-en clearSelection: removes the outline$",
+        "^content: selection-de clearSelection: removes the outline$"
+      ]
+    },
+    {
+      "id": "selectAll",
+      "feature": "Select All",
+      "action": true,
+      "steps": [
+        "^content: selection-en selectAll: outlines every object$",
+        "^content: selection-de selectAll: outlines every object$"
+      ]
+    },
+    {
+      "id": "setSelectionMode",
+      "feature": "Set Selection Mode",
+      "action": true,
+      "steps": [],
+      "gap": "No browser assertion compares single-object and multiple-object selection."
+    },
+    {
+      "id": "setInteractionGranularity",
+      "feature": "Set Granularity",
+      "action": true,
+      "steps": [
+        "^content: selection-en setInteractionGranularity: an unknown granularity is refused with an alert$",
+        "^content: selection-de setInteractionGranularity: an unknown granularity is refused with an alert$"
+      ],
+      "gap": "The existing positive verdict checks absence of a refusal and never observes a granularity change."
+    },
+    {
+      "id": "zoom-in",
+      "feature": "Zoom In",
+      "action": true,
+      "steps": [
+        "^views: view-en: zoom-in changes the rendered page as expected$",
+        "^views: view-de: zoom-in changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "zoom-out",
+      "feature": "Zoom Out",
+      "action": true,
+      "steps": [
+        "^views: view-en: zoom-out changes the rendered page as expected$",
+        "^views: view-de: zoom-out changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "fit-page",
+      "feature": "Fit Page",
+      "action": true,
+      "steps": [
+        "^views: view-en: fit-page changes the rendered page as expected$",
+        "^views: view-de: fit-page changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "fit-width",
+      "feature": "Fit Width",
+      "action": true,
+      "steps": [
+        "^views: view-en: fit-width changes the rendered page as expected$",
+        "^views: view-de: fit-width changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "actual-size",
+      "feature": "Actual Size",
+      "action": true,
+      "steps": [
+        "^views: view-en: actual-size changes the rendered page as expected$",
+        "^views: view-de: actual-size changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "set-query",
+      "feature": "Search Text",
+      "action": true,
+      "steps": [
+        "^views: view-en: set-query changes the rendered page as expected$",
+        "^views: view-de: set-query changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "toggle-match-case",
+      "feature": "Match Case",
+      "action": true,
+      "steps": [
+        "^views: view-en: toggle-match-case changes the rendered page as expected$",
+        "^views: view-de: toggle-match-case changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "next-hit",
+      "feature": "Next Match",
+      "action": true,
+      "steps": [
+        "^views: view-en: next-hit changes the rendered page as expected$",
+        "^views: view-de: next-hit changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "previous-hit",
+      "feature": "Previous Match",
+      "action": true,
+      "steps": [
+        "^views: view-en: previous-hit changes the rendered page as expected$",
+        "^views: view-de: previous-hit changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "go-to-page",
+      "feature": "Go To Page",
+      "action": true,
+      "steps": [
+        "^views: en: go-to-page 0 and 99 are refused with a localized announced notice$",
+        "^views: de: go-to-page 0 and 99 are refused with a localized announced notice$",
+        "^views: view-en: go-to-page changes the rendered page as expected$",
+        "^views: view-de: go-to-page changes the rendered page as expected$"
+      ]
+    },
+    {
+      "id": "presence-pointer",
+      "feature": "Show Pointer to Peers",
+      "action": true,
+      "steps": [],
+      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+    },
+    {
+      "id": "presence-pointer-leave",
+      "feature": "Hide Pointer from Peers",
+      "action": true,
+      "steps": [],
+      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+    },
+    {
+      "id": "presence-caret",
+      "feature": "Show Caret to Peers",
+      "action": true,
+      "steps": [],
+      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+    },
+    {
+      "id": "presence-caret-clear",
+      "feature": "Hide Caret from Peers",
+      "action": true,
+      "steps": [],
+      "gap": "No two-participant journey verifies presence publication, peer overlays and cleanup."
+    },
+    {
+      "id": "setSnapshotValue",
+      "feature": "Set Value",
+      "action": true,
+      "steps": [
+        "^journey: en: the Details pane sets the title of an untitled document$",
+        "^journey: en: a refused Details-pane value shows the localized unknown-field notice as an announced alert$",
+        "^journey: de: the Details pane sets the title of an untitled document$",
+        "^journey: de: a refused Details-pane value shows the localized unknown-field notice as an announced alert$",
+        "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-en: reopen shows the box change$",
+        "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-de: reopen shows the box change$"
+      ]
+    },
+    {
+      "id": "insertSnapshotValue",
+      "feature": "Insert Value",
+      "action": true,
+      "steps": [
+        "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-en: insertSnapshotValue updates the expected metadata fields$",
+        "^views: det-de: insertSnapshotValue updates the expected metadata fields$"
+      ]
+    },
+    {
+      "id": "removeSnapshotValue",
+      "feature": "Remove Value",
+      "action": true,
+      "steps": [
+        "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-en: removeSnapshotValue updates the expected metadata fields$",
+        "^views: det-de: removeSnapshotValue updates the expected metadata fields$"
+      ]
+    },
+    {
+      "id": "moveSnapshotValue",
+      "feature": "Move Value",
+      "action": true,
+      "steps": [
+        "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-en: moveSnapshotValue updates the expected metadata fields$",
+        "^views: det-de: moveSnapshotValue updates the expected metadata fields$"
+      ]
+    },
+    {
+      "id": "renameSnapshotKey",
+      "feature": "Rename Key",
+      "action": true,
+      "steps": [
+        "^views: det-en: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-de: Details set/insert/rename/move/remove values and Set Page Box, Save, third-party reader$",
+        "^views: det-en: renameSnapshotKey updates the expected metadata fields$",
+        "^views: det-de: renameSnapshotKey updates the expected metadata fields$"
+      ]
+    },
+    {
+      "id": "replaceSnapshotSource",
+      "feature": "Replace Source",
+      "action": true,
+      "steps": [
+        "^views: deti-en: Details Replace Source then Save, third-party reader and reopen$",
+        "^views: deti-de: Details Replace Source then Save, third-party reader and reopen$"
+      ]
+    },
+    {
+      "id": "new",
+      "feature": "Blank page, title and inserted text",
+      "steps": [
+        "^journey: en: new document shows a page and keeps the title",
+        "^journey: de: new document shows a page and keeps the title"
+      ]
+    },
+    {
+      "id": "reopen",
+      "feature": "Reopen saved document",
+      "steps": [
+        "^journey: en: reopen keeps the title and the inserted text",
+        "^journey: de: reopen keeps the title and the inserted text"
+      ]
+    },
+    {
+      "id": "open",
+      "feature": "Open two-page PDF",
+      "steps": [
+        "^journey: en: open the two-page fixture",
+        "^journey: de: open the two-page fixture"
+      ]
+    },
+    {
+      "id": "incremental",
+      "feature": "Edit and save opened PDF incrementally",
+      "steps": [
+        "^journey: en: edit the opened PDF and save it incrementally",
+        "^journey: de: edit the opened PDF and save it incrementally"
+      ]
+    },
+    {
+      "id": "incremental-reopen",
+      "feature": "Reopen incremental save",
+      "steps": [
+        "^journey: en: reopen the incrementally saved file",
+        "^journey: de: reopen the incrementally saved file"
+      ]
+    },
+    {
+      "id": "transfer",
+      "feature": "Archive export and import",
+      "steps": [
+        "^journey: en: export document then import document",
+        "^journey: de: export document then import document"
+      ]
+    },
+    {
+      "id": "range",
+      "feature": "Localized page-range refusal",
+      "steps": [
+        "^journey: en: an out-of-range page number",
+        "^journey: de: an out-of-range page number"
+      ]
+    },
+    {
+      "id": "details",
+      "feature": "Details title edit",
+      "steps": [
+        "^journey: en: the Details pane sets the title",
+        "^journey: de: the Details pane sets the title"
+      ]
+    },
+    {
+      "id": "a11y",
+      "feature": "Keyboard page move",
+      "steps": [
+        "^journey: en: a page move row is focusable",
+        "^journey: de: a page move row is focusable"
+      ]
+    },
+    {
+      "id": "page-operations",
+      "feature": "Page, rectangle, text and rotation saved",
+      "steps": [
+        "^journey: en: insert page, rectangle, text and rotation",
+        "^journey: de: insert page, rectangle, text and rotation"
+      ]
+    },
+    {
+      "id": "large",
+      "feature": "Large PDF open and incremental save",
+      "steps": [
+        "^document: en: open the bachelor thesis",
+        "^document: en: thesis title edit saves incrementally",
+        "^document: de: open the bachelor thesis",
+        "^document: de: thesis title edit saves incrementally",
+        "^document: en: the saved thesis reopens with the new title$",
+        "^document: de: the saved thesis reopens with the new title$"
+      ]
+    },
+    {
+      "id": "shell",
+      "feature": "Editor and viewer shell",
+      "steps": [
+        "^views: shell: Editor/Viewer toggle keeps the document",
+        "^views: viewer presents the document without an unhandled GPU failure$"
+      ]
+    },
+    {
+      "id": "page-heading-and-tree",
+      "feature": "Headings and expandable thumbnail tree",
+      "steps": [
+        "^journey: en: the inspector titles are real headings",
+        "^journey: en: a page strip row starts collapsed",
+        "^journey: en: the last page offers only its earlier move",
+        "^journey: de: the inspector titles are real headings",
+        "^journey: de: a page strip row starts collapsed",
+        "^journey: de: the last page offers only its earlier move"
+      ]
+    },
+    {
+      "id": "thumbnail-pointer-move",
+      "feature": "Drag to reorder thumbnails",
+      "steps": [],
+      "gap": "Only the keyboard path is exercised."
+    },
+    {
+      "id": "object-pane-edits",
+      "feature": "Text, vector and image Object pane edit and round trip",
+      "steps": [
+        "^content: inline text: Object pane field, undo",
+        "^content: inline font: Object pane field, undo",
+        "^content: inline font size: Object pane field, undo",
+        "^content: inline fill red: Object pane field, undo",
+        "^content: inline x: Object pane field, undo",
+        "^content: inline y: Object pane field, undo",
+        "^content: inline vector width: Object pane field, undo",
+        "^content: inline vector height: Object pane field, undo",
+        "^content: inline vector x: Object pane field, undo",
+        "^content: inline vector y: Object pane field, undo",
+        "^content: inline vector fill green: Object pane field, undo",
+        "^content: inline image width: Object pane field, undo",
+        "^content: inline image height: Object pane field, undo",
+        "^content: inline: Save File output passes the third-party oracle$",
+        "^content: inline: reopen shows the saved changes$",
+        "^content: de inline text: Object pane field, undo",
+        "^content: de inline font: Object pane field, undo",
+        "^content: de inline font size: Object pane field, undo",
+        "^content: de inline fill red: Object pane field, undo",
+        "^content: de inline x: Object pane field, undo",
+        "^content: de inline y: Object pane field, undo",
+        "^content: de inline vector width: Object pane field, undo",
+        "^content: de inline vector height: Object pane field, undo",
+        "^content: de inline vector x: Object pane field, undo",
+        "^content: de inline vector y: Object pane field, undo",
+        "^content: de inline vector fill green: Object pane field, undo",
+        "^content: de inline image width: Object pane field, undo",
+        "^content: de inline image height: Object pane field, undo",
+        "^content: de inline: Save File output passes the third-party oracle$",
+        "^content: de inline: reopen shows the saved changes$"
+      ]
+    },
+    {
+      "id": "object-pane-page-buttons",
+      "feature": "Inline page, language and title edits",
+      "steps": [
+        "^views: obj-en: Object window Insert page after, Move page later, Remove page, Language and the Title persist through Save$",
+        "^views: obj-de: Object window Insert page after, Move page later, Remove page, Language and the Title persist through Save$"
+      ]
+    },
+    {
+      "id": "object-pane-annotations",
+      "feature": "Create and edit annotations in the Object pane",
+      "steps": [
+        "^annotations: Object pane: Add note, highlight, underline, strike-out, squiggly, freehand stroke and Add link each add one annotation$",
+        "^annotations: Object pane: selecting an annotation shows its fields$",
+        "^annotations: Object pane: Text, X/Y/Width/Height commit",
+        "^annotations: Object pane: saved file shows the authored annotations and the committed fields$"
+      ],
+      "gap": "German inspector edits and reader validation after reopen."
+    },
+    {
+      "id": "object-pane-document-fields",
+      "feature": "Inline document fields and entry rows",
+      "steps": [
+        "^document: en: Object pane .+ commits on Enter and shows the value$",
+        "^document: en: .+-inline saved file passes the third-party oracle$",
+        "^document: en: reopen of the inline-edited file shows the fields again$",
+        "^document: de: Object pane .+ commits on Enter and shows the value$",
+        "^document: de: .+-inline saved file passes the third-party oracle$",
+        "^document: de: reopen of the inline-edited file shows the fields again$"
+      ]
+    },
+    {
+      "id": "search-palette",
+      "feature": "Execute Insert Page through the search palette",
+      "steps": [
+        "^views: pal-en: the search palette lists Insert Page and running it adds a page that Save keeps$",
+        "^views: pal-de: the search palette lists Insert Page and running it adds a page that Save keeps$"
+      ]
+    },
+    {
+      "id": "thumb-text-layer-title",
+      "feature": "Text layer title and language readback",
+      "steps": [
+        "^document: en: Text layer Language commits on Enter and shows the value$",
+        "^document: de: Text layer Language commits on Enter and shows the value$",
+        "^journey: en: the Details pane sets the title of an untitled document$",
+        "^journey: de: the Details pane sets the title of an untitled document$",
+        "^document: en: reopen of the inline-edited file shows the fields again$",
+        "^document: de: reopen of the inline-edited file shows the fields again$"
+      ]
+    },
+    {
+      "id": "garbage-pdf",
+      "feature": "Refuse corrupt or non-PDF input and keep the previous document",
+      "steps": [
+        "^document: en: opening a non-PDF file is refused with a localized alert and keeps the current document$",
+        "^document: de: opening a non-PDF file is refused with a localized alert and keeps the current document$",
+        "^document: en: opening a corrupt PDF file is refused with a localized alert and keeps the current document$",
+        "^document: de: opening a corrupt PDF file is refused with a localized alert and keeps the current document$"
+      ]
+    },
+    {
+      "id": "protected-pdf",
+      "feature": "Authenticate and open encrypted PDF using the password dialog",
+      "steps": [
+        "^protected: en: encrypted-aes256 refuses a wrong password and opens after retry$",
+        "^protected: en: encrypted-rc4 refuses a wrong password and opens after retry$",
+        "^protected: de: encrypted-aes256 refuses a wrong password and opens after retry$",
+        "^protected: de: encrypted-rc4 refuses a wrong password and opens after retry$",
+        "^protected: en: encrypted-aes256 cancels and preserves the current document$",
+        "^protected: en: encrypted-rc4 cancels and preserves the current document$",
+        "^protected: de: encrypted-aes256 cancels and preserves the current document$",
+        "^protected: de: encrypted-rc4 cancels and preserves the current document$"
+      ]
+    },
+    {
+      "id": "pdf-parser-fixtures",
+      "feature": "Open and save indirect-length and repair-stream repository PDFs",
+      "steps": [
+        "^document: en: .*indirect-length.* opens, saves and passes the oracle$",
+        "^document: en: .*repair-stream.* opens, saves and passes the oracle$",
+        "^document: de: .*indirect-length.* opens, saves and passes the oracle$",
+        "^document: de: .*repair-stream.* opens, saves and passes the oracle$"
+      ]
+    },
+    {
+      "id": "bilingual-content-refusals",
+      "feature": "English and German content argument refusals",
+      "steps": [
+        "^content: refusals-en .+ invalid input is refused",
+        "^content: refusals-de .+ invalid input is refused"
+      ]
+    },
+    {
+      "id": "bilingual-document-refusals",
+      "feature": "English and German document argument refusals",
+      "steps": [
+        "^document: en: invalid .+ shows a localized alert and leaves the document unchanged$",
+        "^document: de: invalid .+ shows a localized alert and leaves the document unchanged$"
+      ]
+    }
+  ]
+}

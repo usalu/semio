@@ -1,5 +1,6 @@
 import{readFileSync,statSync}from"node:fs";
 import{tmpdir}from"node:os";
+import{Worker}from"node:worker_threads";
 import{dirname,join}from"node:path";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{hostCapacityDirectoryV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
@@ -72,19 +73,34 @@ export function fleetMetricsSourcesV1(input:Readonly<{root:string;environment:Re
  };
 }
 
-/** 📡️ Starts the metrics collector of this machine inside the readiness service (the per-machine agent that already runs on every worker and mirrors the warden state): a timer of `tickMilliseconds` (unreferenced, so it never keeps the process alive) steps the collector, which writes the local rings below the host capacity directory and publishes them into `origins/<origin>/metrics/` of the fleet store (`SEMIO_FLEET_STORE_ROOT`; no store, no publication). A readiness service of a scratch member (checkout inside the temporary directory, as the build contract tests start them) measures nothing: the ring directory belongs to the machine, and a test that took its writer lock held it for the whole run and silenced the real service (the group server published nothing). The returned function stops it and writes the last window; the abort of `context.signal` stops it too. Never throws: a machine whose directory cannot be resolved has no metrics, not a failed service.
+/** 📡️ Starts the metrics collector of this machine inside the readiness service (the per-machine agent that already runs on every worker and mirrors the warden state), in a thread of its own: it steps the collector every `tickMilliseconds`, which writes the local rings below the host capacity directory and publishes them to the store, and the synchronous reads of the store files and the publication stall only that thread (they stalled the event loop of the service for 0.4 to 4.3 s). Without worker threads the same collector runs on a timer of the main thread. Returns `stop`, which closes the collector (the last window is published). A scratch member starts nothing.
+ * @see ./🧵️thread/🟦️.ts
  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🟦️.ts */
 export function startFleetMetricsV1(context:Pick<RemoteExecutionSidecarContextV1,"root"|"environment"|"signal"|"write">,origin:string):()=>void{
  try{
   if(metricsScratchPathV1(context.root)||metricsScratchPathV1(context.environment.SEMIO_FLEET_ROOT))return()=>{};
   const directory=join(hostCapacityDirectoryV1(context.environment),METRICS_FILES_V1.directory),store=context.environment.SEMIO_FLEET_STORE_ROOT;
-  const collector=createFleetMetricsCollectorV1({directory,checkout:context.root,sources:fleetMetricsSourcesV1({root:context.root,environment:context.environment,origin}),report:context.write,...store===undefined||store===""?{}:{store:{root:store,origin}}});
-  let stopped=false;
-  const timer=setInterval(()=>{try{collector.step();}catch{}},P.tickMilliseconds),stop=():void=>{if(stopped)return;stopped=true;clearInterval(timer);try{collector.close();}catch{}};
-  timer.unref?.();context.signal.addEventListener("abort",stop,{once:true});
-  try{collector.step();}catch{}
+  const stop=startFleetMetricsThreadV1({directory,root:context.root,environment:context.environment,origin,...store===undefined||store===""?{}:{store},write:context.write});
+  context.signal.addEventListener("abort",stop,{once:true});
   return stop;
  }catch{return()=>{};}
+}
+
+/** 🧵️ Runs the collector of `startFleetMetricsV1` in a worker thread (`thread` false, or a runtime that has none, runs it on a timer of this thread) and returns `stop`, which asks the thread to close the collector and ends it after `stopMilliseconds` at the latest.
+ * @see ./🧵️thread/🟦️.ts */
+export function startFleetMetricsThreadV1(input:Readonly<{directory:string;root:string;environment:Readonly<Record<string,string|undefined>>;origin:string;store?:string;write:(line:string)=>void;tickMilliseconds?:number;stopMilliseconds?:number;thread?:boolean}>):()=>void{
+ const tick=input.tickMilliseconds??P.tickMilliseconds;
+ let stopped=false;
+ if(input.thread!==false)try{
+  const worker=new Worker(join(import.meta.dir,"🧵️thread","🟦️.ts"),{workerData:{directory:input.directory,root:input.root,environment:{...input.environment},origin:input.origin,...input.store===undefined?{}:{store:input.store},tickMilliseconds:tick}});
+  worker.on("message",message=>{const line=(message as {line?:unknown}).line;if(typeof line==="string")try{input.write(line);}catch{}});
+  worker.on("error",()=>undefined);worker.unref();
+  return()=>{if(stopped)return;stopped=true;try{worker.postMessage("stop");}catch{}const limit=setTimeout(()=>{try{void worker.terminate();}catch{}},input.stopMilliseconds??5000);limit.unref();void worker.once("exit",()=>{clearTimeout(limit);});};
+ }catch{}
+ const collector=createFleetMetricsCollectorV1({directory:input.directory,checkout:input.root,sources:fleetMetricsSourcesV1({root:input.root,environment:input.environment,origin:input.origin}),report:input.write,...input.store===undefined?{}:{store:{root:input.store,origin:input.origin}}});
+ const timer=setInterval(()=>{try{collector.step();}catch{}},tick);timer.unref?.();
+ try{collector.step();}catch{}
+ return()=>{if(stopped)return;stopped=true;clearInterval(timer);try{collector.close();}catch{}};
 }
 
 /** 🗓️ The fleet-scope sources of the scheduler (run by the machine that serves it): the remote executions it holds now (`counts`, read from the scheduler in the process) and the units offloaded into the machines of the fleet, the sum of the `offload.<origin>.offloadedIn` counts of its persisted counter ledger (`build-scheduler.counters.json`, cumulative over restarts and over every machine, so the sum only grows; re-parsed only when the file changed). `null` counts (a scheduler that is stopping) leave a gap.

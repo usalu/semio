@@ -1,5 +1,6 @@
 //! 🧪️ Keyed-diff algebra of Vdi3805: map-entry coalescing, nested connection rows, the derived index, the negative diff.
 
+use protocol::{ColdDiffAlgebra, ColdMutation};
 use semio_s_artifact_norm_vdi3805_diff::Vdi3805Diff;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_curve::AddCurve;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_geometry_connection::AddGeometryConnection;

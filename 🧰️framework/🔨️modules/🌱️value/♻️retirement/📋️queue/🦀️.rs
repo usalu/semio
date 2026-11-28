@@ -127,6 +127,7 @@ impl RetireOwned for RetirementQueue {
     type RetirementCursor=Self;
     fn retirement_seed(self)->Self::RetirementCursor{self}
     fn retirement_birth_bytes(&self)->Option<usize> {Some(size_of::<Self>())}
+    fn retirement_cold_bytes(&self)->Option<usize> {self.terminal_is_empty().then_some(0)}
     fn controlled_retirement_supported()->bool {true}
 }
 fn cursor_turn(poll:OriginalRetirementPoll)->RetirementStep{retirement::erased_cursor_turn(poll)}

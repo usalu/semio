@@ -370,7 +370,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     if progress!=RetainedCloneProgress::default(){assert!(mounted.publication_ownership_progress.is_none(),"child preparation error cannot overwrite an original receipt");mounted.publication_ownership_progress=Some((retained,progress));}return Err(fault.into());
                 }};
                 let progress=preparation.progress();
-                {static N:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);let n=N.fetch_add(1,std::sync::atomic::Ordering::Relaxed);if n<60||n%1000==0{eprintln!("[DEBUG] child prep #{n}: pending={} refused={} progress={progress:?} fuel={}",matches!(preparation,ChildEmitPreparationStep::Pending(_)),matches!(preparation,ChildEmitPreparationStep::Refused(..)),cx.fuel_remaining())}}
                 if !progress.fits(retained){return Err(plugin_sdk_fault("original emitted child preparation exceeded mounted caller policy").into());}
                 if progress!=RetainedCloneProgress::default(){
                     assert!(mounted.publication_ownership_progress.is_none(),"child preparation cannot overwrite an original receipt");mounted.publication_ownership_progress=Some((retained,progress));return Ok(());
@@ -453,6 +452,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         mounted.publication_ownership_progress=Some((retained,progress));
                     }
                     if self.child_composition.private_child_groups.get(operation).is_some(){mounted.owned_child_group=Some(operation);}
+                    else if progress==RetainedCloneProgress::default(){note_publication_wait(op,"the private child group frame is not admitted (retained items, capacity bytes, depth)",[grant.maximum_items as u64,grant.maximum_capacity_bytes as u64,grant.maximum_depth as u64]);}
                     return Ok(());
                 }
                 if emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.has_artifact_mutations() {

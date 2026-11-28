@@ -17,6 +17,13 @@
       "!{projectRoot}/test-results/**"
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "prepare-prototype": {
       "executor": "repo:script",

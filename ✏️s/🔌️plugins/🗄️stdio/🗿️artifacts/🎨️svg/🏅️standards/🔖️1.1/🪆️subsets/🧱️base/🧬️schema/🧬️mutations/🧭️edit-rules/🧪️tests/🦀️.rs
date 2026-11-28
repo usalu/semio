@@ -89,7 +89,7 @@ fn attributes_insert_remove_and_move_by_position() {
 fn the_declaration_has_its_own_kind_and_a_prolog_edit_is_refused() {
     assert_eq!(resolve(SnapshotEditEvent::SetValue { path: "/doc/declaration".into(), value: DslValue::Null }), Vec::<SvgMutation>::new());
     let event = SnapshotEditEvent::SetValue { path: "/doc/prolog".into(), value: DslValue::Array(Vec::new()) };
-    assert_eq!(EDIT_RULES.resolve::<SvgSnapshot, SvgMutation>(&base(), &event).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<SvgSnapshot, SvgMutation>(&base(), &event).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]

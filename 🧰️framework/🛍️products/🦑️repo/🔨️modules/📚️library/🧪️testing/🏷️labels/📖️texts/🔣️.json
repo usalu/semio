@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "labels",
+  "languages": ["en", "de"],
+  "messages": {
+    "reference.invalid": {"en": "Invalid label reference {reference}", "de": "Ungültiger Label-Verweis {reference}"},
+    "catalogue.unknown": {"en": "Label reference {reference} names the unknown catalogue {catalogue}", "de": "Label-Verweis {reference} nennt den unbekannten Katalog {catalogue}"},
+    "path.missing": {"en": "Label reference {reference} has nothing at {at} in {language}", "de": "Label-Verweis {reference} hat bei {at} nichts in {language}"},
+    "leaf.invalid": {"en": "Label reference {reference} does not end in a {language} text", "de": "Label-Verweis {reference} endet nicht in einem Text in {language}"}
+  }
+}

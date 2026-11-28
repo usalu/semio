@@ -2,9 +2,9 @@
  *
  * `asset.volumes[scale]` holds three lists, each drawn against the 2D shapes of its own scale: `body` carries the tone views (`dark-line`, `dark-solid`, `light-line`, `light-solid`), `thermal` the `thermal` view (one material per thermal region and layer, painted from the solved field, animated per clip; with it the developed air flow of the static instant as stream tubes, arrow heads, vapour and fog puffs, see ./🌊️flow) and `structure` the `forces` and `moments` views (member solids painted by N or M per member, plus the generated glyphs).
  * {@link modelOf} builds the procedural model of one scale and one view: the nodes are the rig bones at rest in the neutral frame (right-handed, +Y up, +Z ahead, +X left, metres, radians, quaternions) with the joints as mechanism, the solids are the list of the view's mode carried from the bone-local `(u, v, w)` frame (see ./🧊️solids),
- * the poses are the asset poses, the animations the asset clips sampled with `evaluate`, and the variants are the views of that mode as looks of one geometry. {@link modelOfAsset} builds one document with one kernel scene per authored scale and mode (`s50-body`, `s50-thermal`, `s50-structure`, `s100-body`, …) over the one skeleton, the seven views as variants over all scenes.
+ * the poses are the asset poses, the animations the asset clips sampled with `evaluateDrawing` (the projections and kinematics nobody reads are never built), and the variants are the views of that mode as looks of one geometry. {@link modelOfAsset} builds one document with one kernel scene per authored scale and mode (`s50-body`, `s50-thermal`, `s50-structure`, `s100-body`, …) over the one skeleton, the seven views as variants over all scenes.
  * A scale that is not authored is refused by name (`model-scale-unavailable`), never answered by another scale.
- * One source of truth: bone frames, thermal fields, structural results and the flow field come from `evaluate`, `solveThermalAt`, `solveStructure` and `developTransport`, and the colours from the shared `thermalPaint`, `memberPaint` and `flowPaint` of the 2D views; nothing is solved twice or differently, and the analyses are solved once per instant for every scale and mode.
+ * One source of truth: bone frames, thermal fields, structural results and the flow field come from `evaluateDrawing`, `solveThermalAt`, `solveStructure` and `developTransport`, and the colours from the shared `thermalPaint`, `memberPaint` and `flowPaint` of the 2D views; nothing is solved twice or differently, and the analyses are solved once per instant for every scale and mode.
  *
  * Progress and cancellation flow through the kernel `Operation`: every evaluated frame and every slice of the developing air flow reports and checks, and the work yields to the event loop between them.
  * A clip carries the flow of its first instant as static geometry, placed on the figure of that instant: the tubes do not follow the figure while the clip plays (the field of every frame would be a mesh per frame, which neither glTF nor FBX animates).
@@ -22,7 +22,7 @@ import { eligibleBones, longestArrowMm } from "../🎨️depiction/🏗️struct
 import { solveStructure } from "../🏗️structure/🟦️.ts";
 import { solveThermalAt, thermalSession, type EnvironmentInput } from "../🌡️thermal/🟦️.ts";
 import { developTransport, developedTimeS } from "../💨️transport/🟦️.ts";
-import { evaluate } from "../🧮️evaluation/🟦️.ts";
+import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type Local, animationOf, colourChannel, frameTimes, nodeChannels } from "./🎞️clips/🟦️.ts";
 import { type LookSpec, type Paint, type Surface, baseMaterial, linearOf, lineLook, materialIds, materialOf, solidLook, surfacesOf, variantOf } from "./🎨️looks/🟦️.ts";
 import { type Triple } from "./🧭️frame/🟦️.ts";
@@ -124,11 +124,11 @@ async function developedFlow(asset: Asset, at: EvaluationQuery, state: Evaluated
   const field = (await developTransport(asset, query, environment, { maxAgeS: FLOW_DEVELOP_S, ...(periodS > 0 ? { periodS } : {}), flow: true, pathlines: false, pause, progress: (done, total) => report(done / total) })).flow;
   if (field === null) return null;
   const from = state.bones[asset.rig.root]!.frame.o;
-  const to = evaluate(asset, query).bones[asset.rig.root]!.frame.o;
+  const to = evaluateDrawing(asset, query).bones[asset.rig.root]!.frame.o;
   return { field, travel: { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z } };
 }
 
-/** ⏱️ Evaluates and analyses every instant the models share (static state, poses, clip frames) and develops the air flow of the static instant: the analyses are solved once whatever the number of scales and modes. */
+/** ⏱️ Evaluates and analyses every instant the models share (static state, poses, clip frames) and develops the air flow of the static instant: the thermal analyses are solved once whatever the number of scales and modes; the structural result (4.5 MB per instant of a 587-bone rig) is solved where it is read and never kept, so a clip holds its states and not its member diagrams. */
 async function instantsOf(asset: Asset, request: Resolved, options: SharedModelOptions, wants: { readonly thermal: boolean; readonly structure: boolean }, operation: Operation): Promise<Instants> {
   const session = thermalSession();
   const flowing = wants.thermal && options.flowGeometry !== false && asset.thermal.emitters.length > 0;
@@ -144,18 +144,18 @@ async function instantsOf(asset: Asset, request: Resolved, options: SharedModelO
   const analyse = (query: EvaluationQuery, state: EvaluatedState): Instant => {
     const analytic: Analytic = {};
     if (wants.thermal) analytic.thermal = solveThermalAt(asset, query, options.environment, { session });
-    if (wants.structure) analytic.structure = solveStructure(state);
+    if (wants.structure) Object.defineProperty(analytic, "structure", { enumerable: true, get: () => solveStructure(state) });
     return { query, state, analytic };
   };
   await step();
-  const staticInstant = analyse(request.at, evaluate(asset, request.at));
+  const staticInstant = analyse(request.at, evaluateDrawing(asset, request.at));
   const flow = flowing ? await developedFlow(asset, request.at, staticInstant.state, options.environment ?? asset.thermal.environment, operation, (fraction) => operation.report(Math.min(1, (done + FLOW_STEPS * fraction) / total))) : null;
   if (flowing) done += FLOW_STEPS;
   const poses: { pose: Slug; state: EvaluatedState }[] = [];
   for (const id of request.poseIds) {
     await step();
     const isStatic = request.at.kind === "pose" && request.at.pose === id;
-    poses.push({ pose: id, state: isStatic ? staticInstant.state : evaluate(asset, { kind: "pose", pose: id }) });
+    poses.push({ pose: id, state: isStatic ? staticInstant.state : evaluateDrawing(asset, { kind: "pose", pose: id }) });
   }
   const clips: { clip: Slug; times: number[]; instants: Instant[] }[] = [];
   for (const id of request.clipIds) {
@@ -165,7 +165,7 @@ async function instantsOf(asset: Asset, request: Resolved, options: SharedModelO
     for (const timeS of times) {
       await step();
       const query: EvaluationQuery = { kind: "clip", clip: id, timeS };
-      instants.push(analyse(query, evaluate(asset, query)));
+      instants.push(analyse(query, evaluateDrawing(asset, query)));
     }
     clips.push({ clip: id, times, instants });
   }

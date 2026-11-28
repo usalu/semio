@@ -49,6 +49,22 @@ test("a unit that waits with nothing running (the driver holds the whole grant) 
  }finally{first.socket.destroy();await broker.close();}
 });
 
+test("two units that each exceed the budget run one after the other: the stall bound forces one at a time, never both beside each other",async()=>{
+ const broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:512*MiB,history:history({first:600,second:600}),...common,waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{heartbeatMilliseconds:60,stallMilliseconds:100}});
+ broker.registerPass(pass);
+ broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:null});
+ const first=connect(broker.endpoint,unit("first")),second=connect(broker.endpoint,unit("second"));
+ try{
+  expect(await eventually(()=>first.replies.some(reply=>reply.admitted===true)||second.replies.some(reply=>reply.admitted===true))).toBe(true);
+  await new Promise(done=>setTimeout(done,600));
+  expect(broker.stats()).toMatchObject({running:1,waiting:1});
+  const [winner,loser]=first.replies.some(reply=>reply.admitted===true)?[first,second]:[second,first];
+  expect(loser.replies.some(reply=>reply.admitted===true)).toBe(false);
+  winner.socket.write(JSON.stringify({v:1,op:"done",exit:0,peakRssBytes:600*MiB,userMs:1,sysMs:1,startMs:1,endMs:2,rmetaMs:null})+"\n");
+  expect(await eventually(()=>loser.replies.some(reply=>reply.admitted===true))).toBe(true);
+ }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
+});
+
 test("a unit queued behind a running unit gets a heartbeat of the broker at every bound",async()=>{
  const broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,history:history({first:600,second:600}),...common,waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{heartbeatMilliseconds:60}});
  broker.registerPass(pass);

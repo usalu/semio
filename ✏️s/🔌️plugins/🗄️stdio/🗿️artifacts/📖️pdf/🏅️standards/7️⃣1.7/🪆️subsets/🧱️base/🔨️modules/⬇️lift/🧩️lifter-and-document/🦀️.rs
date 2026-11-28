@@ -16,6 +16,13 @@ use crate::standards::v1_7::subsets::base::modules::lift::*;
 
 use semio_s_artifact_stdio_pdf_page_content::project_content_bytes;
 
+/// 📚️ Standard page and page-tree keys reserved by both typed lifters.
+pub const PAGE_ENTRY_KEYS: &[&str] = &[
+    "Type", "Parent", "Kids", "Count", "MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Rotate", "UserUnit",
+    "Resources", "Contents", "Group", "Thumb", "StructParents", "Trans", "Dur", "Metadata", "AA", "Annots",
+    "LastModified", "B", "PieceInfo", "Tabs", "PresSteps", "VP", "ID", "PZ", "SeparationInfo", "TemplateInstantiated", "OutputIntents",
+];
+
 //#region 🔖️Lifter
 /// 🏷️ Resource categories whose ids share one namespace each (`Page` keys pages by index).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -328,7 +335,7 @@ impl Lifter<'_> {
                 }
             }
         }
-        page.extra = extra_entries(&dict, &["Type", "Parent", "Kids", "Count", "MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox", "Rotate", "UserUnit", "Resources", "Contents", "Group", "Thumb", "StructParents", "Trans", "Dur", "Metadata", "AA", "Annots", "LastModified", "B", "PieceInfo", "Tabs", "PresSteps", "VP", "ID", "PZ", "SeparationInfo", "TemplateInstantiated", "OutputIntents"]);
+        page.extra = extra_entries(&dict, PAGE_ENTRY_KEYS);
         page
     }
 

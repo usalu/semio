@@ -39,7 +39,25 @@
           "de": "Bezugslinie"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "options": {
+          "Center": {
+            "en": "Centre line",
+            "de": "Mitte"
+          },
+          "Interior": {
+            "en": "Interior face",
+            "de": "Innenseite"
+          },
+          "Exterior": {
+            "en": "Exterior face",
+            "de": "Außenseite"
+          },
+          "CoreCenter": {
+            "en": "Core centre line",
+            "de": "Kernmitte"
+          }
+        }
       }
     }
   }

@@ -1,3 +1,9 @@
 #!/bin/sh
-cd "$(dirname "$0")/../../../../../../.." || exit 1
-exec "$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)" "$(pwd)/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/serve-pdf-native.ts"
+set -eu
+ticket=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$ticket/../../../../../../.."
+if command -v bun >/dev/null 2>&1; then exec bun "$ticket/serve-pdf-native.ts"; fi
+for runtime in .cache/b/t/m/bun/*/bun .cache/b/t/m/bun/*/bun.exe; do
+    if [ -x "$runtime" ]; then exec "$runtime" "$ticket/serve-pdf-native.ts"; fi
+done
+exec repo tools exec --light bun -- "$ticket/serve-pdf-native.ts"

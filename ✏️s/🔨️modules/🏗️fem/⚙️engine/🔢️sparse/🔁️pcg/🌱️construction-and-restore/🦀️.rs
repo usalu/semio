@@ -40,6 +40,7 @@ pub struct PcgJobConstruction {
     pub(super) ap: PcgVector,
     pub(super) complete: Option<PcgJob>,
     publishes: bool,
+    preconditioner: PcgPreconditioner,
     fault: Option<&'static [u8]>,
     pub(super) closing: bool,
 }
@@ -61,9 +62,16 @@ impl PcgJobConstruction {
             ap: PcgVector::default(),
             complete: None,
             publishes: true,
+            preconditioner: PcgPreconditioner::Jacobi,
             fault: None,
             closing: false,
         }
+    }
+
+    /// 🧮️ Chooses the preconditioner the built job iterates with; the default is the diagonal.
+    pub fn with_preconditioner(mut self, preconditioner: PcgPreconditioner) -> Self {
+        self.preconditioner = preconditioner;
+        self
     }
 
     /// 🌬️ Retains the generation's assembled RHS and derives its convergence norm one scalar per opportunity.
@@ -212,6 +220,7 @@ impl PcgJobConstruction {
                             tol_rel: 1.0e-8,
                             max_iter: n.max(512),
                             batch_units: if self.publishes { 1 } else { 1024 },
+                            preconditioner: self.preconditioner,
                             stage: PcgStage::InitializeDiagonal,
                             diag: std::mem::take(&mut self.diag),
                             r: std::mem::take(&mut self.r),
@@ -358,18 +367,25 @@ impl PcgRestoreCursor {
             6 => PcgStage::IterationPrecondition,
             7 => PcgStage::IterationDirection,
             8 => PcgStage::Complete,
+            9 => PcgStage::InitialPreconditionBackward,
+            10 => PcgStage::IterationPreconditionBackward,
+            _ => return Err(NumericalCheckpointFault::Field),
+        };
+        let preconditioner = match c[25] {
+            0 => PcgPreconditioner::Jacobi,
+            1 => PcgPreconditioner::SymmetricGaussSeidel,
             _ => return Err(NumericalCheckpointFault::Field),
         };
         let state = PcgCheckpoint {
             a: Csr::from_paged_parts(n, PagedList::default(), PagedList::default(), PagedList::default()),
             b: PcgVector::default(), x: PcgVector::default(), diag: PcgVector::default(),
             r: PcgVector::default(), z: PcgVector::default(), p: PcgVector::default(), ap: PcgVector::default(),
-            tol_rel: f64::from_bits(c[5]), max_iter: integer(6)?, batch_units: integer(7)?, stage,
+            tol_rel: f64::from_bits(c[5]), max_iter: integer(6)?, batch_units: integer(7)?, preconditioner, stage,
             b_norm: f64::from_bits(c[9]), residual_norm: f64::from_bits(c[10]), residual_sq: f64::from_bits(c[11]),
             rz_old: f64::from_bits(c[12]), rz_new: f64::from_bits(c[13]), dot_accum: f64::from_bits(c[14]),
             alpha: f64::from_bits(c[15]), beta: f64::from_bits(c[16]), iteration: integer(17)?, cursor: integer(18)?,
             row_cursor: integer(19)?, entry_cursor: integer(20)?, row_sum: f64::from_bits(c[21]),
-            converged: boolean(22)?, coarse_published: boolean(23)?, preview_due: boolean(24)?, checkpoint_due: boolean(25)?,
+            converged: boolean(22)?, coarse_published: boolean(23)?, preview_due: boolean(24)?, checkpoint_due: false,
         };
         if !state.tol_rel.is_finite() || state.tol_rel <= 0.0 || !state.b_norm.is_finite() || state.b_norm <= 0.0 || state.iteration > state.max_iter
             || [state.residual_norm, state.residual_sq, state.rz_old, state.rz_new, state.dot_accum, state.alpha, state.beta, state.row_sum].iter().any(|value| !value.is_finite())

@@ -39,3 +39,22 @@ fn hover_owner_projection_reads_only_the_current_channel_with_a_live_mark() {
         assert_eq!(view.hover_source_window("graph", "pointer"), (*expected != "-").then(|| window(expected)), "{name}");
     }
 }
+
+/// 🔔️ An interaction verb naming an undeclared domain, granularity or mode is refused under a code the framework labels in both locales, naming the offending value — never the unlabelled `plugin.internal`.
+#[test]
+fn an_undeclared_interaction_value_is_refused_with_a_localized_notice_naming_it() {
+    use super::{INTERACTION_DOMAIN_UNDECLARED_CODE, INTERACTION_GRANULARITY_UNDECLARED_CODE, INTERACTION_MODE_UNDECLARED_CODE, undeclared_interaction_fault};
+    use semio_ui_locale::{Locale, Terminology};
+    for (code, param, value, en, de) in [
+        (INTERACTION_GRANULARITY_UNDECLARED_CODE, "granularity", "vertex-cloud", "The selection domain does not offer the granularity \"vertex-cloud\".", "Die Auswahldomäne bietet die Granularität \"vertex-cloud\" nicht an."),
+        (INTERACTION_MODE_UNDECLARED_CODE, "mode", "lasso", "The selection domain does not offer the selection mode \"lasso\".", "Die Auswahldomäne bietet den Auswahlmodus \"lasso\" nicht an."),
+        (INTERACTION_DOMAIN_UNDECLARED_CODE, "domain", "nowhere", "This window does not offer the selection domain \"nowhere\".", "Dieses Fenster bietet die Auswahldomäne \"nowhere\" nicht an."),
+    ] {
+        let fault = undeclared_interaction_fault(code, "setInteractionGranularity", param, value);
+        assert_eq!(fault.code.0, code);
+        for (locale, expected) in [(Locale::En, en), (Locale::De, de)] {
+            let notice = semio_framework::kernel::fault_notice(&fault, &[], Terminology::Native, locale).unwrap_or_else(|| panic!("{code} earns a notice in {locale:?}"));
+            assert_eq!((notice.code.as_str(), notice.text.as_str()), (code, expected));
+        }
+    }
+}

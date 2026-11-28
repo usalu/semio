@@ -8,7 +8,12 @@
         "claim": "rust-image-reclaim",
         "joinPollMilliseconds": 250,
         "cooldownMilliseconds": 5000,
-        "progressMilliseconds": 2000
+        "progressMilliseconds": 2000,
+        "joinMaximumMilliseconds": 60000,
+        "roomPercent": 50,
+        "stillDueCooldownMilliseconds": 30000,
+        "stampFile": "rust-image-reclaim.stamp",
+        "phaseFile": "rust-image-reclaim.phase"
       }
     },
     "Messages": {
@@ -36,59 +41,155 @@
         "cancelled": {
           "en": "[repo cargo] reclaim of the compiler image cancelled",
           "de": "[repo cargo] Freigabe des Compiler-Images abgebrochen"
+        },
+        "waiting": {
+          "en": "[repo cargo] another command ({holder}, pid {pid}) is already reclaiming the compiler image, phase {phase}, running {held} s: waited {waited} of at most {maximum} s ({free} GiB available)",
+          "de": "[repo cargo] ein anderer Befehl ({holder}, PID {pid}) gibt das Compiler-Image bereits frei, Phase {phase}, seit {held} s: {waited} von höchstens {maximum} s gewartet ({free} GiB verfügbar)"
+        },
+        "proceeding": {
+          "en": "[repo cargo] not waiting any longer for the reclaim of the compiler image ({reason}): continuing with {free} GiB available",
+          "de": "[repo cargo] warte nicht länger auf die Freigabe des Compiler-Images ({reason}): fahre mit {free} GiB verfügbar fort"
+        },
+        "reasonRoom": {
+          "en": "the image has room",
+          "de": "das Image hat Platz"
+        },
+        "reasonTimeout": {
+          "en": "the wait limit is reached",
+          "de": "die Wartegrenze ist erreicht"
         }
       }
     },
     "Rule": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["softAvailableBytes", "targetAvailableBytes"],
+      "required": [
+        "softAvailableBytes",
+        "targetAvailableBytes"
+      ],
       "properties": {
-        "softAvailableBytes": {"type": "integer", "minimum": 0},
-        "targetAvailableBytes": {"type": "integer", "minimum": 1}
+        "softAvailableBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "targetAvailableBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "Vector": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "availableBytes", "rule", "due", "demandBytes"],
+      "required": [
+        "name",
+        "availableBytes",
+        "rule",
+        "due",
+        "demandBytes"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "availableBytes": {"type": "integer", "minimum": 0},
-        "rule": {"$ref": "#/definitions/Rule"},
-        "due": {"type": "boolean"},
-        "demandBytes": {"type": "integer", "minimum": 0}
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "availableBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rule": {
+          "$ref": "#/definitions/Rule"
+        },
+        "due": {
+          "type": "boolean"
+        },
+        "demandBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "ShareVector": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "volumeBytes", "share", "softAvailableBytes", "targetAvailableBytes"],
+      "required": [
+        "name",
+        "volumeBytes",
+        "share",
+        "softAvailableBytes",
+        "targetAvailableBytes"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "volumeBytes": {"type": "integer", "minimum": 1},
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "volumeBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
         "share": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["softBasisPoints", "targetBasisPoints", "softFloorBytes", "targetFloorBytes"],
+          "required": [
+            "softBasisPoints",
+            "targetBasisPoints",
+            "softFloorBytes",
+            "targetFloorBytes"
+          ],
           "properties": {
-            "softBasisPoints": {"type": "integer", "minimum": 1, "maximum": 5000},
-            "targetBasisPoints": {"type": "integer", "minimum": 1, "maximum": 5000},
-            "softFloorBytes": {"type": "integer", "minimum": 0},
-            "targetFloorBytes": {"type": "integer", "minimum": 0}
+            "softBasisPoints": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000
+            },
+            "targetBasisPoints": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000
+            },
+            "softFloorBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "targetFloorBytes": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
-        "softAvailableBytes": {"type": "integer", "minimum": 0},
-        "targetAvailableBytes": {"type": "integer", "minimum": 0}
+        "softAvailableBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "targetAvailableBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "Vectors": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["vectors", "shares"],
+      "required": [
+        "vectors",
+        "shares"
+      ],
       "properties": {
-        "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/Vector"}},
-        "shares": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/ShareVector"}}
+        "vectors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Vector"
+          }
+        },
+        "shares": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/ShareVector"
+          }
+        }
       }
     }
   }

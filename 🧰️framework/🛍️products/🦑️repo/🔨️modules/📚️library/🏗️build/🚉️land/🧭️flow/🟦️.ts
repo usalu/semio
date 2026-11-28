@@ -1,7 +1,7 @@
 import {appendFileSync,mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landAppendLandingV1,landApplyV1,landAreaOfV1,landBaseProblemsV1,landCacheDirectoryV1,landOverlayBaseV1,landChangesetV1,landLiveHashV1,landLockV1,landMergeGitV1,landRebaseV1,landRecordRollbackV1,landRollbackChangesetV1,landSlotOverrunV1,landSlotStateV1,readLandPolicyV1,validateLandDocumentV1,type LandApplyPortsV1,type LandBaseProblemV1,type LandChangesetV1,type LandMergeV1,type LandOptionsV1,type LandPolicyV1} from "../🟦️.ts";
+import {landAppendLandingV1,landApplyV1,landAreaOfV1,landBaseProblemsV1,landCacheDirectoryV1,landOverlayBaseV1,landChangesetV1,landLiveHashV1,landLockV1,landVerifyChangesetV1,landMergeGitV1,landRebaseV1,landRecordRollbackV1,landRollbackChangesetV1,landSlotOverrunV1,landSlotStateV1,readLandPolicyV1,validateLandDocumentV1,type LandApplyPortsV1,type LandBaseProblemV1,type LandChangesetV1,type LandMergeV1,type LandOptionsV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBuildOverlayV1,landOverlayRootV1,landRunGatesV1,landTestsV1,type LandGatePortsV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
@@ -9,8 +9,8 @@ import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "..
 export type LandResultV1=Readonly<{version:1;mode:"land"|"check"|"rollback";status:"landed"|"checked"|"failed"|"refused"|"queued"|"rolled-back";id:string;lane:string;seconds:number;areas:readonly string[];slot:Readonly<{bound:boolean;open:boolean;next:string}>;entries:readonly Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null;area:string}>[];gates:readonly LandGateRowV1[];rollback:string;landings:boolean;reason?:string}>;
 /** 🔌️ The seams of a run; tests replace the clock, the waits, the merge, the gates and the apply. */
 export type LandFlowPortsV1=LandGatePortsV1&Readonly<{cacheDirectory?:string;merge?:LandMergeV1;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;apply?:Partial<Omit<LandApplyPortsV1,"lockRoot">>;lockPollMilliseconds?:number}>;
-/** 🎬️ What one run is asked to do. */
-export type LandRequestV1=Readonly<{mode:"land"|"check"|"rollback";directory?:string;id?:string;options:LandOptionsV1;language:LandLanguageV1;environment:NodeJS.ProcessEnv}>;
+/** 🎬️ What one run is asked to do; `paths` (with `directory` as their base) verifies live files instead of a stage: only a check, nothing is applied. */
+export type LandRequestV1=Readonly<{mode:"land"|"check"|"rollback";directory?:string;paths?:readonly string[];id?:string;options:LandOptionsV1;language:LandLanguageV1;environment:NodeJS.ProcessEnv}>;
 
 const pause=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise((finish,fail)=>{
  if(signal?.aborted){fail(new Error("aborted"));return;}
@@ -19,7 +19,7 @@ const pause=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise
 });
 const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
 
-/** 🔒️ Takes the overlay of one lane for this process; an overlay held by a live process of another run is refused, one left by a dead process is taken over. */
+/** 🔒️ Takes the overlay of one lane for this process (the run removes the overlay again when its gates are done: it is rebuilt from the live tree by every run, and a kept clone keeps every file of the tree as an entry on the host volume); an overlay held by a live process of another run is refused, one left by a dead process is taken over. */
 function takeOverlayV1(overlay:string):()=>void{
  const lock=overlay+".lock";
  mkdirSync(resolve(overlay,".."),{recursive:true});
@@ -47,7 +47,8 @@ export async function landRunV1(root:string,request:LandRequestV1,ports:LandFlow
   changeset=landRollbackChangesetV1(root,cacheDirectory,request.id!,limits);
   lane=request.options.lane??changeset.stage.lane;
  }else{
-  changeset=landChangesetV1(request.directory!,limits);
+  if(request.paths!==undefined&&request.mode!=="check")throw refuseLandV1("usage","usage");
+  changeset=request.paths!==undefined?landVerifyChangesetV1(root,request.directory!,request.paths,{lane,title:request.options.title??""},limits):landChangesetV1(request.directory!,limits);
   if(!changeset.entries.length)throw refuseLandV1("refused","changeset.empty");
   lane=request.options.lane??changeset.stage.lane;
  }
@@ -70,7 +71,7 @@ export async function landRunV1(root:string,request:LandRequestV1,ports:LandFlow
    notice(text("progress.overlay",{directory:overlay}));
    await landBuildOverlayV1(root,overlay,changeset,{...ports,notice},limits);
    gates=await landRunGatesV1({root,overlay,cacheDirectory,changeset,language,bench:request.options.bench},{...ports,notice,deferred},limits);
-  }finally{release();}
+  }finally{try{rmSync(overlay,{recursive:true,force:true});}finally{release();}}
   const failed=gates.filter(row=>row.status==="failed");
   if(failed.length)return done("failed",{reason:failed.map(row=>row.id+": "+row.detail.join(" | ")).join("\n")});
   return undefined;

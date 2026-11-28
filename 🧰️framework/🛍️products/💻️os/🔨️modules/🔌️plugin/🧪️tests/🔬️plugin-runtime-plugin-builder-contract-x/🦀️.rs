@@ -16,6 +16,9 @@ pub const TEST_APP_TOOLS_FULL: u8 = 2;
 pub const TEST_APP_COMMAND_SCHEMA: &str = "semio.test.app-command.v1";
 #[doc(hidden)]
 pub const TEST_APP_COMMAND_RAW_BYTES: usize = 65_536;
+/// 🪜️ Funds one turn of the qualified member ladder a `compositeEdit` of an existing child climbs.
+#[doc(hidden)]
+pub const TEST_APP_COMMAND_WORK_UNITS_PER_STEP: u64 = 256;
 
 /// 🪪️ Every tool id `TestApp::command_id` can answer — the app's own dispatch surface. A verb
 /// missing here has no exact owner-qualified reducer and is refused with
@@ -71,7 +74,7 @@ pub const TEST_APP_COMMAND_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContr
 
 #[doc(hidden)]
 pub fn test_app_command_contract() -> ToolExecutionContract {
-    ToolExecutionContract::resumable(TEST_APP_COMMAND_RAW_BYTES, 4, 1, TEST_APP_COMMAND_RAW_BYTES, 7_500, 1, 1)
+    ToolExecutionContract::resumable(TEST_APP_COMMAND_RAW_BYTES, 4, TEST_APP_COMMAND_WORK_UNITS_PER_STEP, TEST_APP_COMMAND_RAW_BYTES, 7_500, 1, 1)
 }
 
 /// 🧮️ Runs the app's OWN reducer against the roots this job retained — `TestApp::handle` and this
@@ -131,6 +134,7 @@ pub struct TestAppCommandJob<const RETAINED: bool, const TOOLS: u8> {
     pub raw: Option<action_bus::RetainedToolWireInput>,
     pub page: usize,
     pub closing: bool,
+    pub ladder: Option<CompositeEditLadder>,
 }
 
 impl<const RETAINED: bool, const TOOLS: u8> TestAppCommandJob<RETAINED, TOOLS> {
@@ -138,6 +142,7 @@ impl<const RETAINED: bool, const TOOLS: u8> TestAppCommandJob<RETAINED, TOOLS> {
         if let Some(raw) = self.raw.as_ref() {
             return Ok(semio_framework_value::RetirementDemand { copy_bytes: raw.next_close_copy_byte_demand()?, capacity_bytes: raw.next_close_capacity_byte_demand(body)?, release_bytes: raw.next_close_release_byte_demand()?, depth: raw.next_close_depth_demand()? });
         }
+        if let Some(ladder) = self.ladder.as_ref() { return ladder.close_demand(body); }
         if let Some(owner) = self.retirement.as_ref() { return store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body); }
         if self.command.is_some() { return store::os_store::snapshot_read::artifact_retirement_owned_birth_demands(&self.command); }
         if self.snapshot.is_some() { return store::os_store::snapshot_read::artifact_retirement_shared_lease_birth_demands(&self.snapshot); }
@@ -172,15 +177,29 @@ impl<const RETAINED: bool, const TOOLS: u8> semio_framework_job::InteractiveJob 
             return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
         }
         cx.set_stage("test-command-ephemeral");
-        cx.consume_fuel(1);
         let command = self.command.as_deref().expect("exact worker command");
         let context = self.context.as_ref().expect("exact worker context");
+        let mut qualified = None;
+        if let TestCommand::CompositeEdit { slot, child_id, child_value } = command {
+            if self.snapshot.as_deref().expect("exact worker snapshot").slot.iter().any(|child| child.child_id == *child_id) {
+                let operation = self.metadata.as_ref().expect("exact worker operation");
+                let ladder = self.ladder.get_or_insert_with(CompositeEditLadder::new);
+                match ladder.advance(&mut self.snapshot_read, &context.children, operation, CompositeEditTarget { slot, child_id, value: *child_value }, cx)? {
+                    Some(preparation) => qualified = Some(preparation),
+                    None => return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into),
+                }
+            }
+        }
+        if qualified.is_none() { cx.consume_fuel(1); }
         let doc = ArtifactView::with_children(self.snapshot.as_deref().unwrap(), self.history.as_deref().unwrap(), ChildContentView::clone(&context.children));
         let cfg = ConfigView { snapshot: self.config.as_deref().unwrap(), window: context.window_config.as_ref() };
         let presence = context.presence_view().expect("captured worker presence authority");
         let transient = TransientView { snapshot: context.transient.as_ref(), window: context.window_transient.as_ref() };
         let ephemeral = ::semio_framework_async::poll::resolve_ready(TestApp::<RETAINED, TOOLS>::ephemeral(command, &doc, &cfg, &presence, &transient));
-        let emit = test_app_command_emit(self);
+        let emit = match qualified {
+            Some(preparation) => Ok(Emit { artifact_mutations: vec![test_composite_parent_mutation()], child_preparations: std::collections::VecDeque::from([preparation]), ..Default::default() }),
+            None => test_app_command_emit(self),
+        };
         let completion = self.completion.as_ref().expect("exact test app command completion");
         if let Err(original) = completion.complete(emit, ephemeral) {
             self.rejected = Some(original);
@@ -204,6 +223,14 @@ impl<const RETAINED: bool, const TOOLS: u8> semio_framework_job::InteractiveJob 
         use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetirementPollExit as Exit};
         if !self.closing { return Ok(InteractiveJobCloseStep::Blocked); }
         let demand=self.close_demands(cx.retained_grant().maximum_copy_bytes)?;
+        if self.raw.is_none() {
+            if let Some(ladder)=self.ladder.as_mut() {
+                let step=ladder.close_step(cx)?;
+                if ladder.terminal_is_empty(){self.ladder=None}
+                let progress=match step{InteractiveJobCloseStep::Complete{progress}|InteractiveJobCloseStep::Pending{progress}=>progress,other=>return Ok(other)};
+                return Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress}}else{InteractiveJobCloseStep::Pending{progress}});
+            }
+        }
         if let Some(raw)=self.raw.as_mut() {
             if !raw.terminal_is_empty(){return close_original_effect_step(cx,demand,|effect|{let result=(||->Result<RetainedCloneStep,Exit>{let step=raw.close_step(effect.grant())?;Exit::pay(effect,1)?;Ok(RetainedCloneStep::Progress(step.progress()))})();Exit::settle(effect,result)});}
             return close_original_effect_step(cx,demand,|effect|{self.raw=None;let result=Exit::pay(effect,1).map(|()|RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}));Exit::settle(effect,result)});
@@ -234,7 +261,7 @@ impl<const RETAINED: bool, const TOOLS: u8> semio_framework_job::InteractiveJob 
     fn next_close_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.close_demands(0)?.depth) }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.rejected.is_none() && self.residual.is_none() && self.metadata.is_none() && self.retirement.is_none() && self.raw.is_none() && self.command.is_none() && self.snapshot_read.is_none() && self.snapshot.is_none() && self.config.is_none() && self.history.is_none() && self.context.is_none() && self.completion.is_none()
+        self.closing && self.rejected.is_none() && self.residual.is_none() && self.metadata.is_none() && self.retirement.is_none() && self.raw.is_none() && self.command.is_none() && self.snapshot_read.is_none() && self.snapshot.is_none() && self.config.is_none() && self.history.is_none() && self.context.is_none() && self.completion.is_none() && self.ladder.is_none()
     }
 }
 
@@ -275,6 +302,8 @@ impl<const RETAINED: bool, const TOOLS: u8> ArtifactOwnedToolJobFactory for Test
     const DOCUMENT_SCHEMA: &'static str = TestApp::<RETAINED, TOOLS>::DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = TEST_APP_COMMAND_PUBLICATION_CONTRACTS;
 }
+
+include!("🪜️composite-child-ladder/🦀️.rs");
 
 //#endregion 🧰️TestAppCommandOwner
 
@@ -339,6 +368,7 @@ pub fn test_app_command_job<const RETAINED:bool,const TOOLS:u8>(request:&mut Opt
         raw: request.input.take(),
         page: 0,
         closing: false,
+        ladder: None,
     };
 
 job})}
@@ -364,8 +394,21 @@ impl<const RETAINED: bool, const TOOLS: u8> ArtifactOwnedToolJobFactory for Test
     const DOCUMENT_SCHEMA: &'static str = TestApp::<RETAINED, TOOLS>::DOCUMENT_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: TEST_RESTART_TOOL, lanes: &[ArtifactToolPublicationLane::Artifact] }];
 }#[doc(hidden)]
-pub fn reactor_native_lifecycle_budget() -> Budget {
-    Budget::from_retained(semio_plugin_testing_laws::artifact_app_laws::fixture_retained_turn(), 64, 16, 65536, 16)
+/// 🏠️ The retained turn input a host builds for one native turn from the one long-lived caller context: its operation, generation, bound actor epoch (born on first use, as the host binds it once per actor), clock, deadline, remaining fuel and remaining grant.
+pub fn reactor_native_retained_turn(cx: &mut semio_framework_job::StepContext<'_>) -> semio_framework::kernel::RetainedTurnInput {
+    if cx.original_source_epoch().is_none() { cx.bind_original_source_epoch(1).expect("the native turn binds its actor epoch on the caller's parent source supplier"); }
+    semio_framework::kernel::RetainedTurnInput {
+        operation: cx.operation().0,
+        generation: cx.generation().0,
+        epoch: cx.original_source_epoch().expect("fixture Source epoch"),
+        work: semio_framework::kernel::OriginalActorTurnWork { clock_binding: cx.original_clock_binding().expect("fixture Source clock"), absolute_deadline_us: cx.original_absolute_deadline_us(), fuel: cx.fuel_remaining() },
+        grant: cx.retained_grant(),
+    }
+}
+
+#[doc(hidden)]
+pub fn reactor_native_lifecycle_budget(cx: &mut semio_framework_job::StepContext<'_>) -> Budget {
+    Budget::from_retained(reactor_native_retained_turn(cx), 64, 16, 65536, 16)
 }
 
 #[doc(hidden)]
@@ -379,11 +422,18 @@ pub fn reactor_native_lifecycle_open(instance: u32, request_sequence: u64, actor
 }
 
 #[doc(hidden)]
-pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>) -> TurnResult {
+/// 🏠️ One host-shaped native turn: the persistent caller (it owns the parent source supplier, the actor epoch and the Source dispatch the native lifecycle turn binds) hosts every poll as its own renewed Interactive turn, exactly as the host births one turn per native event.
+pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
     assert!(events.len() <= 1, "a reactor turn admits at most one event");
     for attempt in 0..64 {
+        thread_local! { static LIFECYCLE_ARENA: semio_plugin_testing_laws::FixtureUiArena = semio_plugin_testing_laws::FixtureUiArena::admit(); }
+        LIFECYCLE_ARENA.with(|_| ());
         let mut event = events.first().cloned();
-        match semio_plugin_reactor_turn::poll_kernel(runtime, &mut event, &mut None, None, reactor_native_lifecycle_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_step_context()).await {
+        let polled = host.host_turn(|cx| {
+            let budget = reactor_native_lifecycle_budget(cx);
+            ::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx))
+        });
+        match polled {
             Ok(result) => return result,
             Err(failure) if failure.primary_fault().is_some_and(|fault| fault.code.0 == "plugin.reactor-turn-deadline" && fault.retryable) => {
                 eprintln!("retained lifecycle exact-event deadline retry={} events={:?}", attempt + 1, events);
@@ -396,24 +446,75 @@ pub async fn reactor_native_lifecycle_poll(runtime: &semio_plugin_reactor_lifecy
 }
 
 #[doc(hidden)]
-pub async fn reactor_native_lifecycle_ack(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, receipt: ActorInstanceLifecycleReceipt) {
-    reactor_native_lifecycle_poll(runtime, vec![Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })]).await;
+/// 🚪️ Opens one instance the way the host does: the open event is admitted on one turn and the lifecycle admission advances over the following idle turns (each a fresh host turn on the same caller context) until the Captured receipt is published.
+pub async fn reactor_native_lifecycle_open_poll(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> TurnResult {
+    let mut turn = reactor_native_lifecycle_poll(runtime, events, host).await;
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+        if turn.lifecycle_receipt.is_some() { return turn; }
+        turn = reactor_native_lifecycle_poll(runtime, Vec::new(), host).await;
+    }
+    panic!("the lifecycle admission never published its Captured receipt within its turn bound")
 }
 
 #[doc(hidden)]
-pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, lifetime: ActorInstanceLifetime, request_sequence: u64) {
+/// 🛑️ Whether one native turn over `event` is refused: the host turn runs, and the refusal it answers is the observable.
+pub async fn reactor_native_lifecycle_is_refused(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, event: Event, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> bool {
+    let mut event = Some(event);
+    host.host_turn(|cx| {
+        let budget = reactor_native_lifecycle_budget(cx);
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel(runtime, &mut event, &mut None, None, budget, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).is_err())
+    }).expect("the refused native turn is itself a funded host turn")
+}
+
+#[doc(hidden)]
+/// 💥️ One native turn whose output conversion fails: answers the fault the refused turn carries.
+pub async fn reactor_native_lifecycle_poll_with_output_failure(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> Result<(), semio_framework::Fault> {
+    let mut event = events.into_iter().next();
+    host.host_turn(|cx| {
+        let budget = reactor_native_lifecycle_budget(cx);
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_output(runtime, &mut event, &mut None, None, budget, |_| Err(semio_plugin_reactor_lifecycle::life_reactor_close::reactor_close_fault("injected output conversion failure")), |_, ()| (), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).map_err(|failure| failure.primary_fault().cloned().expect("a refused output carries its primary fault")))
+    }).expect("the failed-output native turn is itself a funded host turn")
+}
+
+#[doc(hidden)]
+/// 🩹️ One native turn whose output conversion fails (or overruns its clock): answers the fault and the patch receipt the turn staged.
+pub async fn reactor_native_lifecycle_poll_with_patch_output_fault(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, events: Vec<Event>, late_clock: bool, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) -> (Result<(), semio_framework::Fault>, Option<semio_framework::kernel::ActorUiPatchReceipt>) {
+    let mut receipt = None;
+    let mut event = events.into_iter().next();
+    let result = host.host_turn(|cx| {
+        let budget = reactor_native_lifecycle_budget(cx);
+        Ok(::semio_framework_async::poll::resolve_ready(semio_plugin_reactor_turn::poll_kernel_output(runtime, &mut event, &mut None, None, budget, |result| {
+            receipt = result.ui_patch_receipt;
+            if late_clock {
+                std::thread::sleep(std::time::Duration::from_micros(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US + 1));
+                Ok(())
+            } else {
+                Err(semio_plugin_reactor_lifecycle::life_reactor_close::reactor_close_fault("injected output conversion failure"))
+            }
+        }, |_, ()| (), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx)).map_err(|failure| failure.primary_fault().cloned().expect("a refused output carries its primary fault")))
+    }).expect("the faulted-output native turn is itself a funded host turn");
+    (result, receipt)
+}
+
+#[doc(hidden)]
+pub async fn reactor_native_lifecycle_ack(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, receipt: ActorInstanceLifecycleReceipt, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) {
+    reactor_native_lifecycle_poll(runtime, vec![Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt })], host).await;
+}
+
+#[doc(hidden)]
+pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, lifetime: ActorInstanceLifetime, request_sequence: u64, host: &mut semio_plugin_testing_caller::OriginalFixtureCaller) {
     use semio_framework::kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleReceipt as Receipt, Event};
     let request = ActorInstanceCloseRequest { lifetime, request_sequence };
-    let first = reactor_native_lifecycle_poll(runtime, vec![Event::InstanceClose(request)]).await.lifecycle_receipt.expect("accepted native close");
+    let first = reactor_native_lifecycle_poll(runtime, vec![Event::InstanceClose(request)], host).await.lifecycle_receipt.expect("accepted native close");
     let Receipt::Accepted { close_generation, .. } = first else { panic!("close must publish Accepted before Retired") };
     assert!(close_generation > 0);
     assert!(semio_plugin_reactor_lifecycle::life_instance_registry::instance_lifetime::plugin_capture_instance_close(runtime, lifetime.instance_id).is_err());
-    let duplicate = reactor_native_lifecycle_poll(runtime, vec![Event::InstanceClose(request)]).await.lifecycle_receipt;
+    let duplicate = reactor_native_lifecycle_poll(runtime, vec![Event::InstanceClose(request)], host).await.lifecycle_receipt;
     assert_eq!(duplicate, Some(first), "duplicate exact close retains the same native generation");
-    reactor_native_lifecycle_ack(runtime, first).await;
+    reactor_native_lifecycle_ack(runtime, first, host).await;
     let mut retired = None;
     for _ in 0..16384 {
-        let turn = reactor_native_lifecycle_poll(runtime, Vec::new()).await;
+        let turn = reactor_native_lifecycle_poll(runtime, Vec::new(), host).await;
         if let Some(receipt @ Receipt::Retired { .. }) = turn.lifecycle_receipt {
             let lifetimes = runtime.guest_lifetimes.borrow();
             let owner = lifetimes.get(lifetime.instance_id).unwrap().cell.owner().unwrap();
@@ -428,7 +529,7 @@ pub async fn reactor_native_lifecycle_finish(runtime: &semio_plugin_reactor_life
     assert_eq!(retired_generation, close_generation);
     assert!(runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_some(), "terminal receipt keeps its native owner");
     for _ in 0..8 {
-        reactor_native_lifecycle_ack(runtime, retired).await;
+        reactor_native_lifecycle_ack(runtime, retired, host).await;
         if runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none() { break; }
     }
     assert!(runtime.guest_lifetimes.borrow().get(lifetime.instance_id).is_none(), "exact final ACK releases the structural owner");

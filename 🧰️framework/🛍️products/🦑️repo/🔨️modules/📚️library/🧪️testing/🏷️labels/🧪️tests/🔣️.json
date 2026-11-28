@@ -1,0 +1,198 @@
+{
+  "description": "🏷️ Language-neutral label vectors: catalogues per language, references, and the expected label per language and terminology (null = refused). The Python oracle `🐍️.py` walks the same rules independently; i18next resolves every reference without `[key]` selection on the per-language catalogue.",
+  "catalogues": {
+    "ui": {
+      "perLanguage": true,
+      "en": {
+        "ui": {
+          "common": {
+            "cancel": {
+              "label": {
+                "normal": "Cancel",
+                "beginner": "Stop"
+              }
+            }
+          },
+          "settings": {
+            "general": {
+              "label": {
+                "normal": "General",
+                "beginner": "General"
+              }
+            }
+          }
+        }
+      },
+      "de": {
+        "ui": {
+          "common": {
+            "cancel": {
+              "label": {
+                "normal": "Abbrechen",
+                "beginner": "Anhalten"
+              }
+            }
+          },
+          "settings": {
+            "general": {
+              "label": {
+                "normal": "Allgemein",
+                "beginner": "Allgemein"
+              }
+            }
+          }
+        }
+      }
+    },
+    "g3d": {
+      "perLanguage": false,
+      "tree": {
+        "manifest": {
+          "label": {
+            "native": {
+              "en": "Generation 3d",
+              "de": "Generierung 3d"
+            }
+          },
+          "examples": [
+            {
+              "id": "sphere-cut-with-torus",
+              "label": {
+                "native": {
+                  "en": "Sphere Cut With Torus",
+                  "de": "Kugel mit Torus geschnitten"
+                }
+              }
+            },
+            {
+              "id": "box",
+              "label": {
+                "en": "Box",
+                "de": "Quader"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "kinds": {
+      "perLanguage": false,
+      "tree": {
+        "kinds": [
+          {
+            "id": "math.number",
+            "label": {
+              "en": "Number",
+              "de": "Zahl"
+            },
+            "inputs": [
+              {
+                "name": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "reference": "ui:ui.common.cancel",
+      "normal": {
+        "en": "Cancel",
+        "de": "Abbrechen"
+      },
+      "beginner": {
+        "en": "Stop",
+        "de": "Anhalten"
+      },
+      "i18next": "ui.common.cancel.label"
+    },
+    {
+      "reference": "ui:ui.settings.general",
+      "normal": {
+        "en": "General",
+        "de": "Allgemein"
+      },
+      "i18next": "ui.settings.general.label"
+    },
+    {
+      "reference": "g3d:manifest.label",
+      "normal": {
+        "en": "Generation 3d",
+        "de": "Generierung 3d"
+      }
+    },
+    {
+      "reference": "g3d:manifest.examples[sphere-cut-with-torus].label",
+      "normal": {
+        "en": "Sphere Cut With Torus",
+        "de": "Kugel mit Torus geschnitten"
+      }
+    },
+    {
+      "reference": "g3d:manifest.examples[box].label",
+      "normal": {
+        "en": "Box",
+        "de": "Quader"
+      }
+    },
+    {
+      "reference": "kinds:kinds[math.number].inputs[value].label",
+      "normal": {
+        "en": "Value",
+        "de": "Wert"
+      }
+    },
+    {
+      "reference": "kinds:kinds[math.number].label",
+      "normal": {
+        "en": "Number",
+        "de": "Zahl"
+      }
+    },
+    {
+      "reference": "g3d:manifest.examples[missing].label",
+      "normal": null
+    },
+    {
+      "reference": "g3d:manifest.examples",
+      "normal": null
+    },
+    {
+      "reference": "nope:ui.common.cancel",
+      "normal": null
+    },
+    {
+      "reference": "ui:ui.common.cancel.label.normal.extra",
+      "normal": null
+    }
+  ],
+  "invalid": [
+    "Cancel",
+    "ui:",
+    "UI:ui.common",
+    "ui:a..b",
+    "ui:a b",
+    "ui:[x"
+  ],
+  "rename": {
+    "reference": "g3d:manifest.examples[sphere-cut-with-torus].label",
+    "catalogue": "g3d",
+    "pointer": [
+      "manifest",
+      "examples",
+      0,
+      "label",
+      "native"
+    ],
+    "to": {
+      "en": "Sphere Minus Torus",
+      "de": "Kugel ohne Torus"
+    }
+  }
+}

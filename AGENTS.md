@@ -91,7 +91,6 @@ You MUST follow the following rules unless explicitly asked to do otherwise:
   - A goal id is `GOALSLUG/SUBGOALSLUG/...`.
   - A title MUST be titleized (e.g. "Some Title on Something") and MUST NOT be a slug or MUST NOT be all caps.
   - Available Clients are: `copilot-chat`, `windsurf-chat`, `cursor-chat`, `antigravity-chat`, `claude-code`, `codex`, `droid`, `kiro-cli`.
-- You MUST add `[DEBUG] ` prefix to temporary logs so that they can be easily removed later.
 - You MUST only ask when in planning mode. Otherwise you MUST be opinionated and take the most appropriate choice directly.
 - You MUST NOT stop halfway and ask if you should continue.
 - You MUST be extremely thorough.

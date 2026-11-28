@@ -47,7 +47,8 @@ impl CanvasPaint {
 }
 
 /// 🎨️ Paints every page and marks the pages with preserved, undisplayed content; see [`CanvasPaint`].
-pub fn canvas_paint(snapshot: &PdfSnapshot, selected: Option<&str>, locale: Locale) -> CanvasPaint {
+pub fn canvas_paint<'a>(snapshot: &PdfSnapshot, selected: impl IntoIterator<Item = &'a str>, locale: Locale) -> CanvasPaint {
+    let selected: std::collections::HashSet<_> = selected.into_iter().collect();
     let viewports: Vec<_> = page_viewports(snapshot).collect();
     let mut metrics = FontMeasurements::new(snapshot);
     let placed = placement(snapshot, &viewports, &mut metrics);
@@ -56,13 +57,20 @@ pub fn canvas_paint(snapshot: &PdfSnapshot, selected: Option<&str>, locale: Loca
         let [_, top, width, height] = viewport.clip_rect();
         layers.push(json!({ "id": format!("p{page_index}:paper"), "segments": rect_segments(0.0, top, width, height), "fill": { "color": [1.0, 1.0, 1.0, 1.0] }, "stroke": { "color": [0.75, 0.75, 0.78, 1.0], "width": 1.0 } }));
     }
+    for (page_index, viewport) in viewports.iter().enumerate() {
+        let id = format!("p{page_index}:paper");
+        if selected.contains(id.as_str()) {
+            let [left, top, width, height] = viewport.clip_rect();
+            layers.push(json!({ "id": format!("{id}.selection"), "segments": rect_segments(left, top, width, height), "stroke": { "color": [0.1, 0.45, 0.95, 1.0], "width": 2.0 } }));
+        }
+    }
     let mut forms = FormPaint { active: Vec::new(), active_fonts: Vec::new(), remaining_ops: MAX_FORM_PAINT_OPERATIONS, metrics };
     let mut preserved: Vec<bool> = snapshot.pages.iter().map(|page| page.content.iter().any(|op| matches!(op, PdfOp::Unknown { .. }))).collect();
     for item in &placed {
         let start = layers.len();
         let page = &snapshot.pages[item.object.page];
         if !paint_object(snapshot, page, &page.content, item, &mut layers, &mut forms) { preserved[item.object.page] = true; }
-        if selected == Some(item.object.id.as_str()) {
+        if selected.contains(item.object.id.as_str()) {
             layers.push(json!({ "id": format!("{}.selection", item.object.id), "segments": rect_segments(item.canvas_x, item.canvas_y, item.canvas_w.max(1.0), item.canvas_h.max(1.0)), "stroke": { "color": [0.1, 0.45, 0.95, 1.0], "width": 2.0 } }));
         }
         for layer in &mut layers[start..] {

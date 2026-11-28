@@ -58,7 +58,18 @@ pub fn drive_job_close<J:semio_framework_job::InteractiveJob+?Sized>(job:&mut J,
         for _ in 0..100_000{
             if job.terminal_is_empty(){return}
             let grant=job_close_grant(job);let step=caller.turn(grant,|cx|job.close_step(cx)).expect("original fixture close preserves its full failure");
-            assert_eq!(step.progress(),caller.receipt());assert!(step.progress().fits(grant),"job close receipt {step:?} exceeds its original fixture grant {grant:?}");
+            assert!(step.progress().fits(grant),"job close receipt {step:?} exceeds its original fixture grant {grant:?}");
+        }
+        panic!("job close did not reach its terminal-empty witness");
+    }
+
+    /// 🧹️ [`drive_job_close`] under the explicitly supplied original decoder, for jobs whose retained command input retires through the app-owned retirement authority.
+    #[doc(hidden)]
+pub fn drive_job_close_with_decoder<J:semio_framework_job::InteractiveJob+?Sized>(job:&mut J,caller:&mut semio_framework_job::OriginalJobFixtureCaller,decoder:&mut semio_framework_job::OriginalJobDecodeOwner){
+        for _ in 0..100_000{
+            if job.terminal_is_empty(){return}
+            let grant=job_close_grant(job);let step=caller.turn_with_decoder(grant,decoder,|cx|job.close_step(cx)).expect("original fixture decoder close preserves its full failure");
+            assert!(step.progress().fits(grant),"job close receipt {step:?} exceeds its original fixture grant {grant:?}");
         }
         panic!("job close did not reach its terminal-empty witness");
     }

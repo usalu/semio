@@ -57,7 +57,8 @@ export type WindowScopeKindV1 = { readonly id: string; readonly actionIds: reado
 /** ⌨️ Where an app-wide chord lands.
  * - `focused` — the focused window's kind declares the verb; nothing moves.
  * - `owner` — another window MOUNTED IN THE ACTIVE MODE declares it; the chord addresses (and
- *   activates) that window, whether or not it is focused. This is what makes a chord table that
+ *   activates) that window, whether or not it is focused — the one under the pointer when it declares
+ *   the verb, else the first in layout order. This is what makes a chord table that
  *   names an app-wide key usable for a window-owned verb without naming the window twice.
  * - `unowned` — no window of the active mode declares it. The chord is a deliberate no-op with a
  *   visible hint; it must never be a silently dead key. */
@@ -68,6 +69,7 @@ export type WindowScopeQueryV1 = {
   readonly kinds: readonly WindowScopeKindV1[];
   readonly mounted: readonly WindowScopeInstanceV1[];
   readonly focusedWindowId: string | null | undefined;
+  readonly hoveredWindowId?: string | null | undefined;
   readonly actionId: string;
 };
 
@@ -79,9 +81,16 @@ export function resolveKeybindingTargetWindowV1(query: WindowScopeQueryV1): Wind
   const declares = (windowKindId: string): boolean => actionIdsByKind.get(windowKindId)?.has(query.actionId) === true;
   const focused = query.focusedWindowId == null ? undefined : query.mounted.find((instance) => instance.id === query.focusedWindowId);
   if (focused && declares(focused.windowKindId)) return { kind: "focused", windowId: focused.id };
-  const owner = query.mounted.find((instance) => declares(instance.windowKindId));
+  const hovered = query.hoveredWindowId == null ? undefined : query.mounted.find((instance) => instance.id === query.hoveredWindowId);
+  const owner = hovered && declares(hovered.windowKindId) ? hovered : query.mounted.find((instance) => declares(instance.windowKindId));
   if (owner) return { kind: "owner", windowId: owner.id };
   return { kind: "unowned", windowId: null };
+}
+
+/** 🖱️ The window instance the pointer rests over, read from the browser's own `:hover` state (the last pointer position, no listener, no focus), or `null` when it rests over none. */
+export function hoveredWindowIdV1(root: ParentNode | null): string | null {
+  const hovered = root?.querySelectorAll<HTMLElement>("[data-slot=\"window\"]:hover");
+  return hovered && hovered.length > 0 ? (hovered[hovered.length - 1]?.id || null) : null;
 }
 //#endregion ⌨️KeybindingTarget
 

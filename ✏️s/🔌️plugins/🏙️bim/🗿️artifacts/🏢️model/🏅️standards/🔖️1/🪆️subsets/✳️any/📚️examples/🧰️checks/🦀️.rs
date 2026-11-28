@@ -576,6 +576,16 @@ pub fn replay_derived(model: &ModelSnapshot, derivations: &str) -> Replay {
             }
         }
     }
+    if KINDS.contains(&"set-space-conditions") {
+        for (id, record) in &model.space_conditions {
+            let mutation = ModelMutation::SetSpaceConditions(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_space_conditions::SetSpaceConditions::stating(id, record));
+            state = apply_model_mutation(&state, &mutation).unwrap_or_else(|error| panic!("the conditions of {id} apply: {error:?}"));
+            applied += 1;
+        }
+    } else {
+        state.space_conditions = model.space_conditions.clone();
+        seeded.push("set-space-conditions");
+    }
     Replay { applied, seeded, result: state }
 }
 

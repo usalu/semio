@@ -19,12 +19,8 @@ pub const INTERPRETER_SOURCE: &str = concat!(
     include_str!("💾️memory-and-bulk-execution/🦀️.rs"),
     include_str!("🧮️numeric-execution/🦀️.rs"),
     include_str!("📸️checkpoint-codec/🦀️.rs"),
-    include_str!("🏗️instance/🦀️.rs"),
-    include_str!("🏗️instance/🧊️prepared/🦀️.rs"),
-    include_str!("🏗️instance/▶️invocation/🦀️.rs"),
-    include_str!("🏗️instance/▶️invocation/🧭️control/🦀️.rs"),
-    include_str!("🏗️instance/▶️invocation/💾️memory/🦀️.rs"),
-    include_str!("🏗️instance/▶️invocation/📞️host/🦀️.rs"),
+    include_str!("🧊️prepared-instance/🦀️.rs"),
+    include_str!("🧊️prepared-instance/🧵️image-wire/🦀️.rs"),
 );
 
 use std::sync::Arc;
@@ -57,7 +53,7 @@ mod instance_state;
 mod retained_ledger;
 pub use retained_ledger::{format_retained_snapshot,tally,thread_booked,LedgerScope,RetainedCategory,RetainedLedger};
 pub use instance_state::CoreInstance;
-use instance_state::{ControlFrame, ControlKind, Frame, FramePool, GlobalState, POOL_CLASSES, POOL_LIMIT, InstructionProgress, Machine, MemoryState, PendingHost, TableState};
+use instance_state::{ControlFrame, ControlKind, Frame, FramePool, GlobalState, InstructionProgress, Machine, MemoryState, PendingHost, TableState};
 
 #[path = "⚙️instruction-execution/🦀️.rs"]
 mod instruction_execution;
@@ -77,9 +73,18 @@ use semio_plugin_interpreter_numeric::{
 #[path = "📸️checkpoint-codec/🦀️.rs"]
 mod checkpoint_codec;
 
-#[path="🏗️instance/🦀️.rs"]
-mod original_instance_opening;
-pub use original_instance_opening::{CoreInputRetirementAuthority,CoreInstanceOpening,CoreOriginalInvocationCall,CoreOriginalInvocationStatus,CoreOriginalHostCall,PreparedCoreInstance};
+#[path="🧊️prepared-instance/🦀️.rs"]
+mod prepared_instance;
+pub use prepared_instance::PreparedCoreInstance;
+
+/// 🏛️ The machine model and execution primitives the instance opening layer builds on.
+pub mod machine {
+    pub use super::core_types_and_module_model::{ConstExpr, ControlBounds, ControlTable, DataDecl, ElementDecl, FunctionDecl, GlobalDecl, SegmentMode, WASM_PAGE_BYTES};
+    pub use super::instance_state::{ControlFrame, ControlKind, Frame, FramePool, GlobalState, InstructionProgress, Machine, MemoryState, PendingHost, TableState, POOL_CLASSES, POOL_LIMIT};
+    pub use super::instruction_execution::{check_values, expect_type, pop};
+    pub use super::numeric_execution::{execute_numeric, map_top};
+    pub use semio_plugin_interpreter_numeric::{execute_numeric_fixed, numeric_arity, saturating_i32_from_f32, saturating_i32_from_f64, saturating_i64_from_f32, saturating_i64_from_f64, NumericError};
+}
 
 //#region 💾️CheckpointCodec
 

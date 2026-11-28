@@ -30,7 +30,8 @@ export async function createSuiteRemoteV1(checkout:string,suite:string,environme
    const outcome=await port(file,stretchedBudgetV1(context.budgetMs).milliseconds+policy.elapsedSlackMs,{language,notice,output:write,tag:context.total>1?`${context.index+1}/${context.total} `:""});
    if(outcome.kind==="cancelled"||context.signal.aborted)throw refuseTestFileV1("failed","run.cancelled");
    if(outcome.kind==="local"){
-    if(outcome.attempted)notice(testFileTextV1(language,"run.remote-local",{file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,policy.limits.errorCharacters))}));
+    if(outcome.attempted&&outcome.reason==="fleet-store-full")notice(testFileTextV1(language,"run.fleet-store-full",{file:file}));
+    else if(outcome.attempted)notice(testFileTextV1(language,"run.remote-local",{file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,policy.limits.errorCharacters))}));
     return undefined;
    }
    const row=outcome.result.files.find(candidate=>candidate.file===file&&candidate.suite===suite);

@@ -115,6 +115,14 @@ name = "generation3d-app-laws-viewer"
 path = "../../🧪️tests/🧊️generation3d/🔭️viewer-laws/🦀️.rs"
 
 [[test]]
+name = "generation3d-app-laws-viewer-eval-chain"
+path = "../../🧪️tests/🧊️generation3d/⛓️viewer-eval-chain-laws/🦀️.rs"
+
+[[test]]
+name = "generation3d-app-laws-viewer-preview-eval"
+path = "../../🧪️tests/🧊️generation3d/🧵️viewer-preview-eval-laws/🦀️.rs"
+
+[[test]]
 name = "generation3d-app-laws-editor-modes"
 path = "../../🧪️tests/🧊️generation3d/🪟️editor-mode-laws/🦀️.rs"
 

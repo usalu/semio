@@ -22,10 +22,15 @@ async fn registered_svg_deserializer_accepts_text_and_utf8_bytes() {
     use semio_framework::io_schema::IoPayload;
     use crate::deserializers::artifacts::svg::v1_1::any::SvgIntoDraw;
     let source="<svg><g><path d=\"M0 0L2 3\"/></g></svg>";
-    let text=SvgIntoDraw::deserialize(&IoPayload::Text(source.into())).await.unwrap().value;
-    let bytes=SvgIntoDraw::deserialize(&IoPayload::Binary(source.as_bytes().to_vec())).await.unwrap().value;
+    let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:16<<20,maximum_capacity_bytes:16<<20,maximum_release_bytes:16<<20,maximum_depth:512};
+    let (mut receive,mut publish)=(|_| true,|_| true);
+    let mut decode=semio_framework_value::NativeDecodeControl::new_retained(&mut receive);
+    let mut encode=semio_framework_value::NativeEncodeControl::new_retained(&mut publish);
+    let mut control=semio_os_kernel::io::io_mechanism::IoRunControl::new(&mut decode,&mut encode,grant);
+    let text=SvgIntoDraw::deserialize(&IoPayload::Text(source.into()),&mut control).await.unwrap().value;
+    let bytes=SvgIntoDraw::deserialize(&IoPayload::Binary(source.as_bytes().to_vec()),&mut control).await.unwrap().value;
     assert_eq!(text,bytes);assert_eq!(text.layers.len(),1);
-    assert!(SvgIntoDraw::deserialize(&IoPayload::Binary(vec![255])).await.is_err());
+    assert!(SvgIntoDraw::deserialize(&IoPayload::Binary(vec![255]),&mut control).await.is_err());
 }
 
 #[test]
@@ -34,7 +39,12 @@ fn svg_route_runs_a_multi_batch_document_through_the_actual_io_entry() {
     let declaration=semio_s_artifact_draw_drawing::io();
     let entry=declaration.entries.iter().find(|entry|entry.from.artifact_kind=="s.stdio.svg"&&entry.into.artifact_kind=="s.draw.drawing").expect("registered SVG import");
     let source=format!("<svg>{}</svg>","<path d=\"M0 0L1 1\"/>".repeat(100));
-    assert!((entry.run)(&IoPayload::Text(source)).is_ok());
+    let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:16<<20,maximum_capacity_bytes:16<<20,maximum_release_bytes:16<<20,maximum_depth:512};
+    let (mut receive,mut publish)=(|_| true,|_| true);
+    let mut decode=semio_framework_value::NativeDecodeControl::new_retained(&mut receive);
+    let mut encode=semio_framework_value::NativeEncodeControl::new_retained(&mut publish);
+    let mut control=semio_os_kernel::io::io_mechanism::IoRunControl::new(&mut decode,&mut encode,grant);
+    assert!((entry.run)(&IoPayload::Text(source),&mut control).is_ok());
 }
 
 #[test]

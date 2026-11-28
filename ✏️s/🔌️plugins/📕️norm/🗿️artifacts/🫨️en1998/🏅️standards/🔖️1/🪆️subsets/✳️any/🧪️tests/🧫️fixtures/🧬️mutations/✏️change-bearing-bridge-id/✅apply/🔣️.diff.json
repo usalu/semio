@@ -81,7 +81,7 @@
       {
         "id": "bear-1",
         "patch": {
-          "bridgeId": "x",
+          "bridgeId": "br-1-2",
           "pierId": null,
           "device": null,
           "xM": null,

@@ -12,7 +12,7 @@ import{casCounterDirectoryV1}from"../../../../🗄️cas/🗃️store/🟦️.ts
 import{bumpOffloadCountersV1}from"../../../🚀️offload/📊️counters/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{NX_CACHE_POLICY_V1}from"../../../../../⚡️caching/🚀️bootstrap/📊️nx-cache/🟦️.ts";
-import{cacheStatusMetricsSourcesV1,fleetMetricsSourcesV1,metricsScratchPathV1,schedulerMetricsSourcesV1,startFleetMetricsV1,startFleetScopeMetricsV1}from"../🟦️.ts";
+import{cacheStatusMetricsSourcesV1,fleetMetricsSourcesV1,metricsScratchPathV1,schedulerMetricsSourcesV1,startFleetMetricsThreadV1,startFleetMetricsV1,startFleetScopeMetricsV1}from"../🟦️.ts";
 import{readRingFileV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
 
 /** 📈️ Contract: the product sources read the unit, offload, content store and remote cache counters and the origin files of the fleet store as the collectors expect them, and answer null for what is missing or stale.
@@ -135,3 +135,22 @@ await runReady({root:${JSON.stringify(join(folder,"root"))},environment:{SEMIO_F
  const spent=Number(/cpu ([0-9.]+)/u.exec(text)?.[1]);
  expect(spent,text).toBeGreaterThanOrEqual(0);expect(spent,`${spent} ms of CPU in 4 s of idling`).toBeLessThan(500);
 },60000);
+
+const ringRows=(path:string):number|undefined=>{try{return readRingFileV1(path)?.rows.length;}catch{return undefined;}};
+test("the collector of a machine runs in a thread of its own: the first sample reaches the rings while the event loop of the caller keeps ticking under 100 ms, and stopping publishes the last window; without threads the same collector runs on a timer",async()=>{
+ for(const thread of [true,false]){
+  const f=fixture("g1-th"),directory=scratch("thread-rings"),lines:string[]=[];
+  let last=performance.now(),worst=0;
+  const watch=setInterval(()=>{const at=performance.now();worst=Math.max(worst,at-last-5);last=at;},5);
+  const stop=startFleetMetricsThreadV1({directory,root:f.root,environment:f.environment,origin:"g1-th",store:f.store,write:line=>lines.push(line),thread,stopMilliseconds:3000});
+  try{
+   const ring=join(directory,"t0.ring");
+   for(let waited=0;(ringRows(ring)??0)===0&&waited<10_000;waited+=25)await Bun.sleep(25);
+   expect(ringRows(ring),thread?"thread":"timer").toBeGreaterThan(0);
+  }finally{clearInterval(watch);stop();stop();}
+  if(thread)expect(worst).toBeLessThan(100);
+  for(let waited=0;ringRows(join(f.store,"v1","origins","g1-th","metrics","t0.ring"))===undefined&&waited<10_000;waited+=25)await Bun.sleep(25);
+  expect(ringRows(join(f.store,"v1","origins","g1-th","metrics","t0.ring")),"published to the store").toBeGreaterThan(0);
+  expect(lines).toEqual([]);
+ }
+});

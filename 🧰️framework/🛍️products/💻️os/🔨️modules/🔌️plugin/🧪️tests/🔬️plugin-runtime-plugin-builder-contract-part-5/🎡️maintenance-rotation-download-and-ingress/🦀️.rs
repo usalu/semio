@@ -6,7 +6,7 @@
     /// authority that was LOST instead of blocked never reports a block at all, so waiting for it
     /// weakens nothing — it is the same assertion, made where the rotation can actually answer it.
     #[doc(hidden)]
-pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, stage: u8, what: &str,cx:&mut semio_framework_job::StepContext<'_>) {
+pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static>(app: &mut VcsArtifactApp<A, M>, stage: u8, what: &str,host:&mut semio_plugin_testing_caller::OriginalFixtureCaller) {
         for _ in 0..MAINTENANCE_STAGES {
             app.maintenance.maintenance_stage = stage;
             match app_maintenance_turn(app,cx) {
@@ -36,9 +36,9 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
         assert_eq!(chunks.seal(), Ok(4));
         assert!(app.media.segmented_downloads.insert(91, ArtifactDownloadOutput::new("exact.bin", "application/octet-stream", None, chunks).expect("bounded segmented output")).is_ok());
         assert_eq!(app.take_segmented_download_chunk(91).await.expect("last chunk"), Some(vec![1, 2, 3, 4]));
-        assert!(app.media.segmented_downloads.contains(91));
+        assert!(app.media.segmented_downloads.get(91).is_some());
         assert_eq!(app.take_segmented_download_chunk(91).await.expect("terminal none"), None);
-        assert!(!app.media.segmented_downloads.contains(91));
+        assert!(!app.media.segmented_downloads.get(91).is_some());
         assert_eq!(app.take_segmented_download_chunk(91).await.expect_err("terminal none removes authority").code.0, "interactive-job.unknown-segmented-download");
         artifact_app_laws::close_registered_fixture_app(&mut *app, mounted_policy,cx).expect("original contract fixture paid terminal close");
 
@@ -90,11 +90,11 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
     /// 🚚️ Drives one command to its terminal ingress status through the real `poll_kernel`: page 0 on the
     /// first turn, then plain turns while the guest steps the owner it retained, until it answers
     /// `CommandComplete` or `Fault`. Returns whether it completed and the turns it took.
-    async fn drive_one_command(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, page: (semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage),cx:&mut semio_framework_job::StepContext<'_>) -> (bool, usize) {
+    async fn drive_one_command(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<TestRuntimeApps>, page: (semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage),host:&mut semio_plugin_testing_caller::OriginalFixtureCaller) -> (bool, usize) {
         let mut carried = Some(page);
         let mut turns = 0;
         loop {
-            let result = semio_plugin_reactor_turn::poll_kernel(runtime, &mut None, &mut carried, None, command_page_authority_budget(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("one native ingress turn");
+            let result = reactor_native_command_poll(runtime, &mut None, &mut carried, host).await;
             turns += 1;
             match result.command_ingress {
                 semio_framework::kernel::CommandIngressStatus::CommandComplete(_) => return (true, turns),
@@ -116,16 +116,16 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
     /// process-wide difference weighs every concurrent law in the binary as this command's own.
     #[semio_framework_async_macros::async_test]
     async fn a_long_command_stream_never_pins_the_retained_ingress_authority() {
-        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let mut host=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture native host admission");let result=async{
 
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new({ let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }; semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } }).expect("explicit test mounted owner policy");
         semio_plugin_runtime_instances::inst_descriptor::install_plugin_bundle(&runtime, __semio_plugin_bundle().await.unwrap());
         let instance = 4_021;
-        let captured = reactor_native_lifecycle_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "command-page-authority".into())]).await.lifecycle_receipt.expect("Captured receipt");
+        let captured = reactor_native_lifecycle_open_poll(&runtime, vec![reactor_native_lifecycle_open(instance, 8, "command-page-authority".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
         let semio_framework::kernel::ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = captured else { panic!("open must emit Captured") };
-        reactor_native_lifecycle_ack(&runtime, captured).await;
+        reactor_native_lifecycle_ack(&runtime, captured, &mut host).await;
         for _ in 0..32 {
-            reactor_native_lifecycle_poll(&runtime, Vec::new()).await;
+            reactor_native_lifecycle_poll(&runtime, Vec::new(), &mut host).await;
         }
         assert_eq!(semio_plugin_reactor_turn::retained_command_ingress_occupancy(), 0, "a settled reactor holds no ingress owner");
         let mut warmed = 0;
@@ -136,7 +136,7 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
         for index in 0..INGRESS_COMMANDS {
             let seq = 64 + index;
             let page = command_page_authority_page(instance, seq, &protocol::AppCommand::CommandText { seq, line: format!("noop {seq}") }).await;
-            let (completed, spent) = drive_one_command(&runtime, page,cx).await;
+            let (completed, spent) = drive_one_command(&runtime, page,&mut host).await;
             turns += spent;
             if !completed {
                 faulted += 1;
@@ -157,7 +157,7 @@ pub fn assert_maintenance_reports_block<A: ArtifactApp, M: ReferenceSpaceMember 
             per_command <= INGRESS_COMMAND_RETENTION_CEILING_BYTES,
             "the command ingress retains {per_command} B per command (ceiling {INGRESS_COMMAND_RETENTION_CEILING_BYTES}) — the guest's linear memory is fixed and never shrinks: {census}"
         );
-        reactor_native_lifecycle_finish(&runtime, lifetime, 9).await;
+        reactor_native_lifecycle_finish(&runtime, lifetime, 9, &mut host).await;
 
-        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original ingress fixture paid terminal retirement");result
+        }.await;host.retire_host().expect("original ingress fixture paid native host retirement");result
     }

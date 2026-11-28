@@ -1,0 +1,125 @@
+{
+  "cases": [
+    {
+      "name": "an undeclared granularity names it",
+      "reason": "action-guest-refused: interaction.granularity-undeclared: setInteractionGranularity: undeclared interaction granularity no-such-granularity",
+      "fault": {
+        "code": "interaction.granularity-undeclared",
+        "params": {
+          "granularity": "no-such-granularity"
+        }
+      },
+      "en": "The selection domain does not offer the granularity \"no-such-granularity\".",
+      "de": "Die Auswahldomäne bietet die Granularität \"no-such-granularity\" nicht an."
+    },
+    {
+      "name": "an undeclared mode names it",
+      "reason": "action-guest-refused: interaction.mode-undeclared: setSelectionMode: undeclared interaction mode lasso",
+      "fault": {
+        "code": "interaction.mode-undeclared",
+        "params": {
+          "mode": "lasso"
+        }
+      },
+      "en": "The selection domain does not offer the selection mode \"lasso\".",
+      "de": "Die Auswahldomäne bietet den Auswahlmodus \"lasso\" nicht an."
+    },
+    {
+      "name": "a code no table declares keeps its code in the generic refusal",
+      "reason": "action-guest-refused: sourcing.unknown: something odd",
+      "fault": {
+        "code": "sourcing.unknown"
+      },
+      "en": "The operation was refused (sourcing.unknown).",
+      "de": "Der Vorgang wurde abgelehnt (sourcing.unknown)."
+    }
+  ],
+  "notGuestRefusals": [
+    "action-refused: queue full",
+    "action-guest-refused",
+    "",
+    "mutation applied"
+  ],
+  "app": {
+    "interactions": [
+      {
+        "id": "rows",
+        "granularities": [
+          {
+            "id": "object"
+          }
+        ],
+        "selection": {
+          "modes": [
+            "single",
+            "multiple"
+          ]
+        }
+      }
+    ]
+  },
+  "undeclared": [
+    {
+      "action": "setInteractionGranularity",
+      "args": {
+        "domainId": "rows",
+        "granularityId": "no-such-granularity"
+      },
+      "fault": {
+        "code": "interaction.granularity-undeclared",
+        "params": {
+          "granularity": "no-such-granularity"
+        }
+      }
+    },
+    {
+      "action": "setSelectionMode",
+      "args": {
+        "domainId": "rows",
+        "mode": "lasso"
+      },
+      "fault": {
+        "code": "interaction.mode-undeclared",
+        "params": {
+          "mode": "lasso"
+        }
+      }
+    },
+    {
+      "action": "setInteractionGranularity",
+      "args": {
+        "domainId": "cols",
+        "granularityId": "object"
+      },
+      "fault": {
+        "code": "interaction.domain-undeclared",
+        "params": {
+          "domain": "cols"
+        }
+      }
+    },
+    {
+      "action": "setInteractionGranularity",
+      "args": {
+        "domainId": "rows",
+        "granularityId": "object"
+      },
+      "fault": null
+    },
+    {
+      "action": "setSelectionMode",
+      "args": {
+        "domainId": "rows",
+        "mode": "single"
+      },
+      "fault": null
+    },
+    {
+      "action": "selectAll",
+      "args": {
+        "domainId": "rows"
+      },
+      "fault": null
+    }
+  ]
+}

@@ -168,5 +168,5 @@ async fn details_edits_resolve_to_the_subset_closed_kind() {
     assert!(matches!(text.artifact_mutations.as_slice(), [XmlValidMutation::SetText(_)]));
     let renamed = emit(SnapshotEditEvent::SetValue { path: "/doc/root/name".into(), value: semio_framework_value::DslValue::String("q".into()) }).expect("a document element rename resolves");
     assert!(matches!(renamed.artifact_mutations.as_slice(), [XmlValidMutation::RenameDocumentElement(_)]));
-    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }

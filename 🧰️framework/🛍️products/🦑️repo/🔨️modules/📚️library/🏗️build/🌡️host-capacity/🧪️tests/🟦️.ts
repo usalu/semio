@@ -15,6 +15,7 @@ import fixture from "./🧫️fixtures/🔣️.json";
 import {retryAfterHostWardenCancelV1,requireNoHostWardenCancelBelowV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {mkdirSync} from "node:fs";
 import toolRegistry from "../../../../../../../🔨️modules/🏃️process/🧰️tools/🔣️.json";
+const rowsV1=(directory:string):string[]=>readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hb-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -47,7 +48,7 @@ test("A heavy invocation runs under a reduced grant with rewritten arguments and
   expect(environment.SEMIO_BUILD_PARALLEL).toBe("2");
   expect(environment.SEMIO_HOST_CAPACITY_GRANT).toBe(granted.handle!.id);
   expect(JSON.parse(environment.SEMIO_HOST_CAPACITY_PLAN!)).toMatchObject({jobs:2,cpu:2,memoryMegabytes:8192,fixedMegabytes:1536});
-  expect(readdirSync(join(directory,"grants")).length).toBe(1);
+  expect(rowsV1(directory).length).toBe(1);
   return "done";
  },{directory,policy:fast,strip,write:line=>lines.push(line),sample:async()=>({host:host({availableMegabytes:14000}),swappedOutMegabytes:0})});
  expect(result).toBe("done");
@@ -124,7 +125,7 @@ test("repo capacity status marks a grant that is lent back in English and German
  const directory=fresh(),english:string[]=[],german:string[]=[],json:string[]=[];
  const sample=async()=>({host:host(),swappedOutMegabytes:0}),context=(environment:NodeJS.ProcessEnv,write:(line:string)=>void)=>({environment,write,directory,policy:fast,sample});
  await withBuildCapacityV1(["run","@x/y:build","--parallel=2"],{LANG:"en_US.UTF-8"},async()=>{
-  const file=join(directory,"grants",readdirSync(join(directory,"grants"))[0]!);writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file,"utf8")),lentSinceMs:Date.now()}));
+  const file=join(directory,"grants",rowsV1(directory)[0]!);writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file,"utf8")),lentSinceMs:Date.now()}));
   await runCapacityCommandV1(["status"],context({LANG:"en_US.UTF-8"},line=>english.push(line)));await runCapacityCommandV1(["status"],context({LANG:"de_DE.UTF-8"},line=>german.push(line)));await runCapacityCommandV1(["status","--json"],context({LANG:"en_US.UTF-8"},line=>json.push(line)));
  },{directory,policy:fast,strip,sample,pid:process.pid});
  expect(english.join("\n")).toMatch(/^\[capacity\]   lent \S+ run: its process only waits in a queue, so the \d+ MB reserved and \d+ core\(s\) count for nobody/mu);
@@ -178,7 +179,7 @@ test("an explicit capacity command may reuse only a sufficient active inherited 
     if(row.starts)expect(await run).toBe(7);
     else await expect(run).rejects.toThrow("requires a live reservation");
     expect(existsSync(join(directory,"child")),JSON.stringify(row)).toBe(row.starts);
-    expect(readdirSync(join(directory,"grants"))).toEqual([outer.id+".json"]);
+    expect(rowsV1(directory)).toEqual([outer.id+".json"]);
    });
   }finally{control.dispose();}
  }
@@ -279,7 +280,7 @@ test("A build whose process the host warden cancelled for memory releases its gr
  const folder=join(directory,"warden","cancelled");mkdirSync(folder,{recursive:true});
  const sample=async()=>({host:host({availableMegabytes:14000}),swappedOutMegabytes:0});
  const result=await retryAfterHostWardenCancelV1((attempt,startedMs)=>withBuildCapacityV1(["--tool=bazel","run","@x/y:typecheck","--parallel=10"],environment,async granted=>{
-  grants.push(readdirSync(join(directory,"grants")).length);
+  grants.push(rowsV1(directory).length);
   expect(granted.handle).toBeDefined();
   if(attempt===1){writeFileSync(join(folder,`4711.${startedMs}.json`),JSON.stringify({version:1,pid:4711,start:"s",kind:"cargo",owner:"o",command:"bun ./script.ts generate",megabytes:216,atMs:startedMs+1,reason:"danger",ancestors:[process.pid]}));requireNoHostWardenCancelBelowV1(process.pid,startedMs,directory);}
   return "built";

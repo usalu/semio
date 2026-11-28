@@ -1,0 +1,68 @@
+{
+ "refusalLimit": 3,
+ "code": "job.spawn-refused",
+ "cases": [
+  {
+   "name": "one refusal arms exactly one repeat",
+   "steps": [
+    "take",
+    "refuse",
+    "take",
+    "take"
+   ],
+   "trace": [
+    "false",
+    "repeat",
+    "true",
+    "false"
+   ]
+  },
+  {
+   "name": "the bound ends in the coded refusal and never repeats again",
+   "steps": [
+    "refuse",
+    "take",
+    "refuse",
+    "take",
+    "refuse",
+    "take",
+    "refuse",
+    "take"
+   ],
+   "trace": [
+    "repeat",
+    "true",
+    "repeat",
+    "true",
+    "exhausted",
+    "false",
+    "ignored",
+    "false"
+   ]
+  },
+  {
+   "name": "an acknowledged spawn ignores refusals",
+   "steps": [
+    "acknowledge",
+    "refuse",
+    "take"
+   ],
+   "trace": [
+    "ignored",
+    "false"
+   ]
+  },
+  {
+   "name": "an acknowledgement disarms a pending repeat",
+   "steps": [
+    "refuse",
+    "acknowledge",
+    "take"
+   ],
+   "trace": [
+    "repeat",
+    "false"
+   ]
+  }
+ ]
+}

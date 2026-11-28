@@ -56,6 +56,6 @@ describe("📣️ app fault notices reach the person in the shell's language, ne
 it("discards typed history refusals including their causes and retains other drafts", () => {
   expect(historyInputDraftDispositionV1({ code: "timeTravel.frozen" })).toBe("discard");
   expect(historyInputDraftDispositionV1({ code: "operation.failed", causes: [{ code: "timeTravel.frozen" }] })).toBe("discard");
-  expect(historyInputDraftDispositionV1({ code: "snapshot-edit.invalid-source" })).toBe("retain");
+  expect(historyInputDraftDispositionV1({ code: "stdio.snapshot-edit.invalid-source" })).toBe("retain");
   expect(historyInputDraftDispositionV1({ code: "other", message: "timeTravel.frozen" } as any)).toBe("retain");
 });

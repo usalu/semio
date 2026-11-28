@@ -8,6 +8,16 @@ use semio_s_artifact_stdio_semio_kit::schema::snapshot::SemioKitSnapshot;
 
 use crate::{CuratedItem, Filters, GeometryRecipe, ObjectKind};
 
+#[path = "📋️clipboard/🦀️.rs"]
+pub mod clipboard;
+#[path = "🕹️selection/🦀️.rs"]
+pub mod selection;
+
+/// 🕹️ The framework interaction domain every sourcing table row and grid object is picked in, by the viewer and the editor alike.
+pub const SOURCING_ROWS_DOMAIN: &str = "rows";
+/// 🕹️ The granularity a stock kind is picked under in [`SOURCING_ROWS_DOMAIN`].
+pub const SOURCING_OBJECT_GRANULARITY: &str = "object";
+
 //#region 🔖️Typology
 /// 🌳️ One node in a module's typology tree — object kinds reference a node by its path of segment ids.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -328,11 +338,20 @@ fn grid_count_glyph_dot(digit: usize, row: usize, col: usize) -> bool {
 /// `crate::apps::curation::config::SourcingCurationConfig` (session-only view state), so this takes it as a
 /// separate parameter rather than reading it off the document.
 pub fn filtered_stock(document: &CurationSnapshot, filters: &Filters) -> Vec<ObjectKind> {
+    filtered_stock_matching(document, filters, None)
+}
+
+/// 🗣️ [`filtered_stock`] whose free-text query also matches the kind's display name in `locale`, so a German user finds "Stahl IPE 200" by typing "stahl".
+pub fn filtered_stock_in(document: &CurationSnapshot, filters: &Filters, locale: semio_plugin::Locale) -> Vec<ObjectKind> {
+    filtered_stock_matching(document, filters, Some(locale))
+}
+
+fn filtered_stock_matching(document: &CurationSnapshot, filters: &Filters, locale: Option<semio_plugin::Locale>) -> Vec<ObjectKind> {
+    let query = filters.query.trim().to_lowercase();
     crate::stock_of(document)
         .into_iter()
         .filter(|kind| {
-            let query = filters.query.trim().to_lowercase();
-            let matches_query = query.is_empty() || kind.name.to_lowercase().contains(&query);
+            let matches_query = query.is_empty() || kind.name.to_lowercase().contains(&query) || locale.is_some_and(|locale| catalog_kind_name(kind, locale).to_lowercase().contains(&query));
             let matches_module = filters.module_ids.is_empty() || filters.module_ids.contains(&kind.module_id);
             let matches_typology = filters.typology_path.is_empty() || kind.typology_path.starts_with(&filters.typology_path);
             let matches_availability = kind.availability >= filters.min_availability;

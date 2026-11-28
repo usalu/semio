@@ -419,7 +419,7 @@
       },
       "role": "native",
       "optLevel": "0",
-      "debug": 1
+      "debug": 0
     },
     {
       "name": "prototype-descriptor-emitter",

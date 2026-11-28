@@ -12,6 +12,7 @@ fn in_turn<T>(operation: impl FnOnce(&mut semio_framework_job::StepContext<'_>) 
     let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(17), semio_framework_job::Generation(9), stock, || Some(12000), 1_000_000, 1_000_000);
     let (mut operation, mut output) = (Some(operation), None);
     caller.turn(stock, |cx| { output = Some((operation.take().expect("single turn"))(cx)); Ok(()) }).unwrap();
+    caller.retire(stock);
     output.expect("turn ran")
 }
 

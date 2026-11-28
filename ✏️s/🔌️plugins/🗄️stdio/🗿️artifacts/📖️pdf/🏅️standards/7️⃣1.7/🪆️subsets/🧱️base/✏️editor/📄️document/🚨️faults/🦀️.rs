@@ -178,7 +178,7 @@ impl PdfFault {
 /// 📢️ The localized notice of every fault code the PDF editors raise, declared by each editor as its `fault_notices`.
 pub fn pdf_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> =
-        std::sync::LazyLock::new(|| PdfFault::ALL.iter().map(|fault| (fault.code(), LocalizedLabel::native(fault.english(), fault.german()))).collect());
+        std::sync::LazyLock::new(|| PdfFault::ALL.iter().map(|fault| (fault.code(), LocalizedLabel::native(fault.english(), fault.german()))).chain(semio_s_artifact_stdio_contract::editing::snapshot_edit_fault_notices().iter().cloned()).collect());
     NOTICES.as_slice()
 }
 

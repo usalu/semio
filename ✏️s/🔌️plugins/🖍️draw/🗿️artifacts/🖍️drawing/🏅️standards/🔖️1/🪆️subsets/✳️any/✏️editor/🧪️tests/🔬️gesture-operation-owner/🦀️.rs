@@ -281,3 +281,29 @@ fn drawing_empty_instance_owner_records_its_paid_close_transition() {
     }
     caller.retire_exact();
 }
+
+/// 🎰️ A turn whose retained grant is spent cannot retire the cancelled predecessor in its residue class: admission yields the turn (`false`) and the gesture is retried, it never answers `saturated`. A later turn with a page grant retires the predecessor and admits.
+#[test]
+fn drawing_gesture_admission_yields_while_the_predecessor_is_still_retiring() {
+    let mut caller = original_caller();
+    let mut owner = DrawingInstanceOperationOwner::new();
+    let first = key(256, 2);
+    assert!(owner.operations.admit(first, DrawingGestureOperationOwner::new(DRAWING_DEFAULT_UTILITY, "")).is_ok());
+    owner.operations.cancel(first);
+    let second = key(320, 3);
+    let starved = caller.turn(grant(0, 0), |cx| Ok(owner.admit_live(second, DRAWING_DEFAULT_UTILITY, "", cx))).unwrap().expect("a starved turn yields instead of faulting");
+    assert!(!starved, "the retiring predecessor still holds the residue class");
+    assert!(owner.operations.get(second).is_none());
+    let mut admitted = false;
+    for _ in 0..8 {
+        admitted = caller.turn(grant(32, DRAWING_GESTURE_RETAINED_BYTES), |cx| Ok(owner.admit_live(second, DRAWING_DEFAULT_UTILITY, "", cx))).unwrap().expect("a funded turn admits");
+        if admitted {
+            break;
+        }
+    }
+    assert!(admitted, "funded turns retire the predecessor and admit the next gesture");
+    assert!(owner.operations.get(second).is_some());
+    owner.operations.cancel(second);
+    drain(&mut owner.operations);
+    caller.retire_exact();
+}

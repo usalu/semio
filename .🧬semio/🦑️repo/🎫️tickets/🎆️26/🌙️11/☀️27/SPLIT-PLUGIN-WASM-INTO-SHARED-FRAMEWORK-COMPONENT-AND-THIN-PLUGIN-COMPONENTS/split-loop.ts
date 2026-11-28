@@ -57,15 +57,16 @@ const artifacts: Artifact[] = await phase("cargo", async () => {
     try { stdout = await run("repo", ["cargo", "--store=shared", "--configuration=prototype", "--", "rustc", "--manifest-path", manifest, "--target", "wasm32-wasip2", "--crate-type", "rlib", "--message-format=json-render-diagnostics"], { env: { SEMIO_LANGUAGE: "en" }, log: join(out, `cargo-${label}-${attempt}.log`) }); break; }
     catch (error) {
       const log = readFileSync(join(out, `cargo-${label}-${attempt}.log`), "utf8");
-      if (attempt >= Number(process.env.SPLIT_ATTEMPTS ?? 10) || !/"rendered":"error\[E|^error\[E|because --locked was passed/m.test(log)) throw error;
-      console.log(`[split] cargo attempt ${attempt} broke on a peer's half-landed edit; retrying in 120 s`);
-      await new Promise(r => setTimeout(r, 120_000));
+      if (attempt >= Number(process.env.SPLIT_ATTEMPTS ?? 12)) throw error;
+      console.log(`[split] cargo attempt ${attempt} failed (${/Internal error: [^\n]{0,160}|error\[E[0-9]+\][^\n]{0,160}/.exec(log)?.[0] ?? "see log"}); retrying in 180 s`);
+      await new Promise(r => setTimeout(r, 180_000));
     }
   }
   return stdout.split("\n").filter(line => line.startsWith('{"reason":"compiler-artifact"')).map(line => JSON.parse(line)).flatMap(a => (a.filenames as string[]).filter(f => f.endsWith(".rlib")).map(rlib => ({ name: a.target.name as string, pkg: /#(?:([^@]+)@)?/.exec(a.package_id as string)?.[1] ?? "", manifest: a.manifest_path as string, rlib, owned: owned.some(root => (a.manifest_path as string).startsWith(root)) })));
 });
-const ownedArtifacts = artifacts.filter(a => a.owned), framework = artifacts.filter(a => !a.owned);
-const rootArtifact = artifacts.find(a => a.manifest === manifest);
+const unique = [...new Map(artifacts.map(a => [a.rlib, a])).values()];
+const ownedArtifacts = unique.filter(a => a.owned), framework = unique.filter(a => !a.owned);
+const rootArtifact = ownedArtifacts.find(a => a.manifest === manifest);
 if (!rootArtifact) throw new Error(`[DEBUG] cargo reported no rlib for ${manifest}`);
 console.log(`[split] ${ownedArtifacts.length} plugin rlibs, ${framework.length} framework rlibs`);
 
@@ -118,10 +119,10 @@ await phase("framework-image", async () => {
   const root = join(imageDir, "root.rs");
   const section = readFileSync(manifest, "utf8").split(/^\[dependencies\]$/m)[1]!.split(/^\[/m)[0]!;
   const direct = new Set([...section.matchAll(/^([A-Za-z0-9_-]+)\s*=/gm)].map(m => m[1]!));
-  const externs = framework.concat(ownedArtifacts).filter(a => direct.has(a.pkg));
+  const externs = unique.filter(a => direct.has(a.pkg));
   if (externs.length !== direct.size) throw new Error(`[DEBUG] image root found ${externs.map(a => a.pkg)} of ${[...direct]}`);
   writeFileSync(root, `//! 🖼️ Framework image root of ${deployment}: links the framework closure, exports what the plugin module imports and declares its canonical intrinsic imports.\n${externs.map(a => `extern crate ${a.name};`).join("\n")}\n${imports.join("\n")}\n#[unsafe(no_mangle)]\npub extern "C" fn __semio_image_imports() -> usize { ${anchors.length ? anchors.join(" ^ ") : "0"} }\n`);
-  const dirs = [...new Set(artifacts.map(a => dirname(a.rlib)))];
+  const dirs = [...new Set(unique.map(a => dirname(a.rlib)))];
   const args = ["--crate-name", "semio_framework_image", "--edition=2024", root, "--crate-type", "cdylib", "--target", "wasm32-wasip2", "-C", "opt-level=s", "-C", "debuginfo=0", "-C", "codegen-units=1",
     ...dirs.flatMap(d => ["-L", `dependency=${d}`]), ...externs.flatMap(a => ["--extern", `${a.name}=${a.rlib}`]),
     "-C", `link-arg=@${imageExports}`, "-C", "link-arg=--export-table", "-C", "link-arg=--growable-table", "-C", `link-arg=--global-base=${Number(process.env.SPLIT_RESERVE ?? 64 << 20)}`, "-C", "link-arg=--skip-wit-component", "-C", "link-arg=--max-memory=536870912", "-C", "link-arg=-zstack-size=8388608", "-C", "link-arg=--threads=1", "-o", image];

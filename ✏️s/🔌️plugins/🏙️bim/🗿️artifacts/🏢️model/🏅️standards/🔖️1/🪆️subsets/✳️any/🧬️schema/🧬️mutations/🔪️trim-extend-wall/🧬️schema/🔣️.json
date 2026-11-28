@@ -44,7 +44,17 @@
           "de": "Wandende"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "options": {
+          "Start": {
+            "en": "Start",
+            "de": "Anfang"
+          },
+          "End": {
+            "en": "End",
+            "de": "Ende"
+          }
+        }
       }
     },
     "target": {

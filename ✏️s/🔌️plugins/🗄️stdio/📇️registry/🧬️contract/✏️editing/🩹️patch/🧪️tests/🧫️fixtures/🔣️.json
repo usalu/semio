@@ -345,7 +345,7 @@
         "forwardBytes": 1048577,
         "inverseBytes": 0,
         "emitted": "expected",
-        "error": "snapshot-edit.publication-limit"
+        "error": "stdio.snapshot-edit.publication-limit"
       },
       {
         "id": "exact-inverse-at-limit",
@@ -359,7 +359,7 @@
         "forwardBytes": 0,
         "inverseBytes": 1048577,
         "emitted": "expected",
-        "error": "snapshot-edit.publication-limit"
+        "error": "stdio.snapshot-edit.publication-limit"
       }
     ]
   },

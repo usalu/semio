@@ -1,0 +1,151 @@
+{
+  "declared": {
+    "optimisedZero": 4000000,
+    "optimisedThree": 13000000,
+    "optimisedThreeWithBookkeeping": 31000000,
+    "source": "ticket 26/11/26 SEMIO-MCP-WORKING-END-TO-END, guest-wire-reserve-grant.md: the cold note open ran about 4 M fuel/s at opt-level 0, about 13 M at 3, about 31 M after the per-quantum bookkeeping"
+  },
+  "verdicts": [
+    {
+      "name": "opt-level 0 build is far below the floor",
+      "rate": 4000000,
+      "goal": 20000000,
+      "gate": 8000000,
+      "expected": "fail"
+    },
+    {
+      "name": "just below the gate",
+      "rate": 7999999,
+      "goal": 20000000,
+      "gate": 8000000,
+      "expected": "fail"
+    },
+    {
+      "name": "exactly on the gate",
+      "rate": 8000000,
+      "goal": 20000000,
+      "gate": 8000000,
+      "expected": "warn"
+    },
+    {
+      "name": "opt-level 3 build",
+      "rate": 13000000,
+      "goal": 20000000,
+      "gate": 8000000,
+      "expected": "warn"
+    },
+    {
+      "name": "exactly on the goal",
+      "rate": 20000000,
+      "goal": 20000000,
+      "gate": 8000000,
+      "expected": "pass"
+    },
+    {
+      "name": "after the bookkeeping fix",
+      "rate": 31000000,
+      "goal": 20000000,
+      "gate": 8000000,
+      "expected": "pass"
+    },
+    {
+      "name": "no goal passes on the gate",
+      "rate": 9000000,
+      "goal": null,
+      "gate": 8000000,
+      "expected": "pass"
+    },
+    {
+      "name": "neither goal nor gate only records",
+      "rate": 1,
+      "goal": null,
+      "gate": null,
+      "expected": "recorded"
+    }
+  ],
+  "values": [
+    {
+      "name": "one second of 30 M fuel",
+      "line": {
+        "fuel": 30000000,
+        "wallMs": 1000,
+        "turns": 2,
+        "settled": false,
+        "fuelPerSecond": 1
+      },
+      "minimumFuel": 20000000,
+      "expected": {
+        "fuelPerSecond": 30000000,
+        "fuelSpent": 30000000,
+        "wallMs": 1000
+      }
+    },
+    {
+      "name": "the rate is computed, not trusted",
+      "line": {
+        "fuel": 40000000,
+        "wallMs": 10000,
+        "turns": 3,
+        "settled": true,
+        "fuelPerSecond": 999999999
+      },
+      "minimumFuel": 20000000,
+      "expected": {
+        "fuelPerSecond": 4000000,
+        "fuelSpent": 40000000,
+        "wallMs": 10000
+      }
+    },
+    {
+      "name": "too little fuel is refused",
+      "line": {
+        "fuel": 19999999,
+        "wallMs": 1000,
+        "turns": 1,
+        "settled": true,
+        "fuelPerSecond": 19999999
+      },
+      "minimumFuel": 20000000,
+      "expected": null
+    },
+    {
+      "name": "a zero wall time is refused",
+      "line": {
+        "fuel": 30000000,
+        "wallMs": 0,
+        "turns": 1,
+        "settled": true,
+        "fuelPerSecond": 0
+      },
+      "minimumFuel": 20000000,
+      "expected": null
+    }
+  ],
+  "outputs": [
+    {
+      "name": "last marker line wins, noise ignored",
+      "scenario": "dag-editor-first-open",
+      "minimumFuel": 20000000,
+      "output": "running 1 test\nFIRST-OPEN {\"fuel\":1,\"wallMs\":1,\"turns\":1,\"settled\":false,\"fuelPerSecond\":1000}\nFIRST-OPEN {\"fuel\":26000000,\"wallMs\":2000,\"turns\":2,\"settled\":true,\"fuelPerSecond\":13000000}\ntest result: ok",
+      "expected": {
+        "fuelPerSecond": 13000000,
+        "fuelSpent": 26000000,
+        "wallMs": 2000
+      }
+    },
+    {
+      "name": "no marker line",
+      "scenario": "dag-editor-first-open",
+      "minimumFuel": 20000000,
+      "output": "running 0 tests",
+      "expected": null
+    },
+    {
+      "name": "a marker line that is not JSON",
+      "scenario": "dag-editor-first-open",
+      "minimumFuel": 20000000,
+      "output": "FIRST-OPEN nonsense",
+      "expected": null
+    }
+  ]
+}

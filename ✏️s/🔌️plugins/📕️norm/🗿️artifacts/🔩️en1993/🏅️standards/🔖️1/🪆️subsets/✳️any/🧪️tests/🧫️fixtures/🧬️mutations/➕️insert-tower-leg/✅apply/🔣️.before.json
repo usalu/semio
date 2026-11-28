@@ -81,6 +81,12 @@
       "name": "Imposed Q",
       "kind": "Imposed",
       "category": "office"
+    },
+    {
+      "id": "w-wind",
+      "name": "Permanent G",
+      "kind": "Permanent",
+      "category": "self"
     }
   ],
   "memberActions": [

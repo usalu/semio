@@ -149,7 +149,7 @@ pub struct SnapshotEditError {
 }
 
 impl SnapshotEditError {
-    /// 🧾️ A refusal with one of the module's `snapshot-edit.*` codes (`snapshot-edit.schema-invalid`, …) at the pointer `path`.
+    /// 🧾️ A refusal with one of the module's `stdio.snapshot-edit.*` codes (`stdio.snapshot-edit.schema-invalid`, …) at the pointer `path`.
     pub fn new(code: &'static str, path: impl Into<String>, message: impl Into<String>) -> Self {
         Self { code, path: path.into(), message: message.into(), span: None }
     }
@@ -165,19 +165,19 @@ impl SnapshotEditError {
     /// current shape contradicts `target-mismatch`, and a patch malformed or out of bounds on its own `invariant`.
     pub fn outcome_code(&self) -> kernel::OutcomeCode {
         match self.code {
-            "snapshot-edit.path-missing" | "snapshot-edit.index-out-of-bounds" => kernel::OutcomeCode::TargetMissing,
-            "snapshot-edit.key-exists" => kernel::OutcomeCode::DuplicateId,
-            "snapshot-edit.ambiguous-object"
-            | "snapshot-edit.not-container"
-            | "snapshot-edit.not-object"
-            | "snapshot-edit.descendant-move"
-            | "snapshot-edit.invalid-move"
-            | "snapshot-edit.schema-invalid"
-            | "snapshot-edit.lossy-conversion"
-            | "snapshot-edit.constraint-invalid"
-            | "snapshot-edit.splice-mismatch"
-            | "snapshot-edit.char-boundary"
-            | "snapshot-edit.inverse-limit" => kernel::OutcomeCode::TargetMismatch,
+            "stdio.snapshot-edit.path-missing" | "stdio.snapshot-edit.index-out-of-bounds" => kernel::OutcomeCode::TargetMissing,
+            "stdio.snapshot-edit.key-exists" => kernel::OutcomeCode::DuplicateId,
+            "stdio.snapshot-edit.ambiguous-object"
+            | "stdio.snapshot-edit.not-container"
+            | "stdio.snapshot-edit.not-object"
+            | "stdio.snapshot-edit.descendant-move"
+            | "stdio.snapshot-edit.invalid-move"
+            | "stdio.snapshot-edit.schema-invalid"
+            | "stdio.snapshot-edit.lossy-conversion"
+            | "stdio.snapshot-edit.constraint-invalid"
+            | "stdio.snapshot-edit.splice-mismatch"
+            | "stdio.snapshot-edit.char-boundary"
+            | "stdio.snapshot-edit.inverse-limit" => kernel::OutcomeCode::TargetMismatch,
             _ => kernel::OutcomeCode::Invariant,
         }
     }

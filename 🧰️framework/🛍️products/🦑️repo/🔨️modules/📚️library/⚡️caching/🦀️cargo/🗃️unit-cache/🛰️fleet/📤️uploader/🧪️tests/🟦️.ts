@@ -8,7 +8,7 @@ import {publishUnitV1} from "../../../💾️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1} from "../../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../🪪️identity/🟦️.ts";
 import {readBuildCountersV1} from "../../📊️counters/🟦️.ts";
-import {drainUploadsV1,enqueueUploadV1,retryJobV1,startUploaderV1,type SpoolJobV1} from "../🟦️.ts";
+import {drainUploadsV1,enqueueUploadV1,retryJobV1,startUploaderV1,uploaderSpawnOptionsV1,type SpoolJobV1} from "../🟦️.ts";
 import {spoolBoundV1,spoolLengthV1} from "../../📏️spool-size/🟦️.ts";
 import {claimHeldV1} from "../../../🔒️lock/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -290,4 +290,9 @@ test("the gap of a unit is derivable more often: a file below an unpacked regist
  expect(keyGapV1({cwd:"/w",covered,keyedNames:new Set(),depInfo:info([crate+"/src/lib.rs",crate+"/src/de/mod.rs"])})).toEqual([crate+"/src/de/mod.rs"]);
  expect(keyGapV1({cwd:"/w",covered,keyedNames:new Set(),depInfo:info([crate+"/src/lib.rs"],["SEMIO_COMPILER_RESOURCE_ROOT"]),crateDirectory:crate})).toEqual([]);
  expect(keyGapV1({cwd:"/w",covered,keyedNames:new Set(),depInfo:info([crate+"/src/lib.rs"],["SOMETHING_ELSE"]),crateDirectory:crate})).toEqual(["env:SOMETHING_ELSE"]);
+});
+
+test("the detached upload worker starts in the cache root, never in the working directory of the build that started it, so it cannot keep a mounted image busy",()=>{
+ const options=uploaderSpawnOptionsV1("/cache/root",{A:"1"});
+ expect(options).toEqual({cwd:"/cache/root",env:{A:"1"},detached:true,stdio:"ignore",windowsHide:true});expect(options.cwd).not.toBe(process.cwd());
 });

@@ -91,13 +91,13 @@
     "moved": [],
     "modified": [
       {
-        "id": "en1998-tie-beam-1",
+        "id": "tb-1",
         "patch": {
           "foundationAId": null,
           "foundationBId": null,
           "span": null,
           "width": null,
-          "depth": 0.6,
+          "depth": 0.75,
           "steelArea": null,
           "steelDesignStrength": null,
           "relativeDisplacement": null,

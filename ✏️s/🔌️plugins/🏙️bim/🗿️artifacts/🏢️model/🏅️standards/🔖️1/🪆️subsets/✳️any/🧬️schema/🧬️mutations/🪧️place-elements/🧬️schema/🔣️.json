@@ -18,7 +18,6 @@
         "$ref": "#/$defs/Placement"
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Placements",

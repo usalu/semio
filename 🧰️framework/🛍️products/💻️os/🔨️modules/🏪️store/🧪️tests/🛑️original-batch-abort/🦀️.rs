@@ -43,6 +43,60 @@ fn begin_gesture(store: &ArtifactStore<DemoSnapshot, DemoMutation>, operation: u
         .unwrap_or_else(|rejected| panic!("batch admission: {}", rejected.reason))
 }
 
+/// 🧭️ An original batch indexes the same operation identity that the applied history renders.
+#[semio_framework_async_macros::async_test]
+async fn published_original_batch_indexes_its_visible_mutation() {
+    let genesis = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "indexed-batch", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let mut store = ArtifactStore::bare(genesis).await;
+    store.install_document_store_owners_exact(demo_closable_store_owners()).unwrap_or_else(|(error, _)| panic!("funded original catalog install refused: {error}"));
+    store.closes_on_drop();
+    let mut publication = begin_gesture(&store, 1, 7);
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, OriginalTurnPrimary, RetainedCloneGrant};
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 16 << 20, ..physical_test_close_grant() };
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4096 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), stock, || Some(1), u64::MAX, 1 << 32);
+    let mut decoder = caller.receipted_decoder(grant);
+    let mut receiving_turns = 0;
+    let published = (0..262_144).any(|_| {
+        let step = caller.refreshed_turn_with_decoder(grant, &mut decoder, |cx| {
+            let turn_ceiling = cx.original_turn_ceiling().0;
+            let mut receiving = None;
+            let mut step = None;
+            if !cx.with_native_receiving(&mut receiving, |source, issued| {
+                let grant = ArtifactStoreOneItemGrant::from_retained(issued);
+                step = Some(store.advance_apply_batch_with_turn_ceiling(&mut publication, issued.maximum_copy_bytes, grant, turn_ceiling, source));
+                Ok(())
+            })? { return Ok(None); }
+            let outcome = receiving.expect("one original receiving scope completed");
+            cx.settle_receiving_scope()?;
+            if outcome.source_refusal.is_some() || outcome.call.is_err() {
+                return Err(OriginalTurnPrimary::NativeSource(outcome).into());
+            }
+            cx.consume_fuel(publication.last_turn_work());
+            Ok(step)
+        }).expect("one bounded original publication turn").transpose().expect("one bounded publication step");
+        receiving_turns += usize::from(step.is_some());
+        assert!(!matches!(step, Some(ArtifactStoreOneItemAdvance::PreparationRefused)), "original preparation refused: {:?}", publication.fault());
+        matches!(step, Some(ArtifactStoreOneItemAdvance::Published(_, _)))
+    });
+    assert!(published, "the batch remained at {:?} after {receiving_turns} receiving turns: {:?}, {:?}", publication.phase(), publication.progress(), publication.fault());
+    for _ in 0..4096 {
+        if decoder.terminal_is_empty() { break; }
+        caller.refreshed_turn(grant, |cx| {
+            cx.with_original_retirement(|cx| { decoder.close_on_source(cx)?; Ok(()) })
+        }).expect("the decoder returns through its original caller");
+    }
+    assert!(decoder.terminal_is_empty());
+    caller.retire(stock);
+    let rows = store.applied_edit_mutations(0).expect("the published edit renders its history operations");
+    assert_eq!(rows.len(), 1);
+    let row = &rows[0];
+    let indexed = store.applied_mutation(&row.mutation_id).expect("the displayed operation resolves through the mutation index");
+    assert_eq!((indexed.edit_id, indexed.position, indexed.op_index), (row.edit_id, 0, row.op_index));
+    assert!(publication.acknowledge());
+    assert!(close_through_store(&mut store, publication).1);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn an_original_batch_abandoned_after_its_commit_metadata_returns_its_store_custody_exactly() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🛑️original-batch-abort/🔣️.json")).expect("original batch abort fixture");

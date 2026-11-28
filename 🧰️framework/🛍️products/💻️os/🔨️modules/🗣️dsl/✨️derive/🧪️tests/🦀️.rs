@@ -64,3 +64,6 @@ mod diff_codec_tests;
 
 #[path = "❄️cold-dispatch/🦀️.rs"]
 mod cold_dispatch_tests;
+
+#[path = "🧩️grouped-dispatch/🦀️.rs"]
+mod grouped_dispatch_tests;

@@ -8,7 +8,10 @@ fn evaluate_emits_member_and_connection_checks() {
     let report = evaluate(&En1999Snapshot::compliant_roof_purlin());
     assert!(report.checks.len() >= 8);
     assert!(report.checks.iter().any(|c| c.id.contains("6.3.1")));
-    assert!(report.complies(), "worst={} fails={:?}", report.worst_utilization(), report.failing().map(|c| c.id.clone()).collect::<Vec<_>>());
+    let failing: Vec<_> = report.failing().map(|c| c.id.clone()).collect();
+    assert!(failing.is_empty(), "failing checks: {failing:?}");
+    assert!(report.worst_utilization() <= 1.0, "worst utilisation {}", report.worst_utilization());
+    assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
 }
 
 #[test]

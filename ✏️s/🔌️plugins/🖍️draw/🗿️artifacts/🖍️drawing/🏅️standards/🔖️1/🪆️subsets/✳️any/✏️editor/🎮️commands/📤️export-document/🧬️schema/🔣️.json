@@ -3,7 +3,7 @@
  "$id":"https://semio.tech/s/draw/export-document",
  "type":"object","additionalProperties":false,"required":["format"],
  "properties":{
-  "format":{"enum":["png","pdf","svg"]},
+  "format":{"enum":["png","pdf","svg","dxf","dwg","txt","json"]},
   "width":{"type":["integer","null"],"minimum":1,"maximum":16384},
   "height":{"type":["integer","null"],"minimum":1,"maximum":16384},
   "transparent":{"type":["boolean","null"]}

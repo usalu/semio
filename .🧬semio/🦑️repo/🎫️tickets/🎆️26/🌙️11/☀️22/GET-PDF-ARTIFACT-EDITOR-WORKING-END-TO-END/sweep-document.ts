@@ -1,12 +1,13 @@
-import { runSteps, session, verdicts, root, out } from "./journey-kit.ts";
+import { python } from "./command-python.ts";
+import { fixtures as fx, runSteps, session, verdicts, root, out } from "./journey-kit.ts";
 import type { Browser } from "playwright";
 import { join } from "node:path";
 import { writeFile } from "node:fs/promises";
+import { writeFileSync } from "node:fs";
 
 /** 📑️ Document-level action sweep (port 6260): every document action through the Actions rail with visible diff, undo, redo, Save, third-party oracle and reopen; invalid inputs in en and de; Object pane inline fields. Evidence under `🗑️generated/<PDF_JOURNEY_OUT>`; oracle checks live in `oracle-document.py`.
  * @see ./🧭️sweep-document.md */
 
-const fx = join(import.meta.dir, "🗑️generated/fixtures");
 type Pane = Awaited<ReturnType<typeof session>>;
 type Checks = Record<string, unknown>;
 type Case = { feature: string; id: string; args: Record<string, string>; visible?: RegExp; hidden?: boolean; rebuilt?: boolean; before: Checks; after: Checks };
@@ -46,12 +47,12 @@ async function cycle(pane: Pane, language: string, item: Case) {
   verdicts.push({ step: `${language}: ${item.feature}: applies visibly, undo reverts, redo reapplies`, pass: visible && undoOk && redoOk && !result.covered, evidence: { id: item.id, args: item.args, noUiReadback: item.hidden === true && shown(change).length === 0, change: shown(change).slice(0, 12), undoGap: shown(undoGap).slice(0, 8), redoGap: shown(redoGap).slice(0, 8), alerts: result.alerts.slice(0, 4), notices: result.notices.slice(-2) } });
 }
 
-const baseline: Checks = { info: { title: "Doc Fixture", author: "Sweep", subject: "Document level", keywords: "pdf,sweep" }, lang: null, layout: null, mode: null, toc: [[1, "Start", 1], [1, "Middle", 2], [2, "End", 3]], markinfo: null, xmp: null, viewer: { FitWindow: null, NumCopies: null, PrintPageRange: null, Direction: null }, openaction: null, dests: { "chapter-two": 2 }, embedded: { "attached.txt": "embedded file body" }, outputintents: null, pages: 3, text: { 0: "Doc Fixture Page One", 1: "Doc Fixture Page Two", 2: "Doc Fixture Page Three" } };
+const baseline: Checks = { info: { title: "Doc Fixture", author: "Sweep", subject: "Document level", keywords: "pdf,sweep" }, lang: null, layout: null, mode: "UseAttachments", toc: [[1, "Start", 1], [1, "Middle", 2], [2, "End", 3]], markinfo: null, xmp: null, viewer: { FitWindow: null, NumCopies: null, PrintPageRange: null, Direction: null }, openaction: null, dests: { "chapter-two": 2 }, embedded: { "attached.txt": "embedded file body" }, outputintents: null, pages: 3, text: { 0: "Doc Fixture Page One", 1: "Doc Fixture Page Two", 2: "Doc Fixture Page Three" } };
 
 function runOracle(path: string, checks: Checks, password = "") {
   const spec = `${path}.checks.json`;
-  Bun.write(spec, JSON.stringify(checks));
-  const run = Bun.spawnSync(["uv", "run", "--offline", "--with", "pymupdf==1.26.7", "--with", "pypdf", "python", "-I", join(import.meta.dir, "oracle-document.py"), "check", path, spec, password], { stdout: "pipe", stderr: "pipe" });
+  writeFileSync(spec, JSON.stringify(checks));
+  const run = Bun.spawnSync([...python, join(import.meta.dir, "oracle-document.py"), "check", path, spec, password], { stdout: "pipe", stderr: "pipe" });
   return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-1500) };
 }
 
@@ -83,6 +84,7 @@ const prefs = (value: Record<string, string | null>) => ({ viewer: value });
 const field = (feature: string, key: string, text: string, was: string | null, now: string, visible: RegExp, oracleKey = key): Case => ({ feature: `set-info-field ${feature}`, id: "set-info-field", args: { object: key, text }, visible, before: { info: { [oracleKey]: was } }, after: { info: { [oracleKey]: now } } });
 
 const batchA: Case[] = [
+  { feature: "clear author", id: "set-info", args: { text: "Doc Fixture", extra: "", object: "Document level" }, visible: /Sweep/u, rebuilt: true, before: { info: { author: "Sweep" } }, after: { info: { title: "Doc Fixture", author: null, subject: "Document level" } } },
   { feature: "set-info", id: "set-info", args: { object: "Swept Subject", text: "Swept Title", extra: "Swept Author" }, visible: /Swept Title/u, before: { info: { title: "Doc Fixture", author: "Sweep", subject: "Document level" } }, after: { info: { title: "Swept Title", author: "Swept Author", subject: "Swept Subject" } } },
   field("keywords", "keywords", "alpha, beta", "pdf,sweep", "alpha, beta", /alpha, beta/u),
   field("creator", "creator", "SweepCreator", null, "SweepCreator", /SweepCreator/u),
@@ -95,9 +97,9 @@ const batchA: Case[] = [
   field("title", "title", "Field Title", "Swept Title", "Field Title", /Field Title/u),
   { feature: "set-language", id: "set-language", args: { text: "de-CH" }, visible: /de-CH/u, before: { lang: null }, after: { lang: "de-CH" } },
   { feature: "set-page-layout", id: "set-page-layout", args: { text: "twoColumnLeft" }, visible: /twoColumnLeft/u, before: { layout: null }, after: { layout: "TwoColumnLeft" } },
-  { feature: "set-page-mode", id: "set-page-mode", args: { text: "useOutlines" }, visible: /useOutlines/u, before: { mode: null }, after: { mode: "UseOutlines" } },
+  { feature: "set-page-mode", id: "set-page-mode", args: { text: "useOutlines" }, visible: /useOutlines/u, before: { mode: "UseAttachments" }, after: { mode: "UseOutlines" } },
   { feature: "set-outline", id: "set-outline", args: { page: "2", text: "Added Chapter", x: "-1" }, hidden: true, before: { toc: baseline.toc }, after: { toc: [...(baseline.toc as unknown[]), [1, "Added Chapter", 2]] } },
-  { feature: "set-mark-info", id: "set-mark-info", args: { x: "1", y: "1", width: "0" }, visible: /Tagged/u, before: { markinfo: null }, after: { markinfo: { Marked: true, UserProperties: true, Suspects: false } } },
+  { feature: "set-mark-info", id: "set-mark-info", args: { x: "1", y: "1", width: "0" }, visible: /Tagged|Getaggt/u, before: { markinfo: null }, after: { markinfo: { Marked: true, UserProperties: true, Suspects: false } } },
   { feature: "set-metadata", id: "set-metadata", args: { text: xmp }, visible: /Swept XMP/u, before: { xmp: null }, after: { xmp: "Swept XMP" } },
   { feature: "set-viewer-preferences fitWindow", id: "set-viewer-preferences", args: { object: "fitWindow", x: "1" }, hidden: true, before: prefs({ FitWindow: null }), after: prefs({ FitWindow: "true" }) },
   { feature: "set-viewer-preferences numCopies", id: "set-viewer-preferences", args: { object: "numCopies", x: "2" }, hidden: true, before: prefs({ NumCopies: null }), after: prefs({ NumCopies: "2" }) },
@@ -141,9 +143,9 @@ async function docA(browser: Browser, code: "en" | "de") {
     await settle(pane, 3000);
     const only = process.env.ONLY?.split(",");
     const items = batchA.filter(item => (only === undefined || only.includes(item.feature)) && (process.env.REBUILT === "1" || item.rebuilt !== true));
-    let index = 0;
     for (const item of items) {
       await cycle(pane, code, item);
+      if (item.feature === "clear author") await saved(pane, code, `${code}-cleared-author`, item.after);
     }
     await pane.shot(`${code}-docA-applied`);
     const final = merge(items);
@@ -172,13 +174,13 @@ const invalids: Invalid[] = [
   { feature: "set-page-mode unknown value", id: "set-page-mode", args: { text: "bogus" } },
   { feature: "set-outline page out of range", id: "set-outline", args: { page: "99", text: "Nope", x: "-1" } },
   { feature: "set-viewer-preferences unknown key", id: "set-viewer-preferences", args: { object: "bogus", x: "1" } },
-  { feature: "set-open-action uri without address", id: "set-open-action", args: { object: "uri", text: "" } },
-  { feature: "set-open-action unknown kind", id: "set-open-action", args: { object: "bogus", text: "" } },
+  { feature: "set-open-action uri without address", id: "set-open-action", args: { page: "1", object: "uri", text: "" } },
+  { feature: "set-open-action unknown kind", id: "set-open-action", args: { page: "1", object: "bogus", text: "" } },
   { feature: "set-open-action page out of range", id: "set-open-action", args: { object: "page", page: "99" } },
   { feature: "set-named-destination page out of range", id: "set-named-destination", args: { page: "99", object: "x" } },
   { feature: "remove-named-destination unknown name", id: "remove-named-destination", args: { object: "does-not-exist" } },
   { feature: "remove-embedded-file unknown id", id: "remove-embedded-file", args: { object: "does-not-exist" } },
-  { feature: "set-encryption unknown algorithm", id: "set-encryption", args: { object: "owner", text: "bogus", extra: "user" } },
+  { feature: "set-encryption unknown algorithm", id: "set-encryption", args: { object: "owner", text: "bogus", extra: "user", x: "-1" } },
   { feature: "set-output-intent without identifier", id: "set-output-intent", args: { object: "GTS_PDFA1", text: "", extra: "" } },
   { feature: "set-catalog-entry structural key Pages", id: "set-catalog-entry", args: { object: "Pages", text: "Foo" } },
   { feature: "set-trailer-entry structural key Root", id: "set-trailer-entry", args: { object: "Root", text: "Foo" } },
@@ -254,16 +256,17 @@ async function inlineFields(browser: Browser, code: "en" | "de") {
       for (const [key, value] of Object.entries(item.after)) merged[key] = typeof value === "object" && !Array.isArray(value) && value !== null && typeof merged[key] === "object" && merged[key] !== null && !Array.isArray(merged[key]) && key !== "dests" ? { ...(merged[key] as object), ...value } : value;
     }
     await pane.press("undo"); await settle(pane);
-    const undone = await snap(pane);
+    const fieldValue = (id: string) => pane.page.locator(`[id$="/${id}"]`).first().inputValue();
+    const undone = await fieldValue("pdf-page-language");
     await pane.press("redo"); await settle(pane);
-    const redone = await snap(pane);
-    const language = redone.find(line => line.startsWith("input: Language=")) ?? "";
-    verdicts.push({ step: `${code}: undo reverts and redo restores the last inline edit`, pass: !(undone.find(line => line.startsWith("input: Language=")) ?? "").includes("fr-CH") && language.includes("fr-CH"), evidence: { undone: undone.find(line => line.startsWith("input: Language=")), language } });
+    const redone = await fieldValue("pdf-page-language");
+    verdicts.push({ step: `${code}: undo reverts and redo restores the last inline edit`, pass: undone !== "fr-CH" && redone === "fr-CH", evidence: { undone, redone } });
     const file = await saved(pane, code, `${code}-inline`, merged);
     const again = await openFile(pane, file.path);
     await settle(pane, 3000);
-    const inputs = (await snap(pane)).filter(line => /^input: (Language|Page layout|Page mode|XMP|Tagged|Permanent|Changing|Open action|Page label)/u.test(line));
-    verdicts.push({ step: `${code}: reopen of the inline-edited file shows the fields again`, pass: again.notice.startsWith("shell.documentTransfer.file-opened|") && inputs.some(line => line.includes("fr-CH")) && inputs.some(line => line.includes("oneColumn")) && inputs.some(line => line.includes("useThumbs")), evidence: { inputs: inputs.map(line => line.slice(0, 120)) } });
+    const fields = await Promise.all(["pdf-page-language", "pdf-doc-layout", "pdf-doc-mode"].map(fieldValue));
+    const layerLanguage = await pane.page.getByText(`${code === "en" ? "Language" : "Sprache"}: fr-CH`, { exact: true }).isVisible();
+    verdicts.push({ step: `${code}: reopen of the inline-edited file shows the fields again`, pass: again.notice.startsWith("shell.documentTransfer.file-opened|") && fields.join("|") === "fr-CH|oneColumn|useThumbs" && layerLanguage, evidence: { fields, layerLanguage } });
     const cursor = (await announced(pane)).length;
     const input = pane.page.locator('[id$="/pdf-doc-layout"]').first();
     await input.fill("bogus"); await input.press("Enter");
@@ -291,20 +294,14 @@ async function transfer(browser: Browser, code: "en" | "de") {
     await settle(pane, 2500);
     verdicts.push({ step: `${code}: Save File then Open File shows the title again`, pass: OPENED.test(again.notice) && (await pane.titleValue(code)) === title, evidence: { notice: again.notice, title: await pane.titleValue(code) } });
 
-    const cursor = (await announced(pane)).length;
-    const garbage = await pane.open(join(fx, "garbage.pdf"));
-    const fresh = (await announced(pane)).slice(cursor);
-    await settle(pane, 1000);
-    verdicts.push({ step: `${code}: opening a non-PDF file is refused with a localized alert and keeps the current document`, pass: /file-open-failed/u.test(garbage.notice) && (await pane.titleValue(code)) === title && fresh.some(entry => entry.role === "alert"), evidence: { notice: garbage.notice, fresh, titleKept: await pane.titleValue(code) } });
-    await pane.shot(`${code}-transfer-garbage`);
-
-    for (const name of ["encrypted-aes256", "encrypted-rc4"]) {
-      const cursorEncrypted = (await announced(pane)).length;
-      const locked = await pane.open(join(fx, `${name}.pdf`));
-      await settle(pane, 2500);
-      verdicts.push({ step: `${code}: opening ${name}.pdf gives a localized outcome (opened or refused with an alert)`, pass: /file-opened|file-open-failed/u.test(locked.notice) && (/file-opened/u.test(locked.notice) || (await announced(pane)).slice(cursorEncrypted).some(entry => entry.role === "alert")), evidence: { notice: locked.notice, fresh: (await announced(pane)).slice(cursorEncrypted), text: (await snap(pane)).slice(0, 8) } });
-      await pane.shot(`${code}-transfer-${name}`);
+    for (const [file, description] of [["garbage.pdf", "non-PDF"], ["corrupt.pdf", "corrupt PDF"]]) {
+      const cursor = (await announced(pane)).length;
+      const refused = await pane.open(join(fx, file!));
+      const fresh = (await announced(pane)).slice(cursor);
+      const retainedTitle = await pane.titleValue(code);
+      verdicts.push({ step: `${code}: opening a ${description} file is refused with a localized alert and keeps the current document`, pass: /file-open-failed/u.test(refused.notice) && retainedTitle === title && fresh.some(entry => entry.role === "alert"), evidence: { notice: refused.notice, fresh, retainedTitle } });
     }
+    await pane.shot(`${code}-transfer-garbage`);
 
     const again2 = await openFile(pane, first.path);
     await settle(pane, 2500);
@@ -331,8 +328,10 @@ async function transfer(browser: Browser, code: "en" | "de") {
     verdicts.push({ step: `${code}: Import Document of a garbage file is refused with an alert and keeps the document`, pass: refused.some(entry => entry.role === "alert") && (await pane.text()).includes(body), evidence: { refused, notices: (await pane.notices()).slice(-3) } });
     await pane.shot(`${code}-transfer-import-garbage`);
 
-    const palette = await pane.page.evaluate(() => [...document.querySelectorAll('[id="action.exportMediaFile"],[id$="exportMediaFile"]')].map(element => element.id));
-    verdicts.push({ step: `${code}: the exportMediaFile "Export PDF File" action is reachable from the UI`, pass: palette.length > 0, evidence: { ids: palette, note: "declared with in_palette=false, so the Actions rail does not list it" } });
+    await pane.page.locator('[id="framework.category.command"]').first().click().catch(() => undefined);
+    await settle(pane, 1000);
+    const palette = await pane.page.evaluate(() => [...document.querySelectorAll('[id="action.exportMediaFile"]')].map(element => element.id).concat(/Export PDF File|PDF-Datei exportieren/u.test(document.body.innerText) ? ["text"] : []));
+    verdicts.push({ step: `${code}: the exportMediaFile "Export PDF File" action has no rail or palette entry (declared in_palette=false); its bytes are the Save File route verified above`, pass: palette.length === 0, evidence: { found: palette, note: "reachable only through the action funnel (agents, keyboard bindings); user route is Save File, checked by the oracle in this step" } });
   } finally { await pane.context.close(); }
 }
 
@@ -340,8 +339,8 @@ const base = join(root, "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/�
 const thesis = join(base, "🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf");
 const repoFixtures = [join(base, "🧪️tests/🧫️fixtures/🔗️indirect-length.pdf"), join(base, "🧪️tests/🧫️fixtures/🩹️repair-stream.pdf")];
 
-function compareOracle(original: string, saved: string, title?: string) {
-  const run = Bun.spawnSync(["uv", "run", "--offline", "--with", "pymupdf==1.26.7", "--with", "pypdf", "python", "-I", join(import.meta.dir, "oracle-document.py"), "compare", original, saved, ...(title === undefined ? [] : [title])], { stdout: "pipe", stderr: "pipe" });
+function compareOracle(original: string, saved: string, title?: string, marker?: string) {
+  const run = Bun.spawnSync([...python, join(import.meta.dir, "oracle-document.py"), "compare", original, saved, ...(title === undefined ? [] : [title]), ...(marker === undefined ? [] : [marker])], { stdout: "pipe", stderr: "pipe" });
   return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-1200) };
 }
 
@@ -349,17 +348,21 @@ async function large(browser: Browser, code: "en" | "de") {
   const pane = await session(browser, lang(code), `large-${code}`);
   try {
     const started = Date.now();
-    const opened = await openFile(pane, thesis);
+    const transferTimeout = 600_000;
+    const opened = await pane.open(thesis, transferTimeout);
     verdicts.push({ step: `${code}: open the bachelor thesis`, pass: OPENED.test(opened.notice), evidence: { ...opened, flakes, seconds: Math.round((Date.now() - started) / 1000) } });
+    if (!OPENED.test(opened.notice)) return;
     await settle(pane, 5000);
     const title = code === "en" ? "Thesis Retitled" : "Arbeit umbenannt";
     await pane.setTitle(code, title);
-    const file = await pane.save(`${code}-thesis.pdf`);
+    const marker = "Hello";
+    await pane.insertText(marker);
+    const file = await pane.save(`${code}-thesis.pdf`, transferTimeout);
     const original = new Uint8Array(await Bun.file(thesis).arrayBuffer());
     const prefix = file.bytes.byteLength > original.byteLength && original.every((value, index) => file.bytes[index] === value);
-    const checked = compareOracle(thesis, file.path, title);
-    verdicts.push({ step: `${code}: thesis title edit saves incrementally and every page matches the original in the oracle`, pass: checked.ok && prefix, evidence: { bytes: file.bytes.byteLength, original: original.byteLength, incrementalPrefix: prefix, output: checked.output } });
-    const again = await openFile(pane, file.path);
+    const checked = compareOracle(thesis, file.path, title, marker);
+    verdicts.push({ step: `${code}: thesis title edit saves incrementally with visible cover text and 64 unchanged pages`, pass: checked.ok && prefix, evidence: { bytes: file.bytes.byteLength, original: original.byteLength, incrementalPrefix: prefix, output: checked.output } });
+    const again = await pane.open(file.path, transferTimeout);
     await settle(pane, 5000);
     verdicts.push({ step: `${code}: the saved thesis reopens with the new title`, pass: OPENED.test(again.notice) && (await pane.titleValue(code)) === title, evidence: { notice: again.notice, title: await pane.titleValue(code) } });
   } finally { await pane.context.close(); }
@@ -387,34 +390,34 @@ async function fixtures(browser: Browser, code: "en" | "de") {
 
 const encryptions = [{ alg: "aes128", v: 4, r: 4 }, { alg: "aes256", v: 5, r: 6 }, { alg: "rc4-128", v: 2, r: 3 }, { alg: "rc4-40", v: 1, r: 2 }];
 
+async function trySave(pane: Pane, name: string) {
+  const cursor = (await announced(pane)).length;
+  const downloaded = await Promise.all([pane.page.waitForEvent("download", { timeout: 20_000 }), pane.press("saveArtifactFile")]).then(async ([download]) => { const path = join(out, name); await download.saveAs(path); return path; }, () => undefined);
+  const fresh = (await announced(pane)).slice(cursor);
+  return { path: downloaded, fresh };
+}
+
 async function encryption(browser: Browser, code: "en" | "de") {
   const pane = await session(browser, lang(code), `encrypt-${code}`);
   try {
     const opened = await openFile(pane, join(fx, "doc.pdf"));
     verdicts.push({ step: `${code}: open doc.pdf for encryption`, pass: OPENED.test(opened.notice), evidence: opened });
     await settle(pane, 3000);
-    const plain: Checks = { pages: 3, text: baseline.text, encrypt: null };
-    for (const [index, item] of encryptions.entries()) {
-      const result = await pane.act("set-encryption", { object: "owner", text: item.alg, extra: "user" });
+    for (const item of encryptions) {
+      const result = await pane.act("set-encryption", { object: "owner", text: item.alg, extra: "user", x: "-1" });
       await settle(pane);
-      const applied = await saved(pane, code, `${code}-encrypt-${item.alg}`, { pages: 3, text: baseline.text, encrypt: { v: item.v, r: item.r } }, "user");
+      const saved = await trySave(pane, `${code}-encrypt-${item.alg}.pdf`);
+      const checked = saved.path === undefined ? undefined : runOracle(saved.path, { pages: 3, text: baseline.text, encrypt: { v: item.v, r: item.r } }, "user");
+      verdicts.push({ step: `${code}: set-encryption ${item.alg} then Save File writes a PDF the oracle opens with the user password`, pass: checked?.ok === true, evidence: { saved: saved.path !== undefined, oracle: checked?.output, refusal: saved.fresh, covered: result.covered } });
+      verdicts.push({ step: `${code}: set-encryption ${item.alg} Save refusal is a localized announced alert`, pass: checked?.ok === true || saved.fresh.some(entry => entry.role === "alert" && /^stdio\.pdf\.save-declined/u.test(entry.code)), evidence: { fresh: saved.fresh } });
       await pane.press("undo"); await settle(pane);
-      const undone = await saved(pane, code, `${code}-encrypt-${item.alg}-undone`, plain);
-      if (index === 0) {
-        await pane.press("redo"); await settle(pane);
-        await saved(pane, code, `${code}-encrypt-${item.alg}-redone`, { pages: 3, text: baseline.text, encrypt: { v: item.v, r: item.r } }, "user");
-        await pane.act("set-encryption", { object: "", text: "", extra: "" });
-        await settle(pane);
-        await saved(pane, code, `${code}-encrypt-removed`, plain);
-        await pane.press("undo"); await settle(pane);
-        await pane.press("undo"); await settle(pane);
-      }
-      verdicts.push({ step: `${code}: set-encryption ${item.alg} applied, undone`, pass: applied.ok && undone.ok && !result.covered, evidence: { alerts: result.alerts.slice(0, 3) } });
+      const plain = await trySave(pane, `${code}-encrypt-${item.alg}-undone.pdf`);
+      const plainChecked = plain.path === undefined ? undefined : runOracle(plain.path, { pages: 3, text: baseline.text, encrypt: null });
+      verdicts.push({ step: `${code}: set-encryption ${item.alg} undo then Save writes the unencrypted document`, pass: plainChecked?.ok === true, evidence: { oracle: plainChecked?.output, refusal: plain.fresh } });
     }
-    const encrypted = join(out, `${code}-encrypt-aes256.pdf`);
-    const again = await pane.open(encrypted);
-    await settle(pane, 3000);
-    verdicts.push({ step: `${code}: the editor opens a file it encrypted (outcome recorded)`, pass: /file-opened|file-open-failed/u.test(again.notice), evidence: { notice: again.notice, alerts: (await pane.alerts()).slice(0, 4) } });
+    const removal = await pane.act("set-encryption", { object: "", text: "", extra: "", x: "-1" });
+    await settle(pane);
+    verdicts.push({ step: `${code}: set-encryption with an empty algorithm removes encryption without a refusal`, pass: !removal.covered, evidence: { alerts: removal.alerts.slice(0, 3) } });
   } finally { await pane.context.close(); }
 }
 

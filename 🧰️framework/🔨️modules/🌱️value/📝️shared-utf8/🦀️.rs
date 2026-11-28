@@ -56,6 +56,8 @@ impl RetireOwned for SharedUtf8 {
     type RetirementCursor=ArcLeaseRetirement<String>;
     fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::from_source(self.0)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<Self::RetirementCursor>())}
+    fn retirement_cold_bytes(&self)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}Some(if Arc::strong_count(source)>1{0}else{self.original_allocation_bytes()})}
+    fn retirement_cold_release(mut self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};let Some(source)=self.0.take()else{return Ok(quote)};Ok(match Arc::into_inner(source){None=>0,Some(text)=>{let bytes=shared_retirement_allocation_bytes::<String>()+text.capacity();drop(text);bytes}})}
     fn controlled_retirement_supported()->bool{true}
 }
 

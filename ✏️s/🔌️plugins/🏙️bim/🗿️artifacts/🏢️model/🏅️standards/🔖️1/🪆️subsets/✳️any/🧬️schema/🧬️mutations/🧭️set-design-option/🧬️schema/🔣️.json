@@ -13,16 +13,62 @@
       "const": "setDesignOption"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Design option",
+          "de": "Entwurfsvariante"
+        },
+        "ref": {
+          "kind": "design-option"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "group": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Option group",
+          "de": "Variantengruppe"
+        },
+        "ref": {
+          "kind": "option-group"
+        },
+        "group": "value",
+        "order": 30
+      }
     },
     "name": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 20
+      }
     },
     "primary": {
-      "type": "boolean"
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Primary option",
+          "de": "Hauptvariante"
+        },
+        "group": "value",
+        "order": 40
+      }
     }
   }
 }

@@ -23,16 +23,17 @@ impl OriginalWorkerPageReservation{
  fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{cx.original_source_parent()?.validate_borrowed_context(cx)?;if self.binding.is_some_and(|binding|!binding.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"worker preparation requires its actual admitting source").into())}Ok(())}
  /// 🌱️ Every admitted turn performs at most one real child action under the same current and lifetime currencies.
  pub fn admit_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  if self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"worker preparation is already closing").into())}if self.has_pending_return(){return Ok(false)}
-  let grant=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}self.validate(cx)?;
-  if !self.origin.body_ready(){self.origin.admit(cx)?;return Ok(false)}
-  if !self.origin.admit(cx)?{return Ok(false)}
-  if self.fault.is_none(){let binding=OriginalSourceBinding::borrow(cx);let turn=RetainedPayloadBuilder::admit_boxed(JobPayloadStream::Fault,&mut self.fault,cx);if self.fault.is_some(){self.binding=Some(binding);}receive_original_retained_work(cx,turn)?;return Ok(false)}
+  if self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"worker preparation is already closing").into())}if self.has_pending_return(){StepContext::zero_why("admit_step pending_return");return Ok(false)}
+  let grant=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{StepContext::zero_why("admit_step gate");return Ok(false)}self.validate(cx)?;
+  if !self.origin.body_ready(){StepContext::zero_why("as:origin_body");self.origin.admit(cx)?;return Ok(false)}
+  if !self.origin.admit(cx)?{StepContext::zero_why("admit_step origin_not_ready");return Ok(false)}
+  if self.fault.is_none(){StepContext::zero_why("as:fault_admit");let binding=OriginalSourceBinding::borrow(cx);let turn=RetainedPayloadBuilder::admit_boxed(JobPayloadStream::Fault,&mut self.fault,cx);if self.fault.is_some(){self.binding=Some(binding);}receive_original_retained_work(cx,turn)?;return Ok(false)}
   let builder=self.fault.as_mut().ok_or_else(||ValueError::invariant("fault absent"))?;
+  StepContext::zero_why("as:builder");
   let turn=if !builder.is_initialized(){builder.advance_initialization(cx)}else if builder.original().ok_or_else(||semio_framework_value_retained_clone::ValueError::invariant("payload builder original is absent"))?.page_count()==0{
    match builder.staged_page_len(){
     None=>builder.begin_staged_page_funded(cx),
-    Some(written)if written<ORIGINAL_WORKER_FAULT.len()=>{let count=(ORIGINAL_WORKER_FAULT.len()-written).min(grant.maximum_copy_bytes);if count==0{return Ok(false)}builder.write_staged_source_funded(cx,&ORIGINAL_WORKER_FAULT[written..written+count])},
+    Some(written)if written<ORIGINAL_WORKER_FAULT.len()=>{let count=(ORIGINAL_WORKER_FAULT.len()-written).min(grant.maximum_copy_bytes);if count==0{StepContext::zero_why("admit_step fault_copy_zero");return Ok(false)}builder.write_staged_source_funded(cx,&ORIGINAL_WORKER_FAULT[written..written+count])},
     Some(written)if written==ORIGINAL_WORKER_FAULT.len()=>builder.commit_staged_page_funded(cx),
     _=>return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"worker fault page exceeded its actual source").into()),
    }

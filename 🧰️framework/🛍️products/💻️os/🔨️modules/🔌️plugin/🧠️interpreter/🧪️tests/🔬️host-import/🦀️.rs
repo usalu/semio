@@ -1,4 +1,5 @@
 use semio_plugin_interpreter::*;
+use semio_plugin_interpreter_instance::*;
 use std::sync::Arc;
 use semio_framework_test_fixtures::fixture_text;
 use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};

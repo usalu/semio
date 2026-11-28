@@ -76,6 +76,13 @@ About 8 breakages in this goal came from other agents' edits to the repo tool an
 - **The implementation key should follow plan semantics, not bytes.** Hash the parsed module graph of plan code, so comment-only and test edits do not start generations.
 - **Disk images need hard caps.** ENOSPC in the sealed wrapper image failed four generators at once. Every image must follow the ≤32 GiB invariant, with gc triggered by watermarks rather than by quiet windows.
 
+## 9. Lessons From 2026-11-28
+
+- **File-level tests are the fast path.** `repo test-file` needs no graph, runs on the fleet and finished the GIS TS tests in 24 s, while target plans took hours or failed. Every suite should declare its runner, as vitest configs now are in `📋️project.json`, so routing is exact.
+- **Make API changes atomic.** Half-applied trait, method and type renames by concurrent sessions broke 4 GIS compiles in one day. The replica daemon should hold a change until the reverse dependencies of the changed crate compile, or an API change and all its callers should land in one write.
+- **Planner memory model.** A one-target plan's worker reached 7.4 GB in the inventory stage, and the memo itself is under 1 GB. Profile it, make observation state flat and paged, and let large fleet nodes serve plans for small hosts.
+- **Task-graph inference must not create cycles from overlapping globs.** Declared outputs should be narrow, and the inference should be tested against cyclic-overlap fixtures.
+
 ## Recommended Order
 
 1. A planning SLO with an incremental, snapshot-isolated resident graph (1, 4). This removes the dominant cost.

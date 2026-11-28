@@ -9,7 +9,7 @@ import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 import Ajv from "ajv";
 import{cargoPreparationSourceOracleV1}from"./🔭️oracle/🟦️.ts";
-import {boundCargoDiagnosticV1,cargoPreparationInputV1,cargoPreparationProgramSourcesV1,admitCargoPreparationObservationV1,assertCargoPreparationObservationCurrentV1} from "../🟦️.ts";
+import {boundCargoDiagnosticV1,cargoPreparationInputV1,cargoPreparationProgramSourcesV1,admitCargoPreparationObservationV1,assertCargoPreparationObservationCurrentV1,readCargoPreparationObservationFileV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json";
 
@@ -43,4 +43,16 @@ test("bounded Cargo diagnostics keep the error head and the tail",()=>{
  expect(bounded.endsWith("last cause")).toBe(true);
  expect(bounded.length).toBeLessThan(4300);expect(bounded).toContain("characters omitted");
  expect(boundCargoDiagnosticV1("short")).toBe("short");
+});
+
+test("a recipe that ends without publishing its custody is named with its script and command in both languages, a published file is read, and any other read failure stays as it is",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"cu-"));
+ try{
+  const file=join(root,"run","abc.json");
+  let message="";try{readCargoPreparationObservationFileV1(file,"/w/schema/script.ts",["generate"]);}catch(error){message=(error as Error).message;}
+  expect(message).toContain("finished without publishing its custody: /w/schema/script.ts generate");expect(message).toContain("endete ohne seine Obhut zu veröffentlichen: /w/schema/script.ts generate");expect(message).not.toContain("ENOENT");
+  mkdirSync(join(root,"run"));writeFileSync(file,JSON.stringify({version:1}));
+  expect(readCargoPreparationObservationFileV1(file,"s",[])).toEqual({version:1});
+  expect(()=>readCargoPreparationObservationFileV1(join(root,"run"),"s",[])).toThrow("EISDIR");
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

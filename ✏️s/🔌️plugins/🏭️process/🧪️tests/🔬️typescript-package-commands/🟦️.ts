@@ -9,6 +9,7 @@ type Fixture = {
   schema: string;
   source: string;
   modules: string[];
+  documentEnvelopeSource: string;
   routeCount: number;
   migratedCount: number;
   modelImport: { source: string; rawFileBytes: number; dataUrlFramingBytes: number; dataUrlBytes: number; metadataBytes: number; wireBytes: number };
@@ -107,13 +108,12 @@ function sourceOracle(fixture: Fixture, source: string): boolean {
     && source.includes("fn terminal_is_empty(&self)")
     && source.includes("fn build_config_store_one_item_preparation_factory()")
     && source.includes("fn build_artifact_store_one_item_preparation_factory()")
-    && source.includes("struct Process3dArtifactPreparationFactory")
-    && source.includes("grant.maximum_copy_bytes < PROCESS3D_DOCUMENT_GRANT_BYTES")
-    && source.includes("self.retained_bytes = PROCESS3D_DOCUMENT_GRANT_BYTES;")
-    && source.includes("grant.maximum_copy_bytes < self.retained_bytes")
+    && source.includes("pub fn process3d_document_preparation_factory() -> store::ColdMutationApplyFactory<Process3dSnapshot, Process3dMutation>")
+    && source.includes("store::ColdMutationApplyFactory::bounded(store::ColdPreparationBounds { maximum_bytes: PROCESS3D_DOCUMENT_MAXIMUM_BYTES,")
+    && source.includes("Some(std::sync::Arc::new(process3d_document_preparation_factory()))")
     && source.includes("authority.prepare_one_item(edit")
     && source.includes("request.base_revision != request.authority.base_revision()")
-    && source.split("fn cancel(&mut self)").length - 1 === 2
+    && source.split("fn cancel(&mut self)").length - 1 === 1
     && !source.includes("BatchOnlyPendingRewrite")
     && !source.includes("PROCESS3D_BATCH_ONLY_TOOL_IDS")
     && !source.includes("process3d-command-scan")
@@ -137,7 +137,8 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
     return Bun.file(resolve(dirname(entry), path)).text();
   }));
   const modelSource = await Bun.file(resolve(pluginRoot, fixture.modelImport.source)).text();
-  const source = [rootSource, ...modules, modelSource].join("\n");
+  const envelopeSource = await Bun.file(resolve(pluginRoot, fixture.documentEnvelopeSource)).text();
+  const source = [rootSource, ...modules, modelSource, envelopeSource].join("\n");
   if (!sourceOracle(fixture, source)) throw new Error("Process3d retained route source diverged from the strict fixture");
   const firstArtifact = fixture.groups.find((group) => group.lanes.includes("artifact"))!.routes[0]!;
   const hostileDeactivation = source.includes(".interactive_jobs(InteractiveJobClassification::Migrated)")
@@ -146,8 +147,8 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
   const hostileUnclassified = source.replace(".interactive_jobs(InteractiveJobClassification::Migrated)", "");
   const hostileProof = source.replace(new RegExp(`^\\s*"${firstArtifact}" =>.*$`, "m"), "");
   const hostilePublication = `${source}\nArtifactToolPublicationContract { tool_id: "${firstArtifact}", lanes: &[ArtifactToolPublicationLane::HostOnly] }`;
-  const hostileGrant = source.replace("grant.maximum_copy_bytes < PROCESS3D_DOCUMENT_GRANT_BYTES", "grant.maximum_copy_bytes < process3d_document_bytes(base)?");
-  const hostilePartialGrant = source.replace("grant.maximum_copy_bytes < self.retained_bytes", "grant.maximum_copy_bytes < bytes");
+  const hostileGrant = source.replace("PROCESS3D_DOCUMENT_GRANT_BYTES: usize = 4_096;", "PROCESS3D_DOCUMENT_GRANT_BYTES: usize = 524_288;");
+  const hostilePartialGrant = source.replace("ColdPreparationBounds { maximum_bytes: PROCESS3D_DOCUMENT_MAXIMUM_BYTES,", "ColdPreparationBounds { maximum_bytes: usize::MAX,");
   const hostileImportLimit = source.replace('"importModelFile" => PROCESS3D_MODEL_IMPORT_RAW_BYTES', '"importModelFile" => PROCESS3D_RETAINED_RAW_BYTES');
   const hostileFixture = { ...fixture, migratedCount: fixture.migratedCount - 1 };
   if (

@@ -10,6 +10,8 @@
     "maximumChildren": 6,
     "childBytes": 1342177280,
     "recycleBytes": 1610612736,
+    "heavyRows": 50000,
+    "heavyChildBytes": 4294967296,
     "batch": 1,
     "requestTimeoutMilliseconds": 1800000,
     "startTimeoutMilliseconds": 180000,

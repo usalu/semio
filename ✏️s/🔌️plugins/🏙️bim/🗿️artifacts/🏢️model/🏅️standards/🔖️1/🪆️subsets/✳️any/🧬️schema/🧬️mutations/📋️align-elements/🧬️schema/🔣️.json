@@ -52,7 +52,17 @@
           "de": "Koordinate"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "options": {
+          "X": {
+            "en": "X axis",
+            "de": "X-Achse"
+          },
+          "Y": {
+            "en": "Y axis",
+            "de": "Y-Achse"
+          }
+        }
       }
     },
     "edge": {
@@ -70,20 +80,37 @@
           "de": "Kante"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "options": {
+          "Min": {
+            "en": "Minimum",
+            "de": "Minimum"
+          },
+          "Center": {
+            "en": "Centre",
+            "de": "Mitte"
+          },
+          "Max": {
+            "en": "Maximum",
+            "de": "Maximum"
+          }
+        }
       }
     },
     "target": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Target coordinate (m)",
           "de": "Zielkoordinate (m)"
         },
         "group": "value",
-        "order": 40
+        "order": 40,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     }
   }

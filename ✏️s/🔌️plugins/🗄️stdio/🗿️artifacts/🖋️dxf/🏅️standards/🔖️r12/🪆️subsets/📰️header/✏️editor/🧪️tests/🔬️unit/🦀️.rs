@@ -44,7 +44,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_row() {
     let dropped = emit(editing::SnapshotEditEvent::RemoveValue { path: "/headerVars/0".into() }).expect("a header variable removal resolves");
     assert!(matches!(dropped.artifact_mutations.as_slice(), [DxfMutation::RemoveHeaderVar(_)]));
     let unnamed = emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("the schema stamp has no kind");
-    assert_eq!(unnamed.code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(unnamed.code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[semio_framework_async_macros::async_test]

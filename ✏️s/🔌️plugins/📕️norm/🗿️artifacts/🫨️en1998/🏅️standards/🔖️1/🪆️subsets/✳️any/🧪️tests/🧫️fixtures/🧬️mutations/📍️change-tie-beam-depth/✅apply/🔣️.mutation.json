@@ -1,5 +1,5 @@
 {
   "mutation": "changeTieBeamDepth",
-  "id": "en1998-tie-beam-1",
-  "newDepth": 0.6
+  "id": "tb-1",
+  "newDepth": 0.75
 }

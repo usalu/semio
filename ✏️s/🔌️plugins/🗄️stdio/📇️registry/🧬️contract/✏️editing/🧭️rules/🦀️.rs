@@ -4,7 +4,7 @@
 //! pointer templates (`*` stands for one array index) and the kind each one raises; [`EditRules::resolve`] reads the pointer
 //! against the current document, takes the selectors the pointer names (list positions or row keys) and the new value of
 //! the addressed entity, and builds that kind's payload. The edited document is never rebuilt or compared: an address no rule
-//! names is refused with a `snapshot-edit.unsupported-path` fault naming it, and the kind's own diff guards the value.
+//! names is refused with a `stdio.snapshot-edit.unsupported-path` fault naming it, and the kind's own diff guards the value.
 //!
 //! - [`EntityRule`] — the entity at `path` is replaced by a kind carrying its whole new value; any `set`, `insert`, `remove`,
 //!   `move` or `rename` strictly inside it (or a `set` of the entity itself) raises it.
@@ -184,7 +184,7 @@ fn child<'a>(cursor: &'a DslValue, segment: &str, path: &str) -> Result<&'a DslV
     match cursor {
         DslValue::Object(entries) => Ok(&entries[object_index(entries, segment, path)?].1),
         DslValue::Array(items) => Ok(&items[array_index(segment, items.len(), path, false)?]),
-        _ => Err(SnapshotEditError::new("snapshot-edit.not-container", path, format!("path segment '{segment}' has a scalar parent"))),
+        _ => Err(SnapshotEditError::new("stdio.snapshot-edit.not-container", path, format!("path segment '{segment}' has a scalar parent"))),
     }
 }
 
@@ -215,7 +215,7 @@ fn match_prefix<'a>(template: &[&str], segments: &[String], tree: &'a DslValue, 
 
 fn selector_entries(selectors: &[Selector], captures: &[Capture<'_>], path: &str) -> Result<Vec<(String, DslValue)>, SnapshotEditError> {
     if selectors.len() != captures.len() {
-        return Err(SnapshotEditError::new("snapshot-edit.rule-arity", path, format!("the pointer selects {} list rows, its rule addresses {}", captures.len(), selectors.len())));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.rule-arity", path, format!("the pointer selects {} list rows, its rule addresses {}", captures.len(), selectors.len())));
     }
     let mut entries = Vec::new();
     for (selector, capture) in selectors.iter().zip(captures) {
@@ -242,7 +242,7 @@ fn carried_entries(with: &[Carried], captures: &[Capture<'_>], tree: &DslValue, 
 }
 
 fn row_field(row: &DslValue, field: &str, path: &str) -> Result<DslValue, SnapshotEditError> {
-    let DslValue::Object(entries) = row else { return Err(SnapshotEditError::new("snapshot-edit.not-object", path, "the addressed row is not a record")) };
+    let DslValue::Object(entries) = row else { return Err(SnapshotEditError::new("stdio.snapshot-edit.not-object", path, "the addressed row is not a record")) };
     Ok(entries[object_index(entries, field, path)?].1.clone())
 }
 
@@ -254,7 +254,7 @@ pub struct EditPlan {
 }
 
 fn unsupported(path: &str) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.unsupported-path", path, format!("no kind edits '{path}'"))
+    SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", path, format!("no kind edits '{path}'"))
 }
 
 impl EditRules {
@@ -266,7 +266,7 @@ impl EditRules {
     {
         let path = event_path(event);
         self.plan(&snapshot.to_value(), event)?
-            .map(|plan| <M as Mutation<S>>::from_payload_value(plan.kind, DslValue::object(plan.entries)).map_err(|error| SnapshotEditError::new("snapshot-edit.schema-invalid", path, error.to_string())))
+            .map(|plan| <M as Mutation<S>>::from_payload_value(plan.kind, DslValue::object(plan.entries)).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, error.to_string())))
             .transpose()
             .map(|mutation| mutation.into_iter().collect())
     }
@@ -291,7 +291,7 @@ impl EditRules {
             },
             SnapshotEditEvent::MoveValue { from, path } => self.entity_move(tree, from, path),
             SnapshotEditEvent::RenameKey { path, key } => self.entity(tree, path, false, |entity, relative| rename_key(entity, relative, key)),
-            SnapshotEditEvent::ReplaceSource { .. } => Err(SnapshotEditError::new("snapshot-edit.unsupported-path", "", "replacing the whole source is a document load, not an edit")),
+            SnapshotEditEvent::ReplaceSource { .. } => Err(SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", "", "replacing the whole source is a document load, not an edit")),
         }
     }
 
@@ -402,7 +402,7 @@ impl EditRules {
         let destination = decode_pointer(path)?;
         let Some((rule, depth, captures)) = self.governing(tree, &destination, false, path)? else { return Err(unsupported(path)) };
         if origin.len() <= depth || origin[..depth] != destination[..depth] {
-            return Err(SnapshotEditError::new("snapshot-edit.unsupported-path", path, format!("no kind moves '{from}' to '{path}': the move leaves its entity")));
+            return Err(SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", path, format!("no kind moves '{from}' to '{path}': the move leaves its entity")));
         }
         let before = value_at(tree, &destination[..depth], path)?;
         let mut entity = before.clone();
@@ -428,7 +428,7 @@ pub fn edited_subtree(subtree: &DslValue, prefix: &str, event: &SnapshotEditEven
     let inside = |path: &str| -> Result<String, SnapshotEditError> {
         let segments = decode_pointer(path)?;
         if segments.len() < origin.len() || segments[..origin.len()] != origin[..] {
-            return Err(SnapshotEditError::new("snapshot-edit.unsupported-path", path, format!("the edit leaves '{prefix}'")));
+            return Err(SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", path, format!("the edit leaves '{prefix}'")));
         }
         Ok(relative_pointer(&segments[origin.len()..]))
     };
@@ -450,7 +450,7 @@ pub fn edited_subtree(subtree: &DslValue, prefix: &str, event: &SnapshotEditEven
         }
         SnapshotEditEvent::MoveValue { from, path } => move_value(&mut value, &inside(from)?, &inside(path)?)?,
         SnapshotEditEvent::RenameKey { path, key } => rename_key(&mut value, &inside(path)?, key)?,
-        SnapshotEditEvent::ReplaceSource { .. } => return Err(SnapshotEditError::new("snapshot-edit.unsupported-path", prefix, "replacing the whole source is a document load, not an edit")),
+        SnapshotEditEvent::ReplaceSource { .. } => return Err(SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", prefix, "replacing the whole source is a document load, not an edit")),
     }
     Ok(restore_bytes(subtree, value))
 }

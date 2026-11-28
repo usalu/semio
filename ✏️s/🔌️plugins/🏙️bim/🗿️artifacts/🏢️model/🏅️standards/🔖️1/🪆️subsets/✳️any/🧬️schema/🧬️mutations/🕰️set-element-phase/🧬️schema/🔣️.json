@@ -39,7 +39,25 @@
           "de": "Phase"
         },
         "group": "value",
-        "order": 20
+        "order": 20,
+        "options": {
+          "Existing": {
+            "en": "Existing",
+            "de": "Bestand"
+          },
+          "New": {
+            "en": "New",
+            "de": "Neubau"
+          },
+          "Demolished": {
+            "en": "Demolished",
+            "de": "Abbruch"
+          },
+          "Temporary": {
+            "en": "Temporary",
+            "de": "Temporär"
+          }
+        }
       }
     }
   }

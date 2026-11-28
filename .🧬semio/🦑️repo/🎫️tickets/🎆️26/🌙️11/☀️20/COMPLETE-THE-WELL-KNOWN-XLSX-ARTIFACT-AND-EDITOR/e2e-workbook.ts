@@ -6,7 +6,7 @@ import {matrix, root, session} from "./e2e-harness.ts";
 const {detailsControlId} = await import(join(root, "✏️s/🔌️plugins/🗄️stdio/🧪️tests/🎯️artifact-acceptance/🏃️browser/🎯️details/🟦️.ts"));
 
 export type OracleCell = {value: unknown; type: string; cached: unknown; bold: boolean; numberFormat: string; fill: string | null};
-export type Oracle = {sheetNames: string[]; calcPr: string | null; recalculated: Record<string, unknown>; sheets: Record<string, {cells: Record<string, OracleCell>; merged: string[]; widths: Record<string, number>}>};
+export type Oracle = {strict: boolean; sheetXml: Record<string, string>; sheetNames: string[]; calcPr: string | null; recalculated: Record<string, unknown>; sheets: Record<string, {cells: Record<string, OracleCell>; merged: string[]; widths: Record<string, number>}>};
 
 /** 🧾 Reads a saved workbook with openpyxl and recalculates it with the `formulas` library (third-party oracle, `e2e-oracle.py`). */
 export function oracle(file: string): Oracle {
@@ -22,9 +22,25 @@ export const near = (a: unknown, b: number) => typeof a === "number" ? Math.abs(
 /** 🧰 Grid, sheet tree, details pane and staged-action helpers of one XLSX editor session. */
 export function workbook(s: Awaited<ReturnType<typeof session>>) {
   const {page, record, waitFor} = s;
-  const details = '[id*="s.stdio.window.snapshot-details"]';
+  const node = (key: string) => `[data-ui-node-key="${key}"]`;
   const cell = (sheet: string, ref: string) => page.locator(`[role="grid"][aria-label="${sheet}"] input[aria-label="${ref}"]`).first();
-  const value = (sheet: string, ref: string) => cell(sheet, ref).inputValue({timeout: 5_000}).catch(() => null);
+  async function reveal(sheet: string, ref: string) {
+    const input = cell(sheet, ref);
+    if ((await input.count()) > 0) return true;
+    const grid = page.locator(`[role="grid"][aria-label="${sheet}"]`), box = await grid.boundingBox();
+    if (!box) return false;
+    const row = Number(ref.replace(/^[A-Z]+/, "")), rendered = () => page.evaluate(s => [...document.querySelectorAll(`[role="grid"][aria-label="${s}"] input[aria-label]`)].map(e => Number((e.getAttribute("aria-label") ?? "").replace(/^[A-Z]+/, ""))), sheet);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let step = 0; step < 80 && (await input.count()) === 0; step += 1) {
+      const rows = await rendered();
+      await page.mouse.wheel(0, rows.length > 0 && Math.min(...rows) > row ? -48 : 48);
+      await page.waitForTimeout(400);
+    }
+    await waitFor(5_000, async () => (await input.count()) > 0);
+    await page.waitForTimeout(800);
+    return (await input.count()) > 0;
+  }
+  const value = async (sheet: string, ref: string) => { await reveal(sheet, ref); return cell(sheet, ref).inputValue({timeout: 5_000}).catch(() => null); };
   const sheetLabels = () => page.evaluate(() => [...document.querySelectorAll('[role="treeitem"][id*="xlsx-sheet-"]')].map(e => ((e as HTMLElement).innerText ?? "").trim().split("\n")[0]!.trim()));
   async function openSheet(name: string) {
     const grid = page.locator(`[role="grid"][aria-label="${name}"]`);
@@ -39,6 +55,7 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
   async function setCell(sheet: string, ref: string, text: string, shown = text) {
     const input = cell(sheet, ref), seen = (await s.notices()).length;
     await openSheet(sheet);
+    await reveal(sheet, ref);
     await input.waitFor({state: "visible", timeout: 30_000}).catch(() => undefined);
     if ((await input.count()) === 0) return record(`edit:${sheet}!${ref}`, false, "cell input absent");
     await input.fill(text); await input.press("Enter"); await input.blur().catch(() => undefined);
@@ -54,25 +71,104 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     return `${filled.join(" ")} submit=${await matrix.submitStagedVerb(page, verb)}`;
   }
   async function detailsText(pointer: string) {
-    const input = page.locator(`${details} [data-ui-node-key="${detailsControlId(pointer, "text")}"]`).first();
-    return (await input.count()) > 0 ? input.inputValue() : null;
+    const input = page.locator(node(detailsControlId(pointer, "text"))).first();
+    if ((await input.count()) > 0) return input.inputValue();
+    const text = page.locator(node(detailsControlId(pointer, "text").replace(/-text$/, "-read-only"))).first();
+    return (await text.count()) > 0 ? ((await text.textContent()) ?? "").trim() : null;
+  }
+
+  async function openChain(pointer: string) {
+    await collapseDetails("/opc");
+    const part = pointer.match(/^\/xmlParts\/(\d+)/)?.[1];
+    if (part !== undefined) for (let n = 0; n < 16; n += 1) if (String(n) !== part) await collapseDetails(`/xmlParts/${n}`);
+    const parts = pointer.split("/").slice(1);
+    for (let n = 1; n < parts.length; n += 1) {
+      const prefix = "/" + parts.slice(0, n).join("/");
+      if (/\/(children|attrs)$/.test(prefix)) continue;
+      await expandDetails(prefix);
+    }
+    await page.waitForTimeout(1_000);
   }
   async function editDetails(pointer: string, next: string) {
-    const input = page.locator(`${details} [data-ui-node-key="${detailsControlId(pointer, "text")}"]`).first();
+    await openChain(pointer);
+    const input = page.locator(node(detailsControlId(pointer, "text"))).first();
+    await waitFor(15_000, async () => { if ((await input.count()) > 0) return true; await page.evaluate(() => { const items = [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"][aria-expanded="true"]')]; items.at(-1)?.scrollIntoView({block: "start"}); }); return false; });
     let via = "details-field";
     if ((await input.count()) > 0) { await input.scrollIntoViewIfNeeded().catch(() => undefined); await input.fill(next); await input.press("Enter"); await input.blur().catch(() => undefined); }
-    else via = `rail setSnapshotValue ${await stagedAction("setSnapshotValue", {path: pointer, value: next})}`;
+    else {
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"]')].map(e => `${((e as HTMLElement).innerText ?? "").trim().split("\n")[0]!.slice(0, 24)}:${e.getAttribute("aria-expanded")}`).join(","));
+      via = `rail setSnapshotValue ${await stagedAction("setSnapshotValue", {path: pointer, value: next})} (field absent; visible rows ${rows})`;
+    }
     await page.waitForTimeout(2_500);
+    await collapseChain(pointer);
     return via;
   }
+  async function collapseChain(pointer: string) {
+    const parts = pointer.split("/").slice(1);
+    for (let n = parts.length - 1; n >= 2; n -= 1) {
+      const prefix = "/" + parts.slice(0, n).join("/");
+      if (!/\/(children|attrs)$/.test(prefix)) await collapseDetails(prefix);
+    }
+  }
+  async function expandDetails(pointer: string) {
+    const key = detailsControlId(pointer, "text").replace(/-text$/, "");
+    const item = page.locator(`[role="treeitem"][id*="snapshot-details"][id$="${key}"]`).first();
+    if ((await item.count()) === 0 && !(await waitFor(8_000, async () => (await item.count()) > 0))) return false;
+    if ((await item.getAttribute("aria-expanded")) === "false") { await item.dispatchEvent("click"); await waitFor(10_000, async () => (await item.getAttribute("aria-expanded")) === "true"); }
+    await item.evaluate(e => e.scrollIntoView({block: "start"})).catch(() => undefined);
+    return true;
+  }
+  async function collapseDetails(pointer: string) {
+    const key = detailsControlId(pointer, "text").replace(/-text$/, "");
+    const item = page.locator(`[role="treeitem"][id*="snapshot-details"][id$="${key}"]`).first();
+    if ((await item.count()) > 0 && (await item.getAttribute("aria-expanded")) === "true") { await item.dispatchEvent("click"); await waitFor(10_000, async () => (await item.getAttribute("aria-expanded")) === "false"); }
+  }
   async function partIndex(path: string) {
-    for (let n = 0; n < 16; n += 1) if ((await detailsText(`/xmlParts/${n}/path`)) === path) return n;
+    await collapseDetails("/opc");
+    await expandDetails("/xmlParts");
+    for (let n = 0; n < 16; n += 1) {
+      if (!(await expandDetails(`/xmlParts/${n}`))) break;
+      const text = await waitFor(5_000, async () => detailsText(`/xmlParts/${n}/path`));
+      await collapseDetails(`/xmlParts/${n}`);
+      if (text === path) return n;
+    }
     return -1;
   }
+
+  const scrollLastExpandedIntoView = () => page.evaluate(() => { [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"][aria-expanded="true"]')].at(-1)?.scrollIntoView({block: "start"}); });
+  async function reachDetails(pointer: string) {
+    const parts = pointer.split("/").slice(1);
+    for (let n = 1; n <= parts.length; n += 1) {
+      const prefix = "/" + parts.slice(0, n).join("/");
+      if (/\/(children|attrs)$/.test(prefix) || n === parts.length) continue;
+      const key = detailsControlId(prefix, "text").replace(/-text$/, "");
+      const item = page.locator(`[role="treeitem"][id*="snapshot-details"][id$="${key}"]`).first();
+      for (let attempt = 0; attempt < 14 && (await item.count()) === 0; attempt += 1) { await scrollLastExpandedIntoView(); await page.waitForTimeout(450); }
+      if ((await item.count()) === 0) { if (process.env.E2E_DEBUG) console.log("DEBUG unreachable", prefix, await page.evaluate(() => [...document.querySelectorAll('[role="treeitem"][id*="snapshot-details"]')].map(e => `${e.getAttribute("aria-expanded")}|${((e as HTMLElement).innerText ?? "").trim().split("\n")[0]!.slice(0, 16)}`).join(" ; "))); return false; }
+      if ((await item.getAttribute("aria-expanded")) === "false") { await item.dispatchEvent("click"); const ok = await waitFor(10_000, async () => (await item.getAttribute("aria-expanded")) === "true"); if (!ok && process.env.E2E_DEBUG) console.log("DEBUG not expanded", prefix); }
+      await item.evaluate(e => e.scrollIntoView({block: "start"})).catch(() => undefined);
+      await page.waitForTimeout(250);
+    }
+    return true;
+  }
+  async function cachedValue(part: number, row: number, cell: number, sheetData = 0) {
+    const pointer = `/xmlParts/${part}/document/root/children/${sheetData}/children/${row}/children/${cell}/children/1/children/0/text`;
+    await collapseDetails("/opc");
+    for (let n = 0; n < 16; n += 1) if (n !== part) await collapseDetails(`/xmlParts/${n}`);
+    await expandDetails("/xmlParts");
+    const reached = await reachDetails(pointer);
+    const text = reached ? await waitFor(10_000, async () => { const v = await detailsText(pointer); if (v === null) { await scrollLastExpandedIntoView(); } return v; }) : null;
+    const cellPointer = `/xmlParts/${part}/document/root/children/${sheetData}/children/${row}/children/${cell}`;
+    for (const open of [`${cellPointer}/children/1`, cellPointer, `/xmlParts/${part}/document/root/children/${sheetData}/children/${row}`]) await collapseDetails(open);
+    await collapseDetails(`/xmlParts/${part}`);
+    return text;
+  }
+  const gridSnapshot = (sheet: string) => page.evaluate(sheet => Object.fromEntries([...document.querySelectorAll(`[role="grid"][aria-label="${sheet}"] input[aria-label]`)].map(e => [e.getAttribute("aria-label")!, (e as HTMLInputElement).value])), sheet);
+
   async function save(name: string, out: string) {
     const saved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, name));
     record(`save:${name}`, saved.ok && saved.notes.some(n => n.startsWith("shell.documentTransfer.file-saved|")), `download=${saved.ok ? saved.name : "none"} notes=${JSON.stringify(saved.notes.slice(0, 2))}`);
     return saved;
   }
-  return {cell, value, sheetLabels, openSheet, setCell, stagedAction, detailsText, editDetails, partIndex, save};
+  return {cachedValue, gridSnapshot, cell, reveal, value, sheetLabels, openSheet, setCell, stagedAction, detailsText, expandDetails, openChain, editDetails, partIndex, save};
 }

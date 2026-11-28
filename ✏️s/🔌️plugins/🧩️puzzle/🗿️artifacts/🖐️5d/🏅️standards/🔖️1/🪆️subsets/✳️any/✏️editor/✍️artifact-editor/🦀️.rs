@@ -108,9 +108,9 @@ impl ArtifactEditor for Puzzle5dPlayApp {
             (Arc::new(Puzzle5dStorePreparationFactory), Arc::new(Puzzle5dHistoryPreparation::default()))
         }).map(|(mut owners, progress)| {
             owners.operation_wire.source = semio_s_artifact_puzzle_5d_mut_any_5::standards::v1::subsets::any::io::binary::mutations::prepared_operation_wire_source;
-            owners.operation_wire = owners.operation_wire
-                .with_original_target(Self::Mutation::original_conflict_target)
-                .with_original_binary_receiving();
+            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(
+                owners.operation_wire.with_original_target(Self::Mutation::original_conflict_target).with_original_binary_receiving(),
+            );
             (owners, progress)
         }))
     }

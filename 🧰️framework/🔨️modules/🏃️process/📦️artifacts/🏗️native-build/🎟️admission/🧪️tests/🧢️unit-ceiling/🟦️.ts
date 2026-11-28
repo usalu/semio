@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import {ADMISSION_POLICY_V1,coldBudgetWarningV1,compileUnitOfCommandV1,runtimeCeilingOfCommandV1,UNIT_CEILING_POLICY_V1,formatUnitCeilingV1,freshUnitObservationsV1,predictPeakBytesV1,readUnitHistoryV1,unitBudgetKindV1,unitBudgetMegabytesV1,unitCeilingAlarmV1,unitCeilingVerdictV1,unitHistoryPathV1,unitKeyPartsV1} from "../../🟦️.ts";
+import {ADMISSION_POLICY_V1,coldBudgetWarningV1,compileUnitOfCommandV1,runtimeCeilingOfCommandV1,UNIT_CEILING_POLICY_V1,formatUnitCeilingV1,freshUnitObservationsV1,predictPeakBytesV1,readUnitHistoryV1,unitBudgetKindV1,unitBudgetMegabytesV1,unitCeilingAlarmV1,unitCeilingVerdictV1,latestUnitObservationsV1,localUnitHistoryPathV1,unitHistoryPathV1,unitKeyPartsV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
@@ -194,4 +194,27 @@ test("Law: no unit of this machine's real ledger exceeds its compile-memory budg
  const verdict=unitCeilingVerdictV1(policy,freshUnitObservationsV1([...(await readUnitHistoryV1(path)).values()].flat()));
  console.log(`[unit-ceiling] ${path}: ${JSON.stringify(verdict)}`);
  expect(verdict.exceeded.filter(unit=>!unit.listed),formatUnitCeilingV1("en",verdict).join("\n")).toEqual([]);
+});
+
+const NORM_UNIT=/^semio_(s_artifact_norm|s_plugin_norm|hub_norm)/u;
+
+test("the latest peak of a unit replaces every older profile and source hash of the same crate, target and crate types",()=>{
+ const row=(key:string,atMs:number,megabytes:number)=>({key,atMs,peakRssBytes:megabytes*1048576});
+ const rows=[row("p@semio_s_artifact_norm_a|wasm32-wasip2|prototype|lib",1,3000),row("p@semio_s_artifact_norm_a|wasm32-wasip2|prototype+lto-off|lib",3,900),row("p@semio_s_artifact_norm_a|host|prototype|lib|0123abcd",2,2000),row("p@semio_s_artifact_norm_a|host|prototype|lib|4567ef01",4,1000),row("p@semio_s_artifact_norm_a|host|prototype|lib|4567ef01",5,1100),row("p@semio_s_artifact_norm_a|wasm32-wasip2|prototype|cdylib",1,3500),row("malformed",9,9999),row("p@semio_s_artifact_norm_b|host|prototype|lib|x|y",9,9999)];
+ const latest=latestUnitObservationsV1(rows);
+ expect(latest.map(item=>[item.key,item.atMs,Math.round(item.peakRssBytes/1048576)]).sort()).toEqual([["p@semio_s_artifact_norm_a|host|prototype|lib",5,1100],["p@semio_s_artifact_norm_a|wasm32-wasip2|prototype+lto-off|lib",3,900],["p@semio_s_artifact_norm_a|wasm32-wasip2|prototype|cdylib",1,3500]]);
+ expect(unitCeilingVerdictV1(policy,latest).exceeded.map(unit=>[unit.crate,unit.kind,unit.peakMegabytes])).toEqual([]);
+ expect(unitCeilingVerdictV1(policy,latestUnitObservationsV1([row("p@semio_s_artifact_norm_c|wasm32-wasip2|prototype|lib",1,2000),row("p@semio_s_artifact_norm_c|wasm32-wasip2|prototype|lib",2,1500)])).ok).toBe(true);
+ expect(unitCeilingVerdictV1(policy,latestUnitObservationsV1([row("p@semio_s_artifact_norm_c|wasm32-wasip2|prototype|lib",1,1500),row("p@semio_s_artifact_norm_c|wasm32-wasip2|prototype|lib",2,2000)])).exceeded.map(unit=>[unit.peakMegabytes,unit.listed])).toEqual([[2000,false]]);
+});
+
+test("Law: every norm unit of this machine's real ledgers peaks within its compile-memory budget (library 1536 MB) or is declared on the carving list or in a family with its measured peak",async()=>{
+ const root=join(resolve(fileURLToPath(new URL("../../../../../../../../",import.meta.url))),".cache","b","r","m","components"),paths=[unitHistoryPathV1(root),localUnitHistoryPathV1(root)].filter(path=>existsSync(path));
+ if(!paths.length){console.log(`[unit-ceiling] no ledger under ${root}: skipped`);return;}
+ const rows=(await Promise.all(paths.map(async path=>[...(await readUnitHistoryV1(path)).values()].flat()))).flat().filter(row=>NORM_UNIT.test(row.key.slice(row.key.indexOf("@")+1)));
+ const verdict=unitCeilingVerdictV1(policy,latestUnitObservationsV1(rows)),line=(unit:{crate:string;target:string;peakMegabytes:number;budgetMegabytes:number})=>`${unit.crate}|${unit.target} peaked at ${unit.peakMegabytes} MB, budget ${unit.budgetMegabytes} MB`;
+ console.log(`[unit-ceiling] ${rows.length} norm rows of ${paths.length} ledgers: ${verdict.exceeded.length} above budget`);
+ expect(verdict.exceeded.filter(unit=>!unit.listed).map(line),"carve each along its taxonomy, or declare it on the carving list with its measured peak").toEqual([]);
+ expect(verdict.exceeded.filter(unit=>unit.listed).map(line),"a declared norm unit peaks above its declared budget: carve it or declare the new measurement").toEqual([]);
+ expect(verdict.resolved.filter(entry=>NORM_UNIT.test(entry.crate)).map(entry=>entry.crate),"a declared norm unit fits its kind budget again: remove it from the carving list").toEqual([]);
 });

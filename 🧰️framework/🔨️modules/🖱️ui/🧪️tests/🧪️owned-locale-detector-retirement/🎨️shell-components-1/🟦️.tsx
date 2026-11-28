@@ -7,7 +7,7 @@ export async function registerShellComponents1Tests(vitest: Tests1Vitest, depend
   const { App, DEFAULT_UI_DRIVER, Footer, LEVELS, Mode, Navbar, Pane, Panel, PanelChromeTabBar, PanelTabBar, Toggle, Ui, UiDriverProvider, WindowChrome, chromeHostedOpenPanelPositionStyle, publishShellNavbarTrailingEndWidthPx, reactHostPort, renderToStaticMarkup, shellNavbarTrailingEndWidthByRoot, singleTreeLeaf, uiDataLabel, uiSpacingPx } = dependencies;
   type PanelTabNode = any;
   const { describe, expect, it, vi } = vitest;
-  const { render, screen, fireEvent } = await import("@testing-library/react");
+  const { cleanup, render, screen, fireEvent } = await import("@testing-library/react");
 
 describe("Shell components", () => {
 
@@ -263,6 +263,18 @@ describe("Shell components", () => {
 
       expect(onVisibleChange).toHaveBeenCalledWith(false);
       expect(onActiveTabPathChange).not.toHaveBeenCalled();
+    });
+
+    it('Panel with tabBarHost="chrome" lets the cap row overflow its stack so a tab strip wider than the dock stays visible and clickable, while a hosted-in-panel stack stays clipped', () => {
+      const StubIcon = (): null => null;
+      const tabs: PanelTabNode[] = [singleTreeLeaf({ id: "general", icon: StubIcon, name: "Allgemein", tree: { sections: [] } })];
+      Element.prototype.scrollIntoView ??= () => undefined;
+      const stack = (host: "chrome" | "panel") => render(<Panel anchor="bottom-right" tabBarHost={host} visible tabs={tabs} activeTabPath={["general"]} onVisibleChange={() => undefined} />).container.querySelector('[data-slot="window-chrome-stack"]') as HTMLElement;
+      const chrome = stack("chrome");
+      expect(chrome.className).toMatch(/(?:^|\s)overflow-visible(?:\s|$)/);
+      expect(chrome.className).not.toContain("overflow-clip");
+      cleanup();
+      expect(stack("panel").className).toMatch(/(?:^|\s)overflow-clip(?:\s|$)/);
     });
 
     it('Panel with tabBarHost="chrome" renders nothing while closed and hosts the full tab strip on WindowChrome once open', () => {

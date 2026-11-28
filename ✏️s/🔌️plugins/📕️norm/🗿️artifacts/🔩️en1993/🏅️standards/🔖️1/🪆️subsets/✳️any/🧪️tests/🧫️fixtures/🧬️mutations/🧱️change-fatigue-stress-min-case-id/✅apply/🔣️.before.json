@@ -75,6 +75,12 @@
       "name": "日本",
       "kind": "Permanent",
       "category": "arbitrary"
+    },
+    {
+      "id": "lm-min-changed",
+      "name": "日本",
+      "kind": "Permanent",
+      "category": "arbitrary"
     }
   ],
   "memberActions": [

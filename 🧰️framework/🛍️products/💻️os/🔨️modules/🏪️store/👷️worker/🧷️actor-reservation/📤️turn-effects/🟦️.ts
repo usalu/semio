@@ -27,7 +27,7 @@ export class ReservationTurnEffects {
    * `unsupported host effect publish-event`, hub 7800, ticket 26/09/23 C10). An app command's invocation projects the
    * OPERATION envelopes it sent; history transitions (undo, redo, checkpoint commit — `HISTORY_TRANSITION_DIFF_SCHEMA`)
    * are framework records no invocation projects, so a checkpoint's transition is routed without a projection. */
-  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[] }>> {
+  async routeTurnEffects(value: BrowserActorChildValue, mode: "ordinary" | "control" | BrowserActorActionPublication = "ordinary", receiveReply?: (payload: Uint8Array) => boolean): Promise<Readonly<{ receipts: readonly Uint8Array[]; mutations: number; publications: number; refusals: readonly string[]; hostEffects: readonly (readonly number[])[]; historyPatches: readonly (readonly number[])[]; jobs: readonly BrowserActorSpawnedJob[]; acknowledgements: readonly BrowserActorChildValue[]; controlOutbound: readonly Uint8Array[] }>> {
     const result = browserActorTurnResult(value),
       effects = result.effects;
     if (effects !== undefined && !Array.isArray(effects)) throw new Error("document browser actor: invalid effects");
@@ -37,6 +37,7 @@ export class ReservationTurnEffects {
       historyPatches: (readonly number[])[] = [],
       acknowledgements: BrowserActorChildValue[] = [],
       messages: Readonly<{ payload: Uint8Array }>[] = [],
+      controlOutbound: Uint8Array[] = [],
       commandEnvelopes: BrowserActorCommandBackboneEnvelopeV1[] = [];
     const refusals: string[] = [];
     let mutations = 0,
@@ -106,8 +107,12 @@ export class ReservationTurnEffects {
         }
         continue;
       }
-      if (mode === "control") { try { console.log("[DEBUG] vh-control-data", JSON.stringify({ kind: documentBackboneEffectV1(payload), bytes: payload.byteLength, target })); } catch (error) { console.log("[DEBUG] vh-control-data-undecodable", String(error)); } throw new Error("actor-document-control.data-before-receipt"); }
       if (target.tag !== "backbone" || typeof target.val !== "string") throw new Error("document browser actor: unsupported message target");
+      if (mode === "control") {
+        if (this.session.documentBinding === null || target.val !== this.session.documentBinding.port.uri) throw new Error("actor-document-port.foreign-uri");
+        controlOutbound.push(payload);
+        continue;
+      }
       if (!this.session.documentBackboneReady && !this.session.backboneDraining) throw new Error("actor-document-port.not-live");
       const binding = this.session.documentBinding;
       if (binding === null || target.val !== binding.port.uri) throw new Error("actor-document-port.foreign-uri");
@@ -140,6 +145,6 @@ export class ReservationTurnEffects {
     }
     await this.session.localEffectTail;
     if (this.session.localEffectFailure !== null) throw this.session.localEffectFailure;
-    return { receipts, mutations, publications, refusals, hostEffects: retainedHostEffects, historyPatches, jobs, acknowledgements };
+    return { receipts, mutations, publications, refusals, hostEffects: retainedHostEffects, historyPatches, jobs, acknowledgements, controlOutbound };
   }
 }

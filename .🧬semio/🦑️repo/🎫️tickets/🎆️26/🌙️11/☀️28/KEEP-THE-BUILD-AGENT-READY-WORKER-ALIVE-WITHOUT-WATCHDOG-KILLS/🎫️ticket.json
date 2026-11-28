@@ -1,0 +1,120 @@
+{
+  "title": "Keep the Build Agent Ready Worker Alive Without Watchdog Kills",
+  "emoji": "🫀",
+  "status": "closed",
+  "description": "Find why the build-agent sidecar ready worker is killed with 137 by its silence watchdog roughly every 5.5 minutes, fix the heartbeat/watchdog/in-flight handback, and make code-change restarts drain gracefully.",
+  "summary": "Throughput: store writes of the ready service (status ready.json, memory/census/log/slice/timing mirrors) go through createReadyStoreWriterV1 (async, newest pending text per file, ordered, temp+atomic rename with the old fallback, failures silent, bounded flush); the metrics collector runs in a worker thread; loop lag watch got a 5 min summary. Live: before 36 late/stall lines of 0.41-4.33 s in 33 min, after none and summaries worst 121 ms then 7 ms. Red tests: watchdog (stale clock expectation after adoption clock of commit 4f7062f), priority (unprovisioned python3 lacking jsonschema), wave-costs (host-memory dependent cost ceiling; injectable costCeilingMegabytes), tools-grace handoff (progressCeilingMultiplier 24 since 01324745; test policy ceiling 5), plus ready lease test (real pid start time) fixed; none caused by READY-LIVE/GEN-LOCAL. Tests added: store-writer (5), metrics thread, loop lag summary. Full sidecar run 84/84 green, typecheck clean. Evidence in 🔍️ready-throughput-and-red-tests.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2802"
+  },
+  "goal": "🎯repomechanisms",
+  "sessions": [
+    "ebf47dc7-71b8-41f7-932a-4e06683e1b7a",
+    "e1d29533-1a36-4b52-82fe-b6ad91505dbb"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-11-28 12:17:54",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Find why the build-agent sidecar ready worker is killed with 137 by its silence watchdog roughly every 5.5 minutes, fix the heartbeat/watchdog/in-flight handback, and make code-change restarts drain gracefully."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 13:16:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "Cause: the ready supervisor's record ready.json was renewed only by stage progress (onActivity) and by log lines, so a long quiet but healthy step (project graph read, capacity wait, adopted stage) aged the record to 90 s and the launcher/agent killed a healthy child with SIGKILL (137) as soon as the 300 s cooldown allowed (kill gaps median 340 s). Fixes: (1) liveness timer renews the record independent of work; (2) heartbeat worker thread writes ready-beat.json (loop age) and the watchdog kills only on silent record plus stopped thread or loop blocked for 300 s, otherwise logs busy-not-hung; (3) kill is SIGTERM first so the child hands its stage back to the adopting successor, SIGKILL only after 15 s; (4) code-change restarts of ready drain: stage in flight is handed over, non-resumable steps (recover, heal, sweeps) are waited for up to 5 min, bursts coalesce; (5) ps sampling, code-mirror store writes and ticket-sweep walks no longer block the loop; loop-lag watch with profiler added. Tests: beat (with Python oracle and real blocked-loop thread), supervised kill-pattern fixture, liveness, drain, async code mirror; typecheck clean. Live: 0 kills after takeover for 30+ min against 110 before; one child ran 27.5 min. Open: sync NFS writes of ready.json/store mirrors/metrics still stall the loop 0.4-4 s; ticket purge Rust bridge not done; unrelated suite failures (watchdog stallAt +17ms, priority python jsonschema, wave-costs, tools-grace handoff).",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests🗃️📇️coderecord💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️👷️agent💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️📇️coderecord💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧹️ticketgenerated🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧹️ticketgenerated💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests🗃️🔁️restart💻🟦️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-11-28 13:17:25",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Make ready sidecar NFS writes (status writer, store mirrors, metrics) async/coalesced/atomic, and cure red sidecar tests (watchdog, priority, wave-costs, tools-grace)."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-11-28 14:02:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4f7062f9aee37b46d6736f99c49dca417b1aadcb",
+      "summary": "Throughput: store writes of the ready service (status ready.json, memory/census/log/slice/timing mirrors) go through createReadyStoreWriterV1 (async, newest pending text per file, ordered, temp+atomic rename with the old fallback, failures silent, bounded flush); the metrics collector runs in a worker thread; loop lag watch got a 5 min summary. Live: before 36 late/stall lines of 0.41-4.33 s in 33 min, after none and summaries worst 121 ms then 7 ms. Red tests: watchdog (stale clock expectation after adoption clock of commit 4f7062f), priority (unprovisioned python3 lacking jsonschema), wave-costs (host-memory dependent cost ceiling; injectable costCeilingMegabytes), tools-grace handoff (progressCeilingMultiplier 24 since 01324745; test policy ceiling 5), plus ready lease test (real pid start time) fixed; none caused by READY-LIVE/GEN-LOCAL. Tests added: store-writer (5), metrics thread, loop lag summary. Full sidecar run 84/84 green, typecheck clean. Evidence in 🔍️ready-throughput-and-red-tests.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️📈️metrics💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️📈️metrics🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🕸️graph🗃️🔭️read💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️⏳️toolsgrace🗃️🧪️tests🗃️🔄️handoff💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧪️tests🗃️💓️watchdog💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests🗃️🕸️graph🗃️💰️wavecosts💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests🗃️🪜️priority💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧰️shared💻🟦️"
+        }
+      ]
+    }
+  ]
+}

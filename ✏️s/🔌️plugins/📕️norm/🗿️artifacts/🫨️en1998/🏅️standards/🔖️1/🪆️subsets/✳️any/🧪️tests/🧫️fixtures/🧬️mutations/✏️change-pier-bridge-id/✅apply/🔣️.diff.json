@@ -75,7 +75,7 @@
       {
         "id": "pier-1",
         "patch": {
-          "bridgeId": "x",
+          "bridgeId": "br-1-2",
           "xM": null,
           "heightM": null,
           "sectionBM": null,

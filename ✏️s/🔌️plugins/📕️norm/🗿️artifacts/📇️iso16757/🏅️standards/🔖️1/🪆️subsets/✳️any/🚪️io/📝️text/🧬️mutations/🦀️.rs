@@ -250,6 +250,13 @@ impl protocol::OpText for Iso16757Mutation {
 
 //#region 🔖️DemoCases
 /// 🧪️ One representative value per variant — reused by the round-trip law test below.
+/// 🎲️ The one document every demo case applies to.
+#[cfg(test)]
+pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_iso16757_model::Iso16757Snapshot {
+    semio_s_artifact_norm_iso16757_model::Iso16757Snapshot::reference_fixture()
+}
+
+/// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 #[cfg(test)]
 pub(crate) fn demo_mutation_cases() -> Vec<Iso16757Mutation> {
     use semio_s_artifact_norm_iso16757_model::{part_1, part_4, part_5, Cardinality, CatalogueValue, Names};

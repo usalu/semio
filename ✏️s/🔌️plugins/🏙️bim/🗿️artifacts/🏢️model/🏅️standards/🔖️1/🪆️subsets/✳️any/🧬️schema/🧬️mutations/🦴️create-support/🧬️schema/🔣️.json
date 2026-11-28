@@ -15,10 +15,30 @@
     },
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Support id",
+          "de": "Auflager-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
     },
     "support": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralSupport"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralSupport",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Support",
+          "de": "Auflager"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

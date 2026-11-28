@@ -2006,6 +2006,19 @@
                   "kind": "string",
                   "options": [
                     {
+                      "value": "",
+                      "label": {
+                        "native": {
+                          "en": "No example",
+                          "de": "Kein Beispiel"
+                        },
+                        "reuse": {
+                          "en": "No example",
+                          "de": "Kein Beispiel"
+                        }
+                      }
+                    },
+                    {
                       "value": "demo",
                       "label": {
                         "native": {
@@ -11735,6 +11748,32 @@
                   "kind": "string",
                   "options": [
                     {
+                      "value": "",
+                      "label": {
+                        "native": {
+                          "en": "No example",
+                          "de": "Kein Beispiel"
+                        },
+                        "reuse": {
+                          "en": "No example",
+                          "de": "Kein Beispiel"
+                        }
+                      }
+                    },
+                    {
+                      "value": "demo",
+                      "label": {
+                        "native": {
+                          "en": "Demo",
+                          "de": "Demo"
+                        },
+                        "reuse": {
+                          "en": "Demo",
+                          "de": "Demo"
+                        }
+                      }
+                    },
+                    {
                       "value": "concrete-forest",
                       "label": {
                         "native": {
@@ -11744,19 +11783,6 @@
                         "reuse": {
                           "en": "Concrete Forest",
                           "de": "Betonwald"
-                        }
-                      }
-                    },
-                    {
-                      "value": "demo",
-                      "label": {
-                        "native": {
-                          "en": "Default",
-                          "de": "Standard"
-                        },
-                        "reuse": {
-                          "en": "Default",
-                          "de": "Standard"
                         }
                       }
                     },

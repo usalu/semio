@@ -4,6 +4,8 @@ import type {GeneratedProjectV1,ScriptInputCacheV1,ScriptInputContextV1} from ".
 export function reachesNativeCommandDriverV1(sources: readonly unknown[]): boolean;
 export function nativeAuthoredInputsV1(policyInputs: readonly unknown[], commandInputs: readonly unknown[]|undefined): unknown[];
 export function nativeTargetRunsTestsV1(name: string, execution: Readonly<{kind:string;scope?:string}>|undefined, reachesTestDriver: boolean): boolean;
+export function generatorTargetInputsV1(generated: readonly unknown[], declared: readonly unknown[]): unknown[];
+export function generatorContractTargetNamesV1(contracts: Readonly<Record<string, Readonly<{ownership?:string;ownerPath?:string;target?:string;previewTarget?:string;checkTarget?:string}>>>, root: string, project: string): Set<string>;
 export function nativeTargetInputsV1(runsTests: boolean, generated: readonly unknown[], declared: readonly unknown[]): unknown[];
 export function wire(registry: Readonly<Record<string, Readonly<Record<string, unknown>>>>): void;
 /** 📏️ The input precision rules, read once per process with their facts replayed into every receiving project; undefined without a rules file. */

@@ -58,7 +58,7 @@ impl semio_framework_value_native_owned::native_decoding::NativeAllocationAuthor
             }
             None => (next.owned_bytes, next.next_owned_bytes, next.maximum_bytes),
         };
-        let code = crate::component::wasip2::semio::framework::pure::operation_allocation(next.bytes as u64, previous as u64, after as u64, maximum as u64);
+        let code = crate::pure::operation_allocation(next.bytes as u64, previous as u64, after as u64, maximum as u64);
         if code != 0 { self.rejected.set(code); } else if let Some((owned, _)) = &self.reserving { owned.set(after); }
         Ok(reply.complete(admitted(code).map_err(Into::into)))
     }
@@ -99,7 +99,7 @@ fn forwarded<R>(maximum: usize, rejected: &std::rc::Rc<std::cell::Cell<u32>>, ob
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 /// 🌉️ Carries one original host allocation port through all synchronous retained authoring hops.
 pub fn with_operation_authority<T>(operation: impl FnOnce(&mut Identity<'_>) -> Result<T, crate::Fault>) -> Result<T, crate::Fault> {
-    use crate::component::wasip2::semio::framework::pure;
+    use crate::pure;
     use semio_framework_value::native_encoding::NativeEncodeProgress;
     let fault = |error: ValueError| crate::Fault::from(error.to_string());
     let maximum = usize::try_from(pure::operation_begin().map_err(refusal).map_err(fault)?).map_err(|_| fault(refusal(2)))?;
@@ -116,7 +116,7 @@ pub fn with_operation_authority<T>(operation: impl FnOnce(&mut Identity<'_>) -> 
 #[cfg(all(target_arch="wasm32",target_env="p2"))]
 /// 📤️ Returns original refused scalars before constructing any diagnostic or owned JSON result.
 pub fn with_owned_operation_authority<T>(operation:impl FnOnce(&mut Identity<'_>)->Result<T,crate::Fault>)->Result<Result<T,crate::Fault>,ValueError>{
-    use crate::component::wasip2::semio::framework::pure;
+    use crate::pure;
     use semio_framework_value::native_encoding::NativeEncodeProgress;
     let maximum=usize::try_from(pure::operation_begin().map_err(refusal)?).map_err(|_|refusal(2))?;
     let rejected=std::rc::Rc::new(std::cell::Cell::new(0));

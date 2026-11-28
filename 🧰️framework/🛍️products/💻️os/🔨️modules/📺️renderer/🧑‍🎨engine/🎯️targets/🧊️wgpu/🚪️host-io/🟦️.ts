@@ -17,7 +17,7 @@
  */
 // #endregion 🧲️Header
 
-import { readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import type { WgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
 import { createWgpuPickedFiles, wgpuFormatClaimsJson, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
@@ -567,13 +567,18 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
       return "";
     }
     if (request.op === "request-file-open") {
-      const opened = request.maxFileBytes == null
-        ? await openFiles(request.accept, request.readAs, Boolean(request.multiple))
-        : await readSelectedFilesBoundedV1(await requestFileSelectionV1(request.accept, request.multiple), request.readAs, request.maxFileBytes, {
-          signal: new AbortController().signal,
-          progress: () => {},
-        });
-      return JSON.stringify(opened);
+      try {
+        const opened = request.maxFileBytes == null
+          ? await openFiles(request.accept, request.readAs, Boolean(request.multiple))
+          : await readSelectedFilesBoundedV1(await requestFileSelectionV1(request.accept, request.multiple), request.readAs, request.maxFileBytes, {
+            signal: new AbortController().signal,
+            progress: () => {},
+          });
+        return JSON.stringify(opened);
+      } catch (error) {
+        if (error instanceof FileOpenSizeRefusalV1) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName } });
+        throw error;
+      }
     }
     if (request.op === "local-catalog-admit" || request.op === "local-catalog-retire") {
       if (localCatalog === undefined) throw new Error("wgpu-host-io.local-catalog: no catalog facet");

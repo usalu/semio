@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { applyPatch, type Operation } from "fast-json-patch";
 import Ajv from "ajv";
-import Ajv2020 from "ajv/dist/2020";
 import { createHash } from "node:crypto";
 import { snapshotEditSource, snapshotFromEditSource, applySnapshotEdit, SnapshotEditError, type SnapshotEditCodec, type SnapshotEditEvent, type SnapshotValue } from "../../🟦️";
 import { frameworkSourceUrl } from "@semio-tech/framework/test/source-text";
@@ -45,12 +44,18 @@ function oracle(base: SnapshotValue, operations: typeof fixture.accepted[number]
 const keys = ["schema", "title", "active", "count", "ratio", "optional", "choice", "labels", "items"];
 const codec: SnapshotEditCodec<SnapshotValue> = {
   validate: (value) => {
-    function fail(): never { throw new SnapshotEditError("snapshot-edit.schema-invalid", "", "fixture schema rejected edit"); }
+    function fail(): never { throw new SnapshotEditError("stdio.snapshot-edit.schema-invalid", "", "fixture schema rejected edit"); }
     if (value === null || Array.isArray(value) || typeof value !== "object" || Object.keys(value).some((key) => !keys.includes(key))) fail();
     if (typeof value.schema !== "string" || typeof value.title !== "string" || typeof value.active !== "boolean" || !Number.isInteger(value.count) || typeof value.ratio !== "number") fail();
     return value;
   },
 };
+
+test("snapshot edit refusals can be published in an app descriptor", async () => {
+  const manifest = await Bun.file(frameworkSourceUrl("🔨️modules/🛂️manifest/🧬️schema/🔣️.json")).json();
+  const validate = new Ajv({ strict: true }).compile(manifest.$defs.FaultNoticeCode);
+  for (const { code } of [...fixture.rejected, ...fixture.rejectedSources]) expect(validate(code)).toBe(true);
+});
 
 describe("snapshot edit fixture", () => {
   for (const row of fixture.accepted) test(row.id, () => expect(applySnapshotEdit(fixture.base, row.event, codec)).toEqual(oracle(fixture.base, row.patch)));
@@ -66,7 +71,7 @@ test("source diagnostic fixture is schema-valid and every source is independentl
   
   for (const row of sourceDiagnosticFixture.cases) {
     expect(() => JSON.parse(row.source)).toThrow();
-    expect(row.expected.code).toBe("snapshot-edit.invalid-source");
+    expect(row.expected.code).toBe("stdio.snapshot-edit.invalid-source");
     expect(row.expected.line).toBeGreaterThan(0);
     expect(row.expected.column).toBeGreaterThan(0);
   }
@@ -182,7 +187,7 @@ test("original editor preparation preserves canonical refusal receipts and origi
   const law=await Bun.file(new URL("../🧫️fixtures/🧵️retained-native/🧾️refusal.json",import.meta.url)).json();
   const schema=await Bun.file(frameworkSourceUrl("🔨️modules/🌱️value/⚠️refusal/🔁️codec/🧬️schema/🔣️.json")).json();
   const {ValueError}=await import("@semio-tech/framework/value/refusal");
-  const {Database}=await import("bun:sqlite");const db=new Database(":memory:");const valid=new Ajv2020({strict:true}).compile(schema);
+  const {Database}=await import("bun:sqlite");const db=new Database(":memory:");const valid=new Ajv({strict:true}).compile(schema);
   try{for(const wire of law.wireCases){expect(valid(wire)).toBe(true);const error=new ValueError(wire.kind,wire.message).withRetainedProgress(wire.retainedProgress);expect(error.under("preparation").retainedProgress).toBe(error.retainedProgress);const oracle=db.query("SELECT json_object('kind',?, 'message',?, 'retainedProgress',json(?)) AS wire").get(error.kind,error.message,JSON.stringify(error.retainedProgress)) as {wire:string};expect(JSON.parse(oracle.wire)).toEqual(wire);expect(valid({...wire,retainedProgress:{...wire.retainedProgress,copiedBytes:-1}})).toBe(false);}}
   finally{db.close();}
   for(const path of law.producerPaths){const source=readModuleTreeSource(new URL(path,root));const start=source.search(/fn advance\(&mut self,\s*(?:body:\s*usize,\s*)?grant:/u);const end=source.indexOf("fn checkpoint(",start);const actual=source.slice(start,end);expect(actual).toContain("Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError>");expect(actual).not.toContain("ValueError::into_message");expect(actual).not.toContain("error.to_string()");expect(actual).toMatch(/\*?self\.(?:owners\.)?mutation = Some\(mutation\)|self\.owners\.mutation\.as_ref\(\)/u);}

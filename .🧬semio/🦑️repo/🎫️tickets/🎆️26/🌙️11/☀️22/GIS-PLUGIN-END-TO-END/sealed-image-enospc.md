@@ -48,3 +48,16 @@ Host data volume 228 GiB, 175 GiB used, 27 GiB free (87 %). The base is already 
 
 ### Files added since
 `🍎️image/🪫️relief/🟦️.ts` (critical level, `NativeImageHostCriticalErrorV1`, `requireHostAboveCriticalV1`), its schema, tests (ts, py, json), the public entry; `🏗️build/💽️disk/🟦️.ts` and test; `📖️texts/🔣️.json` (`disk.host-critical`); `🧹️gc/🟦️.ts` (watcher, `hostFreeBytesOfRootV1`) and test; `📜️script.ts` (shrink port); `🚪️launcher/🟦️.ts` (critical gate).
+
+## Follow-up: the rust-image-reclaim lock held for hours
+
+### Findings (live, `u/k/rust-image-reclaim.lock`, pid 30496 not touched)
+- The lock is not held across a build. The claim is taken only around `collect` and `kick` in `runFlight` and released in `finally`. Sampling the file twice 20 s apart showed a new token and a new holder pid each time (94577, then 37233), i.e. the claim turns over continuously. The long-lived pids (94577 up 3 h 08 m, 30496 up 3 h, both busy `repo cargo` runs) are the processes that keep requesting it, which is why `atMs` and the heartbeat look permanent.
+- Real cause is starvation, not a self-deadlock (the collectors are lock-aware and skip held units, they never wait on a lease) and not a refresher that outlives the reclaim (the heartbeat interval is cleared on release): the image never stops being due, because inside a mounted image a reclaim cannot raise the host-clamped available bytes (see above). So (1) every cargo admission finds the image due and requests a reclaim; (2) the cooldown was per process and only after a reclaim that freed nothing, so any reclaim that freed a little let the same holder start the next one at once; (3) the waiters polled every 250 ms with no upper bound and no fairness, and the loop only ended when the image was no longer due, which never happens. Result: one run takes the claim again and again, the others print "waiting for it" for over an hour.
+
+### Fix (`⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim`, schema-first policy)
+- The claim still covers only the reclaim; the reclaim publishes its phase (`rust-image-reclaim.phase`: pid, phase, time; every progress stage and `kick`).
+- Waiters are bounded: they proceed without the reclaim at once when the image has room (`roomPercent` 50 % of the soft threshold) and in any case after `joinMaximumMilliseconds` (60 s) with the new outcome `proceeded` (a build that then meets a full image is relieved by the ENOSPC retry above). While waiting they print the typed bilingual message naming the holder, its pid, its phase, how long the reclaim has run, and the wait used of its limit; a second line states why they go on (`the image has room` / `the wait limit is reached`, en and de).
+- No process may start another reclaim within `stillDueCooldownMilliseconds` (30 s) of one that left the image due (`rust-image-reclaim.stamp`, cross-process), so the holder cannot retake the claim over and over; waiters get the claim only when it is free and not cooling.
+- Tests (15 pass, headroom 20 pass): a stuck holder is waited for at most the limit, a roomy image proceeds at once, holder pid and phase appear in en and de, the cross-process cooldown holds and expires, the phase is published while the collection runs; the existing kick test now advances its clock past the cooldown.
+- Files: `♻️auto-reclaim/🟦️.ts`, `🧬️schema/🔣️.json`, `🧪️tests/🟦️.ts`.

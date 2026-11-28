@@ -1,0 +1,45 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "T0 actions list",
+  "js": "(async()=>{const h=window.__h;await h.actions();const btn=[...document.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')||b.innerText.trim().split('\\n')[0]);return h.json(btn)})()",
+  "settleMs": 300,
+  "timeoutMs": 100000
+ },
+ {
+  "name": "T1 Export Model form",
+  "js": "(async()=>{const h=window.__h;await h.form('Export Model…');const r=[...document.querySelectorAll('[role=combobox]')].map(b=>b.getAttribute('aria-label')+'='+b.innerText.trim());document.querySelectorAll('[role=combobox]')[document.querySelectorAll('[role=combobox]').length-1].click();await h.wait(700);return h.json({r,opts:[...document.querySelectorAll('[role=option]')].map(e=>e.innerText.trim()),body:document.body.innerText.slice(-600)})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T2 Load Model click",
+  "js": "(async()=>{const h=window.__h;h.click('Escape'.length?'Execute':'Execute');return 'x'})()",
+  "settleMs": 1500
+ },
+ {
+  "name": "T3 after export",
+  "js": "(async()=>{const h=window.__h;return h.json({dl:window.__dl.map(d=>[d.name,d.size,d.head&&d.head.slice(0,40)]),n:h.notices(),req:window.__fileReq})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T4 Load Model",
+  "js": "(async()=>{const h=window.__h;await h.actions();h.click('Load Model…');await h.wait(2000);return h.json({req:window.__fileReq,inp:!!document.getElementById('__file-input'),n:h.notices(),body:document.body.innerText.slice(-500)})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T5 Import Document",
+  "js": "(async()=>{const h=window.__h;await h.actions();h.click('Import Document…');await h.wait(2000);return h.json({req:window.__fileReq,n:h.notices()})})()",
+  "settleMs": 300
+ },
+ {
+  "name": "T6 Export Document",
+  "js": "(async()=>{const h=window.__h;await h.actions();h.click('Export Document');await h.wait(4000);return h.json({dl:window.__dl.map(d=>[d.name,d.size,d.head&&d.head.slice(0,40)]),n:h.notices()})})()",
+  "settleMs": 300
+ }
+]

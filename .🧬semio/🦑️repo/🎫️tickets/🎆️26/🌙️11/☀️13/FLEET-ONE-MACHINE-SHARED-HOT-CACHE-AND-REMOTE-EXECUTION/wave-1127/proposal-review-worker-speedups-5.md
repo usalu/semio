@@ -1,0 +1,22 @@
+# 🧭 Review: Worker Feedback Wave 5 (19:30, 2026-11-28)
+
+Nine worker write-ups. Mapped against wave 1127 state (`landing-queue.md`, `result-H*.md`). "Staged" means built and waiting in the landing queue; the queue (83 stages) is the bottleneck, so new lanes stage and prove on workers only.
+
+| # | Point (sources) | State | Gap | Lane |
+|---|---|---|---|---|
+| 1 | File-by-file tests as the agents' default loop; every suite declares its runner | `repo test-file` + offload live; affected selection covering bun and vitest staged (H131); per-file tool needs staged (H159); DOM fix landed by a peer | No declared runner per suite; `repo test` not file-first for agents | **H176** |
+| 2 | API changes all-or-nothing; replica copies framework edits only after a quick compile check; change protocol for shared crates | `repo land` atomic for TypeScript build code; broken-crates board live since 16:09 (H124 A); sweep role staged (H133) | Rust crates are not gated: no dependents check before a write reaches 50 machines | **H177** |
+| 3 | Fixed, tested copy of the repo tool | H94 sealed tool snapshot staged | Landing only | train |
+| 4 | Planner memory model; compact on-disk state; plans served by larger machines | Live-bytes admission + bounded owner run staged (H151); remote operation port staged (H165) | No plan service: a small machine still plans itself (7.4 GB vs 6.5 GB limit) | **H178** |
+| 5 | Prevent build-graph cycles; narrow declared outputs; preparation steps complete or absent | — | No law that catches a task-graph cycle or a half-added preparation recipe at edit time | **H179** |
+| 6 | Cache images ≤ 32 GiB; owner and age policy for every cache directory; eviction counts every unit of a lane with a live build as held; ticket folders and 🗑️generated owned | Host-budget allocator staged (H122); image guards live (H34/H47/H66); remote-cache retention staged (H170/H175) | 55 GiB Rust image never gives space back; unowned folders not collected; local eviction trusts recent use | **H180** |
+| 7 | Memory guard and build queue never deadlock; idle memory of waiting jobs not counted; time limit on every wait, error names the holder; reservations reclaimed when holders die; one shared memory-aware build-queue command | Versioned grants live (H110); dead-holder lease reclaim staged (H140); watchdog live (H115); lent backfill staged (H167) | Waiting jobs' own memory counted against them; unbounded waits remain; agents write their own retry loops | **H181** |
+| 8 | Build caches and ticket output out of file watching and replication | Proof overlays excluded from the divergence verdict (H167, staged) | Watchers and the replica still walk caches and ticket output | **H182** |
+| 9 | Shared builds: second agent waits for the first; unit store shared across lanes | Nx flight dedupe live (H33); shared cargo build-dir with fine-grain locking live; cargo-preparation shared lease landed (H31) | Two agents building the same cargo target still compile twice across lanes | **H183** |
+| 10 | Edit-time checks: Cargo.lock check on manifest edit; warning at 80 % of a crate's source limit; missing derive setting found by a source check; bounded code generation (695-variant enum = 3.7 GB unit) | Limits warned at 85 % on edit live (H124 A) | No lock check, no derive check, no unit ceiling at edit time | **H184** |
+| 11 | Test-crate link memory as a repo-wide setting; slim shared test harness; fewer, larger test binaries | `line-tables-only` for test profiles staged (H90) | Harness is product work | train + card |
+| 12 | Hand agents over at about 400k tokens with the report as brief | Coordinator practice since 11/27: lanes retire at ~230k with a result file | — | done |
+| 13 | Speed limits as tests; function names kept in prototype builds; probe fails fast | Speed floor live in `repo bench` and CI (side session), never measured on a real plugin | Product | side session |
+| 14 | Dev servers that cannot go stale (exclusive port claim, recorded build) | Stale-module refusal at activation landed (side session) | Product | side session |
+| 15 | Per-call trace for background-job admission; record and replay plugin calls in a second engine; typed handles for guest and host buffers; reproduce browser stalls natively | Typed guest panics landed (side session); native layer partly done | Product | side session |
+| 16 | One declaration for both sides of a saved-data format | Grant codec staged (side session) | Product | side session |

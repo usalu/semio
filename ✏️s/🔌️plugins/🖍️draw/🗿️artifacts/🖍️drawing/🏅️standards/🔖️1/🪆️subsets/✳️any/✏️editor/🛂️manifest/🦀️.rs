@@ -108,7 +108,7 @@ fn drawing_layer_id_arg() -> semio_plugin::ActionArgDef {
 }
 /// 🎯️ The layer-tree drop target shared by `moveLayer`/`dropLayerKind`.
 fn drawing_target_row_arg() -> semio_plugin::ActionArgDef {
-    semio_plugin::ActionArgDef::text("targetRowId", LocalizedLabel::native("Target Row", "Zielzeile")).required()
+    semio_plugin::ActionArgDef::text("targetId", LocalizedLabel::native("Target Row", "Zielzeile")).required()
 }
 /// ↕️ Where a moved/dropped layer lands relative to the target row.
 fn drawing_drop_position_arg() -> semio_plugin::ActionArgDef {
@@ -240,6 +240,15 @@ fn create_drawing_app_part_1(builder: semio_plugin::app::EditorBuilder, engageme
                     .with_args([drawing_layer_kind_arg()]),
             )
             .action_interactive_job("addLayer", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(
+                semio_plugin::ActionDefinition { icon_id: "folder-open".into(), ..semio_plugin::ActionDefinition::bounded_catalog("importSvg", LocalizedLabel::native("Import SVG", "SVG importieren"), ActionKind::Mutation) }
+                    .describe(LocalizedLabel::native(
+                        "Replaces the drawing with the contents of an SVG file chosen from disk, keeping paths, shapes, text, gradients and styles editable.",
+                        "Ersetzt die Zeichnung durch den Inhalt einer von der Festplatte gewählten SVG-Datei und behält Pfade, Formen, Text, Verläufe und Stile bearbeitbar.",
+                    ))
+                    .use_when(["import an svg", "open an svg file", "load an svg drawing"]),
+            )
+            .action_interactive_job("importSvg", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(semio_plugin::ActionDefinition { in_palette:false, ..semio_plugin::ActionDefinition::bounded_catalog("importImage",LocalizedLabel::native("Import PNG Image","PNG-Bild importieren"),ActionKind::Mutation) })
             .action_interactive_job("importImage", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(
@@ -352,8 +361,8 @@ fn create_drawing_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_with(
                 semio_plugin::ActionDefinition { icon_id: "download".into(), ..semio_plugin::ActionDefinition::bounded_catalog("exportDocument", LocalizedLabel::native("Export Drawing", "Zeichnung exportieren"), ActionKind::View) }
                     .describe(LocalizedLabel::native(
-                        "Renders the drawing to a downloadable PNG image, vector-painted PDF page or SVG document.",
-                        "Rendert die Zeichnung als PNG-Bild, vektorgezeichnete PDF-Seite oder SVG-Dokument in eine herunterladbare Datei.",
+                        "Renders the drawing to a downloadable PNG image, vector-painted PDF page, SVG document, DXF or DWG CAD drawing, plain text of its text layers, or the document JSON.",
+                        "Rendert die Zeichnung als PNG-Bild, vektorgezeichnete PDF-Seite, SVG-Dokument, DXF- oder DWG-CAD-Zeichnung, Klartext der Textebenen oder das Dokument-JSON in eine herunterladbare Datei.",
                     ))
                     .use_when(["export the document as png", "export the document as pdf", "save this drawing as an svg", "download the drawing"])
                     .with_args([semio_plugin::ActionArgDef::select(
@@ -363,6 +372,10 @@ fn create_drawing_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semio
                             semio_plugin::ActionArgOption::new("png", LocalizedLabel::native("PNG", "PNG")),
                             semio_plugin::ActionArgOption::new("pdf", LocalizedLabel::native("PDF", "PDF")),
                             semio_plugin::ActionArgOption::new("svg", LocalizedLabel::native("SVG", "SVG")),
+                            semio_plugin::ActionArgOption::new("dxf", LocalizedLabel::native("DXF", "DXF")),
+                            semio_plugin::ActionArgOption::new("dwg", LocalizedLabel::native("DWG", "DWG")),
+                            semio_plugin::ActionArgOption::new("txt", LocalizedLabel::native("TXT", "TXT")),
+                            semio_plugin::ActionArgOption::new("json", LocalizedLabel::native("JSON", "JSON")),
                         ],
                     )
                     .default_value(&export_document::DEFAULT_EXPORT_FORMAT),
@@ -485,6 +498,7 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .action_destructive("setActiveExample")
             .action_destructive("commitDocument")
             .action_destructive("exportDocument")
+            .action_destructive("importSvg")
             .utility(drawing_utility("selectMarquee", LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), "square-dashed", "Select", UtilityCategory::Selection))
             .utility(drawing_utility("selectLasso", LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso", "Select", UtilityCategory::Selection))
             .utility(drawing_utility("selectDirect", LocalizedLabel::native("Direct Select", "Direktauswahl"), "mouse-pointer-2", "Select", UtilityCategory::Selection))

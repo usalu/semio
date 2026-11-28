@@ -88,7 +88,7 @@
   "tieBeams": {
     "removed": [
       {
-        "id": "en1998-tie-beam-1",
+        "id": "tb-1",
         "index": 0
       }
     ],

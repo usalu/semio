@@ -3,8 +3,8 @@ import { runOwnedCommand } from "../../../🏃️process/📦️packages/🟦️
 import { buildBudgetMs, cmdBudgetMs } from "../../../🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { resolveTestLevel } from "../../../🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 /** 🏃️ Graph generator command composition. */
-import { existsSync, readFileSync } from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 
 import { BundleScript, scriptInvocationBudget,createIssuedResourceControlV1,createRequestedIssuedResourceControlV1,scriptInvocationEnvironment } from "../../../🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
@@ -106,8 +106,39 @@ export class OwnerGraphWireCheckScript extends BundleScript {
     const manifest=runtimeParseTomlV1(readFileSync(join(this.root,"Cargo.toml"),"utf8")) as {package?:{name?:string}};
     const name=manifest.package?.name;
     if(typeof name!=="string" || !/^[a-z][a-z0-9-]+$/u.test(name)) throw new Error("Owned graph wire law requires an actual Cargo package identity");
-    await runOwnedCommand("cargo",["test","--manifest-path",join(this.root,"Cargo.toml"),"-p",name,"--lib","owner_wire_law","--","--nocapture"],this.root,"cargo:owner-wire",buildBudgetMs(),{env:process.env});
+    const packages=[name,...generatedMountPackages(resolve(this.root,"../.."),resolve(this.root,"../../🤖️generated"),runtimeParseTomlV1).filter(other=>other!==name)];
+    await runOwnedCommand("cargo",["test","--manifest-path",join(this.root,"Cargo.toml"),...packages.flatMap(owner=>["-p",owner]),"--lib","owner_wire_law","--","--nocapture"],this.root,"cargo:owner-wire",buildBudgetMs(),{env:process.env});
   }
+}
+
+/** 🧭️ Names the Cargo packages whose sources mount a generated manifest file of this owner, because the generated wire laws run in the crate that mounts them and not necessarily in the umbrella package. */
+export function generatedMountPackages(dimensionRoot:string,generatedRoot:string,parseToml:(text:string)=>unknown):string[] {
+  const skipped=new Set(["node_modules","target","dist","temp","🗑️generated","🤖️generated"]),found=new Set<string>();
+  const packageOf=(directory:string):string|undefined=>{
+    for(let current=directory;current.startsWith(dimensionRoot);current=dirname(current)){
+      const manifest=join(current,"Cargo.toml");
+      if(existsSync(manifest)){const name=(parseToml(readFileSync(manifest,"utf8")) as {package?:{name?:string}}).package?.name;if(typeof name==="string")return name;}
+      if(current===dimensionRoot)break;
+    }
+    return undefined;
+  };
+  const visit=(directory:string):void=>{
+    for(const entry of readdirSync(directory,{withFileTypes:true})){
+      if(entry.name.startsWith(".")||skipped.has(entry.name))continue;
+      const path=join(directory,entry.name);
+      if(entry.isDirectory()){visit(path);continue;}
+      if(!entry.name.endsWith(".rs"))continue;
+      const text=readFileSync(path,"utf8");
+      if(!text.includes("🤖️generated"))continue;
+      for(const match of text.matchAll(/#\[path\s*=\s*"([^"]+)"\]/gu)){
+        if(!resolve(directory,match[1]!).startsWith(generatedRoot+"/"))continue;
+        const owner=packageOf(directory);
+        if(owner)found.add(owner);
+      }
+    }
+  };
+  visit(dimensionRoot);
+  return [...found].sort();
 }
 
 /** 🧪️Runs portable graph ownership and independent schema laws without native compilation. */

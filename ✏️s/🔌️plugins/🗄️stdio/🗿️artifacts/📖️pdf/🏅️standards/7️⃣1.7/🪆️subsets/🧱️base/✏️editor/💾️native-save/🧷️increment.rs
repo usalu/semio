@@ -263,6 +263,10 @@ impl IncrementPlan {
             }
         }
         seeds.insert(page_ref.num, row(page_ref, PdfObject::Dict(original.to_vec())));
+        let contents = dict_get(original, "Contents").and_then(reference).and_then(|target| loan.lookup(target));
+        if let Some(array) = contents.filter(|object| matches!(object.value, PdfObject::Array(_))) {
+            seeds.insert(array.id.num, array.clone());
+        }
         for owner in std::iter::once(page_ref).chain(chain.iter().copied()) {
             if let Some(resources) = dictionary(loan, owner).and_then(|owner| dict_get(owner, "Resources")) { seed_resources(loan, resources, &mut seeds, &mut resource_rows, 0); }
         }

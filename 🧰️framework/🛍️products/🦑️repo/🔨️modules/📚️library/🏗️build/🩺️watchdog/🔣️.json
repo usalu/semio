@@ -1,0 +1,177 @@
+{
+ "version": 1,
+ "languages": [
+  "en",
+  "de"
+ ],
+ "environment": {
+  "directory": "SEMIO_WATCHDOG_DIR"
+ },
+ "store": {
+  "relative": [
+   ".cache",
+   "f",
+   "watchdog"
+  ],
+  "endedKeepMilliseconds": 600000,
+  "maximumRecords": 512,
+  "maximumHistory": 32,
+  "beatMinimumIntervalMilliseconds": 1000
+ },
+ "scan": {
+  "quietMilliseconds": 30000,
+  "orphanGraceMilliseconds": 15000,
+  "intervalMilliseconds": 15000
+ },
+ "fallbackBudgetMilliseconds": 600000,
+ "kinds": {
+  "land": [
+   {
+    "id": "stale-bases",
+    "budgetMilliseconds": 60000
+   },
+   {
+    "id": "overlay",
+    "budgetMilliseconds": 300000
+   },
+   {
+    "id": "gates",
+    "budgetMilliseconds": 1800000
+   },
+   {
+    "id": "slot-wait",
+    "budgetMilliseconds": 4200000
+   },
+   {
+    "id": "locks",
+    "budgetMilliseconds": 300000
+   },
+   {
+    "id": "apply",
+    "budgetMilliseconds": 60000
+   }
+  ],
+  "run": [
+   {
+    "id": "plan",
+    "budgetMilliseconds": 120000
+   },
+   {
+    "id": "capacity-wait",
+    "budgetMilliseconds": 1200000
+   },
+   {
+    "id": "execute",
+    "budgetMilliseconds": 3600000
+   },
+   {
+    "id": "publish",
+    "budgetMilliseconds": 300000
+   }
+  ],
+  "test-file": [
+   {
+    "id": "plan",
+    "budgetMilliseconds": 120000
+   },
+   {
+    "id": "execute",
+    "budgetMilliseconds": 1800000
+   }
+  ],
+  "graph-read": [
+   {
+    "id": "load",
+    "budgetMilliseconds": 300000
+   },
+   {
+    "id": "resolve",
+    "budgetMilliseconds": 600000
+   },
+   {
+    "id": "publish",
+    "budgetMilliseconds": 120000
+   }
+  ],
+  "ready-stage": [
+   {
+    "id": "workspace",
+    "budgetMilliseconds": 3600000
+   },
+   {
+    "id": "dependencies",
+    "budgetMilliseconds": 3600000
+   },
+   {
+    "id": "tools",
+    "budgetMilliseconds": 1800000
+   }
+  ],
+  "daemon-request": [
+   {
+    "id": "admit",
+    "budgetMilliseconds": 300000
+   },
+   {
+    "id": "execute",
+    "budgetMilliseconds": 3600000
+   },
+   {
+    "id": "reply",
+    "budgetMilliseconds": 60000
+   }
+  ]
+ },
+ "findings": {
+  "stuck": {
+   "id": "operation-stuck",
+   "severity": "alert"
+  },
+  "slow": {
+   "id": "operation-slow",
+   "severity": "warn"
+  },
+  "orphaned": {
+   "id": "operation-orphaned",
+   "severity": "alert"
+  }
+ },
+ "texts": {
+  "stuck": {
+   "en": "{operation} ({kind}, agent {agent}) is stuck at stage {stage}: {inStage} in the stage, budget {budget}, no sign of life for {quiet}.",
+   "de": "{operation} ({kind}, Agent {agent}) steckt fest in Stufe {stage}: {inStage} in der Stufe, Budget {budget}, seit {quiet} kein Lebenszeichen."
+  },
+  "slow": {
+   "en": "{operation} ({kind}, agent {agent}) is over budget at stage {stage}: {inStage} in the stage, budget {budget}, still making progress.",
+   "de": "{operation} ({kind}, Agent {agent}) überschreitet das Budget in Stufe {stage}: {inStage} in der Stufe, Budget {budget}, macht aber Fortschritt."
+  },
+  "orphaned": {
+   "en": "{operation} ({kind}, agent {agent}) lost its process {pid} at stage {stage}; it can never finish and may be cancelled.",
+   "de": "{operation} ({kind}, Agent {agent}) hat seinen Prozess {pid} in Stufe {stage} verloren; sie kann nie enden und darf abgebrochen werden."
+  },
+  "undeclared": {
+   "en": "stage {stage} declared no budget; {budget} was assumed",
+   "de": "Stufe {stage} hat kein Budget deklariert; angenommen wurden {budget}"
+  },
+  "cancelled": {
+   "en": "cancelled before stage {stage} did any work",
+   "de": "abgebrochen, bevor Stufe {stage} Arbeit begann"
+  },
+  "none": {
+   "en": "no operation is stuck",
+   "de": "keine Operation steckt fest"
+  },
+  "unitHour": {
+   "en": "h",
+   "de": "Std."
+  },
+  "unitMinute": {
+   "en": "min",
+   "de": "Min."
+  },
+  "unitSecond": {
+   "en": "s",
+   "de": "s"
+  }
+ }
+}

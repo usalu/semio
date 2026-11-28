@@ -32,7 +32,10 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeLabTestSecComp
         crate::change_lab_test_sec_compr_index::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_lab_test_sec_compr_index::inverse::inverse(self, base)
+        Ok(match crate::change_lab_test_sec_compr_index::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
     }
 }
 

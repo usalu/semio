@@ -1,0 +1,7 @@
+{
+  "failure": "semantic",
+  "expectedFullMessage": "original-turn.native-return-refused: semantic: pdf.page.refused: Page edit refused",
+  "expectedDetail": "pdf.page.refused: Page edit refused",
+  "expectedHeldCount": 0,
+  "expectedPollCalls": 2
+}

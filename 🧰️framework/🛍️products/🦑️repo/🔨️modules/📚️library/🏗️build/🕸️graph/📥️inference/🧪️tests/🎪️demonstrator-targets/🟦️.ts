@@ -31,7 +31,8 @@ test("the demonstrator prototype and release preparation name the same declared 
 
 test("the activation lanes depend on activate targets of declared rows and the wasm producers are authored",()=>{
  const lanes=(demonstrator.targets["activate-lanes-prototype"].dependsOn as string[]).map(id=>/^@semio-tech\/framework-os-dev:activate-(.+)-react-prototype$/u.exec(id)?.[1]);
- expect(lanes.sort()).toEqual(["energy","fem3d","generator"]);
+ expect(lanes.sort()).toEqual(["aussuchen","cad","energy","fem3d","generator","gis2d","puzzle3d"]);
+ expect(lanes.filter(lane=>!variantsOf("prototype").includes(lane!))).toEqual([]);
  const authored=new Map<string,string[]>();
  for(const path of tracked("*📋️project.json")){const project=JSON.parse(readFileSync(join(workspace,path),"utf8"));authored.set(project.name,Object.keys(project.targets??{}));}
  for(const producer of wasmProducers)expect(authored.get(producer)).toContain("wasm");

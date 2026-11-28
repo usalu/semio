@@ -7,7 +7,15 @@ pub(super) fn set_font_program(snapshot: &PdfSnapshot, id: &str, kind: &str, art
     let mut font = snapshot.fonts.iter().find(|font| font.id == id).cloned().ok_or_else(|| fault(format!("pdf font '{id}' is gone")))?;
     let reference=semio_framework_artifact_reference::ArtifactRef {artifact_id:artifact_id.into(),dialect:semio_framework_artifact_reference::ArtifactDialect {artifact_kind:"s.stdio.binary".into(),standard:"raw".into(),subset:"*".into()}};
     let program = font_program(kind, reference)?;
+    let descriptor = snapshot.fonts.iter().find_map(|source| match &source.kind {
+        PdfFontKind::Type1 { descriptor, program: Some(linked), .. } | PdfFontKind::TrueType { descriptor, program: Some(linked), .. } if linked == &program => descriptor.as_ref(),
+        PdfFontKind::Type0 { descendant, .. } if descendant.program.as_ref() == Some(&program) => Some(&descendant.descriptor),
+        _ => None,
+    });
     font.kind = place_font_program(font.kind, program)?;
+    if let PdfFontKind::Type1 { descriptor: target, base_font, .. } | PdfFontKind::TrueType { descriptor: target, base_font, .. } = &mut font.kind {
+        target.get_or_insert_with(|| PdfFontDescriptor { font_name: base_font.clone(), ..descriptor.cloned().unwrap_or_default() });
+    }
     Ok(vec![PdfMutation::SetFont(SetFont { font, index: None })])
 }
 

@@ -48,6 +48,7 @@ export const buildDoorLightLoadersV1:Readonly<Record<string,()=>Promise<Readonly
  "test-file":()=>import("../🔬️test-file/⌨️command/🟦️.ts"),
  typecheck:()=>import("../🔬️typecheck/⌨️command/🟦️.ts"),
  land:()=>import("../🚉️land/⌨️command/🟦️.ts"),
+ limits:()=>import("../🚧️limits/⌨️command/🟦️.ts"),
 });
 
 const allowedValues=(source:BuildDoorCatalogueV1,option:string):readonly string[]|undefined=>{const name=source.flags.find(flag=>flag.name===option)?.valueName;return name!==undefined&&/^[A-Za-z0-9-]+(\|[A-Za-z0-9-]+)+$/u.test(name)?name.split("|"):undefined;};
@@ -126,6 +127,12 @@ export function buildDoorStaysQuietV1(typed:readonly string[],environment:NodeJS
  if("refused" in selection)return false;
  const boundary=selection.args.indexOf("--"),head=selection.args.slice(0,boundary<0?undefined:boundary);
  return rules.quiet.some(row=>head[0]===row.command&&head[1]===row.subcommand&&head.includes(row.option));
+}
+
+/** 🧭️ The operation words of one command line (global selections consumed, the opaque tail kept), empty when the line is refused; the snapshot hook of the front door reads the command from it. */
+export function buildDoorOperationV1(typed:readonly string[],environment:NodeJS.ProcessEnv,source:BuildDoorCatalogueV1=catalogue as BuildDoorCatalogueV1,rules:BuildDoorPolicyV1=policy as BuildDoorPolicyV1):readonly string[]{
+ const selection=selectBuildDoorArgumentsV1(normalizeBuildOptionsV1(typed,source).slice(typed[0]==="repo"?1:0),environment,source,rules);
+ return "refused" in selection?[]:selection.args;
 }
 
 /** 💓️ Says every few seconds what the front door works on until the build script reports itself: the first sentence after 5 s, then after 10 s and 20 s, then every 30 s, in the chosen language or in both when none is chosen; the phase is the one the profile started last. Returns the call that stops it. */

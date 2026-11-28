@@ -117,6 +117,8 @@ members = [
     "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🗃️apps/🏛️en1992/✏️editor/📦️packages/🦀️rust",
@@ -127,8 +129,22 @@ members = [
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🗃️apps/🧩️en1994/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📖️playbook/📦️packages/🦀️rust",
     "🧩️compositions/📖️playbook/🧩️component/📦️packages/🦀️rust",
@@ -251,6 +267,22 @@ semio-hub-demonstrator-process-editor-app = { path = "🧩️compositions/🎪�
 semio-hub-demonstrator-process-viewer-app = { path = "🧩️compositions/🎪️demonstrator/🗃️apps/👁️process-viewer/📦️packages/🦀️rust" }
 semio-hub-process-editor-app = { path = "🧩️compositions/🏭️process/🗃️apps/✏️process-editor/📦️packages/🦀️rust" }
 semio-hub-process-viewer-app = { path = "🧩️compositions/🏭️process/🗃️apps/👁️process-viewer/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din18599-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din18599-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1990-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1990-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1991-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1991-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1997-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1997-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1998-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-en1998-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-materials-en1995-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-materials-en1995-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-materials-en1996-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-materials-en1996-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-materials-en1999-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-materials-en1999-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-din4108-editor = { path = "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust" }
 semio-hub-norm-din4108-viewer = { path = "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-din16798-editor = { path = "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust" }

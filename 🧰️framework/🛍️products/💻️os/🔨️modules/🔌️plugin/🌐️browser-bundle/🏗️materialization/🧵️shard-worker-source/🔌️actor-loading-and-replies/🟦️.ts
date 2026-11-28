@@ -139,7 +139,7 @@ function actorCoreModules(actorId, activationGeneration, seeds) {
   };
 }
 
-async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds) {
+async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= lastActivationGeneration || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
   if (actors.has(actorId) || activatingActors.has(actorId)) throw new Error("actor-close.activation-already-owned");
   lastActivationGeneration = activationGeneration;
@@ -156,7 +156,7 @@ async function loadActor(actorId, activationGeneration, moduleUrl, component, or
     const bridge = await import(/* @vite-ignore */ moduleUrl);
     faultPhase = "instantiate";
     postBeat("module-ready");
-    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds), component);
+    const api = await bridge.createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) }, actorCoreModules(actorId, activationGeneration, seeds), component, guestTrace);
     faultPhase = "actor-ready";
     postBeat("actor-ready");
     const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };

@@ -74,6 +74,21 @@ export function nativeTargetInputsV1(runsTests, generated, declared) {
   return distinctInputs([runsTests ? "nativeTestSources" : "nativeSources", runsTests ? "^nativeTestSources" : "^nativeSources", ...generated, ...declared.filter((input) => !NATIVE_REPLACED_INPUTS.has(input))]);
 }
 
+/** 🏭️ A generator contract target hashes only what its contract declares: the command closure, the lock and its own inputs. Its output feeds the crates' compilation, so the broad source groups of those crates (and the producers of generated imports found inside them) would turn every compile output consumed there into an input of the generator and close a task cycle. */
+export function generatorTargetInputsV1(generated, declared) {
+  return distinctInputs([...generated, ...declared.filter((input) => !NATIVE_REPLACED_INPUTS.has(input))]);
+}
+
+/** 🧭️ The local names of the targets a project's owned generator contracts own: generate, preview and check. */
+export function generatorContractTargetNamesV1(contracts, root, project) {
+  const names = new Set();
+  for (const contract of Object.values(contracts)) {
+    if (contract.ownership !== "owned" || contract.ownerPath !== root) continue;
+    for (const target of [contract.target, contract.previewTarget, contract.checkTarget]) if (typeof target === "string" && target.startsWith(`${project}:`)) names.add(target.slice(project.length + 1));
+  }
+  return names;
+}
+
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "project-assembly";
 
@@ -382,6 +397,7 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
     if (!sources) commandSourceMemo.set(key, sources = closures.nativeTargetCommandInputs(candidate, commandInputs, root));
     return sources;
   };
+  const generatorTargetNames = generatorContractTargetNamesV1(contracts, root, json.name);
   for (const [name, target] of Object.entries(admitted)) {
     const inheritedBase=targetWithDefaults({ ...(POLICY.targetDefaults?.[name] ?? {}), ...target,...(target.cache===false&&target.inputs===undefined?{inputs:["default"]}:{}) }, root, ownsScript);
     const inherited=inheritedBase.metadata?.semio?.hostPlatformOutputsV1?withHostPlatformOutputsV1(inheritedBase,process.platform):inheritedBase;
@@ -419,7 +435,8 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
     if (nativeTarget) {
       const commandSources = await commandSourcesOf(policy);
       const runsTests = nativeTargetRunsTestsV1(name, target.metadata?.semio?.execution, await closures.some(commandSources, cargoTestDriverNamesV1)), authored = nativeAuthoredInputsV1(policy.inputs ?? [], commandInputs);
-      policy.inputs = nativeTargetInputsV1(runsTests, [...internCommandSources(commandSources), ...nativeLockInputs(policy), ...(policy.cargoTestPolicyInputs ?? [])], runsTests ? [...(POLICY.targetDefaults?.test?.inputs ?? []), ...authored] : authored);
+      const generatedInputs = [...internCommandSources(commandSources), ...nativeLockInputs(policy), ...(policy.cargoTestPolicyInputs ?? [])];
+      policy.inputs = generatorTargetNames.has(name) ? generatorTargetInputsV1(generatedInputs, authored) : nativeTargetInputsV1(runsTests, generatedInputs, runsTests ? [...(POLICY.targetDefaults?.test?.inputs ?? []), ...authored] : authored);
       delete policy.cargoTestPolicyInputs;
       const wholeKeys = await closures.query(commandSources, "workspaceKeys", policy.options?.command);
       if (wholeKeys.length) throw new Error(cargoResolutionTextV1(resolutionPolicy, "workspaceKey", cargoResolutionLanguageV1(resolutionPolicy, process.env), { subject: `${json.name}:${name}`, keys: wholeKeys.join(", ") }));

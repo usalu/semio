@@ -76,7 +76,7 @@ where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
                     10 if metadata.operation<edit.forwards.len()=>{
                         let identity_digest=metadata.edit_id_digest.unwrap();let revision=metadata.revision.as_mut().unwrap();
                         if metadata.operation_indexed{reserve_index!(revision.indexed_edits,&identity_digest);revision.indexed_edits.insert_reserved(identity_digest,(metadata.applied.len()-1,edit.forwards.len()),grant.retained_grant()).map_err(|(error,_,_)|error.to_string())?;metadata.operation+=1;metadata.operation_indexed=false;}
-                        else{let key=edit.mutation_meta.get(metadata.operation).and_then(|meta|meta.mutation_id.as_ref()).ok_or("member staged operation lost its canonical original mutation identity")?;clone_insert!(revision.mutation_positions,key,(metadata.applied.len()-1,metadata.operation,digest));metadata.operation_indexed=true;}
+                        else{let key=edit.mutation_meta.get(metadata.operation).and_then(|meta|meta.mutation_id.as_ref()).ok_or("member staged operation lost its canonical original mutation identity")?;clone_insert!(revision.mutation_positions,key,(metadata.applied.len()-1,metadata.operation,identity_digest));metadata.operation_indexed=true;}
                     },
                     10=>{
                         if let Some((index,flag))=unit_flags.last(){let key=(metadata.edit_id_digest.unwrap(),*index);let revision=metadata.revision.as_mut().unwrap();reserve_index!(revision.unit_flags,&key);revision.unit_flags.insert_reserved(key,*flag,grant.retained_grant()).map_err(|(error,_,_)|error.to_string())?;unit_flags.pop();}else{metadata.phase=11;}

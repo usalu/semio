@@ -29,3 +29,13 @@ Defaults are unchanged: 3D `concrete-forest` (the boot example), 2D `demo`.
 ## Notes
 - The host combobox's `No example` label is the UI i18n key `ui.common.noExample` (EN "No example", DE "Kein Beispiel"); the plugin's `no_example_label()` carries the same two strings. They are two declarations of one label across languages; unifying them needs a host change and was left out.
 - Rust changes ship with the coordinator's next wasm publish; until then the browser still shows `Default` in the palette.
+
+## Verification
+Native, `-j 3`, `cargo test -p <editor crate> --test editor_app -- set_active_example_options_equal`: 3D passes (1 passed, 111 filtered), 2D passes (1 passed, 126 filtered). Scripts: `fem-example-naming-run.sh`, `fem-example-naming-loop.sh` (retry loop for peers' in-flight breakage), `fem-example-naming-as-run.sh`.
+- The extra unit law in `semio-s-fem-app-surface` (`example_options_offer_the_empty_example_then_every_registered_example`) was added but not run: that workspace's fresh build overflows the Windows command line (`os error 206`). It runs on any build where that crate is already warm.
+- Fresh editor builds overflow the 32 K command line (`-L dependency=` once per crate) with `C:\t\ex2`; the shorter `C:\x` (target and build dir the same) avoided it.
+- One drive-by fix that blocked the build: 3D `🧵️session/💼️mounted-state/🦀️.rs` `terminal_placeholder` lacked the new `supersede_epoch` field (a peer's half-finished twin of the 2D change, broken for over an hour). Now `supersede_epoch: self.supersede_epoch`.
+
+## Not done
+- Deleting `C:\x`, `C:\xtmp`, `C:\t\ex`, `C:\t\ex2`, `C:\t\exb`, `C:\t\extmp`: the harness safety check refused every `rm -rf` on them. Remove them by hand.
+- The harness check `act.setActiveExample` was edited but not re-run, since it needs the rebuilt wasm.

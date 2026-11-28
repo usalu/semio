@@ -9,7 +9,7 @@ use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 fn change_floor_diff_patches_only_its_field() {
     let base = En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     let mutation = En1991Mutation::ChangeFloorAssumedQk(semio_s_artifact_norm_en1991_mut_gravity::change_floor_assumed_qk::ChangeFloorAssumedQk { id: base.floors[0].id.clone(), new_assumed_qk: base.floors[0].assumed_qk + 100.0 });
-    let outcome = mutation.diff(&base);
+    let outcome = protocol::ColdMutation::diff(&mutation, &base);
     let diff = outcome.diff();
     assert!(diff.annex.is_none() && diff.roofs.is_empty() && diff.wind_faces.is_empty());
     assert_eq!(diff.floors.modified.len(), 1);

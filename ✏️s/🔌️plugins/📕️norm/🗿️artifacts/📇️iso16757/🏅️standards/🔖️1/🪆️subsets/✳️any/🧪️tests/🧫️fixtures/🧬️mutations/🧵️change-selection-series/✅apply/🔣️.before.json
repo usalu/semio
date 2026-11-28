@@ -85,6 +85,20 @@
         },
         "sharedPropertyValues": {},
         "geometryId": null
+      },
+      {
+        "id": "series-pr-plus",
+        "classId": "class.panel-radiator",
+        "names": {
+          "preferred": {
+            "locale": "en",
+            "text": "PR series"
+          },
+          "shortName": null,
+          "alternatives": []
+        },
+        "sharedPropertyValues": {},
+        "geometryId": null
       }
     ],
     "products": [

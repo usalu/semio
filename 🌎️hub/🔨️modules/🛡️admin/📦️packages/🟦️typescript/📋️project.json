@@ -11,6 +11,13 @@
       "{workspaceRoot}/🌎️hub/🔨️modules/🛡️admin/🧪️tests/🎚️config/🟦️.ts"
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "dev": {
       "metadata": {

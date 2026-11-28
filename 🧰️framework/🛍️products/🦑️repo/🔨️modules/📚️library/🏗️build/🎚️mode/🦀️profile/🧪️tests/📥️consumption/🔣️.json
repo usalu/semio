@@ -1524,7 +1524,7 @@
       "target": {
         "inherits": "dev",
         "opt-level": 0,
-        "debug": 1,
+        "debug": 0,
         "codegen-units": 256,
         "incremental": true,
         "lto": "off",
@@ -2180,7 +2180,7 @@
         "debug": 0,
         "codegen-units": 16,
         "incremental": false,
-        "lto": "thin",
+        "lto": "off",
         "debug-assertions": false,
         "overflow-checks": false,
         "strip": "symbols",

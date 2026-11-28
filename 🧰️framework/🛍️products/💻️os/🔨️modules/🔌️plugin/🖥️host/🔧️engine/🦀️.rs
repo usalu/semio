@@ -20,6 +20,10 @@ pub mod wasm;
 #[path = "🧪️tests/🔌️wasm-port/🦀️.rs"]
 mod wasm_port_tests;
 
+#[cfg(test)]
+#[path = "🎞️guest-trace-replay/🦀️.rs"]
+pub mod guest_trace_replay;
+
 //#region 🔧️SharedWasmtimeEngine
 /// 🚧️ Staged for packet `B1-host-native` (`📓️design-runtime.md` §2, `//#region 🦀️WasmtimeRuntime`).
 /// The blocked pieces — the `GuestRuntime` trait, the `WasmtimeRuntime` impl that closes over it,

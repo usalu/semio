@@ -142,7 +142,9 @@ async fn fixed_history_ledger_vacancies_count_every_admissible_insert() {
         keys.push(ledger.try_push(format!("history-{index:02}")).expect("the first page admits every slot"));
     }
     assert_eq!(ledger.vacancies(), ArtifactHistoryLedger::<String>::page_slot_count(), "a full page still admits the next page");
-    ledger.remove_key(keys[3]).expect("live generation removes its exact owner");
+    let interior = keys.len() / 2;
+    assert!(interior + 1 < keys.len(), "the page keeps an interior slot distinct from its last slot");
+    ledger.remove_key(keys[interior]).expect("live generation removes its exact owner");
     ledger.remove_key(*keys.last().expect("the actual page has a distinct last slot")).expect("live generation removes its exact owner");
     assert_eq!(ledger.vacancies(), ArtifactHistoryLedger::<String>::page_slot_count() + 2);
     let reservation = ledger.reserve_one().expect("a tombstone admits a reservation");

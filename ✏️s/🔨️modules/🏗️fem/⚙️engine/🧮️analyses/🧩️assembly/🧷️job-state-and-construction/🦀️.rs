@@ -142,6 +142,8 @@ pub(super) struct AssemblyCheckpoint {
     pub(super) resume_target: usize,
     pub(super) merge_scan_partition: usize,
     pub(super) merge_candidate: Option<(usize, SparseTriplet)>,
+    /// 🔺️ Whether only the upper triangle of the full stiffness is assembled, in one partition, with no separate free list.
+    pub(super) symmetric: bool,
 }
 
 #[derive(ToValue, FromValue, semio_framework_value::RetireOwned)]
@@ -383,6 +385,7 @@ pub struct AssemblyJobConstruction {
     pub(super) model_close: AnalysisModelCloseCursor,
     pub(super) operation: Operation,
     pub(super) partition_count: usize,
+    pub(super) symmetric: bool,
     pub(super) stage: AssemblyConstructionStage,
     node_index_cursor: usize,
     node_index_probe: usize,
@@ -424,6 +427,7 @@ impl AssemblyJobConstruction {
             model_close: AnalysisModelCloseCursor::default(),
             operation,
             partition_count,
+            symmetric: false,
             stage: AssemblyConstructionStage::ReservePartitionTripletCounts,
             node_index_cursor: 0,
             node_index_probe: 0,
@@ -455,9 +459,24 @@ impl AssemblyJobConstruction {
         }
     }
 
+    /// 🔺️ The symmetric twin of [`Self::new_owned`] for dynamic models.
+    pub fn new_owned_symmetric(model: Arc<AnalysisModel>, operation: Operation) -> Self {
+        let mut construction = Self::new_owned(model, operation, 1);
+        construction.symmetric = true;
+        construction
+    }
+
     /// 🧱 Retains an already-admitted fixed mounted model without contiguous materialization.
     pub fn new_mounted(model: MountedAnalysisModel, operation: Operation, partition_count: usize) -> Self {
         Self::from_model(AssemblyConstructionModel::Mounted(model), operation, partition_count)
+    }
+
+    /// 🔺️ Retains a mounted model for symmetric assembly: one partition holds only the upper triangle of the full stiffness, in assembly order,
+    /// so no free list, merged copy or lower triangle is ever reserved (the free system is derived from the upper triangle by [`FreeExpansion`]).
+    pub fn new_mounted_symmetric(model: MountedAnalysisModel, operation: Operation) -> Self {
+        let mut construction = Self::from_model(AssemblyConstructionModel::Mounted(model), operation, 1);
+        construction.symmetric = true;
+        construction
     }
 
     /// 🎟️ Funds one original order page inside a standalone effect that this grant funds; turns use `step_one_in` with their own effect.
@@ -514,7 +533,7 @@ impl AssemblyJobConstruction {
                 (self.plan.ndof, self.plan.compact_of_new.capacity(), receipt)
             }
             AssemblyConstructionStage::BuildPartitions if self.partitions.len() == self.partition_count && self.partition_reserve_cursor < self.partitions.len() => {
-                let target = self.partition_triplet_counts[self.partition_reserve_cursor];
+                let target = if self.symmetric && self.partition_reserve_lane == 1 { 0 } else { self.partition_triplet_counts[self.partition_reserve_cursor] };
                 let partition = &mut self.partitions[self.partition_reserve_cursor];
                 let owner = if self.partition_reserve_lane == 0 { &mut partition.full } else { &mut partition.free };
                 let receipt = reserve(owner, target, effect)?;
@@ -751,8 +770,8 @@ impl AssemblyJobConstruction {
         let node_count = element.mounted_node_id_count().ok_or(FemError::Singular)?;
         if self.reference_cursor == node_count {
             let side = node_count.checked_mul(element.dofs_per_node().len()).ok_or(FemError::Singular)?;
-            let triplets = side.checked_mul(side).ok_or(FemError::Singular)?;
-            self.maximum_triplets = self.maximum_triplets.checked_add(triplets).ok_or(FemError::Singular)?;
+            let triplets = if self.symmetric { side.checked_mul(side + 1).ok_or(FemError::Singular)? / 2 } else { side.checked_mul(side).ok_or(FemError::Singular)? };
+            if !self.symmetric { self.maximum_triplets = self.maximum_triplets.checked_add(triplets).ok_or(FemError::Singular)?; }
             let partition = self.element_cursor % self.partition_count;
             self.partition_triplet_counts[partition] = self.partition_triplet_counts[partition].checked_add(triplets).ok_or(FemError::Singular)?;
             self.element_cursor += 1;
@@ -878,6 +897,7 @@ impl AssemblyJobConstruction {
         } else if self.partition_reserve_cursor < self.partitions.len() {
             let partition = &mut self.partitions[self.partition_reserve_cursor];
             let per_partition = self.partition_triplet_counts[self.partition_reserve_cursor];
+            let per_partition = if self.symmetric && self.partition_reserve_lane == 1 { 0 } else { per_partition };
             if self.partition_reserve_lane == 0 {
                 semio_s_fem_sparse::reserve_cold_page(&mut partition.full, per_partition).map_err(|_| FemError::ResourceAdmission)?;
                 if partition.full.capacity() < per_partition {
@@ -927,6 +947,7 @@ impl AssemblyJobConstruction {
                     resume_target: 0,
                     merge_scan_partition: 0,
                     merge_candidate: None,
+                    symmetric: self.symmetric,
                 },
                 model: match model {
                     AssemblyConstructionModel::Dynamic(model) => AnalysisModelOwner::Owned(model),

@@ -787,13 +787,13 @@ impl AppActionRegistry {
         ids
     }
 
-    #[cfg(test)]
-    fn test_migrated_tool_ids(&self) -> BTreeSet<String> {
+    #[cfg(any(test, feature = "artifact-app-testing"))]
+    pub fn test_migrated_tool_ids(&self) -> BTreeSet<String> {
         self.migrated_tool_ids()
     }
 
-    #[cfg(test)]
-    fn test_controller_id(&self) -> &str {
+    #[cfg(any(test, feature = "artifact-app-testing"))]
+    pub fn test_controller_id(&self) -> &str {
         &self.controller_id
     }
 

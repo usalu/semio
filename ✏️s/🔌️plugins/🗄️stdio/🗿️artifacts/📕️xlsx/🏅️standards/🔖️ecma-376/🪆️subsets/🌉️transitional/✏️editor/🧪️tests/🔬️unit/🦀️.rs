@@ -49,13 +49,15 @@ async fn new_workbook_provides_an_editable_sheet_and_roundtrips_through_its_nati
     let vacancy = semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_vacancy_address(&snapshot, &sheet.name, 1, 0).unwrap();
     let command = XlsxTransitionalEditorCommand::SetCell { sheet_name: sheet.name.clone(), row: 1, column: 0, revision: vacancy.worksheet.revision, value: "=1+2".into() };
     let emitted = xlsx_set_cell_emit(&snapshot, &command, None).unwrap();
-    assert_eq!(emitted.artifact_mutations.len(), 1);
+    assert_eq!(emitted.artifact_mutations.len(), 2, "the inserted formula and its recalculated cache");
     let mut edited = snapshot;
-    let outcome = protocol::ColdMutation::diff(&emitted.artifact_mutations[0], &edited);
-    edited = protocol::apply_diff_cold(outcome.diff(), &edited).unwrap();
+    for mutation in &emitted.artifact_mutations {
+        let outcome = protocol::ColdMutation::diff(mutation, &edited);
+        edited = protocol::apply_diff_cold(outcome.diff(), &edited).unwrap();
+    }
     let bytes = XlsxTransitionalEditor::encode_natural_file(&edited).unwrap();
     let reopened = XlsxTransitionalEditor::decode_natural_file(&bytes).unwrap();
-    assert_eq!(reopened.project_workbook().unwrap().sheets[0].cells[0].value, XlsxCellValue::Formula { expr: "1+2".into(), cached: None });
+    assert_eq!(reopened.project_workbook().unwrap().sheets[0].cells[0].value, XlsxCellValue::Formula { expr: "1+2".into(), cached: Some(Box::new(XlsxCellValue::Number(3.0))) });
 }
 
 fn command_revision(command: &XlsxTransitionalEditorCommand) -> String {

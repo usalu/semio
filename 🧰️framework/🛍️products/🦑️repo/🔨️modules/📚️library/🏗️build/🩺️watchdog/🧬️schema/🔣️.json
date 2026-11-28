@@ -1,0 +1,570 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:watchdog:v1",
+ "title": "Stuck-operation watchdog",
+ "description": "EN: The closed records of the operation watchdog: every long operation declares its stages with a time budget and registers the stage it is in; the watchdog names any operation that stays in one stage beyond its budget (stuck without sign of life, slow with progress, orphaned without its process). DE: Die geschlossenen Records des Operations-Wächters: jede lange Operation deklariert ihre Stufen mit Zeitbudget und meldet die Stufe, in der sie steht; der Wächter benennt jede Operation, die über ihr Budget in einer Stufe bleibt (festgesteckt ohne Lebenszeichen, langsam mit Fortschritt, verwaist ohne Prozess).",
+ "definitions": {
+  "Count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "Id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9._:-]{1,96}$"
+  },
+  "Text": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "en",
+    "de"
+   ],
+   "properties": {
+    "en": {
+     "type": "string",
+     "minLength": 1
+    },
+    "de": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "Stage": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "budgetMilliseconds"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "budgetMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "Language": {
+   "enum": [
+    "en",
+    "de"
+   ]
+  },
+  "State": {
+   "enum": [
+    "slow",
+    "stuck",
+    "orphaned"
+   ]
+  },
+  "Outcome": {
+   "enum": [
+    "ok",
+    "failed",
+    "cancelled"
+   ]
+  },
+  "Entered": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "enteredAtMilliseconds",
+    "budgetMilliseconds",
+    "declared"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "enteredAtMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "budgetMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "declared": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Left": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "enteredAtMilliseconds",
+    "leftAtMilliseconds"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "enteredAtMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "leftAtMilliseconds": {
+     "$ref": "#/definitions/Count"
+    }
+   }
+  },
+  "Operation": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "id",
+    "kind",
+    "agent",
+    "pid",
+    "startedAtMilliseconds",
+    "declared",
+    "stage",
+    "beatAtMilliseconds",
+    "progress",
+    "history",
+    "endedAtMilliseconds",
+    "outcome"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "kind": {
+     "$ref": "#/definitions/Id"
+    },
+    "agent": {
+     "$ref": "#/definitions/Id"
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "startedAtMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "declared": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/definitions/Stage"
+     }
+    },
+    "stage": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/Entered"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "beatAtMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "progress": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "done",
+        "total"
+       ],
+       "properties": {
+        "done": {
+         "$ref": "#/definitions/Count"
+        },
+        "total": {
+         "anyOf": [
+          {
+           "$ref": "#/definitions/Count"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "history": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/definitions/Left"
+     }
+    },
+    "endedAtMilliseconds": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/Count"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "outcome": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/Outcome"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "Finding": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "operation",
+    "kind",
+    "agent",
+    "pid",
+    "stage",
+    "state",
+    "inStageMilliseconds",
+    "budgetMilliseconds",
+    "overMilliseconds",
+    "quietMilliseconds",
+    "declared",
+    "message"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "operation": {
+     "$ref": "#/definitions/Id"
+    },
+    "kind": {
+     "$ref": "#/definitions/Id"
+    },
+    "agent": {
+     "$ref": "#/definitions/Id"
+    },
+    "pid": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "stage": {
+     "$ref": "#/definitions/Id"
+    },
+    "state": {
+     "$ref": "#/definitions/State"
+    },
+    "inStageMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "budgetMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "overMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "quietMilliseconds": {
+     "$ref": "#/definitions/Count"
+    },
+    "declared": {
+     "type": "boolean"
+    },
+    "message": {
+     "$ref": "#/definitions/Text"
+    }
+   }
+  },
+  "FleetFinding": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "severity",
+    "subject",
+    "values",
+    "text"
+   ],
+   "properties": {
+    "id": {
+     "enum": [
+      "operation-stuck",
+      "operation-slow",
+      "operation-orphaned"
+     ]
+    },
+    "severity": {
+     "enum": [
+      "alert",
+      "warn"
+     ]
+    },
+    "subject": {
+     "type": "string"
+    },
+    "values": {
+     "type": "object",
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       }
+      ]
+     }
+    },
+    "text": {
+     "type": "string"
+    }
+   }
+  },
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "languages",
+    "environment",
+    "store",
+    "scan",
+    "fallbackBudgetMilliseconds",
+    "kinds",
+    "findings",
+    "texts"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "languages": {
+     "type": "array",
+     "minItems": 2,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/definitions/Language"
+     }
+    },
+    "environment": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "directory"
+     ],
+     "properties": {
+      "directory": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "store": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "relative",
+      "endedKeepMilliseconds",
+      "maximumRecords",
+      "maximumHistory",
+      "beatMinimumIntervalMilliseconds"
+     ],
+     "properties": {
+      "relative": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "endedKeepMilliseconds": {
+       "$ref": "#/definitions/Count"
+      },
+      "maximumRecords": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumHistory": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 32
+      },
+      "beatMinimumIntervalMilliseconds": {
+       "$ref": "#/definitions/Count"
+      }
+     }
+    },
+    "scan": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "quietMilliseconds",
+      "orphanGraceMilliseconds",
+      "intervalMilliseconds"
+     ],
+     "properties": {
+      "quietMilliseconds": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "orphanGraceMilliseconds": {
+       "$ref": "#/definitions/Count"
+      },
+      "intervalMilliseconds": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    "fallbackBudgetMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "kinds": {
+     "type": "object",
+     "minProperties": 1,
+     "propertyNames": {
+      "pattern": "^[A-Za-z0-9._:-]{1,96}$"
+     },
+     "additionalProperties": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+       "$ref": "#/definitions/Stage"
+      }
+     }
+    },
+    "findings": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "stuck",
+      "slow",
+      "orphaned"
+     ],
+     "properties": {
+      "stuck": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "severity"
+       ],
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "severity": {
+         "enum": [
+          "alert",
+          "warn"
+         ]
+        }
+       }
+      },
+      "slow": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "severity"
+       ],
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "severity": {
+         "enum": [
+          "alert",
+          "warn"
+         ]
+        }
+       }
+      },
+      "orphaned": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "severity"
+       ],
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "severity": {
+         "enum": [
+          "alert",
+          "warn"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "texts": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "stuck",
+      "slow",
+      "orphaned",
+      "undeclared",
+      "cancelled",
+      "none",
+      "unitHour",
+      "unitMinute",
+      "unitSecond"
+     ],
+     "properties": {
+      "stuck": {
+       "$ref": "#/definitions/Text"
+      },
+      "slow": {
+       "$ref": "#/definitions/Text"
+      },
+      "orphaned": {
+       "$ref": "#/definitions/Text"
+      },
+      "undeclared": {
+       "$ref": "#/definitions/Text"
+      },
+      "cancelled": {
+       "$ref": "#/definitions/Text"
+      },
+      "none": {
+       "$ref": "#/definitions/Text"
+      },
+      "unitHour": {
+       "$ref": "#/definitions/Text"
+      },
+      "unitMinute": {
+       "$ref": "#/definitions/Text"
+      },
+      "unitSecond": {
+       "$ref": "#/definitions/Text"
+      }
+     }
+    }
+   }
+  }
+ }
+}

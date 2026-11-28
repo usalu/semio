@@ -5,7 +5,9 @@ use crate::{ValueError,retained_clone::{RetainedCloneGrant,RetainedCloneProgress
 #[doc(hidden)]
 pub struct Cursor<T:RetireOwned>{owner:ControlledRetirement<T>}
 impl<T:RetireOwned> RetireOwned for std::sync::Mutex<T>{
- type RetirementCursor=Cursor<T>;fn retirement_seed(self)->Self::RetirementCursor{let original=self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner());Cursor{owner:ControlledRetirement::retain(original)}}
+ type RetirementCursor=Cursor<T>;
+ fn retirement_cold_bytes(&self)->Option<usize>{match self.try_lock(){Ok(guard)=>guard.retirement_cold_bytes(),Err(std::sync::TryLockError::Poisoned(poisoned))=>poisoned.get_ref().retirement_cold_bytes(),Err(std::sync::TryLockError::WouldBlock)=>None}}
+ fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner()).retirement_cold_release(){Ok(bytes)=>Ok(bytes),Err(_)=>unreachable!("a cold quote covers the guarded value")}}fn retirement_seed(self)->Self::RetirementCursor{let original=self.into_inner().unwrap_or_else(|poisoned|poisoned.into_inner());Cursor{owner:ControlledRetirement::retain(original)}}
  fn retirement_birth_bytes(&self)->Option<usize>{T::controlled_retirement_supported().then_some(size_of::<Cursor<T>>())}
  fn controlled_retirement_supported()->bool{crate::retirement::support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{path.supports::<T>()}
 }

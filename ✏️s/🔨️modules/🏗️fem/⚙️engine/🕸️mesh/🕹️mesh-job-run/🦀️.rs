@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// 🧹️ Most single-owner close rungs one mesh close turn runs back to back under the same grant; the turn reports the largest item count and the summed released bytes.
+const MESH_CLOSE_RUNGS_PER_TURN: usize = 4096;
+
 // #region 🧵️IncrementalMeshJob
 impl MeshJob {
     /// ⏭️ Runs one bounded unit; a finished publication payload is staged in the job, never lent from here.
@@ -532,7 +535,15 @@ impl MeshJob {
         if self.lent.is_some() || self.finished_payload.is_some() || self.publication_writer.is_some() {
             return self.close_publication(effect);
         }
-        let (complete, items, bytes) = self.retire_owner_turn(grant.maximum_release_bytes);
+        let (mut complete, mut items, mut bytes) = self.retire_owner_turn(grant.maximum_release_bytes);
+        for _ in 1..MESH_CLOSE_RUNGS_PER_TURN {
+            if complete || (items == 0 && bytes == 0) || bytes >= grant.maximum_release_bytes { break; }
+            let (next_complete, next_items, next_bytes) = self.retire_owner_turn(grant.maximum_release_bytes - bytes);
+            if next_items == 0 && next_bytes == 0 { break; }
+            complete = next_complete;
+            items = items.max(next_items);
+            bytes += next_bytes;
+        }
         let progress = RetainedCloneProgress { copied_items: items, copied_bytes: if items != 0 { demand.copy_bytes } else { 0 }, released_bytes: bytes, ..RetainedCloneProgress::default() };
         let step = if complete { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } };
         step.admit(grant, self.terminal_is_empty())

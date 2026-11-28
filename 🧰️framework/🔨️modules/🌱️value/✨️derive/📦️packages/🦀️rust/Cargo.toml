@@ -66,6 +66,10 @@ name = "variant_field_casing"
 path = "../../🧪️tests/🐫️variant-field-casing/🦀️.rs"
 
 [[test]]
+name = "grouped_enum"
+path = "../../🧪️tests/🧩️grouped-enum/🦀️.rs"
+
+[[test]]
 name = "typed_path"
 path = "../../🧪️tests/🧭️typed-path/🦀️.rs"
 
@@ -80,6 +84,10 @@ path = "../../🧪️tests/📚️owned-json/🦀️.rs"
 [[test]]
 name = "generic_retained_owner"
 path = "../../🧪️tests/🧬️generic-owner/🦀️.rs"
+
+[[test]]
+name = "cold_owner_quote"
+path = "../../🧪️tests/❄️cold-owner/🦀️.rs"
 
 [[test]]
 name = "value_admission"

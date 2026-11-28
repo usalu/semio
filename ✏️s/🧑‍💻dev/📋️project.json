@@ -17,6 +17,7 @@
     ]
   },
   "targets": {
+    "journeys-generation3d": {"executor": "repo:script", "cache": false, "outputs": [], "inputs": ["default", {"externalDependencies": ["playwright"]}], "options": {"cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript", "command": "repo ./📜️script.ts journeys ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "forwardAllArgs": true}, "metadata": {"semio": {"dashboard": {"verb": "test", "title": {"en": "Generation 3d journeys", "de": "Generierung-3d-Journeys"}, "description": {"en": "Rebuild, stage into this agent's own serve instance and run the affected generation 3d journeys in English and German.", "de": "Neu bauen, in die eigene Serve-Instanz dieses Agenten bereitstellen und die betroffenen Generierung-3d-Journeys auf Englisch und Deutsch ausführen."}}, "cache": {"version": 1, "class": "live", "reason": "drives-running-process"}}}},
     "composition-check": {
       "executor": "repo:script",
       "cache": true,

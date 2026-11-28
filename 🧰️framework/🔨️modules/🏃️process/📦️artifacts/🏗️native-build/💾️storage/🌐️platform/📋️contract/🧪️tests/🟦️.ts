@@ -7,7 +7,7 @@ import {readFileSync} from "node:fs";
 import ts from "typescript";
 import schema from "../../../🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
-import {readNativeImageMaintenanceRequestV1,requireNativeImageUnlinkedV1,requireNativeStoragePathV1} from "../🟦️.ts";
+import {nativeImageLinkedV1,readNativeImageMaintenanceRequestV1,requireNativeImageUnlinkedV1,requireNativeStoragePathV1} from "../🟦️.ts";
 import {spawnSync as shardSpawnV1} from "node:child_process";
 import {mkdirSync as shardMkdirV1,mkdtempSync as shardMkdtempV1,realpathSync as shardRealpathV1,rmSync as shardRmV1,lstatSync as shardLstatV1} from "node:fs";
 import {join as shardJoinV1} from "node:path";
@@ -91,8 +91,9 @@ test("retiring an image under a checkout is refused while the root node_modules 
   expect(()=>requireNativeImageUnlinkedV1(directory)).not.toThrow();
   const made=shardSpawnV1("ln",["-s",shardJoinV1(directory,"m","j","x","node_modules"),shardJoinV1(root,"node_modules")]);expect(made.status).toBe(0);
   expect(()=>requireNativeImageUnlinkedV1(directory)).toThrow("Live link");
+  expect(nativeImageLinkedV1(directory)).toBe(true);expect(nativeImageLinkedV1(other)).toBe(false);
   expect(()=>requireNativeImageUnlinkedV1(other)).not.toThrow();
   shardRmV1(shardJoinV1(directory,"m"),{recursive:true});
-  expect(()=>requireNativeImageUnlinkedV1(directory)).not.toThrow();
+  expect(()=>requireNativeImageUnlinkedV1(directory)).not.toThrow();expect(nativeImageLinkedV1(directory)).toBe(false);
  }finally{shardRmV1(root,{recursive:true,force:true});}
 });

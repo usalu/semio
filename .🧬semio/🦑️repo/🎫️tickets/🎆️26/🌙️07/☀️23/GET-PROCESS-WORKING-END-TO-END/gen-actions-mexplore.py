@@ -1,0 +1,8 @@
+exec(open('actions-lib.py').read())
+wait()
+step("E0 doc","await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo');return 'ok'",timeoutMs=170000)
+step("E1 select Circular Saw","await h.panel('Workshop');await h.until(()=>h.find('Circular Saw'),30000,'w');h.find('Circular Saw').click();await h.wait(1500);await h.panel('Inspection');await h.wait(1000);const c=h.find('CROSSCUT');c.click();await h.wait(1500);const ins=[...document.querySelectorAll('input,[role=combobox],[role=spinbutton]')].map(e=>(e.getAttribute('aria-label')||'?')+'='+e.value);const labs=h.labels();return h.json([ins,labs.slice(labs.indexOf('MACHINE')>=0?labs.indexOf('MACHINE'):0)].slice(0,2)).slice(0,3000)")
+step("E2 edit label","const l=document.querySelector('input[aria-label=Label]');h.setInput(l,'Circular Saw Pro');await h.wait(3000);await h.panel('Workshop');await h.wait(1500);return h.json(h.labels().slice(0,16))")
+step("E3 catalogue","await h.panel('Catalogue');await h.wait(1500);return h.json(h.labels().filter(x=>x.includes(' — ')))")
+step("E4 inspection again","await h.panel('Workshop');h.find('Circular Saw Pro').click();await h.wait(1000);await h.panel('Inspection');await h.wait(1500);const ins=[...document.querySelectorAll('input')].map(e=>(e.getAttribute('aria-label')||'?')+'='+e.value);return h.json([ins,h.labels().filter(x=>/\\d/.test(x)||x.includes('Depth')||x.includes('Kerf')||x.includes('Blade')).slice(0,20)])")
+save("process-actions-mexplore.json")

@@ -37,6 +37,15 @@
     "budgetMs": 300000,
     "typecheck": "none"
   },
+  "vitest": {
+    "id": "vitest",
+    "owner": "test-file",
+    "route": "test-file-vitest",
+    "budgetMs": 300000,
+    "projectFile": "📋️project.json",
+    "projectLocations": [".", "📦️packages/🟦️typescript"],
+    "declaration": "vitestConfigs"
+  },
   "providers": [
     {
       "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo",
@@ -60,6 +69,7 @@
     "SEMIO_REMOTE_CACHE_TOKEN",
     "SEMIO_TEST_ARTIFACT_DIR"
   ],
+  "childScrub": ["SEMIO_MACHINE_STATE_DIRECTORY"],
   "environment": {
     "BUN_RUNTIME_TRANSPILER_CACHE_PATH": "0"
   },

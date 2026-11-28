@@ -117,7 +117,7 @@ fn clash_row(windows: &TreeWindows<'_>, snapshot: &ModelSnapshot, labels: &BimLa
     };
     let builder = item(id, &text, if clash.kind == ClashKind::Hard { "alert-circle" } else { "triangle-alert" }, None, Some(&measure))?;
     let with_set = [("set", set), ("first", clash.first.as_str()), ("second", clash.second.as_str())];
-    semio_plugin::tree_window_indexed_item(windows, builder, id, false, 4, |position| match position {
+    semio_plugin::tree_window_indexed_item(windows, builder, id, true, 4, |position| match position {
         0 => action_row(format!("{id}.select"), labels.clash_select.as_str(), "mouse-pointer", "selectFindings", &[], Some(&pair)),
         1 => action_row(format!("{id}.zoom"), labels.clash_zoom.as_str(), "zoom-in", "viewClash", &[("first", clash.first.as_str()), ("second", clash.second.as_str()), ("mode", "zoom")], None),
         2 => action_row(format!("{id}.isolate"), labels.clash_isolate.as_str(), "eye", "viewClash", &[("first", clash.first.as_str()), ("second", clash.second.as_str()), ("mode", "isolate")], None),
@@ -280,7 +280,7 @@ pub fn render_issues(snapshot: &ModelSnapshot, labels: &BimLabels, windows: &Tre
             continue;
         }
         let heading = format!("{} ({})", status_label(labels, status), ids.len());
-        builder = builder.window_section(windows, &format!("{ISSUES_ROOT}.{status:?}"), Some(ui_label(&heading)?), matches!(status, IssueStatus::Open | IssueStatus::InProgress), &ids, |id| issue_row(windows, snapshot, labels, id, &snapshot.issues[id]))?;
+        builder = builder.window_section(windows, &format!("{ISSUES_ROOT}.{status:?}"), Some(ui_label(&heading)?), matches!(status, IssueStatus::Open | IssueStatus::InProgress) || ids.len() <= OPEN_LIMIT, &ids, |id| issue_row(windows, snapshot, labels, id, &snapshot.issues[id]))?;
     }
     builder.build()
 }

@@ -11,7 +11,7 @@ import{tryClaimV1}from"../../../../🔒️lock/🟦️.ts";
 import{laneMessageV1}from"../../../../🚪️launch/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
 import{crateKeyV1,enterLaneV1,lanePathsV1,readLanePeaksV1,recordLanePeakV1,recordLaneSizeV1,removeLaneV1}from"../../../🟦️.ts";
-import{ensureLaneImageV1,laneFullVerdictV1,laneIdleSlackBytesV1,laneImageDirectoryV1,laneImagePathV1,laneMeasuredNeedBytesV1,laneSizesV1,repairLaneImagesV1,repairRefusingShardsV1,requireShardsWritableV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1}from"../🟦️.ts";
+import{ensureLaneImageV1,laneFullVerdictV1,laneIdleSlackBytesV1,laneImageDirectoryV1,laneImagePathV1,laneMeasuredNeedBytesV1,laneSizesV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,repairRefusingShardsV1,requireShardsWritableV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1}from"../🟦️.ts";
 
 const GiB=1073741824,scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,hostFreeReservePercent:66,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GiB}]};
@@ -111,6 +111,22 @@ test("the image of a lane that is gone is retired whole, a claimed lane and a la
  expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).keys()].sort()).toEqual(["p000002","p000003"]);
  const layout=nativeImageShardLayoutV1(w.directory,{id:"p000002",key:"p000002",path:nativeImageShardPathV1(rule,0,"p000002")});
  expect(layout.mountPoint).toBe(join(w.directory,"m","u","l","p000002"));
+});
+
+test("a shard left unmounted by a cancelled birth or a dead owner is reclaimed with its leaked directories, a mounted, claimed or reserved lane keeps its image",async()=>{
+ const w=world(100);
+ for(const id of[...UNIT_CACHE_POLICY_V1.pool.reserved,"p000001","p000002","p000003","p000004"])await ensureLaneImageV1(w.root,id,w.ports,w.fake);
+ for(const id of[...UNIT_CACHE_POLICY_V1.pool.reserved,"p000001","p000002","p000003"])w.mountedPaths.delete(join(w.directory,"m","u","l",id));
+ for(const id of["p000001","p000002","p000003","qnolog1"])mkdirSync(join(w.directory,"s",id),{recursive:true});
+ w.calls.length=0;
+ const claim=tryClaimV1(join(w.root,UNIT_CACHE_POLICY_V1.layout.locks),"lane-p000003")!;
+ try{
+  const out=await reclaimLeakedLaneImagesV1(w.root,w.ports,5_000,w.fake);
+  expect(out).toEqual({retired:["p000001","p000002"],removed:["qnolog1"]});
+ }finally{claim.release();}
+ expect(w.calls).toEqual(["retire:p000001","retire:p000002","retire:qnolog1"]);
+ expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).keys()].sort()).toEqual([...UNIT_CACHE_POLICY_V1.pool.reserved,"p000003","p000004"].sort());
+ expect(await reclaimLeakedLaneImagesV1(w.root,undefined,5_000)).toEqual({retired:[],removed:[]});
 });
 
 test("the reserved default lane is never retired as idle, its image stays while an idle ordinary lane goes",async()=>{

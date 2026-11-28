@@ -15,10 +15,30 @@
     },
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Load id",
+          "de": "Last-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
     },
     "load": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralLoad"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/StructuralLoad",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Load",
+          "de": "Last"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

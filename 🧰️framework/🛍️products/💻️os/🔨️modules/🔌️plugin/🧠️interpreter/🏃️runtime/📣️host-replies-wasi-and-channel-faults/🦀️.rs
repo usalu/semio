@@ -54,7 +54,7 @@ pub(super) fn reply_owned_host<'loan,'source>(state: &mut OwnedGuestInstance, ca
             write_owned_memory(state.actor.as_mut().ok_or_else(||PluginHostError::NativeIo(operation_authority::refusal(4)))?,owned_argument_i32(call,1)?,&result).map_err(turn_fault_host)?;Vec::new()
         }
         ("semio:framework/pure@1.0.0", "now-ms") => vec![Value::I64(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |duration| duration.as_millis() as i64))],
-        ("semio:framework/pure@1.0.0", "log") | ("semio:framework/pure@1.0.0", "trace-span") => Vec::new(),
+        ("semio:framework/pure@1.0.0", "log") | ("semio:framework/pure@1.0.0", "trace-span") | ("semio:framework/pure@1.0.0", "report-fault") => Vec::new(),
         ("$root", "[context-get-0]") => vec![Value::I32(state.context)],
         ("$root", "[context-set-0]") => {
             let [Value::I32(context)] = call.arguments.as_slice() else { return Err(PluginHostError::Plugin("invalid owned context-set argument".to_string())) };

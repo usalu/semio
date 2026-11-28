@@ -18,7 +18,8 @@ import {followCheckoutTestChunksV1,offloadCheckoutTestV1} from "../🔌️client
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import {awaitCheckoutRevisionV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
-import {createCheckoutTestChunkWriterV1,createCheckoutTestsV1} from "../👷️worker/🟦️.ts";
+import {createCheckoutTestChunkWriterV1,createCheckoutTestsV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
+import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1} from "../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 
@@ -195,10 +196,10 @@ const RESULT=(file:string,failed:boolean)=>JSON.stringify({version:1,status:fail
 const program=(file:string,body:string)=>[process.execPath,"-e",`const file=${JSON.stringify(file)};${body}`];
 const PASS_OR_FAIL=(file:string):readonly string[]=>program(file,`process.stderr.write('progress '+file+' offload='+process.env.SEMIO_TEST_FILE_OFFLOAD+' language='+process.env.SEMIO_LANGUAGE+'\\n');process.stdout.write(${JSON.stringify(RESULT(file,file.includes('fail')))});process.exit(${file.includes('fail')?1:0});`);
 
-function fixture(input:Readonly<{worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];busyFor?:number;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
+function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];busyFor?:number;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
  const memory=new Memory(),log:{properties:readonly {name:string;value:string}[];stage:string[];actions:string[];pins:(string|undefined)[];pauses:number[]}={properties:[],stage:[],actions:[],pins:[],pauses:[]},directory=temporary(),root=temporary();
  const requester=replica({origin:"g1-server",cut:async()=>cut(2,50),digest:()=>sha("file"),...input.peers===undefined?{}:{peers:async()=>input.peers!}}),worker=replica({origin:"g1-m06",cut:async()=>cut(2,60),...input.worker});
- const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),waitMilliseconds:input.wait??0,pollMilliseconds:1,sleep:async()=>{}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
+ const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),waitMilliseconds:input.wait??0,pollMilliseconds:1,sleep:async()=>{},...input.overlay?{overlay:input.overlay}:{}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
  const execute=(async(call:Parameters<typeof executeOffloadV1>[0])=>{
   const actionBytes=memory.blobs.get(call.action.hash)!,action=decodeProtobufV1(REAPI_V1.action,actionBytes) as {platform:{properties:{name:string;value:string}[]}};
   log.properties=action.platform.properties;log.actions.push(call.action.hash);
@@ -499,4 +500,60 @@ test("H44: files that are out at once never share a machine: a claimed machine i
  expect([one.kind,two.kind]).toEqual(["done","done"]);
  expect(new Set(both.log.pins).size,"two files in parallel went to two machines").toBe(2);
  expect(shared.size).toBe(0);
+});
+
+const OVERLAY_ENTRIES:readonly CheckoutTestOverlayEntryV1[]=[{path:"x/a.ts",op:"write",base:sha("old"),after:sha("new")},{path:"x/new.ts",op:"write",after:sha("n2")},{path:"x/gone.ts",op:"delete",base:sha("g")}];
+const overlayRequest=(kind:"typecheck"|"tests",entries:readonly object[]=OVERLAY_ENTRIES)=>request({overlay:{entries,gate:{kind,paths:["x/a.ts"]}}});
+
+test("a worker builds the overlay of a changeset delta only on a replica that holds every base, refuses a mismatch with a typed bilingual fault, and runs the gate in the overlay",async()=>{
+ const held:Record<string,string|undefined>={"x/a.ts":sha("old"),"x/gone.ts":sha("g")},built:string[]=[],disposed:string[]=[],signal=new AbortController().signal;
+ const port:CheckoutTestOverlayPortV1=async asked=>{built.push(asked.entries.map(row=>row.path).join(","));return{directory:"/overlay/"+asked.nonce.slice(0,4),dispose:()=>{disposed.push(asked.nonce);}};};
+ const make=(overlay:CheckoutTestOverlayPortV1|null=port)=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>held[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),...overlay?{overlay}:{}});
+ const typecheck=await make().begin(overlayRequest("typecheck"),signal,async()=>new Uint8Array());
+ expect(typecheck.kind).toBe("run");
+ if(typecheck.kind==="run"){
+  expect(typecheck.argv).toEqual(["/bin/repo","typecheck","--","x/a.ts"]);
+  expect(typecheck.cwd).toBe("/overlay/1111");
+  expect(typecheck.env).toMatchObject({SEMIO_TEST_FILE_OFFLOAD:"never",SEMIO_MACHINE_STATE_DIRECTORY:"/checkout/.cache",SEMIO_WORKSPACE_ROOT:"/overlay/1111",SEMIO_LANGUAGE:"de"});
+  const wrapped=await typecheck.finish({exitCode:1,stdout:new TextEncoder().encode("error TS2322"),stderr:new Uint8Array()});
+  expect(JSON.parse(new TextDecoder().decode(wrapped.stdout))).toEqual({version:1,origin:"g1-m06",cut:cut(2,50),result:{kind:"typecheck",exitCode:1,tail:"error TS2322"}});
+  expect(disposed,"the overlay is removed when the gate ends").toEqual(["1".repeat(32)]);
+ }
+ const tests=await make().begin(overlayRequest("tests"),signal,async()=>new Uint8Array());
+ expect(tests.kind==="run"?tests.argv:[]).toEqual(["/bin/repo","test-file","--json","--","x/a.ts"]);
+ held["x/a.ts"]=sha("drifted");
+ const drifted=await make().begin(overlayRequest("tests"),signal,async()=>new Uint8Array());
+ expect(drifted).toMatchObject({kind:"refuse",reason:"not-ready"});
+ if(drifted.kind==="refuse")expect(drifted.message).toContain("differs from the base of the changeset at: x/a.ts");
+ if(drifted.kind==="refuse")expect(drifted.message).toContain("weicht von der Basis des Änderungssatzes ab bei: x/a.ts");
+ held["x/a.ts"]=sha("old");held["x/new.ts"]=sha("exists");
+ const exists=await make().begin(overlayRequest("tests"),signal,async()=>new Uint8Array());
+ expect(exists.kind==="refuse"?exists.message:"").toContain("x/new.ts");
+ delete held["x/new.ts"];
+ expect(built).toHaveLength(2);
+ expect(await make(null).begin(overlayRequest("tests"),signal,async()=>new Uint8Array()),"a worker without the overlay port refuses the request shape").toMatchObject({kind:"fail",code:3});
+ const broken=await make(async()=>{throw Error("no clone");}).begin(overlayRequest("tests"),signal,async()=>new Uint8Array());
+ expect(broken.kind==="refuse"?broken.message:"").toContain("cannot build the overlay");
+});
+
+test("the overlay request satisfies its closed schema under both validators and both reject the same mutations",()=>{
+ const base=JSON.parse(new TextDecoder().decode(overlayRequest("typecheck")));
+ expect(checkoutTestProblemV1("Request",base)).toBeUndefined();
+ expect(validator("Request")(base)).toBe(true);
+ const mutations:Record<string,(value:any)=>void>={extraOverlay:value=>{value.overlay.extra=1;},badOp:value=>{value.overlay.entries[0].op="move";},badDigest:value=>{value.overlay.entries[0].after="zz";},noEntries:value=>{value.overlay.entries=[];},noPaths:value=>{value.overlay.gate.paths=[];},badKind:value=>{value.overlay.gate.kind="rust";},extraEntry:value=>{value.overlay.entries[0].mode=1;}};
+ for(const [name,mutate] of Object.entries(mutations)){const copy=JSON.parse(JSON.stringify(base));mutate(copy);expect(checkoutTestProblemV1("Request",copy),name).not.toBeUndefined();expect(validator("Request")(copy),name).toBe(false);}
+});
+
+test("a gate of a changeset goes through the scheduler: the delta travels as input files named by digest, the worker checks its bases and builds the overlay, and the typecheck exit status and tail come back with the worker's origin",async()=>{
+ const reads:string[]=[],overlay=temporary(),bytes=new Map([[sha("new"),new TextEncoder().encode("new")],[sha("n2"),new TextEncoder().encode("n2")]]);
+ const port:CheckoutTestOverlayPortV1=async asked=>{for(const row of asked.entries)if(row.after!==undefined)reads.push(row.path+"="+new TextDecoder().decode(await asked.read(row.after)));return{directory:overlay,dispose:()=>{reads.push("disposed");}};};
+ const {ask}=fixture({overlay:port,worker:{digest:file=>({"x/a.ts":sha("old"),"x/gone.ts":sha("g")} as Record<string,string|undefined>)[file]},argv:(_,file)=>program(file,"process.stdout.write('x/a.ts(1,1): error TS2322\\n');process.exit(1);")});
+ const value={entries:OVERLAY_ENTRIES,gate:{kind:"typecheck" as const,paths:["x/a.ts"]}};
+ const done=await ask("x/a.ts",{overlay:{value,bytes}});
+ expect(done.kind).toBe("done");
+ if(done.kind==="done"){expect(done.origin).toBe("g1-m06");expect(done.exitCode).toBe(1);expect(done.result).toMatchObject({kind:"typecheck",exitCode:1,tail:expect.stringContaining("TS2322")});}
+ expect(reads).toEqual(["x/a.ts=new","x/new.ts=n2","disposed"]);
+ const drift=fixture({overlay:port,worker:{digest:()=>sha("other")}}),refused=await drift.ask("x/a.ts",{overlay:{value,bytes}});
+ expect(refused.kind,"a replica that differs from the base is refused, the gate then runs here").toBe("local");
+ expect(checkoutTestOverlayInputV1(sha("new"))).toBe("checkout-test/overlay/"+sha("new"));
 });

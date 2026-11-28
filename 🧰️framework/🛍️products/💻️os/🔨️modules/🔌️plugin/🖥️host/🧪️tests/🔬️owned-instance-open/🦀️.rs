@@ -296,3 +296,52 @@ fn neutral_component_inventory_is_portable_and_names_both_independent_runtime_or
     assert_eq!(law["runtimeOracles"],serde_json::json!(["owned","wasmtime"]));
     assert_eq!(law["wireVectors"].as_array().unwrap().len(),3);
 }
+
+//#region ⏱️FirstOpenSpeed
+fn first_open_variable(name: &str) -> String {
+    std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set: this probe is started by `repo bench run` with the scenario of the first-open objectives"))
+}
+
+fn first_open_budget(fuel: u64) -> Budget {
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 4_194_304, maximum_copy_bytes: 536_870_912, maximum_capacity_bytes: 536_870_912, maximum_release_bytes: 536_870_912, maximum_depth: 4_096 };
+    Budget::original(grant, fuel, semio_framework_job::default_now_us().unwrap_or(0), 600_000, 64, 1 << 20, 64)
+}
+
+/// ⏱️ Opens one real shipped plugin actor on the owned interpreter and prints the guest fuel it spent and the wall time it took as one `FIRST-OPEN` JSON line; `repo bench run` reads that line.
+/// @see `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🔓️open`
+#[semio_framework_async_macros::async_test]
+#[ignore = "started by `repo bench run`: it builds a shipped plugin component and runs a bounded cold open"]
+async fn first_open_speed_probe_of_a_real_plugin() {
+    let manifest = first_open_variable("SEMIO_FIRST_OPEN_MANIFEST");
+    let dist = first_open_variable("SEMIO_FIRST_OPEN_DIST");
+    let app = first_open_variable("SEMIO_FIRST_OPEN_APP");
+    let cap: u64 = first_open_variable("SEMIO_FIRST_OPEN_FUEL_CAP").parse().expect("fuel cap");
+    let quantum: u64 = first_open_variable("SEMIO_FIRST_OPEN_QUANTUM").parse().expect("fuel quantum");
+    let mut original_observer=|_:semio_framework_value::native_encoding::NativeEncodeProgress|true;
+    let mut original_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();
+    let mut identity=semio_plugin_host_operation::test_native_authority::original(&mut original_observer,&mut original_recipient);
+    let path = semio_framework_test_fixtures::wasm_component!(manifest, dist);
+    let bytes = std::fs::read(&path).expect("read plugin component");
+    let runtime = OwnedRuntime::new(semio_framework_job::default_now_us);
+    let compiled = runtime.compile(&package_ref("semio:first-open", &bytes), &bytes).await.expect("compile plugin component");
+    let mut instance = runtime.instantiate(&compiled, RuntimeActorId(3), &[], &first_open_budget(quantum)).await.expect("instantiate plugin actor");
+    let (mut spent, mut turns, mut settled, mut open) = (0u64, 0u64, false, Some(instance_open_event(&app, Vec::new())));
+    let began = std::time::Instant::now();
+    while spent < cap && !settled {
+        let outcome = match open.take() {
+            Some(event) => runtime.execute_turn(&mut instance, &mut [event], first_open_budget(quantum), &mut identity).await,
+            None => runtime.execute_turn(&mut instance, &mut [], first_open_budget(quantum), &mut identity).await,
+        };
+        turns += 1;
+        match outcome {
+            Ok(result) => { spent += result.fuel_used; settled = true; }
+            Err(TurnFault::FuelExhausted) => spent += quantum,
+            Err(other) => panic!("the first open of {app} failed after {turns} turns and {spent} fuel: {other:?}"),
+        }
+        eprintln!("FIRST-OPEN-PROGRESS {}", serde_json::json!({"turns": turns, "fuel": spent, "wallMs": began.elapsed().as_secs_f64() * 1000.0}));
+    }
+    let wall_ms = began.elapsed().as_secs_f64() * 1000.0;
+    println!("FIRST-OPEN {}", serde_json::json!({"fuel": spent, "wallMs": wall_ms, "turns": turns, "settled": settled, "fuelPerSecond": spent as f64 / (wall_ms / 1000.0)}));
+    semio_plugin_host_operation::test_native_authority::close(&mut identity);
+}
+//#endregion ⏱️FirstOpenSpeed

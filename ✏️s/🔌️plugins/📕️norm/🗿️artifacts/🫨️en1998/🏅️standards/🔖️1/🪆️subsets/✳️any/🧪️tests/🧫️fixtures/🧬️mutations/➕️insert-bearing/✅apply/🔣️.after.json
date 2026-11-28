@@ -375,7 +375,25 @@
   "soilLayers": [],
   "diaphragms": [],
   "accelerograms": [],
-  "piers": [],
+  "piers": [
+    {
+      "id": "pier-2",
+      "bridgeId": "br-1",
+      "xM": 40.0,
+      "heightM": 8.0,
+      "sectionBM": 2.0,
+      "sectionHM": 1.5,
+      "modulusMpa": 33000.0,
+      "momentRdNm": 18000000.0,
+      "shearRdN": 2400000.0,
+      "reinforcementRatio": 0.008,
+      "coverM": 0.08,
+      "concreteFckMpa": 30.0,
+      "steelFykMpa": 500.0,
+      "axialLoadN": 8000000.0,
+      "stiffnessBasis": "computed"
+    }
+  ],
   "bearings": [
     {
       "id": "bear-1",

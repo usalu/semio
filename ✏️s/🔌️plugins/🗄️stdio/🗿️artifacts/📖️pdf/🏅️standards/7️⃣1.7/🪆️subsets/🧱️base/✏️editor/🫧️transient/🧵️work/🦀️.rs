@@ -239,7 +239,7 @@ where
     view_work::<E>(tool_id, bounded_native_edit_work::<E>)
 }
 /// 🔌️ The page window painter an editor's main window supplies: snapshot, selected object, view, viewport, highlights.
-pub type MainRender = fn(&PdfSnapshot, Option<&str>, &ViewState, (f64, f64), Vec<OverlayLayer>, Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode>;
+pub type MainRender = fn(&PdfSnapshot, &[String], &ViewState, (f64, f64), Vec<OverlayLayer>, Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode>;
 
 /// 🖼️ Renders the bodies every PDF editor shares (page window through the view, thumbnails, text layer, inspector); `None` for any other body.
 pub fn render_page_body(body_key: &str, doc: &ArtifactView<'_, PdfSnapshot>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, locale: Locale, main: MainRender) -> Option<UiAssemblyResult<ComponentTree>> {
@@ -255,7 +255,7 @@ pub fn render_page_body_of(body_key: &str, snapshot: &PdfSnapshot, revision: &dy
 /// 👥️ [`render_page_body_of`] with the collaborators supplied by `samples` from the interaction view; editors that receive typed presence pass [`typed_samples`] here.
 #[allow(clippy::too_many_arguments)]
 pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, locale: Locale, main: MainRender, samples: &dyn Fn(&semio_plugin::app::InteractionView<'_>) -> Vec<PeerSample>) -> Option<UiAssemblyResult<ComponentTree>> {
-    let selected = interaction.and_then(|interaction| interaction.selection(page::OBJECT_DOMAIN).ids.first().map(String::as_str));
+    let selected = interaction.map_or(&[][..], |interaction| interaction.selection(page::OBJECT_DOMAIN).ids.as_slice());
     let peers = || interaction.map_or_else(PeerBoard::default, |interaction| PeerBoard::of_samples(samples(interaction)));
     let built = match body_key {
         page::BODY_KEY => {
@@ -270,7 +270,7 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: 
             page::render_thumbnail_strip_marked(snapshot, controller, page::OBJECT_DOMAIN, locale, &|page| overlay.on_page(page as u32).iter().map(|mark| mark.caption(locale)).collect())
         }
         page::TEXT_LAYER_BODY_KEY => page::render_text_layer(snapshot, controller, locale),
-        page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, selected, controller, revision, locale)),
+        page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, selected.first().map(String::as_str), controller, revision, locale)),
         _ => return None,
     };
     Some(built.map(built_to_component_tree))

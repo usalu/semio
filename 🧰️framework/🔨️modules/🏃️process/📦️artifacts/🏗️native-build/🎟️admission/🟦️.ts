@@ -105,10 +105,10 @@ export type UnitEdgeV1 = Readonly<{ artifacts: readonly string[]; edge: "rmeta" 
 export type UnitRecordV1 = Readonly<{ key: string; pass: string; profile: string; target: string; crate: string; package: string; version: string; crateTypes: readonly string[]; primary: boolean; artifact: string; dependencies: readonly UnitEdgeV1[]; buildScriptOutDir: string | null; lines?: number; predictedBytes: number; requestMs: number; admittedMs: number; startMs: number; endMs: number; rmetaMs: number | null; peakRssBytes: number; userMs: number; sysMs: number; exit: number; cache?: Readonly<{ key: string; recorded: boolean }> | null; localInputKey?: string }>;
 
 /** 🧳️ A unit waiting for admission, as the ordering and decision laws see it. */
-export type AdmissionWaiterV1 = Readonly<{ predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; serial?: boolean }>;
+export type AdmissionWaiterV1 = Readonly<{ predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; serial?: boolean; heavy?: boolean }>;
 
 /** 🏃️ A running unit, as the decision law sees it. */
-export type AdmissionRunningV1 = Readonly<{ predictedBytes: number; expectedEndMs: number | null }>;
+export type AdmissionRunningV1 = Readonly<{ predictedBytes: number; expectedEndMs: number | null; heavy?: boolean }>;
 
 /** 🧮️ The machine state one admission decision is taken in. */
 export type AdmissionStateV1 = Readonly<{ budgetBytes: number; parentMemoryAllowanceBytes?: number; frozen: boolean; nowMs: number; running: readonly AdmissionRunningV1[] }>;
@@ -126,6 +126,21 @@ const buildScriptCrateV1 = "build_script_build";
 export function unitKeyV1(request: Pick<AdmitRequestV1, "package" | "crate" | "target" | "crateTypes"> & Partial<Pick<AdmitRequestV1, "version">>, profile: string): string {
   const owner = request.crate === buildScriptCrateV1 && request.version ? `${request.package}#${request.version}` : request.package;
   return `${owner}@${request.crate}|${request.target}|${profile}|${[...request.crateTypes].sort().join(",")}`;
+}
+
+/** 🏷️ The profile segment of a unit key (`unitKeyV1`) for a unit compiled under the Cargo profile `profile` with link-time optimization `lto`. Thin LTO is the reference of every profile row, so its keys stay the plain profile name and earlier ledgers stay valid; any other setting (the lean component row links without LTO) gets its own segment, because the peak of a final depends on it: a lean final must not inherit the peak a thin-LTO link of the same crate recorded, and the reverse. */
+export function unitHistoryProfileV1(profile: string, lto: string): string {
+  return lto === "thin" ? profile : `${profile}+lto-${lto}`;
+}
+
+/** 🔎️ The link-time optimization setting a history profile segment names (`unitHistoryProfileV1`), `undefined` for the reference setting. */
+export function historyProfileLtoV1(profile: string): string | undefined {
+  return /\+lto-([a-z]+)$/u.exec(profile)?.[1];
+}
+
+/** 🔎️ The link-time optimization setting a unit key names (`unitHistoryProfileV1`), `undefined` for the reference setting. */
+export function unitKeyLtoV1(key: string): string | undefined {
+  return historyProfileLtoV1(key.split("|")[2] ?? "");
 }
 
 /** 🏷️ The artifact identity a unit produces: its output directory and file stem (`<crate><extra-filename>`). */
@@ -157,12 +172,12 @@ export function componentFinalPeaksV1(history: ReadonlyMap<string, readonly Unit
   return [...history].filter(([key]) => componentFinalKeyV1(key, profile)).flatMap(([, rows]) => rows.map((row) => row.peakRssBytes));
 }
 
-/** 🧾️ The largest recorded peak of every crate that has a component final (a non-host `cdylib`) in the history, in megabytes, keyed by the crate name `rustc` uses: the evidence that sizes a final for the fleet. */
-export function componentFinalCratePeaksV1(history: ReadonlyMap<string, readonly UnitObservationV1[]>): Map<string, number> {
+/** 🧾️ The largest recorded peak of every crate that has a component final (a non-host `cdylib`) in the history, in megabytes, keyed by the crate name `rustc` uses: the evidence that sizes a final for the fleet. A row counts only for the profile segment its crate is compiled with now (`profileOf`, `unitHistoryProfileV1`), so the peak of a thin-LTO link never seeds a lean final nor the reverse; a crate `profileOf` does not know has no evidence. */
+export function componentFinalCratePeaksV1(history: ReadonlyMap<string, readonly UnitObservationV1[]>, profileOf: (crate: string) => string | undefined): Map<string, number> {
   const crates = new Map<string, number>();
   for (const [key, rows] of history) {
-    const [identity = "", target = "host", , types = ""] = key.split("|"), crate = identity.slice(identity.indexOf("@") + 1);
-    if (target === "host" || !types.split(",").includes("cdylib") || !crate || !rows.length) continue;
+    const [identity = "", target = "host", profile = "", types = ""] = key.split("|"), crate = identity.slice(identity.indexOf("@") + 1);
+    if (target === "host" || !types.split(",").includes("cdylib") || !crate || !rows.length || profileOf(crate) !== profile) continue;
     crates.set(crate, Math.max(crates.get(crate) ?? 0, Math.ceil(Math.max(...rows.map((row) => row.peakRssBytes)) / 1048576)));
   }
   return crates;
@@ -176,6 +191,19 @@ export function freshUnitObservationsV1<T extends Pick<UnitObservationV1, "key" 
     const latest = rows.reduce((left, right) => right.atMs >= left.atMs ? right : left);
     return forecastHistoryV1(rows as unknown as UnitObservationV1[], latest.lines!) as unknown as T[];
   });
+}
+
+/** 🕐️ The latest recorded peak of every unit: per crate, target and crate types only the row with the largest `atMs` counts, whatever its profile segment or source hash (`<package>@<crate>|<target>|<profile>|<types>[|<hash>]`), because an older profile or an earlier source measured a unit that no longer exists. The key of a row is returned without its hash so that the ceiling verdict reads it.
+ * @see ./🧪️tests/🧢️unit-ceiling/🟦️.ts */
+export function latestUnitObservationsV1<T extends Pick<UnitObservationV1, "key" | "atMs">>(observations: readonly T[]): T[] {
+  const latest = new Map<string, T>();
+  for (const row of observations) {
+    const [identity = "", target = "", profile, types, ...rest] = row.key.split("|"), crate = identity.slice(identity.indexOf("@") + 1);
+    if (!identity.includes("@") || !crate || !target || profile === undefined || types === undefined || rest.length > 1) continue;
+    const unit = `${crate}|${target}|${types}`, before = latest.get(unit);
+    if (!before || row.atMs >= before.atMs) latest.set(unit, { ...row, key: [identity, target, profile, types].join("|") });
+  }
+  return [...latest.values()];
 }
 
 /** 🗜️ The peak a completed unit is recorded with: the larger of its peak resident bytes and its largest charged sample (`phys_footprint` on macOS). Under memory pressure the OS compresses and swaps a compiler's pages, so resident stays far below what the process is charged with and killed for: the cad component final of 2026-11-24 peaked at 2198 MB resident and 8036 MB charged.
@@ -228,15 +256,15 @@ export function coldBudgetWarningV1(policy: CompileBudgetPolicyV1, key: string, 
   return (["en", "de"] as const).map((language) => { const text = schema.definitions.Messages.const[language].unitCeiling; return fillMessageV1(text.cold, { key, peak, kind: text.kinds[unitBudgetKindV1(key)], budget, class: policy.workerClass }); }).join(" / ");
 }
 
-/** 🔮️ Predicted peak resident bytes of a unit: `max(headroom × p95(last window peaks), floor)`; without history the cold-start model. A component final (`component` = recorded peaks of its kind) without history is predicted from that evidence, `max(headroom × quantile(peaks, componentColdQuantile), floor)`, or the `componentFinalBytes` bound while fewer than `componentColdMinimumRows` were recorded. */
-export function predictPeakBytesV1(peaks: readonly number[], cold: Readonly<{ kloc: number; component: readonly number[] | null; external?: boolean; budgetBytes?: number }>): number {
+/** 🔮️ Predicted peak resident bytes of a unit: `max(headroom × p95(last window peaks), floor)`; without history the cold-start model. A component final (`component` = recorded peaks of its kind) without history is predicted from that evidence, `max(headroom × quantile(peaks, componentColdQuantile), floor)`, or, while fewer than `componentColdMinimumRows` were recorded, the `componentFinalBytes` bound (`componentLeanFinalBytes` for a final linked without LTO, `lean`). */
+export function predictPeakBytesV1(peaks: readonly number[], cold: Readonly<{ kloc: number; component: readonly number[] | null; external?: boolean; budgetBytes?: number; lean?: boolean }>): number {
   const policy = ADMISSION_POLICY_V1;
   if (peaks.length) return Math.max(Math.ceil(policy.headroom * quantileR7V1(peaks.slice(-policy.window), policy.quantile)), policy.floorBytes);
   if (cold.component === null) {
     if (cold.external) return Math.max(Math.min(Math.ceil(policy.coldExternalBaseBytes + policy.coldExternalBytesPerKloc * cold.kloc), cold.budgetBytes ?? Infinity), policy.floorBytes);
     return Math.max(Math.ceil(policy.coldBaseBytes + policy.coldBytesPerKloc * cold.kloc), policy.floorBytes);
   }
-  return cold.component.length < policy.componentColdMinimumRows ? policy.componentFinalBytes : Math.max(Math.ceil(policy.headroom * quantileR7V1(cold.component, policy.componentColdQuantile)), policy.floorBytes);
+  return cold.component.length < policy.componentColdMinimumRows ? cold.lean ? policy.componentLeanFinalBytes : policy.componentFinalBytes : Math.max(Math.ceil(policy.headroom * quantileR7V1(cold.component, policy.componentColdQuantile)), policy.floorBytes);
 }
 
 /** 📦️ Whether a crate source lies outside the workspace (a registry, git checkout or vendor directory): its cold estimate follows the external class, since third-party crates peak far below the per-line growth the workspace's generic-heavy crates need (measured: `syn` 51 kloc 398 MB).
@@ -301,15 +329,17 @@ export function admissionOrderV1<T extends AdmissionWaiterV1>(waiters: readonly 
 /** 🚦️ Which ordered waiters start now. A waiter starts while the predicted total fits the budget; the first waiter that does not fit holds a
  * reservation (EASY backfilling): later waiters only start if they fit and either end before the reservation's shadow time or fit in the memory
  * left beside it. With nothing running one waiter can exceed the machine's soft share within the hard parent allowance. A frozen broker starts nothing
- * while anything runs. Returns indices into `ordered`. */
+ * while anything runs. A heavy waiter (a unit on the carving list) never starts beside another heavy unit, whatever the predicted totals say: the host also carries load the broker cannot see. Returns indices into `ordered`. */
 export function admitWaitersV1(state: AdmissionStateV1, ordered: readonly AdmissionWaiterV1[]): number[] {
   const admitted: number[] = [];
   const releases = state.running.map((row) => ({ bytes: row.predictedBytes, endMs: row.expectedEndMs ?? Infinity }));
   const parentAllowance=state.parentMemoryAllowanceBytes??Infinity;
   let available = Math.min(state.budgetBytes,parentAllowance) - releases.reduce((sum, row) => sum + row.bytes, 0), running = releases.length;
-  let shadow: { atMs: number; extraBytes: number } | null = null;
+  let shadow: { atMs: number; extraBytes: number } | null = null, heavy = state.running.some((row) => row.heavy === true);
   for (let index = 0; index < ordered.length; index++) {
     const waiter = ordered[index]!, endMs = waiter.expectedWallMs === null ? Infinity : state.nowMs + waiter.expectedWallMs;
+    if (waiter.heavy === true && heavy) continue;
+    if (waiter.heavy === true) heavy = true;
     if (waiter.serial === true && running === 0) { admitted.push(index); running++; available -= waiter.predictedBytes; releases.push({ bytes: waiter.predictedBytes, endMs }); continue; }
     if (waiter.predictedBytes > parentAllowance) continue;
     if (running === 0) { admitted.push(index); running++; available -= waiter.predictedBytes; releases.push({ bytes: waiter.predictedBytes, endMs }); continue; }
@@ -583,7 +613,7 @@ export interface AdmissionBrokerV1 {
   close(): Promise<void>;
 }
 
-type Entry = { serial?: boolean; grown?: Readonly<{ extraBytes: number; release: () => void }>; request: AdmitRequestV1; key: string; lines: number; profile: string; predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; requestMs: number; admittedMs: number; rssBytes: number; chargedBytes: number; peakChargedBytes: number; cancelled: boolean; heldLoggedMs: number; socket: Socket; forced?: boolean; pingedMs?: number; seenMs?: number };
+type Entry = { serial?: boolean; heavy?: boolean; grown?: Readonly<{ extraBytes: number; release: () => void }>; request: AdmitRequestV1; key: string; lines: number; profile: string; predictedBytes: number; expectedWallMs: number | null; remainingMs: number; arrival: number; requestMs: number; admittedMs: number; rssBytes: number; chargedBytes: number; peakChargedBytes: number; cancelled: boolean; heldLoggedMs: number; socket: Socket; forced?: boolean; pingedMs?: number; seenMs?: number };
 type AdmissionCancellationV1 = Readonly<{ command: string; megabytes: number; reason?: string; buildScriptOutput?: string }>;
 
 /** ▶️ Starts the admission broker: wrappers connect, ask for admission, stream resident memory and report completion.
@@ -601,12 +631,13 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
   let poll: ReturnType<typeof setTimeout> | undefined, closed = false;
   void loadWardenV1().then((module) => { try { module?.ensureHostWardenV1(); } catch { return; } });
   let frozen = false, swapOutBytesPerSecond: number | null = null, arrivals = 0, lastActivityMs = now();
+  const heavyUnit = (key: string): boolean => { const parts = unitKeyPartsV1(key); return parts !== undefined && carvingOfUnitV1(ADMISSION_POLICY_V1.unitCeiling, parts) !== undefined; };
   const nonCompiler = (): number => Math.max(0, ...nonRustc.map((row) => row.bytes));
   const parentBudget = ():number|undefined => parentAllowance===undefined?undefined:Math.max(0,parentAllowance-nonCompiler());
   const budget = (): number => Math.max(0,Math.min(physicalBytes-reserve,parentAllowance??Infinity)-nonCompiler());
   const verdict = (socket: Socket, admitted: boolean): void => { if (!socket.destroyed) socket.write(`{"v":1,"op":"verdict","admitted":${admitted}}\n`); };
   const charged = (): number => [...running].reduce((sum, entry) => sum + entry.chargedBytes, 0);
-  const stateNow = (isFrozen: boolean): AdmissionStateV1 => ({ budgetBytes: budget(), parentMemoryAllowanceBytes:parentBudget(), frozen: isFrozen, nowMs: now(), running: [...running].map((entry) => ({ predictedBytes: Math.max(entry.predictedBytes, entry.chargedBytes), expectedEndMs: entry.expectedWallMs === null ? null : entry.admittedMs + entry.expectedWallMs })) });
+  const stateNow = (isFrozen: boolean): AdmissionStateV1 => ({ budgetBytes: budget(), parentMemoryAllowanceBytes:parentBudget(), frozen: isFrozen, nowMs: now(), running: [...running].map((entry) => ({ predictedBytes: Math.max(entry.predictedBytes, entry.chargedBytes), expectedEndMs: entry.expectedWallMs === null ? null : entry.admittedMs + entry.expectedWallMs, ...entry.heavy ? { heavy: true } : {} })) });
   const schedule = (): void => {
     frozen = admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond });
     const ordered = admissionOrderV1(waiting), state = stateNow(frozen);
@@ -747,7 +778,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
     if (componentFinal && !componentPeaks.has(pass.profile)) componentPeaks.set(pass.profile, componentFinalPeaksV1(options.history, pass.profile));
     const sibling = history.length || componentFinal ? [] : admissionSiblingHistoryV1(key, lines, options.history, options.localHistory, externalSourceV1(request.source));
     const cold = !history.length && !sibling.length && !componentFinal;
-    const predicted = predictPeakBytesV1((history.length ? history : sibling).map((row) => row.peakRssBytes), { kloc: cold ? kloc : 0, component: componentFinal ? componentPeaks.get(pass.profile)! : null, external: externalSourceV1(request.source), budgetBytes: cold ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : undefined });
+    const predicted = predictPeakBytesV1((history.length ? history : sibling).map((row) => row.peakRssBytes), { kloc: cold ? kloc : 0, component: componentFinal ? componentPeaks.get(pass.profile)! : null, lean: unitKeyLtoV1(key) !== undefined, external: externalSourceV1(request.source), budgetBytes: cold ? unitBudgetMegabytesV1(ADMISSION_POLICY_V1.unitCeiling, key) * 1048576 : undefined });
     const coldWarning = history.length || sibling.length || componentFinal || coldWarned.has(key) ? null : coldBudgetWarningV1(ADMISSION_POLICY_V1.unitCeiling, key, predicted);
     if (coldWarning) { coldWarned.add(key); options.log?.(`[native-build] ${coldWarning}`); }
     progress.stage = "warden";
@@ -849,7 +880,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
           let wait = true;
           if(pass.placement!=="fleet-only"){
             const { history, predictedBytes } = await estimate(request, pass);
-            wait = admissionWouldWaitV1(stateNow(admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond })), waiting, { predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals });
+            wait = admissionWouldWaitV1(stateNow(admissionFrozenV1(frozen, { actualBytes: charged(), budgetBytes: budget(), swapOutBytesPerSecond })), waiting, { predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals, heavy: heavyUnit(unitKeyV1(request, pass.profile)) });
           }
           if (!socket.destroyed) socket.end(`{"v":1,"op":"headroom","wait":${wait}${pass.placement==="fleet-only"?",\"fleetOnly\":true":""}}\n`);
           finished = true;
@@ -896,7 +927,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
             if (!socket.destroyed) socket.end(JSON.stringify(wire)+"\n");
             return;
           }
-          entry = { ...serial ? { serial } : {}, grown, request, key, lines, profile: pass.profile, predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals++, requestMs: now(), admittedMs: 0, rssBytes: 0, chargedBytes: 0, peakChargedBytes: 0, cancelled, heldLoggedMs: -Infinity, socket };
+          entry = { ...serial ? { serial } : {}, ...heavyUnit(key) ? { heavy: true } : {}, grown, request, key, lines, profile: pass.profile, predictedBytes, expectedWallMs: expectedWallMsV1(history), remainingMs: history.at(-1)?.remainingMs ?? 0, arrival: arrivals++, requestMs: now(), admittedMs: 0, rssBytes: 0, chargedBytes: 0, peakChargedBytes: 0, cancelled, heldLoggedMs: -Infinity, socket };
           waiting.push(entry);
           lastActivityMs = entry.requestMs;
           schedule();

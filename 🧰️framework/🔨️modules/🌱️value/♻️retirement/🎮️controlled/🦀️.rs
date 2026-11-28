@@ -112,6 +112,8 @@ trait OriginalSlot{
     fn ready(&self)->bool;
     fn supported(&self)->bool;
     fn birth_demand(&self)->Result<crate::RetirementDemand,ValueError>;
+    fn cold_bytes(&self)->Option<usize>;
+    fn cold_drop(&mut self)->Option<usize>;
     fn admit(&mut self,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::RetainedWorkOutcome<Option<(Box<dyn RetirementCursor>,RetainedCloneProgress)>>;
 }
 impl<T:RetireOwned> OriginalSlot for Option<T>{
@@ -119,6 +121,8 @@ impl<T:RetireOwned> OriginalSlot for Option<T>{
     fn ready(&self)->bool{self.as_ref().is_none_or(RetireOwned::retirement_ready)}
     fn supported(&self)->bool{T::controlled_retirement_supported()}
     fn birth_demand(&self)->Result<crate::RetirementDemand,ValueError>{match self{Some(value)=>super::retirement_cursor_birth_demand(value),None=>Err(refusal("controlled retirement has no original to quote"))}}
+    fn cold_bytes(&self)->Option<usize>{self.as_ref()?.retirement_cold_bytes().filter(|bytes|*bytes<=super::COLD_RELEASE_CEILING_BYTES)}
+    fn cold_drop(&mut self)->Option<usize>{match self.take()?.retirement_cold_release(){Ok(bytes)=>Some(bytes),Err(value)=>{*self=Some(value);None}}}
     fn admit(&mut self,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::RetainedWorkOutcome<Option<(Box<dyn RetirementCursor>,RetainedCloneProgress)>>{super::admit_retirement_cursor(self,effect)}
 }
 
@@ -163,6 +167,7 @@ impl ControlledCore {
         if !owner.ready(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original owner requires recovery before retirement"))}
         if owner.present()&&!owner.supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"typed owner has no controlled retirement authority"))}
         if self.terminal_is_empty(owner){return Ok(Default::default());}
+        if self.original_is_untouched(owner){if let Some(release_bytes)=owner.cold_bytes(){return Ok(RetirementDemand{release_bytes,depth:1,..Default::default()})}}
         if self.pending_cursor.is_some(){return Ok(if self.cursors.has_reserved_slot(){RetirementDemand{copy_bytes:2*size_of::<Option<Box<dyn RetirementCursor>>>()+size_of::<usize>(),depth:1,..Default::default()}}else{self.cursor_reserve_demand()?})}
         if owner.present(){if !self.cursors.has_reserved_slot(){return Ok(self.cursor_reserve_demand()?)}return owner.birth_demand();}
         if self.cursors.is_empty(){return Ok(RetirementDemand{copy_bytes:self.cursors.next_release_copy_byte_demand().map_err(ValueError::from)?,release_bytes:self.cursors.next_release_allocation_bytes().map_err(ValueError::from)?,depth:self.cursors.next_release_depth_demand().map_err(ValueError::from)?,..Default::default()});}
@@ -240,6 +245,7 @@ impl ControlledCore {
         if grant.maximum_items == 0 { return Ok(Some(RetainedCloneStep::Progress(empty))); }
         let demand=self.next_demand(owner,body)?;
         if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(Some(RetainedCloneStep::Progress(empty)))}
+        if self.original_is_untouched(owner){if owner.cold_bytes().is_some(){self.last_work=match super::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>{self.last_work=work;return Err(error.into())}};let Some(released_bytes)=owner.cold_drop()else{return Err(refusal("cold original lost its quote before its release").into())};return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes,..empty})))}}
         if self.pending_cursor.is_some(){if !self.cursors.has_reserved_slot(){return self.reserve_cursor_slot(effect).map_err(Into::into)}if grant.maximum_copy_bytes<demand.copy_bytes{return Ok(Some(RetainedCloneStep::Progress(empty)))}self.last_work=match super::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>{self.last_work=work;return Err(error.into())}};let cursor=self.pending_cursor.take().expect("resident completed cursor");self.cursors.push_reserved(cursor).map_err(|_|refusal("retirement pending cursor lost its reserved publication slot"))?;return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))}
         if !owner.present() && self.cursors.is_empty() {
             let before=effect.performed_work();let turn=self.cursors.release_empty_page(effect);self.last_work=effect.performed_work().checked_sub(before).ok_or_else(||ValueError::invariant("original frontier release work moved backwards"))?;let reported=turn.work;let step=match turn.result{Ok(crate::list::PagedListReleaseOutcome::Denied)=>{if reported!=self.last_work{return Err(ValueError::invariant("frontier release denial work differs from its original receipt").into())}return Ok(Some(RetainedCloneStep::Progress(Default::default())))},Ok(crate::list::PagedListReleaseOutcome::Ready(step))=>{if reported!=self.last_work{return Err(ValueError::invariant("frontier release work differs from its original receipt").into())}step},Err(crate::list::PagedListReleaseFailure::Work(error))=>return Err(error.into()),Err(crate::list::PagedListReleaseFailure::Release(error))=>return Err(ValueError::from(error).into())};if u128::from(step.work)!=self.last_work{return Err(ValueError::invariant("frontier release work differs from its original receipt").into())}return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:usize::from(step.progressed),copied_bytes:step.placed_bytes,retained_capacity_bytes:0,released_bytes:step.released_allocation_bytes})));

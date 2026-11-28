@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/guest-trace.json",
+  "title": "Semio OS Plugin Guest Trace",
+  "description": "Every call that crossed one actor activation's component boundary in the browser, in the order the calls began: the exports the bridge called with their arguments and outcomes, and the imports the guest called with the answers the host shim gave. A second engine replays the exports against the same component bytes and answers each import from the trace, so a browser-only fault reproduces natively.",
+  "$ref": "#/$defs/GuestTraceV1",
+  "$defs": {
+    "GuestTraceV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "actorId", "activationGeneration", "component", "wasmSha256", "truncated", "calls"],
+      "properties": {
+        "schema": { "const": "semio.plugin.guest-trace/v1" },
+        "actorId": { "type": "string", "minLength": 1 },
+        "activationGeneration": { "$ref": "#/$defs/IntegerV1" },
+        "component": { "description": "The deployable component the activation named, or null for the module's only or first component.", "type": ["string", "null"] },
+        "wasmSha256": { "description": "The sha256 of the component bytes the module's receipt names; a replayer refuses other bytes.", "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "truncated": { "description": "The activation crossed more calls than the recorder keeps; a truncated trace is refused by every replayer.", "type": "boolean" },
+        "calls": { "type": "array", "items": { "$ref": "#/$defs/CallV1" } }
+      }
+    },
+    "CallV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "side", "interface", "function", "args", "outcome"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0 },
+        "side": { "enum": ["export", "import"] },
+        "interface": { "description": "The jco interface name of an export (`reactor`, `jobs`, ...) or `host` for every import of the host shim.", "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "function": { "description": "The jco (lower camel case) name of the WIT function.", "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "args": { "type": "array", "items": { "$ref": "#/$defs/ValueV1" } },
+        "outcome": { "$ref": "#/$defs/OutcomeV1" }
+      }
+    },
+    "OutcomeV1": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["ok"], "properties": { "ok": { "$ref": "#/$defs/ValueV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["err"], "properties": { "err": { "$ref": "#/$defs/ValueV1" } } },
+        { "type": "object", "additionalProperties": false, "required": ["trap"], "properties": { "trap": { "type": "string" } } },
+        { "type": "object", "additionalProperties": false, "required": ["pending"], "properties": { "pending": { "const": true } } }
+      ]
+    },
+    "IntegerV1": { "type": "object", "additionalProperties": false, "required": ["$int"], "properties": { "$int": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)$" } } },
+    "ValueV1": {
+      "description": "One jco value: numbers, strings and booleans as themselves, records as objects with lower camel case fields, variants as {tag, val}, enums as strings, tuples and lists as arrays, a 64-bit integer as {$int}, list<u8> as {$bytes} (base64), an absent option as {$none}, a non-finite float as {$float}.",
+      "oneOf": [
+        { "type": ["boolean", "number", "string", "null"] },
+        { "type": "array", "items": { "$ref": "#/$defs/ValueV1" } },
+        { "$ref": "#/$defs/IntegerV1" },
+        { "type": "object", "additionalProperties": false, "required": ["$bytes"], "properties": { "$bytes": { "type": "string", "pattern": "^[A-Za-z0-9+/]*={0,2}$" } } },
+        { "type": "object", "additionalProperties": false, "required": ["$none"], "properties": { "$none": { "const": true } } },
+        { "type": "object", "additionalProperties": false, "required": ["$float"], "properties": { "$float": { "enum": ["NaN", "Infinity", "-Infinity"] } } },
+        { "type": "object", "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" }, "additionalProperties": { "$ref": "#/$defs/ValueV1" } }
+      ]
+    }
+  }
+}

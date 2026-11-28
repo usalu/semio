@@ -1,0 +1,63 @@
+{
+  "$id": "semio.repo.build.graph.stale-owner-manifest/v1",
+  "description": "EN: Language-agnostic cases of the failure that names a registered owner whose manifest vanished. DE: Sprachunabhängige Fälle des Fehlers, der einen registrierten Eigentümer mit verschwundenem Manifest benennt.",
+  "type": "object",
+  "required": ["version", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "workspace", "owners", "observed", "error", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "workspace": { "type": "string" },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "root", "manifest"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "root": { "type": "string" },
+                "manifest": { "type": "string" },
+                "nativeRoots": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "observed": { "type": "string" },
+          "error": {
+            "type": "object",
+            "required": ["message"],
+            "additionalProperties": false,
+            "properties": {
+              "code": { "type": "string" },
+              "path": { "type": "string" },
+              "message": { "type": "string" },
+              "cause": { "$ref": "#/properties/cases/items/properties/error" }
+            }
+          },
+          "expected": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["code", "message", "roots"],
+                "additionalProperties": false,
+                "properties": {
+                  "code": { "const": "BUILD_OWNER_MANIFEST_ABSENT" },
+                  "message": { "type": "string" },
+                  "roots": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

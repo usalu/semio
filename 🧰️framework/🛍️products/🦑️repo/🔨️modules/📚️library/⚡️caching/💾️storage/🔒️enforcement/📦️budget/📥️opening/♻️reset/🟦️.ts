@@ -23,7 +23,7 @@ import {withArtifactRelativeDirectoryV1,requireArtifactDescriptorClosureV1,type 
 import {captureOwnedCommandV1,captureOwnedCommandResultV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import {nativeImageInventoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📥️information/🟦️.ts";
 import {captureNativeImageBackingAncestryV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
-import {requireNativeImagePublicationSettledV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {nativeImageLinkedV1,requireNativeImagePublicationSettledV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {readNativeImageAncestryV1,requireNativeImageAncestryBindingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🟦️.ts";
 import {readNativeMountPathsV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts";
 import {requireNativeInactiveCapsuleReadersV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/🟦️.ts";
@@ -177,8 +177,8 @@ export async function openRepositoryCachePartitionV1(workspace:string,id:Reposit
 
 /** ⏭️ The one next step of an elastic recreation: an interrupted retirement is always resumed first (nothing may open the image while its terminal record exists), otherwise only a pressed image whose journal admits whole retirement is reset, a pressed image that does not (persistent state, foreign or incomplete charges) is declined, everything else is skipped. */
 export function planElasticRegrowV1(row:Readonly<{record:boolean;due:boolean;verdict:string}>):"resume"|"skip"|"decline"|"reset"{return row.record?"resume":!row.due?"skip":row.verdict==="admitted"?"reset":"decline";}
-/** 🌱️ What one elastic regrow answered: `retired` (an interrupted retirement was resumed or the image was retired; the next opener creates it at the elastic size), `held` (a command holds the image mapped: the exclusive non-waiting try ended silently), `journal` (the journal does not admit whole retirement, or the retirement failed), `skipped` (not due). */
-export type ElasticRegrowOutcomeV1="retired"|"grown"|"held"|"journal"|"skipped";
+/** 🌱️ What one elastic regrow answered: `retired` (an interrupted retirement was resumed or the image was retired; the next opener creates it at the elastic size), `held` (a command holds the image mapped: the exclusive non-waiting try ended silently), `journal` (the journal does not admit whole retirement, or the retirement failed), `linked` (a live link of the checkout points into the image, as the root `node_modules` into the dependencies image: its retirement would be refused and close the process admission, so it is never entered), `skipped` (not due). */
+export type ElasticRegrowOutcomeV1="retired"|"grown"|"held"|"journal"|"linked"|"skipped";
 const imageSlack=diskRecoverySchema.definitions.ImageSlack.const;
 type ImageRecoveryMeasurementV1=Readonly<{device:number;mountDevice:number;availableBytes:number;totalBytes:number;allocatedBytes:number;usedBytes:number}>;
 /** 🔎️ Requires current host pressure and mounted slack on the originally pressured device before automatic recovery. */
@@ -230,8 +230,8 @@ export function recoverRepositoryRustPassStorageV1(invocation:ScriptInvocation,c
  const workspace=requireNativeStorageRootCapabilityV1(callerRepositoryRootV1(invocation.capabilities),"reset-partition").root,directory=repositoryCacheBudgetV1(workspace).partitions.rust.directory;
  return growElasticImageInPlaceV1(workspace,control,"rust",directory,minimumFreeBytes);
 }
-/** 🌱️ Recreates an elastic image (the graph, compiler or products image) at the first quiescent moment: it resumes an interrupted retirement, or - only when the journal admits whole retirement - after a cheap precheck (an image that is `pressed` by the volume, or whose size and pressure from the image receipt and its mounted free space make it due) makes one non-waiting exclusive try that any holder ends silently (`held`), then the yielding reset; the next opener creates the image at the elastic size. A refusal inside the reset would close the whole process admission, so a journal that cannot be retired never enters it. It never fails the caller. */
-export async function regrowElasticImageOutcomeV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:"graph"|"rust"|"products"|"dependencies",pressed:boolean=false,recovery?:ImageRecoveryVolumeV1):Promise<ElasticRegrowOutcomeV1>{
+/** 🌱️ Recreates an elastic image (the graph, compiler or products image) at the first quiescent moment, or - with `drainMilliseconds` - after a queued exclusive turn that lets running commands finish while later ones wait behind it: it resumes an interrupted retirement, or - only when the journal admits whole retirement - after a cheap precheck (an image that is `pressed` by the volume, or whose size and pressure from the image receipt and its mounted free space make it due) makes one non-waiting exclusive try that any holder ends silently (`held`), then the yielding reset; the next opener creates the image at the elastic size. A refusal inside the reset would close the whole process admission, so a journal that cannot be retired never enters it. It never fails the caller. */
+export async function regrowElasticImageOutcomeV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:"graph"|"rust"|"products"|"dependencies",pressed:boolean=false,recovery?:ImageRecoveryVolumeV1,drainMilliseconds:number=0):Promise<ElasticRegrowOutcomeV1>{
  try{
   requireIssuedResourceControlInvocationV1(control,invocation);const workspace=requireNativeStorageRootCapabilityV1(callerRepositoryRootV1(invocation.capabilities),"reset-partition").root,declaration=repositoryCacheBudgetV1(workspace).partitions[partition],directory=declaration.directory;
   const record=nativeRecomputableRetirementPendingV1(directory);
@@ -244,9 +244,10 @@ export async function regrowElasticImageOutcomeV1(invocation:ScriptInvocation,co
   const plan=planElasticRegrowV1({record,due:pressed||repositoryPartitionRegrowDueV1(workspace,partition),verdict});
   if(plan==="skip")return "skipped";
   if(plan==="decline")return "journal";
+  if(plan==="reset"&&nativeImageLinkedV1(directory))return "linked";
   if(plan==="reset"&&partition!=="dependencies"){const grown=await growElasticImageInPlaceV1(workspace,control,partition,directory);if(grown==="held")return "held";if(grown)return "grown";}
   if(plan==="reset"&&partition!=="dependencies")repositoryPartitionGrowthRecordV1(workspace,partition);
-  if(plan==="reset"){try{(await acquireResourceLease({directory:repositoryLeaseDirectoryV1(workspace),resource:"native-fixed-image:"+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:0})).release();}catch{checkResourceLeaseControl(control);return "held";}}
+  if(plan==="reset"){try{(await(drainMilliseconds>0?acquireQueuedResourceLease({directory:repositoryLeaseDirectoryV1(workspace),resource:"native-fixed-image:"+directory,mode:"exclusive",owner:randomBytes(12).toString("hex"),signal:control.signal,control,timeoutMs:drainMilliseconds,yielding:false}):acquireResourceLease({directory:repositoryLeaseDirectoryV1(workspace),resource:"native-fixed-image:"+directory,mode:"exclusive",signal:control.signal,control,timeoutMs:0}))).release();}catch{checkResourceLeaseControl(control);return "held";}}
   await resetInactiveRepositoryCacheNamespaceV1(invocation,control,partition);return "retired";
  }catch(error){checkResourceLeaseControl(control);return error instanceof Error&&error.message.startsWith("Resource lease timed out: native-")?"held":"journal";}
 }
@@ -288,14 +289,14 @@ export async function relayoutRepositoryPartitionIfQuiescentV1(invocation:Script
   return await relayoutRepositoryPartitionV1({directory,rule:requireNativeImageShardRuleV1(shards),platform:process.platform,lifecycle,lock,hostFreeBytes:()=>{const row=statfsSync(directory);return row.bavail*row.bsize;},reserveBytes:cachePolicy.elastic.rust.pressureFreeBytes,now:Date.now,check,...progress===undefined?{}:{progress}});
  }finally{lease.release();}
 }
-/** 🧹️ Retires every shard of a sharded partition whole so its home image can be retired in its turn (a capsule with live shards or shard entries is no disposable image): the exclusive whole-partition lease is taken without waiting, so a running build (it holds the partition shared) is never touched and the call answers `busy`; each shard is retired under its own exclusive lease taken without waiting and a busy mount is never forced, so a shard in use stays and ends the pass as `partial`. A partition that is not split answers `disabled`. @see ../../🧩️images/🟦️.ts */
-export async function dismantleRepositoryPartitionShardsIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1):Promise<Readonly<{status:"disabled"|"busy"|"partial"|"done";retired:readonly string[]}>>{
+/** 🧹️ Retires every shard of a sharded partition whole (after a queued exclusive turn of at most `waitMilliseconds` when asked, else one nonwaiting try) so its home image can be retired in its turn (a capsule with live shards or shard entries is no disposable image): the exclusive whole-partition lease is taken without waiting, so a running build (it holds the partition shared) is never touched and the call answers `busy`; each shard is retired under its own exclusive lease taken without waiting and a busy mount is never forced, so a shard in use stays and ends the pass as `partial`. A partition that is not split answers `disabled`. @see ../../🧩️images/🟦️.ts */
+export async function dismantleRepositoryPartitionShardsIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1,waitMilliseconds:number=0):Promise<Readonly<{status:"disabled"|"busy"|"partial"|"done";retired:readonly string[]}>>{
  requireIssuedResourceControlInvocationV1(control,invocation);
  const workspace=requireNativeStorageRootCapabilityV1(callerRepositoryRootV1(invocation.capabilities),"reset-partition").root,declared=repositoryCacheBudgetV1(workspace).partitions[partition],shards=declared.imageShards;
  if(!shards?.enabled||!nativeImageShardSupportedV1(process.platform))return{status:"disabled",retired:[]};
  const directory=declared.directory,leaseDirectory=repositoryLeaseDirectoryV1(workspace),output={maximumBytes:1048576,maximumLines:32768},exclusive=(resource:string,timeoutMs:number)=>acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:control.signal,control,timeoutMs});
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
- try{lease=await exclusive("native-fixed-image:"+directory,0);}catch{checkResourceLeaseControl(control);return{status:"busy",retired:[]};}
+ try{lease=waitMilliseconds>0?await acquireQueuedResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",owner:randomBytes(12).toString("hex"),signal:control.signal,control,timeoutMs:waitMilliseconds,yielding:false}):await exclusive("native-fixed-image:"+directory,0);}catch{checkResourceLeaseControl(control);return{status:"busy",retired:[]};}
  try{
   const check=()=>checkResourceLeaseControl(control),real=createNativeImageShardDarwinLifecycleV1({run:(program,args)=>captureOwnedCommandV1(program,args,directory,{control,output}),check});
   const lifecycle={...real,async retire(layout:NativeImageShardLayoutV1){const own=await exclusive(layout.leaseResource,0);try{await real.retire(layout);}finally{own.release();}}} as typeof real;

@@ -88,9 +88,9 @@ pub fn write_scheme_usages(_: &ModelSnapshot, id: &str, value: &str) -> Option<M
     partial::<semio_s_artifact_bim_model_mut_any_100::standards::v1::subsets::any::schema::mutations::set_area_scheme::SetAreaScheme, _>(id, "usages", &distinct(list(value))).map(ModelMutation::SetAreaScheme)
 }
 
-/// 🗃️ The mutation that sets the zones an area scheme counts to the comma separated zone ids or zone names a text holds; a token that names no zone refuses the whole edit.
+/// 🗃️ The mutation that sets the zones an area scheme counts to the comma separated zone ids or zone names a text holds, without regard to case; a token that names no zone refuses the whole edit.
 pub fn write_scheme_zones(snapshot: &ModelSnapshot, id: &str, value: &str) -> Option<ModelMutation> {
-    let resolve = |token: String| snapshot.zones.get(&token).map(|_| token.clone()).or_else(|| snapshot.zones.iter().find(|(_, zone)| zone.name.to_lowercase() == token.to_lowercase()).map(|(zone, _)| zone.clone()));
+    let resolve = |token: String| snapshot.zones.get(&token).map(|_| token.clone()).or_else(|| snapshot.zones.iter().find(|(zone_id, zone)| zone_id.to_lowercase() == token.to_lowercase() || zone.name.to_lowercase() == token.to_lowercase()).map(|(zone, _)| zone.clone()));
     let zones = list(value).into_iter().map(resolve).collect::<Option<Vec<String>>>()?;
     partial::<semio_s_artifact_bim_model_mut_any_100::standards::v1::subsets::any::schema::mutations::set_area_scheme::SetAreaScheme, _>(id, "zones", &distinct(zones)).map(ModelMutation::SetAreaScheme)
 }

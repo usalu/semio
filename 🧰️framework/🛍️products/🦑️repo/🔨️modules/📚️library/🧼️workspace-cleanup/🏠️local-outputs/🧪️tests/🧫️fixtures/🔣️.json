@@ -1,0 +1,244 @@
+{
+ "version": 1,
+ "decisions": [
+  {
+   "name": "open ticket idle for a month",
+   "input": {
+    "status": "open",
+    "holders": [],
+    "idleMs": 2592000000,
+    "bytes": 0,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "open-ticket"
+  },
+  {
+   "name": "open ticket under pressure and big",
+   "input": {
+    "status": "open",
+    "holders": [],
+    "idleMs": 2592000000,
+    "bytes": 5368709120,
+    "pressure": true
+   },
+   "allow": false,
+   "reason": "open-ticket"
+  },
+  {
+   "name": "unknown ticket (no manifest) idle for a month",
+   "input": {
+    "status": "unknown",
+    "holders": [],
+    "idleMs": 2592000000,
+    "bytes": 0,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "unknown-ticket"
+  },
+  {
+   "name": "closed ticket held by a live process",
+   "input": {
+    "status": "closed",
+    "holders": [
+     4242
+    ],
+    "idleMs": 2592000000,
+    "bytes": 0,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "held"
+  },
+  {
+   "name": "closed ticket held, under pressure",
+   "input": {
+    "status": "closed",
+    "holders": [
+     4242,
+     4243
+    ],
+    "idleMs": 2592000000,
+    "bytes": 5368709120,
+    "pressure": true
+   },
+   "allow": false,
+   "reason": "held"
+  },
+  {
+   "name": "closed ticket whose processes cannot be determined",
+   "input": {
+    "status": "closed",
+    "holders": null,
+    "idleMs": 2592000000,
+    "bytes": 0,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "holders-unknown"
+  },
+  {
+   "name": "closed ticket idle exactly the idle limit",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 86400000,
+    "bytes": 0,
+    "pressure": false
+   },
+   "allow": true,
+   "reason": "age"
+  },
+  {
+   "name": "closed ticket one millisecond short of the idle limit",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 86399999,
+    "bytes": 0,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "recent"
+  },
+  {
+   "name": "closed small ticket idle 2 h",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 7200000,
+    "bytes": 1000,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "recent"
+  },
+  {
+   "name": "closed big ticket idle exactly the big limit",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 3600000,
+    "bytes": 1073741824,
+    "pressure": false
+   },
+   "allow": true,
+   "reason": "big"
+  },
+  {
+   "name": "closed big ticket just short of the big limit",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 3599999,
+    "bytes": 1073741824,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "recent"
+  },
+  {
+   "name": "closed ticket one byte below big idle 2 h",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 7200000,
+    "bytes": 1073741823,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "recent"
+  },
+  {
+   "name": "closed ticket under pressure idle exactly the pressure limit",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 1800000,
+    "bytes": 0,
+    "pressure": true
+   },
+   "allow": true,
+   "reason": "pressure"
+  },
+  {
+   "name": "closed ticket under pressure just short",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 1799999,
+    "bytes": 0,
+    "pressure": true
+   },
+   "allow": false,
+   "reason": "recent"
+  },
+  {
+   "name": "closed big ticket under pressure uses the pressure limit",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 1800000,
+    "bytes": 5368709120,
+    "pressure": true
+   },
+   "allow": true,
+   "reason": "pressure"
+  },
+  {
+   "name": "closed ticket freshly written",
+   "input": {
+    "status": "closed",
+    "holders": [],
+    "idleMs": 0,
+    "bytes": 10,
+    "pressure": false
+   },
+   "allow": false,
+   "reason": "recent"
+  }
+ ],
+ "manifests": [
+  {
+   "name": "closed",
+   "text": "{\"status\":\"closed\"}",
+   "status": "closed"
+  },
+  {
+   "name": "open",
+   "text": "{\"status\":\"open\"}",
+   "status": "open"
+  },
+  {
+   "name": "other status text counts as open",
+   "text": "{\"status\":\"draft\"}",
+   "status": "open"
+  },
+  {
+   "name": "no status",
+   "text": "{}",
+   "status": "unknown"
+  },
+  {
+   "name": "status not a string",
+   "text": "{\"status\":true}",
+   "status": "unknown"
+  },
+  {
+   "name": "broken json",
+   "text": "{broken",
+   "status": "unknown"
+  },
+  {
+   "name": "array",
+   "text": "[\"closed\"]",
+   "status": "unknown"
+  },
+  {
+   "name": "missing file",
+   "text": null,
+   "status": "unknown"
+  }
+ ]
+}

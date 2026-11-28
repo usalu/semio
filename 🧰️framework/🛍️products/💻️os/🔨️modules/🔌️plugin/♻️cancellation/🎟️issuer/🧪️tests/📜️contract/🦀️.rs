@@ -15,6 +15,10 @@ impl Fixture{
         for _ in 0..32{if let Some(lease)=self.caller.turn(phase(),|cx|self.issuer.begin(key,cx)).unwrap(){return lease}}
         panic!("original cancellation lease admission stalled")
     }
+    fn begin_keyed(&mut self,key:&ToolOperationKey)->ToolCancellationLease{
+        for _ in 0..32{if let Some(lease)=self.caller.turn(phase(),|cx|self.issuer.begin_keyed(key,cx)).unwrap(){return lease}}
+        panic!("original keyed cancellation lease admission stalled")
+    }
     fn cursor(&mut self,lease:ToolCancellationLease)->Box<crate::ToolCancellationLeaseRetirement>{
         let mut lease=Some(lease);let mut cursor=None;
         self.caller.turn(phase(),|cx|{let(owner,progress)=crate::original_lease_cursor_admit(&mut lease,cx.retained_grant())?;cursor=owner;cx.consume_retained(progress)?;if progress.copied_items>0{cx.consume_fuel(1)}Ok(())}).unwrap();
@@ -89,4 +93,15 @@ fn interrupted_cancellation_gate_preserves_original_paid_slot_and_refuses_compet
     let mut competing=key(law["competing"]["document"].as_u64().unwrap()as u32);competing.operation_id=semio_framework_job::OperationId(law["competing"]["operation"].as_u64().unwrap());competing.generation=Generation(law["competing"]["generation"].as_u64().unwrap());let refused=fixture.caller.turn(phase(),|cx|fixture.issuer.begin(&competing,cx)).err().expect("interruption must not grant the competing slot authority");
     assert_eq!(refused.primary.message(),"fixed cancellation document slot collision");assert_eq!(fixture.issuer.active_operation_count(),1);
     fixture.close_lease(lease);fixture.close();
+}
+
+#[test]
+fn keyed_lease_pending_on_an_existing_document_survives_that_document_retiring_first(){
+    let mut fixture=Fixture::open();let first_key=key(9);let first=fixture.begin_keyed(&first_key);
+    let next=ToolOperationKey{operation_id:semio_framework_job::allocate_operation_id(),..first_key};
+    assert!(fixture.caller.turn(phase(),|cx|fixture.issuer.begin_keyed(&next,cx)).unwrap().is_none());
+    assert!(fixture.issuer.cancel_document(ArtifactDocumentAuthority(9)).expect("document cancellation"));
+    fixture.close_lease(first);assert_eq!(fixture.issuer.active_operation_count(),0);
+    let second=fixture.begin_keyed(&next);assert!(!second.cancel_token().is_cancelled_now());assert_eq!(fixture.issuer.active_operation_count(),1);
+    fixture.close_lease(second);fixture.close();
 }

@@ -83,8 +83,9 @@
     ],
     "heldCount": 0,
     "turnFailure": {
-      "tag": "semantic",
-      "laterCallRejects": "original-turn.native-return-refused: semantic"
+      "tag": "authority",
+      "val": "ownership-limit",
+      "laterCallRejects": "original-turn.native-return-refused: authority (ownership-limit)"
     }
   }
 }

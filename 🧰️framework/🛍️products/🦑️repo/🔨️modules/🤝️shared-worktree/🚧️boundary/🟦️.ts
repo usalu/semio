@@ -3,6 +3,7 @@ import {createReadStream,type Stats} from "node:fs";
 import {lstat,open,opendir,readlink,stat} from "node:fs/promises";
 import {join,sep} from "node:path";
 import foldTable from "./🔤️fold/🔣️.json" with {type:"json"};
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🙈️ A compiled root `.gitignore`: the digest of its text and the verdict for one worktree-relative path; `child` decides a path whose parent directories are already known to be shared, without walking or caching the ancestors. */
 export type FleetIgnoreV1=Readonly<{digest:string;ignores(path:string,isDirectory:boolean):boolean;child?(path:string,isDirectory:boolean):boolean;local?(path:string):boolean}>;
@@ -255,8 +256,26 @@ export function gitPrivateV1(path:string):boolean{
  return (path===".git"||path.startsWith(".git/"))&&!gitSharedV1(path);
 }
 
-/** 🤝 Tells whether a worktree-relative path is shared. The root `.git` replicates regardless of the gitignore, but only the allow-list of `gitSharedV1`. A nested `.git`, an ignored path and a path the policy refuses stay local. */
+/** 🏠️ Paths that never leave the machine whatever the root `.gitignore` says (schema `LocalOnlyPolicy`): the ticket output folders `🗑️generated` in either spelling and the sealed daemon state. Only the one local worker named by `owner` clears them. */
+export const LOCAL_ONLY_POLICY_V1=schema.definitions.LocalOnlyPolicy.const;
+const plainName=(name:string):string=>name.normalize("NFC").replaceAll("\uFE0F","");
+const LOCAL_ONLY_NAMES=new Set(LOCAL_ONLY_POLICY_V1.names.map(plainName));
+
+/** 🏠️ Tells whether a worktree-relative path is local-only: a component equals a local-only name after NFC and without emoji variation selectors, or the path is or lies below a rooted local path. */
+export function localOnlyPathV1(path:string):boolean{
+ if(LOCAL_ONLY_POLICY_V1.rooted.some(root=>path===root||path.startsWith(root+"/")))return true;
+ return path.split("/").some(part=>LOCAL_ONLY_NAMES.has(plainName(part)));
+}
+
+/** 🚫️ The bilingual refusal line for a deletion of a local-only path by a component that is not the owner; the caller logs it. */
+export function localOnlyRefusalV1(actor:string,path:string,language:"en"|"de"|"both"="both"):string{
+ const fill=(text:string):string=>text.replaceAll("{actor}",actor).replaceAll("{path}",path).replaceAll("{owner}",LOCAL_ONLY_POLICY_V1.owner),texts=LOCAL_ONLY_POLICY_V1.texts.refused;
+ return language==="both"?fill(texts.en)+" / "+fill(texts.de):fill(texts[language]);
+}
+
+/** 🤝 Tells whether a worktree-relative path is shared. The root `.git` replicates regardless of the gitignore, but only the allow-list of `gitSharedV1`. A nested `.git`, an ignored path, a local-only path and a path the policy refuses stay local. */
 export function sharedV1(path:string,isDirectory:boolean,ignore:FleetIgnoreV1):boolean{
+ if(localOnlyPathV1(path))return false;
  if(path===".git"||path.startsWith(".git/"))return gitSharedV1(path)&&refusePathV1(path)===undefined&&ignore.local?.(path)!==true;
  return !path.split("/").includes(".git")&&!ignore.ignores(path,isDirectory)&&refusePathV1(path)===undefined;
 }
@@ -279,7 +298,7 @@ async function scanDirectory(worktree:string,directory:string,ignore:FleetIgnore
     const info=await lstat(within(item.name));
     kind=info.isDirectory()?"directory":info.isSymbolicLink()?"link":info.isFile()?"file":undefined;
    }
-   if(kind!==undefined&&(rootGit||!(ignore.child??ignore.ignores)(relative,kind==="directory")))candidates.push({name:item.name,relative,kind});
+   if(kind!==undefined&&!localOnlyPathV1(relative)&&(rootGit||!(ignore.child??ignore.ignores)(relative,kind==="directory")))candidates.push({name:item.name,relative,kind});
   }
  }catch(error){
   if(directory!==""&&overlong(error)){refused.push({path:directory,reason:"too-long"});return [];}

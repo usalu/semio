@@ -1,6 +1,6 @@
-import {writeFileSync} from "node:fs";
+import {readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {matrix, session} from "./e2e-harness.ts";
+import {matrix, root, session} from "./e2e-harness.ts";
 import {near, oracle, workbook} from "./e2e-workbook.ts";
 import {budgetWorkbook} from "./e2e-fixture.ts";
 
@@ -10,6 +10,7 @@ const s = await session(locale, serve, out);
 const {page, record, waitFor, shot} = s;
 const de = locale === "de";
 const num = (text: string) => de ? text.replace(".", ",") : text;
+const {decodeDocumentArchiveBytes} = await import(join(root, "🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts"));
 const {value, sheetLabels, openSheet, setCell, stagedAction, editDetails, partIndex} = workbook(s);
 
 function judge(tag: string, file: string, expect: {sheets: string[]; summary: boolean}) {
@@ -20,7 +21,10 @@ function judge(tag: string, file: string, expect: {sheets: string[]; summary: bo
   record(`${tag}:formulas`, c("B4").value === "=SUM(B2:B3)" && c("B5").value === "=B4*0.1" && (!expect.summary || o.sheets.Summary?.cells.B1?.value === "=SUM(Data!B2:B3)"), `B4=${c("B4").value} B5=${c("B5").value} Summary!B1=${o.sheets.Summary?.cells.B1?.value}`);
   record(`${tag}:recalculated-third-party`, near(o.recalculated["DATA!B4"], 1600.5) && near(o.recalculated["DATA!B5"], 160.05), `formulas lib: B4=${o.recalculated["DATA!B4"]} B5=${o.recalculated["DATA!B5"]} Summary!B1=${o.recalculated["SUMMARY!B1"]}`);
   record(`${tag}:cached-values`, near(c("B4").cached, 1600.5) && near(c("B5").cached, 160.05) && (!expect.summary || near(o.sheets.Summary?.cells.B1?.cached, 1600.5)), `stored caches: B4=${c("B4").cached} B5=${c("B5").cached} Summary!B1=${o.sheets.Summary?.cells.B1?.cached} calcPr=${o.calcPr}`);
-  record(`${tag}:formatting`, c("A1").bold && c("A1").fill === "FFFFE699" && c("B3").numberFormat === "#,##0.00" && c("B4").bold && c("B4").numberFormat === "#,##0.00" && c("B2").bold && c("B2").numberFormat === "#,##0.00" && JSON.stringify(o.sheets.Data?.merged) === '["D1:E1"]' && o.sheets.Data?.widths.A === 18 && o.sheets.Data?.widths.B === 14, `A1 bold=${c("A1").bold} fill=${c("A1").fill}; B2 bold=${c("B2").bold} fmt=${c("B2").numberFormat}; B3 fmt=${c("B3").numberFormat}; B4 bold=${c("B4").bold}; merged=${JSON.stringify(o.sheets.Data?.merged)} widths=${JSON.stringify(o.sheets.Data?.widths)}`);
+  record(`${tag}:formatting`, c("A1").bold && c("A1").fill === "FFFFE699" && c("B3").numberFormat === "0.00" && c("B4").bold && c("B4").numberFormat === "#,##0.00" && c("B2").bold && c("B2").numberFormat === "#,##0.00" && JSON.stringify(o.sheets.Data?.merged) === '["D1:E1"]' && o.sheets.Data?.widths.A === 18 && o.sheets.Data?.widths.B === 14, `A1 bold=${c("A1").bold} fill=${c("A1").fill}; B2 bold=${c("B2").bold} fmt=${c("B2").numberFormat}; B3 fmt=${c("B3").numberFormat} (Details style 2→5); B4 bold=${c("B4").bold}; merged=${JSON.stringify(o.sheets.Data?.merged)} widths=${JSON.stringify(o.sheets.Data?.widths)}`);
+  record(`${tag}:details-style-edits`, c("B3").numberFormat === "0.00" && near(c("B3").value, 400) && c("A4").numberFormat === "0%" && !c("A4").bold && c("A4").fill === null && c("A4").value === "Total", `B3 numFmt=${c("B3").numberFormat} A4 numFmt=${c("A4").numberFormat} bold=${c("A4").bold} fill=${c("A4").fill} value=${c("A4").value}`);
+  const sheetCells = (xml: string) => [...xml.matchAll(/<c\b[^>]*\br="([A-Z]+\d+)"/g)].map(m => m[1]!), dataXml = Object.values(o.sheetXml).find(xml => sheetCells(xml).includes("B3")) ?? "";
+  record(`${tag}:cleared-cell-removed`, sheetCells(dataXml).includes("B3") && !sheetCells(dataXml).includes("E5") && !/<c\b[^>]*\br="E5"/.test(Object.values(o.sheetXml).join("")), `Data sheet cells=${sheetCells(dataXml).join(",")} (E5 inserted then cleared must have no <c>)`);
   record(`${tag}:other-sheets`, o.sheets.Memo?.cells.A1?.value === "Keep receipts" && (!expect.summary || o.sheets.Summary?.cells.A1?.value === "Overview"), `Memo!A1=${o.sheets.Memo?.cells.A1?.value} Summary!A1=${o.sheets.Summary?.cells.A1?.value}`);
 }
 
@@ -65,6 +69,7 @@ try {
   record("format:B2-bold", true, `style s=2→3 on B2 via ${styleVia}`);
   const renameVia = await editDetails(`/xmlParts/${wb}/document/root/children/0/children/1/attrs/0/value`, "Memo");
   await waitFor(20_000, async () => (await sheetLabels()).includes("Memo"));
+  record("details:inline-field-editing", styleVia === "details-field" && renameVia === "details-field", `style via ${styleVia}; rename via ${renameVia}`);
   record("sheet:rename", JSON.stringify(await sheetLabels()) === '["Data","Memo"]', `via ${renameVia}: ${JSON.stringify(await sheetLabels())}`);
   const sheetJson = (name: string) => JSON.stringify({kind: "element", name: "sheet", attrs: [{name: "name", value: name}], children: []});
   const insertA = await stagedAction("insertSnapshotValue", {path: `/xmlParts/${wb}/document/root/children/0/children/-`, value: sheetJson("Scratch"), valueEncoding: "json"});
@@ -78,6 +83,9 @@ try {
   record("sheet:insert-summary", (await sheetLabels()).includes("Summary") && await openSheet("Summary"), `${insertB} → ${JSON.stringify(await sheetLabels())}`);
   await setCell("Summary", "A1", "Overview");
   await setCell("Summary", "B1", "=SUM(Data!B2:B3)");
+  const numFmtVia = await editDetails(`/xmlParts/${ws}/document/root/children/2/children/2/children/1/attrs/1/value`, "5");
+  const percentVia = await editDetails(`/xmlParts/${ws}/document/root/children/2/children/3/children/0/attrs/1/value`, "4");
+  record("format:number-formats", numFmtVia === "details-field" && percentVia === "details-field", `B3 style s=2→5 (0.00) via ${numFmtVia}; A4 style s=1→4 (0%) via ${percentVia}`);
   await shot("03-sheets");
 
   const saved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "saved.xlsx"));
@@ -102,10 +110,16 @@ try {
       record("reload-reopen:save", resaved.ok, resaved.ok ? resaved.name : "no download");
       if (resaved.ok) judge("resaved", resaved.path, {sheets: ["Data", "Memo", "Summary"], summary: true});
       const archive = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive.bin"));
-      record("export-document", archive.ok && archive.notes.every(n => !n.includes("export-failed")), `${archive.ok ? archive.name : "no download"} notes=${JSON.stringify(archive.notes.slice(0, 2))}`);
+      record("export-document", archive.ok && archive.notes.every(n => !n.includes("export-failed")) && archive.notes.some(n => n.startsWith("shell.documentTransfer.exported|")), `${archive.ok ? archive.name : "no download"} notes=${JSON.stringify(archive.notes.slice(0, 2))}`);
+      if (archive.ok) {
+        const bytes = new Uint8Array(readFileSync(archive.path)), pack = (() => { try { return decodeDocumentArchiveBytes(bytes); } catch (error) { return String(error); } })();
+        const decoded = typeof pack === "string" ? null : pack, haystack = decoded === null ? "" : Buffer.concat([decoded.parent_pack, decoded.parent_spr, ...decoded.members.map((m: {envelope_pack: Uint8Array}) => m.envelope_pack)]).toString("latin1");
+        const found = ["Keep receipts", "Overview", "Tax", "temporary", "Scratch"].filter(word => haystack.includes(word));
+        record("export-document:archive-content", /^xlsx-\d{8}T\d{6}Z\.semio-archive$/.test(archive.name) && bytes.length > 1_000 && bytes[0] === 1 && decoded !== null && decoded.parent_pack.length > 0 && decoded.parent_spr.length > 0 && found.length > 0, `name=${archive.name} bytes=${bytes.length} version=${bytes[0]} ${decoded === null ? `undecodable: ${pack}` : `parent_pack=${decoded.parent_pack.length} parent_spr=${decoded.parent_spr.length} members=${decoded.members.length}`} plaintext markers=${JSON.stringify(found)}`);
+      }
       if (again) await s.closeWindows(again);
       const exportClosed = await s.download(() => s.clickAction("exportArtifactDocument"), join(out, "document-archive-after-close.bin"));
-      record("export-after-close", !exportClosed.notes.some(n => n.includes("export-failed")), `download=${exportClosed.ok} notes=${JSON.stringify(exportClosed.notes.slice(0, 2))}`);
+      record("export-after-close", !exportClosed.ok && exportClosed.notes.some(n => n.startsWith("shell.documentTransfer.no-document|")) && exportClosed.notes.every(n => !n.startsWith("shell.documentTransfer.exported|") && !n.includes("export-failed")), `download=${exportClosed.ok} notes=${JSON.stringify(exportClosed.notes.slice(0, 2))} (expected: no download and the no-document notice, since the Home has no document to export)`);
     } else if (again) await s.closeWindows(again);
   }
   record("faults", s.faults.length === 0, JSON.stringify([...new Set(s.faults)].slice(0, 5)));

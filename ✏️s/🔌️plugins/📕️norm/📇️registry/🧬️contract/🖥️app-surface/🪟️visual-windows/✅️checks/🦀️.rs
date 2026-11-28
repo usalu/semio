@@ -404,6 +404,20 @@ fn group_row(group: &ChecksGroup, group_index: usize, state: &ChecksViewState, l
     builder.try_build().map_err(|_| row_error("ui.node.build"))
 }
 
+/// 🧮️ Charges one built row against the document node budget; a row the budget cannot pay is retired before the refusal, so no arena value is dropped unretired.
+fn charge(remaining: &mut usize, node: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    match remaining.checked_sub(check_subtree_nodes(&node)) {
+        Some(left) => {
+            *remaining = left;
+            Ok(node)
+        }
+        None => {
+            semio_plugin::retire_unplaced(node);
+            Err(row_error("ui.fixed-capacity"))
+        }
+    }
+}
+
 fn check_subtree_nodes(node: &BuiltNode) -> usize {
     1 + node.children.iter().map(check_subtree_nodes).sum::<usize>()
 }
@@ -509,8 +523,7 @@ pub fn render_checks_with(report: &CheckReport, state: &ChecksViewState, spec: &
         &summary,
         |row| {
             let node = summary_row(report, row, locale)?;
-            remaining = remaining.checked_sub(check_subtree_nodes(&node)).ok_or_else(|| row_error("ui.fixed-capacity"))?;
-            Ok(node)
+            charge(&mut remaining, node)
         },
     )?;
     if let (Some(controller_id), Some(domain)) = (spec.controller_id, spec.interaction_domain) {
@@ -528,8 +541,7 @@ pub fn render_checks_with(report: &CheckReport, state: &ChecksViewState, spec: &
                     ChecksListRow::Group { index, group } => group_row(group, *index, state, locale, spec),
                     ChecksListRow::Check { index } => check_row(&report.checks[*index], *index, state, locale, spec),
                 }?;
-                remaining = remaining.checked_sub(check_subtree_nodes(&node)).ok_or_else(|| row_error("ui.fixed-capacity"))?;
-                Ok(node)
+                charge(&mut remaining, node)
             },
             norm_ui_label(if report.checks.is_empty() { chrome("No checks computed.", "Keine Nachweise berechnet.", locale) } else { chrome("No checks match the filter.", "Keine Nachweise passen zum Filter.", locale) })?,
         )?

@@ -228,6 +228,62 @@ fn output_intents_without_a_profile_lift_like_the_reference_lifter() {
     assert_eq!(controlled, reference);
 }
 
+/// 📃️ Direct and indirect page transitions and a nested authored page entry survive the bounded lift.
+#[test]
+fn authored_page_entries_lift_like_the_reference_lifter() {
+    use crate::standards::v1_7::subsets::base::{io::export::encode_pdf, schema::snapshot::{ObjRef, PdfDecimal, PdfDictEntry, PdfIndirectObject, PdfObject, PdfPage}};
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/📃️page-authored-entries/🔣️.json")).unwrap();
+    let transition = vec![
+        PdfDictEntry::new("S", PdfObject::name(fixture["transition"]["style"].as_str().unwrap())),
+        PdfDictEntry::new("D", PdfObject::Real(PdfDecimal::parse(fixture["transition"]["seconds"].as_str().unwrap()).unwrap())),
+    ];
+    let key = fixture["extra"]["key"].as_str().unwrap();
+    let extra = PdfDictEntry::new(key, PdfObject::Array(vec![
+        PdfObject::Text(fixture["extra"]["label"].as_str().unwrap().to_owned()),
+        PdfObject::Dict(vec![PdfDictEntry::new("Value", PdfObject::Real(PdfDecimal::parse(fixture["extra"]["decimal"].as_str().unwrap()).unwrap()))]),
+    ]));
+    let mut page = PdfPage::new(200.0, 200.0);
+    page.transition = Some(transition.clone());
+    page.extra.push(extra);
+    let mut document = PdfSnapshot::default();
+    document.pages.push(page);
+    let mut retained = decode_pdf(&encode_pdf(&document).unwrap()).unwrap();
+    for indirect in [false, true] {
+        if indirect {
+            let id = ObjRef { num: retained.objects.iter().map(|object| object.id.num).max().unwrap() + 1, gen: 0 };
+            let Some(PdfObject::Dict(entries)) = retained.objects.iter_mut()
+                .find(|object| object.value.dict_get("Type").and_then(PdfObject::as_name) == Some("Page"))
+                .map(|object| &mut object.value) else { panic!("retained fixture page") };
+            let entry = entries.iter_mut().find(|entry| entry.key == "Trans").unwrap();
+            let value = std::mem::replace(&mut entry.value, PdfObject::Ref(id));
+            retained.objects.push(PdfIndirectObject { id, value });
+        }
+        let reference = typed(lift_document(&retained.trailer, &retained.declared_version, &mut GraphSource::new(&retained.objects)).unwrap());
+        let (controlled, quotes) = controlled_lift_measured(&retained);
+        let controlled = typed(controlled.unwrap_or_else(|barrier| panic!("authored page stops at {barrier}")));
+        assert_eq!(controlled.pages[0].transition.as_ref(), Some(&transition));
+        assert!(controlled.pages[0].extra.iter().any(|entry| entry.key == key));
+        assert_eq!(controlled, reference, "indirect transition {indirect}");
+        assert!(quotes.copying.0 <= BROWSER_UNIT_ALLOCATION && quotes.over_credit.is_none());
+    }
+}
+
+/// 🌱️ An empty page tree remains readable after repair, while a dangling catalog page-tree reference is refused.
+#[test]
+fn empty_and_dangling_page_tree_lift_match_cold_import() {
+    use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfObject};
+    let empty = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 0 /Kids [] >>\nendobj\nstartxref\n99999999\n%%EOF\n";
+    let dangling = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\nstartxref\n99999999\n%%EOF\n";
+    let mut retained = decode_pdf(empty).expect("cold import accepts an empty tree");
+    assert!(retained.pages.is_empty());
+    assert!(controlled_lift(&retained).expect("controlled lift accepts an empty tree").pages.is_empty());
+    assert!(decode_pdf(dangling).is_err());
+    retained.objects.retain(|object| object.id != ObjRef { num: 2, gen: 0 });
+    assert!(retained.objects.iter().any(|object| object.value.dict_get("Pages").and_then(PdfObject::as_ref).is_some()));
+    let barrier = controlled_lift(&retained).expect_err("controlled lift refuses the dangling page tree");
+    assert!(barrier.starts_with("PageTree:"), "{barrier}");
+}
+
 /// 🏃️ LAW: body runs (page programs, image bytes) lift every ledger document to exactly the typed snapshot or barrier that single units reach, every run inside its grant and no unit above one browser turn, in at most a quarter of the ledger's calls.
 #[test]
 fn body_runs_lift_every_real_world_document_like_single_units_in_fewer_calls() {

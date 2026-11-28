@@ -35,17 +35,17 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now):Chec
  });
 }
 
-/** ⏳️ Waits until this replica holds the revision of a request: its cut covers the requester's cut and its copy of the file has the requester's digest. Polls every `pollMilliseconds` for at most `waitMilliseconds`; a replica that stays behind is not served, never guessed. The answer names what is missing in English and German-neutral terms (origins, file). */
-export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTestReplicaV1;need:CheckoutTestCutV1;file:string;fileSha256:string;waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>):Promise<Readonly<{held:true}>|Readonly<{held:false;reason:"behind"|"file";detail:string}>>{
+/** ⏳️ Waits until this replica holds the revision of a request: its cut covers the requester's cut and its copy of the file has the requester's digest (with `bases`, every listed file has its digest, `undefined` meaning absent, instead of the one file). Polls every `pollMilliseconds` for at most `waitMilliseconds`; a replica that stays behind is not served, never guessed. The answer names what is missing in English and German-neutral terms (origins, file). */
+export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTestReplicaV1;need:CheckoutTestCutV1;file:string;fileSha256:string;bases?:readonly Readonly<{file:string;sha256:string|undefined}>[];waitMilliseconds?:number;pollMilliseconds?:number;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>):Promise<Readonly<{held:true}>|Readonly<{held:false;reason:"behind"|"file";detail:string}>>{
  const wait=input.waitMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.replicaMilliseconds,poll=input.pollMilliseconds??CHECKOUT_TEST_POLICY_V1.wait.pollMilliseconds,now=input.now??Date.now,sleep=input.sleep??((milliseconds:number)=>new Promise<void>(done=>{setTimeout(done,milliseconds);})),until=now()+wait;
  let last:Readonly<{held:false;reason:"behind"|"file";detail:string}>={held:false,reason:"behind",detail:"no cut published"};
  for(;;){
   input.signal?.throwIfAborted();
   const have=await input.replica.cut(),covers=have===undefined?undefined:checkoutTestCoversV1(input.need,have);
   if(covers?.covered===true){
-   const digest=input.replica.digest(input.file);
-   if(digest===input.fileSha256)return{held:true};
-   last={held:false,reason:"file",detail:input.file};
+   const differing=input.bases!==undefined?input.bases.filter(row=>input.replica.digest(row.file)!==row.sha256).map(row=>row.file):input.replica.digest(input.file)===input.fileSha256?[]:[input.file];
+   if(differing.length===0)return{held:true};
+   last={held:false,reason:"file",detail:differing.slice(0,6).join(", ")};
   }else last={held:false,reason:"behind",detail:covers===undefined?"no cut published":covers.behind.slice(0,6).join(", ")};
   if(now()+poll>until)return last;
   await sleep(poll,input.signal);

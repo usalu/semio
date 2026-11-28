@@ -20,6 +20,8 @@ pub mod engagement_input;
 pub mod export_document;
 #[path = "📥️import-image/🦀️.rs"]
 pub mod import_image;
+#[path = "📥️import-svg/🦀️.rs"]
+pub mod import_svg;
 #[path = "🚚️move-layer/🦀️.rs"]
 pub mod move_layer;
 #[path = "🕹️nudge-selection/🦀️.rs"]

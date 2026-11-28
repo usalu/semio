@@ -151,6 +151,56 @@ fn to_kebab(name: &str) -> String {
 }
 //#endregion 🔖️Case
 
+
+//#region 🔖️Grouped
+/// 🧩️ The group payload types of a `#[value(grouped)]` enum, in declaration order; every variant wraps one group enum that owns its wire tags.
+fn grouped_variants(data: &syn::DataEnum) -> syn::Result<Vec<(&syn::Ident, &syn::Type)>> {
+    if data.variants.is_empty() {
+        return Err(syn::Error::new_spanned(&data.variants, "#[value(grouped)] requires at least one group variant"));
+    }
+    data.variants.iter().map(|variant| match &variant.fields {
+        Fields::Unnamed(unnamed) if unnamed.unnamed.len() == 1 => Ok((&variant.ident, &unnamed.unnamed[0].ty)),
+        other => Err(syn::Error::new_spanned(other, "#[value(grouped)] variants must each wrap exactly one group enum")),
+    }).collect()
+}
+
+/// 🧭️ Index of the group that owns the single wire tag of `source` (a `&DslValue` expression); a value no group claims falls to group 0, whose own refusal then answers it.
+fn grouped_selector(data: &syn::DataEnum, source: proc_macro2::TokenStream, value_crate: &syn::Path) -> syn::Result<proc_macro2::TokenStream> {
+    let groups = grouped_variants(data)?;
+    let claims = groups.iter().enumerate().skip(1).map(|(index, (_, ty))| quote! { if <#ty>::has_wire_variant(__key) { #index } else });
+    Ok(quote! {
+        match #source {
+            #value_crate::DslValue::Object(__entries) if __entries.len() == 1 => {
+                let __key = __entries[0].0.as_str();
+                #(#claims)* { 0usize }
+            }
+            _ => 0usize,
+        }
+    })
+}
+
+/// 🪪️ Wire tags every variant of the enum owns, as the `has_wire_variant` predicate a grouped parent consults.
+fn wire_variant_roster(input: &DeriveInput, container: &ContainerAttrs) -> syn::Result<proc_macro2::TokenStream> {
+    let Data::Enum(data) = &input.data else {
+        return Err(syn::Error::new_spanned(input, "#[value(wire_variants)] requires an enum"));
+    };
+    let names = data.variants.iter().map(|variant| {
+        let attrs = parse_variant_attrs(&variant.attrs)?;
+        Ok(variant_wire_name(&variant.ident.to_string(), &attrs.rename, &container.rename_all))
+    }).collect::<syn::Result<Vec<_>>>()?;
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+    let name = &input.ident;
+    Ok(quote! {
+        impl #impl_generics #name #ty_generics #where_clause {
+            #[doc(hidden)]
+            pub fn has_wire_variant(name: &str) -> bool {
+                matches!(name, #(#names)|*)
+            }
+        }
+    })
+}
+//#endregion 🔖️Grouped
+
 //#region 🔖️Attrs
 #[derive(Default)]
 struct ContainerAttrs {
@@ -161,6 +211,8 @@ struct ContainerAttrs {
     default: bool,
     deny_unknown_fields: bool,
     transparent: bool,
+    grouped: bool,
+    wire_variants: bool,
     send_only: bool,
     boxed_original: bool,
     by_value_projection: bool,
@@ -268,6 +320,8 @@ fn parse_container_attrs(attrs: &[syn::Attribute]) -> syn::Result<ContainerAttrs
             "default" => out.default = true,
             "deny_unknown_fields" => out.deny_unknown_fields = true,
             "transparent" => out.transparent = true,
+            "grouped" => out.grouped = true,
+            "wire_variants" => out.wire_variants = true,
             "send_only" => out.send_only = true,
             "boxed_original" => out.boxed_original = true,
             "by_value_projection" => out.by_value_projection = true,

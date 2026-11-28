@@ -34,14 +34,6 @@ pub fn dispose_plugin_bundle_cold<PA: PluginApp>(runtime: &PluginRuntime<PA>, cx
     }
     Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "cold plugin disposal requires its remaining original caller authority").into())
 }
-/// 🩹️ Reports every guest panic through the WASI stderr stream before the target's abort trap ends
-/// the instance. The embedding crate's runtime ensure (`plugin_exports!`/`extension_exports!`)
-/// calls it once, before its bundle is assembled, so a panic during assembly is reported too.
-// 🚫️async: E1 called from the sync `std::sync::Once` closure of the macro-generated runtime ensure.
-pub fn install_guest_panic_report() {
-    #[cfg(target_arch = "wasm32")]
-    std::panic::set_hook(Box::new(|panic| eprintln!("[semio-plugin panic] {panic}")));
-}
 pub async fn plugin_manifest<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> PluginManifest {
     if let Some(fault) = runtime.plugin_assembly_error.borrow().clone() {
         return PluginManifest {

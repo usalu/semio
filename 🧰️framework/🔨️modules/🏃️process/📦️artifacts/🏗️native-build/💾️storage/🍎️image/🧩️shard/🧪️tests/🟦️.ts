@@ -10,7 +10,7 @@ import{acquireResourceLease}from"../../../../../../🔒️leases/🟦️.ts";
 import{createNativeImageDarwinKickPortV1,type NativeImageKickPortV1}from"../../👟️kick/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
-import{appendNativeImageShardEventV1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardRootV1,measureNativeImageShardV1,nativeImageShardPartitionOfV1,nativeImageShardPathV1,nativeImageShardVolumeFactsV1,nativeImageShardAdmissionV1,nativeImageShardAggregateV1,nativeImageShardBirthEventV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageShardCommittedBytesV1,nativeImageShardWantBytesV1,nativeImageShardSizedBytesV1,nativeImageShardGrowTargetV1,growNativeImageShardV1,nativeImageShardOvercommittedTextV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardIdV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardMountPointV1,nativeImageShardRowV1,nativeImageShardPathBudgetV1,nativeImageShardPartialTextV1,nativeImageShardReclaimDueV1,nativeImageShardRefusedTextV1,nativeImageShardSelectV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,repairNativeImageShardsV1,requireNativeImageShardRuleV1,retireNativeImageShardV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardBornEventV1,type NativeImageShardEventV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../🟦️.ts";
+import{appendNativeImageShardEventV1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardRootV1,measureNativeImageShardV1,nativeImageShardPartitionOfV1,nativeImageShardPathV1,nativeImageShardVolumeFactsV1,nativeImageShardAdmissionV1,nativeImageShardAggregateV1,nativeImageShardBirthEventV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageShardCommittedBytesV1,nativeImageShardWantBytesV1,nativeImageShardSizedBytesV1,nativeImageShardGrowTargetV1,growNativeImageShardV1,nativeImageShardOvercommittedTextV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardIdV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardMountPointV1,nativeImageShardRowV1,nativeImageShardPathBudgetV1,nativeImageShardPartialTextV1,nativeImageShardReclaimDueV1,nativeImageShardRefusedTextV1,nativeImageShardSelectV1,reclaimLeakedNativeImageShardsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,repairNativeImageShardsV1,requireNativeImageShardRuleV1,retireNativeImageShardV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardBornEventV1,type NativeImageShardEventV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../🟦️.ts";
 const MiB=1048576,GiB=1073741824,env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
 const rule=corpus.rule as NativeImageShardRuleV1;
 const same=(actual:unknown,expected:unknown)=>expect(actual).toEqual(expected);
@@ -103,6 +103,54 @@ test("dismantling retires every idle shard whole, stops at a busy one without fo
   expect(second).toEqual({retired:["pb","pc"],clean:true});expect(log).toEqual(["retire pa","retire pb","retire pc"]);
   expect(existsSync(join(directory,"s"))).toBe(false);expect(existsSync(join(directory,NATIVE_IMAGE_SHARD_V1.ledgerFile))).toBe(false);
   expect(await dismantleNativeImageShardsV1({directory,now:()=>4,lifecycle,lock})).toEqual({retired:[],clean:true});
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+const ledgerRows=(directory:string)=>{
+ const python=testPythonV1();if(python===null)throw Error("Python required by the shard oracle");
+ const row=spawnSync(python,["-I","-c","import json,sys\nprint(json.dumps([[r['type'],r['id']] for r in map(json.loads,filter(str.strip,open(sys.argv[1])))]))",join(directory,NATIVE_IMAGE_SHARD_V1.ledgerFile)],{encoding:"utf8"});
+ if(row.status!==0)throw Error(row.stderr);return JSON.parse(row.stdout)as string[][];
+};
+test("a birth is logged before its image exists, and a failed or cancelled birth retires itself, so no image is left without a ledger line",async()=>{
+ const directory=mkdtempSync(join(testScratchRootV1("shard"),"birth-")),log:string[]=[],lock=serial();
+ let fail:"create"|"attach"|"none"="create",seen:string[][]=[];
+ const lifecycle={
+  create:async(layout:NativeImageShardLayoutV1)=>{seen=ledgerRows(directory);log.push("create "+layout.id);if(fail==="create")throw Error("killed");},
+  attach:async(layout:NativeImageShardLayoutV1)=>{log.push("attach "+layout.id);if(fail==="attach")throw Error("cancelled");},
+  detach:async()=>{},retire:async(layout:NativeImageShardLayoutV1)=>{log.push("retire "+layout.id);},resize:async()=>{}
+ }as unknown as NativeImageShardLifecycleV1;
+ const ensure=(path:string)=>ensureNativeImageShardV1({directory,rule,platform:"darwin",path,hostFreeBytes:()=>400*GiB,now:()=>1,lifecycle,lock});
+ try{
+  await expect(ensure("u/l/lanexx")).rejects.toThrow("killed");
+  expect(seen).toEqual([["born","lanexx"]]);expect(log).toEqual(["create lanexx","retire lanexx"]);expect(ledgerRows(directory)).toEqual([["born","lanexx"],["retired","lanexx"]]);
+  fail="attach";await expect(ensure("u/l/laneyy")).rejects.toThrow("cancelled");
+  expect(ledgerRows(directory)).toEqual([["born","lanexx"],["retired","lanexx"],["born","laneyy"],["retired","laneyy"]]);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).size).toBe(0);
+  fail="none";expect(await ensure("u/l/lanexx")).toMatchObject({kind:"birth"});expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).has("lanexx")).toBe(true);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test("a macOS image is created at its initial extent and stretched to its capacity, so its backing stays sparse until written",async()=>{
+ const calls:string[][]=[],directory=mkdtempSync(join(testScratchRootV1("shard"),"sparse-"));
+ try{
+  const lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>{calls.push([program,...args]);return"";}});
+  const layout=nativeImageShardLayoutV1(directory,{id:"lanexx",key:"lanexx",path:"u/l/lanexx"});
+  await lifecycle.create(layout,16*GiB);
+  expect(calls.map(call=>[call[1],call[call.indexOf("-size")+1]])).toEqual([["create","64m"],["resize","16384m"]]);
+  expect(calls[1]!.at(-1)).toBe(layout.image);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+test("leaked shards are reclaimed: an unmounted unheld shard is retired and logged, a directory without a live ledger line is removed, a held one stays",async()=>{
+ const directory=mkdtempSync(join(testScratchRootV1("shard"),"reclaim-")),log:string[]=[],lock=serial(),held=new Set(["pheld00","pgone00"]);
+ const lifecycle={retire:async(layout:NativeImageShardLayoutV1)=>{log.push("retire "+layout.id);rmSync(layout.directory,{recursive:true,force:true});}}as unknown as NativeImageShardLifecycleV1;
+ try{
+  for(const id of["pdead00","pheld00","pold000"]){appendNativeImageShardEventV1(directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:GiB,atMs:1});mkdirSync(join(directory,"s",id),{recursive:true});}
+  appendNativeImageShardEventV1(directory,{type:"retired",id:"pold000",atMs:2});
+  for(const id of["pnolog0","pgone00","pold000"])mkdirSync(join(directory,"s",id),{recursive:true});
+  mkdirSync(join(directory,"s","NOT-AN-ID"),{recursive:true});
+  const out=await reclaimLeakedNativeImageShardsV1({directory,now:()=>9,lifecycle,lock,pathOf:id=>"u/l/"+id,guard:layout=>held.has(layout.id)?undefined:()=>{log.push("release "+layout.id);}});
+  expect(out).toEqual({retired:["pdead00"],removed:["pnolog0","pold000"]});
+  expect(log).toEqual(["retire pdead00","release pdead00","retire pnolog0","release pnolog0","retire pold000","release pold000"]);
+  expect(readdirSync(join(directory,"s")).sort()).toEqual(["NOT-AN-ID","pgone00","pheld00"]);
+  expect(ledgerRows(directory).slice(-1)).toEqual([["retired","pdead00"]]);expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).keys()]).toEqual(["pheld00"]);
+  expect(await reclaimLeakedNativeImageShardsV1({directory,now:()=>10,lifecycle,lock,pathOf:id=>"u/l/"+id,guard:()=>()=>{}})).toEqual({retired:["pheld00"],removed:["pgone00"]});
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("the macOS cap is the measured limit of the trim: no image of any declared platform and rule exceeds what its platform can return",()=>{
@@ -295,7 +343,7 @@ test.skipIf(process.platform!=="darwin")("two real shards are born lazily at the
   const devices=[home.mountPoint,a.layout.mountPoint,b.layout.mountPoint].map(path=>lstatSync(path).dev);expect(new Set(devices).size).toBe(3);
   expect(readNativeImageShardLedgerV1(directory).map(row=>row.type==="born"?row.id:"-")).toEqual(["laneaaa","lanebbb"]);
   expect(nativeImageShardPathBudgetV1(directory,"laneaaa").fits).toBe(true);
-  const whole=measureNativeImageShardRootV1(join(home.mountPoint,"u/l/laneaaa/t"));expect(whole?.shards).toBe(3);expect(whole!.capacityBytes).toBe(1342136320+2*1073700864);expect(nativeImageShardPartitionOfV1(join(home.mountPoint,"x/y"))).toBe(directory);expect(nativeImageShardPartitionOfV1(directory)).toBeUndefined();
+  const whole=measureNativeImageShardRootV1(join(home.mountPoint,"u/l/laneaaa/t"));expect(whole?.shards).toBe(3);expect(whole!.capacityBytes).toBe(1342136320+2*GiB);expect(nativeImageShardPartitionOfV1(join(home.mountPoint,"x/y"))).toBe(directory);expect(nativeImageShardPartitionOfV1(directory)).toBeUndefined();
   expect(nativeImageShardPathV1(small,0,"laneaaa")).toBe("u/l/laneaaa");
   writeFileSync(join(home.mountPoint,"keep"),Buffer.alloc(2*MiB,5));
   const open=openSync(join(a.layout.mountPoint,"open"),"w");

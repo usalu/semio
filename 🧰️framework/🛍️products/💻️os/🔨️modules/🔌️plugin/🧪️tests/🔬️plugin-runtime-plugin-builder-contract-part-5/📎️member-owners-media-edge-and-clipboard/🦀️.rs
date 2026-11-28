@@ -3,7 +3,7 @@
     /// 🔐️ Adopts the exact member owner catalog a product child carries from
     /// `create_member_store`, for a law that first drove the refusal an owner-less member owes and
     /// then has to close the app it registered that member into.
-    use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+    use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, child_id: &str) {
         let TestMembers::Child(child) = &mut app.child_composition.children.get_mut(&("slot".to_string(), child_id.to_string())).expect("exact child owner").member;
         store::install_funded_member_store_owners(child,&TestMemberStoreProducer).expect("actual funded member catalog");
@@ -28,7 +28,7 @@ fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, ch
         semio_plugin_testing_laws::artifact_app_laws::dispatch_original_fixture_command(&mut source, &TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 7 }, &meta(), semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.expect("composite edit");
         artifact_app_laws::settle_registered_typed_operation(&mut source, meta().instance_id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("the composite gesture settles");
         let media_fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎞️media/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let media_grant=serde_json::from_value(media_fixture["grant"].clone()).unwrap();let mut media_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let original=identity.pause().expect("same original composed media admission receipt");assert_eq!(original.maximum_bytes(),media_fixture["originalNativeMaximumBytes"].as_u64().unwrap()as usize);let original=match original.with_retirement_recipient(&mut media_recipient){Ok(original)=>original,Err((error,_original))=>panic!("{error}")};let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume_retirement(original,&mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>);
-        let mut artifact = identity.encode(|native| { let mut owner=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,media_grant); ::semio_framework_async::poll::resolve_ready(PluginApp::produce_media(&mut source, "artifact:out", &mut owner)) }).expect("the composed source hands out its whole document through its original authority");
+        let mut artifact = identity.encode(|native| { let mut owner=semio_os_kernel::io::control::NativeSnapshotEncodeOwner::new(native,media_grant); ::semio_framework_async::poll::resolve_ready(semio_plugin_testing_laws::artifact_app_laws::produce_fixture_media(&mut source, "artifact:out", &mut owner, cx, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().maintenance)) }).expect("the composed source hands out its whole document through its original authority");
         artifact.data = String::from_utf8(artifact.data).expect("a text-only host edge carries the carrier").into_bytes();
 
         let mut consumer = contract_composed_app_raw(mounted_policy, &mut identity).await;
@@ -37,12 +37,18 @@ fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, ch
         };
         assert_eq!(archive.members.iter().map(|entry| (entry.owner.slot.as_str(), entry.owner.child_id.as_str())).collect::<Vec<_>>(), vec![("slot", "child-1")]);
         semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut consumer, 9, archive, cx).expect("admit");
-        let status = loop {
-            let status = PluginApp::poll_document_archive_load(&mut consumer, 9, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("poll");
+        let (fresh_fuel, fresh_grant) = (semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
+        let mut settled = None;
+        for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+            artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("renew the archive load turn");
+            let status = PluginApp::poll_document_archive_load(&mut consumer, 9, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("poll");
             if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
-                break status;
+                settled = Some(status);
+                break;
             }
-        };
+            PluginApp::maintenance_step(&mut consumer, cx, artifact_app_laws::fixture_mounted_policy().maintenance).expect("the archive load maintenance step");
+        }
+        let status = settled.expect("the archive load settles within its authored turn bound");
         PluginApp::acknowledge_document_archive_load(&mut consumer, 9).expect("acknowledge");
         assert_eq!(status.state, protocol::DocumentArchiveLoadState::Ready, "{:?}", semio_framework_diagnostic::decode_fault_bytes(&status.fault));
         let child = consumer.child_store("slot", "child-1").await.expect("the member came along");
@@ -71,10 +77,21 @@ fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, ch
 
         let mut app = contract_composed_app_raw(mounted_policy, &mut identity).await;
         declare_test_child(&mut app, "child-a").await;
-        app.register_child("slot", "child-a", test_child_dialect().await, new_bare_test_child("child-a").await.expect("construct child-a"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
+        let child_a = new_owned_bare_test_child(&app, "child-a").await.expect("construct child-a");
+        app.register_child("slot", "child-a", test_child_dialect().await, child_a, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
         let generation = app.child_composition.admit_child_content_publication().expect("admit replacement root");
         app.child_composition.publish_child_content_member(generation, "slot", "child-a").await.expect("replace the exact child snapshot lease");
-        assert_maintenance_reports_block(&mut app, 4, "the rejected child snapshot transfer",cx);
+        let mut refused = None;
+        for _ in 0..MAINTENANCE_STAGES {
+            app.maintenance.maintenance_stage = 4;
+            match app_maintenance_turn(&mut app, cx) {
+                Ok(semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Blocked { .. }) => { refused = Some(String::from("blocked")); break; }
+                Ok(_) => {}
+                Err(failure) => { refused = Some(format!("{failure:?}")); break; }
+            }
+        }
+        let refused = refused.expect("the member without its installed owners answers the retirement transfer with a typed outcome");
+        assert!(refused == "blocked" || refused.contains("installed original factory"), "a member that has not adopted its owners refuses the retirement transfer by name: {refused}");
         let retirement = app.child_composition.child_content_retirements.get(2).expect("retirement remains registered after rejected transfer");
         let entry = retirement.pending.as_ref().expect("exact rejected snapshot remains pending");
         assert!(entry.snapshot.typed::<TestSnapshot>().is_some(), "rejection preserves the exact erased owner and type identity");

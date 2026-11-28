@@ -226,7 +226,7 @@ fn view_lane_reduces_and_searches_over_the_lifted_pages() {
     for locale in [Locale::En, Locale::De] {
         let strip = page::render_thumbnail_strip(&lifted, "s.stdio.pdf@1.4/*#editor", page::OBJECT_DOMAIN, locale).unwrap();
         semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(strip), |_| ());
-        let view = page::render_view(&lifted, None, &ViewState::default(), (800.0, 600.0), Vec::new(), locale).unwrap();
+        let view = page::render_view(&lifted, &[], &ViewState::default(), (800.0, 600.0), Vec::new(), locale).unwrap();
         semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(view), |_| ());
     }
 }

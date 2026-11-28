@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { assert, awaitBeacon, dismissIntroduction, join, out, root, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
+import { BAD, assert, awaitBeacon, dismissIntroduction, join, out, root, runJourneys, session, url, writeFile, type Browser, type Locator } from "./journey-kit.ts";
 
 /** 🪵️ Sourcing curation editor journey (6081): boot, windows, pool, curation add/count/remove, drag both ways, filters, sort, example switch, undo/redo, grid canvas, preview, reload; English and German.
  * Usage: `bun sourcing-journey.ts [en|de ...]` with the native sourcing host answering on 6081 (override with `SOURCING_URL`).
@@ -20,8 +20,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       return { beacon };
     });
     await step("Pool, Curated, Preview and Grid windows render", async () => {
-      const text0 = await body();
-      for (const label of [t.pool, t.curated, t.preview, t.grid]) assert.ok(text0.includes(label), `missing window label ${label}`);
+      for (const label of [t.pool, t.curated, t.preview, t.grid]) assert.equal(await page.getByRole("tabpanel", { name: label, exact: true }).count(), 1, `window ${label} missing`);
       return { windows: await page.evaluate(() => [...document.querySelectorAll("[data-window-id]")].map(element => element.getAttribute("data-window-id"))) };
     });
     await step("Pool lists the ten demo stock kinds and the reuse rows", async () => {
@@ -34,7 +33,9 @@ async function journey(browser: Browser, language: "en" | "de") {
     await step("Grid renders a 3D canvas", async () => {
       const canvases = await page.evaluate(() => [...document.querySelectorAll("canvas")].map(canvas => `${canvas.width}x${canvas.height}`));
       assert.ok(canvases.some(size => !size.startsWith("0x") && !size.endsWith("x0")), `canvases ${canvases}`);
-      return { canvases };
+      const bytes = (await page.getByRole("tabpanel", { name: t.grid, exact: true }).locator("canvas").first().screenshot()).length;
+      assert.ok(bytes > 20_000, `grid canvas looks blank: ${bytes} bytes`);
+      return { canvases, bytes };
     });
     const total = (await names(pool())).length;
     const target = n("KVH C24 100×200");
@@ -57,7 +58,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     await step("undo and redo of the count edit", async () => {
       await page.locator("body").click({ position: { x: 5, y: 5 } });
       await page.keyboard.press("ControlOrMeta+z");
-      await eventually(async () => assert.notEqual(await curatedCount(), "3"));
+      await eventually(async () => assert.equal(await curatedCount(), "2", "undo did not revert the last count step"));
       const undone = await curatedCount();
       await page.keyboard.press("ControlOrMeta+Shift+z");
       await eventually(async () => assert.equal(await curatedCount(), "3"));
@@ -78,6 +79,12 @@ async function journey(browser: Browser, language: "en" | "de") {
     });
     await step("drag pool to curated and back", async () => {
       const handle = (scope: Locator, name: string) => rowIn(scope, name).locator('[data-drag-role="transfer"]').first();
+      const hint = language === "en" ? "Drag to window" : "Verschieben";
+      await handle(pool(), kinds[0]).hover();
+      await eventually(async () => assert.deepEqual(await page.getByRole("tooltip").allInnerTexts(), [hint], "drag hint tooltip"));
+      assert.equal(await handle(pool(), kinds[0]).getAttribute("aria-label"), hint, "drag handle accessible name");
+      await page.mouse.move(5, 5);
+      await eventually(async () => assert.equal(await page.getByRole("tooltip").count(), 0, "drag hint stayed after the pointer left"));
       await handle(pool(), kinds[0]).dragTo(curated());
       await eventually(async () => assert.ok((await curatedNames()).includes(kinds[0]), "not added by drag"));
       await handle(curated(), kinds[0]).dragTo(pool());
@@ -107,7 +114,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       await select.click();
       const labels = await page.getByRole("option").allInnerTexts();
       await page.getByRole("option").nth(1).click();
-      await eventually(async () => { const filtered = await names(pool()); assert.ok(filtered.length > 0 && filtered.length < 12, `typology filter ${filtered}`); });
+      await eventually(async () => { const filtered = await names(pool()); assert.ok(filtered.length > 0 && filtered.length < total, `typology filter ${filtered}`); });
       const filtered = await names(pool());
       await select.click(); await page.getByRole("option").first().click();
       await eventually(async () => assert.equal((await names(pool())).length, total, "typology not cleared"));
@@ -141,8 +148,10 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => { const values = await column(); assert.ok(monotone(values, 1) || monotone(values, -1), `unsorted ${values}`); });
       const first = await column();
       const ascending = monotone(first, 1);
+      assert.equal(await header.getAttribute("aria-sort"), ascending ? "ascending" : "descending", "aria-sort after the first click");
       await header.getByRole("button").click();
       await eventually(async () => assert.ok(monotone(await column(), ascending ? -1 : 1), "second click did not reverse"));
+      assert.equal(await header.getAttribute("aria-sort"), ascending ? "descending" : "ascending", "aria-sort after the second click");
       return { first, second: await column(), ariaSort: await header.getAttribute("aria-sort") };
     });
     await step("example selector Demo to Empty to Demo", async () => {

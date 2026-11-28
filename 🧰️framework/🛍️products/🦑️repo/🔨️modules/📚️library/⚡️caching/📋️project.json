@@ -180,6 +180,7 @@
         "test-build-diagnostics",
         "test-build-doctor-preflight",
         "test-build-execution",
+        "test-build-feedback-loop",
         "test-build-fleet-status",
         "test-build-generation-claims",
         "test-build-generation-coverage",
@@ -232,6 +233,7 @@
         "test-build-tool-setup",
         "test-build-typed-fixture",
         "test-build-typescript-compiler",
+        "test-build-watchdog",
         "test-build-workers",
         "test-build-workspace-graph-laws",
         "test-build-workspace-laws",
@@ -4346,6 +4348,33 @@
         }
       }
     },
+    "test-build-watchdog": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
+        "command": "repo ./📜️script.ts test build-watchdog",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          }
+        }
+      }
+    },
     "test-build-workers": {
       "executor": "repo:script",
       "cache": false,
@@ -5248,6 +5277,33 @@
       "options": {
         "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
         "command": "repo ./📜️script.ts test build-generation-coverage",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          }
+        }
+      }
+    },
+    "test-build-feedback-loop": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
+        "command": "repo ./📜️script.ts test build-feedback-loop",
         "forwardAllArgs": false
       },
       "metadata": {

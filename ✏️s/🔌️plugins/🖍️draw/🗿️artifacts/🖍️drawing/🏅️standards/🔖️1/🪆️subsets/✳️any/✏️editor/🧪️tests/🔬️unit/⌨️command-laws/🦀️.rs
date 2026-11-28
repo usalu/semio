@@ -18,8 +18,8 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::SetSelectedOpacity(set_selected_opacity::SetSelectedOpacity { value: 0.5 }),
         DrawingCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: Some("Renamed \"layer\"".into()) }),
         DrawingCommand::AddLayer(add_layer::AddLayer { kind: "shape:rect".into() }),
-        DrawingCommand::DropLayerKind(drop_layer_kind::DropLayerKind { kind: "path".into(), target_row_id: "drawing-play-layers".into(), drop_position: "inside".into() }),
-        DrawingCommand::MoveLayer(move_layer::MoveLayer { layer_id: "layer-1".into(), target_row_id: "drawing-play-layers".into(), drop_position: "after".into() }),
+        DrawingCommand::DropLayerKind(drop_layer_kind::DropLayerKind { kind: "path".into(), target_id: "drawing-play-layers".into(), drop_position: "inside".into() }),
+        DrawingCommand::MoveLayer(move_layer::MoveLayer { layer_id: "layer-1".into(), target_id: "drawing-play-layers".into(), drop_position: "after".into() }),
         DrawingCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: "layer-1".into() }),
         DrawingCommand::DuplicateLayer(duplicate_layer::DuplicateLayer { layer_id: "layer-1".into() }),
         DrawingCommand::ToggleLayerVisible(toggle_layer_visible::ToggleLayerVisible { layer_id: "layer-1".into() }),
@@ -61,6 +61,7 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::NudgeSelectionDown(nudge_selection_down::NudgeSelectionDown {}),
         DrawingCommand::NudgeSelectionDownFast(nudge_selection_down_fast::NudgeSelectionDownFast {}),
         DrawingCommand::ImportImage(import_image::ImportImage {payload:"data:image/png;base64,AAAA".into(),name:Some("Image.png".into()),parent_id:None,index:None}),
+        DrawingCommand::ImportSvg(import_svg::ImportSvg {payload:"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>".into(),name:Some("Drawing.svg".into())}),
     ]
 }
 
@@ -164,7 +165,8 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(DRAWING_GESTURE_TOOL_IDS.len(), 6);
     assert_eq!(DRAWING_PATH_TOOL_IDS.len(), 1);
     assert_eq!(DRAWING_IMAGE_TOOL_IDS.len(), 1);
-    let mut routes = DRAWING_GESTURE_TOOL_IDS.iter().chain(DRAWING_BOUNDED_TOOL_IDS).chain(DRAWING_PATH_TOOL_IDS).chain(DRAWING_IMAGE_TOOL_IDS).chain(DrawingExportCommandJobFactory::TOOL_IDS).copied().collect::<Vec<_>>();
+    assert_eq!(DRAWING_SVG_TOOL_IDS.len(), 1);
+    let mut routes = DRAWING_GESTURE_TOOL_IDS.iter().chain(DRAWING_BOUNDED_TOOL_IDS).chain(DRAWING_PATH_TOOL_IDS).chain(DRAWING_IMAGE_TOOL_IDS).chain(DRAWING_SVG_TOOL_IDS).chain(DrawingExportCommandJobFactory::TOOL_IDS).copied().collect::<Vec<_>>();
     routes.sort_unstable();
     let mut declared = every_command().into_iter().map(|command| command.command_id()).collect::<Vec<_>>();
     declared.sort_unstable();
@@ -173,7 +175,7 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
 
     assert_eq!(DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_GESTURE_TOOL_IDS.len());
     assert_eq!(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), DRAWING_BOUNDED_TOOL_IDS.len());
-    for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingPathCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {
+    for contract in DrawingGestureOperationJobFactory::PUBLICATION_CONTRACTS.iter().chain(DrawingBoundedCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingPathCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingImageCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingSvgCommandJobFactory::PUBLICATION_CONTRACTS).chain(DrawingExportCommandJobFactory::PUBLICATION_CONTRACTS) {
         assert!(routes.contains(&contract.tool_id), "{} publishes without owning a route", contract.tool_id);
         assert!(!contract.lanes.is_empty(), "{} declares no publication lane", contract.tool_id);
         assert!(!contract.lanes.contains(&semio_plugin::ArtifactToolPublicationLane::HostOnly) || contract.lanes.len() == 1, "{} pairs HostOnly with another lane, which the registry rejects", contract.tool_id);

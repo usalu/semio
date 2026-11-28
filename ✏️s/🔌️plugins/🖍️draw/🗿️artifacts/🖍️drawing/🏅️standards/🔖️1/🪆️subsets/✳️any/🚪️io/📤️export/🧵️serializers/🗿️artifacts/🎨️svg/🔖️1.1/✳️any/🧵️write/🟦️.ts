@@ -10,7 +10,9 @@ export type SvgWriteProgress={phase:string;nodes:number;bytes:number;work:number
 const PAGE=3072,alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const none=():RetainedWorkDemand=>({copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1});
 const blend=(value:string)=>({colorDodge:"color-dodge",colorBurn:"color-burn",hardLight:"hard-light",softLight:"soft-light"} as Record<string,string>)[value]??value;
-const color=(value:readonly number[])=>`rgb(${value[0]!*255},${value[1]!*255},${value[2]!*255})`;
+/** 🎨️ SVG 1.1 `rgb()` takes integer channels: fractional channels make strict readers (Skia, resvg) drop the whole paint. */
+const channel=(value:number)=>Math.min(255,Math.max(0,Math.round(value*255)));
+const color=(value:readonly number[])=>`rgb(${channel(value[0]!)},${channel(value[1]!)},${channel(value[2]!)})`;
 const escaped=(value:string)=>{const n=value.codePointAt(0)!;if(n<32&&n!==9&&n!==10&&n!==13||n===65534||n===65535||n>=55296&&n<=57343)throw Error("Invalid SVG XML scalar");return value==="&"?"&amp;":value==='"'?"&quot;":value==="<"?"&lt;":value===">"?"&gt;":value;};
 const base64=(bytes:Uint8Array):string=>{let result="";for(let at=0;at<bytes.length;at+=3){const n=(bytes[at]!<<16)|((bytes[at+1]??0)<<8)|(bytes[at+2]??0);result+=alphabet[n>>>18]!+alphabet[n>>>12&63]!+(at+1<bytes.length?alphabet[n>>>6&63]:"=")+(at+2<bytes.length?alphabet[n&63]:"=");}return result;};
 import {BytePageWriter,EncodedBytePages} from "../../../../../../📦️owned/📜️pages/🟦️.ts";

@@ -42,6 +42,8 @@ pub struct ArtifactColdClose {
 
 impl ArtifactColdClose {
     pub const COLD_STEP_WORK: u64 = 64;
+    /// 🧮️ The most one-item turns a cold drain spends: a replayed document store needs about eight thousand, so the bound is two orders above.
+    pub const TURN_LIMIT: usize = 1 << 20;
 
     pub fn new() -> Self {
         Self::default()
@@ -59,6 +61,24 @@ impl ArtifactColdClose {
             None => Ok(PluginLifecycleStep::Progress(Default::default())),
         }
     }
+
+    /// 🏁️ Closes `owner` to its terminal-empty witness under this one resident wallet, quoting every turn from the owner's own demand ([`semio_plugin_ownership::bounded_ownership::plugin_self_funded_grant`]) and returning the number of turns spent; a closing owner that never empties within [`Self::TURN_LIMIT`] turns is a fault, never a silent leftover.
+    pub fn drain<T, D: ArtifactOwnedDisposer<T> + ?Sized>(&mut self, disposer: &mut D, owner: &mut T) -> Result<usize, Fault> {
+        let body = semio_plugin_ownership::bounded_ownership::PLUGIN_SELF_FUNDED_BODY_BYTES;
+        for turns in 0..Self::TURN_LIMIT {
+            if disposer.terminal_is_empty(owner) {
+                return Ok(turns);
+            }
+            let demand = disposer.retirement_demands(owner, body).map_err(|error| Fault::from(error.into_message()))?;
+            self.step(disposer, owner, semio_plugin_ownership::bounded_ownership::plugin_self_funded_grant(demand, body))?;
+        }
+        if disposer.terminal_is_empty(owner) { Ok(Self::TURN_LIMIT) } else { Err(Fault::from("owner close did not reach its terminal-empty witness within the cold close turn limit".to_string())) }
+    }
+}
+
+/// 🏁️ Closes `owner` to terminal-empty through one fresh [`ArtifactColdClose`]; see [`ArtifactColdClose::drain`].
+pub fn close_cold_to_terminal<T, D: ArtifactOwnedDisposer<T> + ?Sized>(disposer: &mut D, owner: &mut T) -> Result<usize, Fault> {
+    ArtifactColdClose::new().drain(disposer, owner)
 }
 
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
@@ -73,6 +93,8 @@ impl<T: semio_framework_value::retirement::RetireOwned> store::ArtifactOwnedValu
     fn retirement_birth_bytes(&self, _: &T) -> usize { semio_framework_value::retirement::owned_retirement_birth_bytes::<T>() }
 
     fn retire_owned_demands(&self, value: &T) -> Result<semio_framework_value::RetirementDemand, ValueError> { semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(value) }
+    fn retirement_cold_bytes(&self, value: &T) -> Option<usize> { value.retirement_cold_bytes() }
+    fn retirement_cold_release(&self, value: T) -> Result<usize, T> { value.retirement_cold_release() }
 
     fn retire_owned<'reply>(&self, value: &mut Option<T>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn store::ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> {
         store::ArtifactOwnedValueRetirementFactory::<T>::retire_owned(&semio_framework_value::OwnedValueRetirementFactory::<T>::default(), value, effect, reply)

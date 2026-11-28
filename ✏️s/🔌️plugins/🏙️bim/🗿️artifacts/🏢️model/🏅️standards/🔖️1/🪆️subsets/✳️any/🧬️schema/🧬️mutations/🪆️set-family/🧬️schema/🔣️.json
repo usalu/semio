@@ -59,6 +59,44 @@
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."
+        },
+        "options": {
+          "Furniture": {
+            "en": "Furniture",
+            "de": "Möbel"
+          },
+          "Equipment": {
+            "en": "Equipment",
+            "de": "Ausstattung"
+          },
+          "Casework": {
+            "en": "Casework",
+            "de": "Einbaumöbel"
+          },
+          "Plumbing": {
+            "en": "Plumbing",
+            "de": "Sanitär"
+          },
+          "Lighting": {
+            "en": "Lighting",
+            "de": "Beleuchtung"
+          },
+          "Mechanical": {
+            "en": "Mechanical",
+            "de": "Mechanik"
+          },
+          "Electrical": {
+            "en": "Electrical",
+            "de": "Elektro"
+          },
+          "Generic": {
+            "en": "Generic",
+            "de": "Allgemein"
+          },
+          "Profile": {
+            "en": "Profile",
+            "de": "Profil"
+          }
         }
       }
     }

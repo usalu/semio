@@ -60,6 +60,10 @@ pub use value_operations::*;
 mod action_bridge;
 pub use action_bridge::*;
 
+#[path = "🚨️fault-notices/🦀️.rs"]
+mod fault_notices;
+pub use fault_notices::*;
+
 #[path = "🧰️editor-traits-and-retained-copies/🦀️.rs"]
 mod editor_traits_and_retained_copies;
 pub use editor_traits_and_retained_copies::*;

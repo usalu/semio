@@ -1,0 +1,462 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:build:machine-daemon:v1",
+ "title": "Machine daemon core",
+ "description": "EN: The closed records of the per-machine repo daemon core: identity of the one daemon of a machine and user (sealed tool snapshot, not the checkout), the memory budget plan that evicts idle worktree state and queues oversize graph reads instead of exceeding the budget, and the hand-over plan between two snapshots. DE: Die geschlossenen Records des Kerns des Repo-Dienstes je Rechner: Identität des einen Dienstes je Rechner und Benutzer (versiegelter Werkzeug-Schnappschuss, nicht der Arbeitsbaum), der Speicherplan, der ungenutzten Arbeitsbaum-Zustand freigibt und zu große Graph-Lesevorgänge einreiht statt das Budget zu überschreiten, und der Übergabeplan zwischen zwei Schnappschüssen.",
+ "definitions": {
+  "Count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "Positive": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "Text": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "en",
+    "de"
+   ],
+   "properties": {
+    "en": {
+     "type": "string",
+     "minLength": 1
+    },
+    "de": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "Language": {
+   "enum": [
+    "en",
+    "de"
+   ]
+  },
+  "Id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9._:-]{1,96}$"
+  },
+  "Policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "languages",
+    "identity",
+    "budget",
+    "drain",
+    "agent",
+    "texts"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "languages": {
+     "type": "array",
+     "minItems": 2,
+     "uniqueItems": true,
+     "items": {
+      "$ref": "#/definitions/Language"
+     }
+    },
+    "identity": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "salt",
+      "tagLength",
+      "socketMaximumBytes",
+      "socketPrefix",
+      "directoryName",
+      "shortDirectoryPrefix"
+     ],
+     "properties": {
+      "salt": {
+       "type": "string",
+       "minLength": 1
+      },
+      "tagLength": {
+       "type": "integer",
+       "minimum": 8,
+       "maximum": 32
+      },
+      "socketMaximumBytes": {
+       "type": "integer",
+       "minimum": 32,
+       "maximum": 104
+      },
+      "socketPrefix": {
+       "type": "string",
+       "minLength": 1
+      },
+      "directoryName": {
+       "type": "string",
+       "minLength": 1
+      },
+      "shortDirectoryPrefix": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "budget": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "totalBytes",
+      "daemonBaseBytes",
+      "thinClientBytes",
+      "worktreeFloorBytes",
+      "readReserveBytes",
+      "idleEvictMilliseconds",
+      "maximumClients",
+      "maximumWorktrees"
+     ],
+     "properties": {
+      "totalBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "daemonBaseBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "thinClientBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "worktreeFloorBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "readReserveBytes": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "idleEvictMilliseconds": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumClients": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "maximumWorktrees": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    "drain": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "milliseconds"
+     ],
+     "properties": {
+      "milliseconds": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    "agent": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "pattern",
+      "refused"
+     ],
+     "properties": {
+      "pattern": {
+       "type": "string"
+      },
+      "refused": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "texts": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "anonymousAgent",
+      "tooManyClients",
+      "readTooLarge",
+      "readDeferred",
+      "evicted",
+      "reasonIdle",
+      "reasonPressure",
+      "summary"
+     ],
+     "properties": {
+      "anonymousAgent": {
+       "$ref": "#/definitions/Text"
+      },
+      "tooManyClients": {
+       "$ref": "#/definitions/Text"
+      },
+      "readTooLarge": {
+       "$ref": "#/definitions/Text"
+      },
+      "readDeferred": {
+       "$ref": "#/definitions/Text"
+      },
+      "evicted": {
+       "$ref": "#/definitions/Text"
+      },
+      "reasonIdle": {
+       "$ref": "#/definitions/Text"
+      },
+      "reasonPressure": {
+       "$ref": "#/definitions/Text"
+      },
+      "summary": {
+       "$ref": "#/definitions/Text"
+      }
+     }
+    }
+   }
+  },
+  "Worktree": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "warmBytes",
+    "inFlight",
+    "lastUsedMilliseconds"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "warmBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "inFlight": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lastUsedMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Read": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "declaredBytes"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "declaredBytes": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "MemoryInput": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "clients",
+    "worktrees",
+    "reads",
+    "nowMilliseconds"
+   ],
+   "properties": {
+    "clients": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "worktrees": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Worktree"
+     }
+    },
+    "reads": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Read"
+     }
+    },
+    "nowMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "Eviction": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "worktree",
+    "reason"
+   ],
+   "properties": {
+    "worktree": {
+     "$ref": "#/definitions/Id"
+    },
+    "reason": {
+     "enum": [
+      "idle",
+      "pressure"
+     ]
+    }
+   }
+  },
+  "ReadVerdict": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "verdict"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/definitions/Id"
+    },
+    "verdict": {
+     "enum": [
+      "admit",
+      "defer",
+      "refuse"
+     ]
+    }
+   }
+  },
+  "MemoryPlan": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "baseBytes",
+    "clientBytes",
+    "warmBytes",
+    "readBytes",
+    "usedBytes",
+    "budgetBytes",
+    "fits",
+    "evict",
+    "reads"
+   ],
+   "properties": {
+    "baseBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "clientBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "warmBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "readBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "usedBytes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "budgetBytes": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "fits": {
+     "type": "boolean"
+    },
+    "evict": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Eviction"
+     }
+    },
+    "reads": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/ReadVerdict"
+     }
+    }
+   }
+  },
+  "Daemon": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "snapshot",
+    "inFlight",
+    "idleMilliseconds"
+   ],
+   "properties": {
+    "snapshot": {
+     "$ref": "#/definitions/Id"
+    },
+    "inFlight": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "idleMilliseconds": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "HandoverRow": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "snapshot",
+    "action"
+   ],
+   "properties": {
+    "snapshot": {
+     "$ref": "#/definitions/Id"
+    },
+    "action": {
+     "enum": [
+      "retain",
+      "drain",
+      "stop"
+     ]
+    }
+   }
+  },
+  "HandoverPlan": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "start",
+    "rows"
+   ],
+   "properties": {
+    "start": {
+     "type": "boolean"
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/HandoverRow"
+     }
+    }
+   }
+  }
+ }
+}

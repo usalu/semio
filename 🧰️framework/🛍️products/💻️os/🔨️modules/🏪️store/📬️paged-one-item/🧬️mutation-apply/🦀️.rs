@@ -360,6 +360,48 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> Drop for MutationApplyEdit<S,M>
 /// 🏭️ Every mounted mutation family supplies required retained semantics and a typed central apply plan.
 pub fn mutation_apply_preparation_factory<S,M>()->Arc<dyn ArtifactStoreOneItemPreparationFactory<S,M>>where S:SnapshotProjection<Output=S>,M:RetainedMutation<S>+ArtifactCanonicalJsonTree{Arc::new(PagedOneItemPreparationFactory::<S,M,MutationApplyEdit<S,M>>::default())}
 
+/// 🔩️ Public paths the concrete factory expansion names, so an aggregate crate needs no direct dependency on them.
+#[doc(hidden)]
+pub mod concrete{
+ pub use semio_os_store_one_item_publication::{ArtifactStoreOneItemPreparation,ArtifactStoreOneItemPreparationFactory,ArtifactStoreOneItemPreparationRequest,batch_digest::ArtifactStoreBatchDigest};
+ pub use semio_os_store_one_item::{ArtifactStoreOneItemFootprint,ArtifactStoreOneItemGrant};
+ pub use semio_os_store_replay_operation::{ArtifactReplayPreparation,ArtifactReplayPreparationFactory,native::ArtifactReplayPreparationRequest};
+ pub use semio_os_store_command::HistoryLane;
+ pub use semio_os_spr::Edit;
+ pub use semio_framework_value::{FactoryPayloadRetirement,RetirementDemand,ValueError,retained_clone::{RetainedCloneBirthDemand,RetainedCloneGrant,RetainedCloneProgress}};
+}
+/// 🏭️ Compiles the retained preparation and replay glue of one aggregate once, inside the crate that defines it: consumers name this non-generic factory and never instantiate the generic glue again.
+#[macro_export]
+macro_rules! concrete_mutation_apply_preparation_factory{
+ ($vis:vis $name:ident,$snapshot:ty,$mutation:ty)=>{
+  /// 🏭️ Non-generic retained preparation factory of its aggregate.
+  #[derive(Default,$crate::concrete::FactoryPayloadRetirement)]
+  $vis struct $name;
+  impl $name{
+   #[inline(never)]
+   fn glue()->$crate::PagedOneItemPreparationFactory<$snapshot,$mutation,$crate::MutationApplyEdit<$snapshot,$mutation>>{::core::default::Default::default()}
+  }
+  impl $crate::concrete::ArtifactStoreOneItemPreparationFactory<$snapshot,$mutation> for $name{
+   #[inline(never)]
+   fn begin_batch_digest(&self,edit:&mut Option<Box<$crate::concrete::Edit<$mutation>>>,grant:$crate::concrete::RetainedCloneGrant)->Result<Option<(Box<dyn $crate::concrete::ArtifactStoreBatchDigest<$mutation>>,$crate::concrete::RetainedCloneProgress)>,$crate::concrete::ValueError>{$crate::concrete::ArtifactStoreOneItemPreparationFactory::begin_batch_digest(&Self::glue(),edit,grant)}
+   #[inline(never)]
+   fn preflight(&self,mutation:&$mutation,lane:$crate::concrete::HistoryLane)->Result<$crate::concrete::ArtifactStoreOneItemFootprint,String>{$crate::concrete::ArtifactStoreOneItemPreparationFactory::preflight(&Self::glue(),mutation,lane)}
+   #[inline(never)]
+   fn begin_demand(&self,mutation:&$mutation,lane:$crate::concrete::HistoryLane)->Result<$crate::concrete::RetainedCloneBirthDemand,$crate::concrete::ValueError>{$crate::concrete::ArtifactStoreOneItemPreparationFactory::begin_demand(&Self::glue(),mutation,lane)}
+   #[inline(never)]
+   fn begin_copy_byte_demand(&self,mutation:&$mutation,lane:$crate::concrete::HistoryLane)->Result<usize,$crate::concrete::ValueError>{$crate::concrete::ArtifactStoreOneItemPreparationFactory::begin_copy_byte_demand(&Self::glue(),mutation,lane)}
+   #[inline(never)]
+   fn begin(&self,request:$crate::concrete::ArtifactStoreOneItemPreparationRequest<$snapshot,$mutation,$mutation>,grant:$crate::concrete::ArtifactStoreOneItemGrant)->Result<(Box<dyn $crate::concrete::ArtifactStoreOneItemPreparation<$snapshot,$mutation>>,$crate::concrete::RetainedCloneProgress),($crate::concrete::ValueError,$crate::concrete::ArtifactStoreOneItemPreparationRequest<$snapshot,$mutation,$mutation>)>{$crate::concrete::ArtifactStoreOneItemPreparationFactory::begin(&Self::glue(),request,grant)}
+  }
+  impl $crate::concrete::ArtifactReplayPreparationFactory<$snapshot,$mutation> for $name{
+   #[inline(never)]
+   fn preparation_birth_demand(&self)->$crate::concrete::RetirementDemand{$crate::concrete::ArtifactReplayPreparationFactory::preparation_birth_demand(&Self::glue())}
+   #[inline(never)]
+   fn begin(&self,request:$crate::concrete::ArtifactReplayPreparationRequest<$snapshot,$mutation>,grant:$crate::concrete::RetainedCloneGrant)->Result<(Box<dyn $crate::concrete::ArtifactReplayPreparation<$snapshot,$mutation>>,$crate::concrete::RetainedCloneProgress),($crate::concrete::ValueError,$crate::concrete::ArtifactReplayPreparationRequest<$snapshot,$mutation>)>{$crate::concrete::ArtifactReplayPreparationFactory::begin(&Self::glue(),request,grant)}
+  }
+ };
+}
+
 #[cfg(test)]
 #[path="🧪️tests/📋️stages/🦀️.rs"]mod stage_contract;
 

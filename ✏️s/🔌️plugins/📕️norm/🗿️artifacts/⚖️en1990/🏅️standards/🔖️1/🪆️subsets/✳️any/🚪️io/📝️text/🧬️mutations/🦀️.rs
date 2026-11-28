@@ -507,13 +507,20 @@ impl protocol::OpText for En1990Mutation {
 //#endregion 🔖️OpTextCodec
 
 //#region 🔖️DemoCases
+/// 🎲️ The one document every demo case applies to.
+#[cfg(test)]
+pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_en1990_model::En1990Snapshot {
+    semio_s_artifact_norm_en1990_model::En1990Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De)
+}
+
+/// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 #[cfg(test)]
 pub(crate) fn demo_mutation_cases() -> Vec<En1990Mutation> {
-    let base = semio_s_artifact_norm_en1990_model::En1990Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let base = demo_mutation_base();
     vec![
         En1990Mutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: semio_s_plugin_norm_compliance::AnnexChoice::En }),
-        En1990Mutation::ChangeProjectId(change_project_id::ChangeProjectId { new_project_id: "x".into() }),
-        En1990Mutation::ChangeAltitudeM(change_altitude_m::ChangeAltitudeM { new_altitude_m: 1200.0 }),
+        En1990Mutation::ChangeProjectId(change_project_id::ChangeProjectId { new_project_id: "office-cc3".into() }),
+        En1990Mutation::ChangeAltitudeM(change_altitude_m::ChangeAltitudeM { new_altitude_m: 1500.0 }),
         En1990Mutation::ChangeConsequenceClass(change_consequence_class::ChangeConsequenceClass { new_consequence_class: 3 }),
         En1990Mutation::ChangeReliabilityClass(change_reliability_class::ChangeReliabilityClass { new_reliability_class: semio_s_artifact_norm_en1990_model::ReliabilityClass::RC3 }),
         En1990Mutation::ChangeDesignWorkingLifeCategory(change_design_working_life_category::ChangeDesignWorkingLifeCategory { new_design_working_life_category: 5 }),
@@ -521,14 +528,15 @@ pub(crate) fn demo_mutation_cases() -> Vec<En1990Mutation> {
         En1990Mutation::ChangeReferencePeriodYears(change_reference_period_years::ChangeReferencePeriodYears { new_reference_period_years: 100.0 }),
         En1990Mutation::ChangeSupervisionLevel(change_supervision_level::ChangeSupervisionLevel { new_supervision_level: semio_s_artifact_norm_en1990_model::SupervisionLevel::Dsl3 }),
         En1990Mutation::ChangeInspectionLevel(change_inspection_level::ChangeInspectionLevel { new_inspection_level: semio_s_artifact_norm_en1990_model::InspectionLevel::Il3 }),
-        En1990Mutation::ChangeBetaComputed(change_beta_computed::ChangeBetaComputed { new_beta_computed: 4.3 }),        En1990Mutation::InsertCase(insert_case::InsertCase { index: 0, case: base.cases[0].clone() }),
-        En1990Mutation::RemoveCase(remove_case::RemoveCase { id: "case-1".into() }),
+        En1990Mutation::ChangeBetaComputed(change_beta_computed::ChangeBetaComputed { new_beta_computed: 4.3 }),
+        En1990Mutation::InsertCase(insert_case::InsertCase { index: 0, case: semio_s_artifact_norm_en1990_model::CaseRow { id: "case-demo".into(), ..base.cases[0].clone() } }),
+        En1990Mutation::RemoveCase(remove_case::RemoveCase { id: base.cases[0].id.clone() }),
         En1990Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: base.cases[0].id.clone(), key: "years".into(), value: Some(100.0) }),
         En1990Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: base.cases[0].id.clone(), key: "years".into(), value: None }),
         En1990Mutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: base.cases[0].id.clone(), key: "category".into(), value: Some("office".into()) }),
         En1990Mutation::ChangeCaseLabelEn(change_case_label_en::ChangeCaseLabelEn { case_id: base.cases[0].id.clone(), new_value: "Durability".into() }),
         En1990Mutation::ChangeCaseLabelDe(change_case_label_de::ChangeCaseLabelDe { case_id: base.cases[0].id.clone(), new_value: "Dauerhaftigkeit".into() }),
-        En1990Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: base.cases[0].id.clone(), new_value: "E90.04".into() }),
+        En1990Mutation::ChangeCaseEntryId(change_case_entry_id::ChangeCaseEntryId { case_id: base.cases[0].id.clone(), new_value: "E90.05".into() }),
     ]
 }
 //#endregion 🔖️DemoCases

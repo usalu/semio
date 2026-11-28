@@ -9,6 +9,8 @@ import {attachHostCapacityProcessV1,bindHostCapacityWaitMarkerV1,hostCapacityDir
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 
 const base=readHostCapacityPolicyV1(decisionFixture.policy),policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
+const entries=(directory:string,folder:string):number=>{try{return readdirSync(join(directory,folder)).filter(name=>name.endsWith(".json")).length;}catch{return 0;}};
+const until=async(condition:()=>boolean,milliseconds=20000):Promise<void>=>{const limit=Date.now()+milliseconds;while(!condition()){if(Date.now()>limit)throw Error("condition not reached");await sleep(5);}};
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hc-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
@@ -237,21 +239,24 @@ test("Leaked disk images and an exhausted file table hold a request back, say wh
 test("A waiter that cannot fit yet does not hold back a smaller one behind it, unless finishing our own grants would admit it and it has waited its patience",async()=>{
  const directory=fresh(),order:string[]=[];let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
  const holder=withHostCapacityV1(options(directory),async()=>hold);
- await sleep(60);
+ await until(()=>entries(directory,"grants")===1);
  const head=withHostCapacityV1(options(directory,{request:request({fixedMegabytes:13000})}),async()=>{order.push("head");});
- await sleep(40);
+ await until(()=>entries(directory,"queue")===1);
  await withHostCapacityV1(options(directory,{request:request({fixedMegabytes:1000})}),async()=>{order.push("small");});
  expect(order).toEqual(["small"]);
- expect(readdirSync(join(directory,"queue")).length).toBe(1);
+ await until(()=>entries(directory,"queue")===1);
  release();await holder;await head;
  expect(order).toEqual(["small","head"]);
  const strict=fresh(),patient={...policy,wait:{...policy.wait,bypassMilliseconds:0}};let free!:()=>void;const kept=new Promise<void>(resolve=>{free=resolve;});
  const first=withHostCapacityV1(options(strict,{policy:patient}),async()=>kept);
- await sleep(60);
+ await until(()=>entries(strict,"grants")===1);
  const big=withHostCapacityV1(options(strict,{policy:patient,request:request({fixedMegabytes:13000})}),async()=>"big");
- await sleep(40);
- const controller=new AbortController();setTimeout(()=>controller.abort(Error("gave up")),250);
- await expect(withHostCapacityV1(options(strict,{policy:patient,control:control(controller.signal).value,request:request({fixedMegabytes:1000})}),async()=>"never")).rejects.toThrow("gave up");
+ await until(()=>entries(strict,"queue")===1);
+ const controller=new AbortController();
+ const small=withHostCapacityV1(options(strict,{policy:patient,control:control(controller.signal).value,request:request({fixedMegabytes:1000})}),async()=>"never");
+ await until(()=>entries(strict,"queue")===2);
+ controller.abort(Error("gave up"));
+ await expect(small).rejects.toThrow("gave up");
  free();await first;await big;
 },30000);
 
@@ -395,7 +400,7 @@ test("A finished grant reports its peak tree megabytes and its active time witho
 test("Law: a finished grant reports when its tree first came within 5 % of its peak, so a late peak is learned as late, and how its body ended",async()=>{
  const directory=fresh(),runs:{peakMegabytes:number;peakAtMilliseconds:number;activeMilliseconds:number;status:string}[]=[];
  let step=0;const series=[300,500,900,2000,2560,2600,2640,2400];
- await withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100}),learn:run=>{runs.push(run);},observe:async()=>series[Math.min(step++,series.length-1)]!}),async()=>sleep(450));
+ await withHostCapacityV1(options(directory,{request:request({fixedMegabytes:100}),learn:run=>{runs.push(run);},observe:async()=>series[Math.min(step++,series.length-1)]!}),async()=>until(()=>step>=series.length+2));
  expect(runs.length).toBe(1);
  expect(runs[0]).toMatchObject({peakMegabytes:2640,status:"ok"});
  const reached=policy.wait.heartbeatMilliseconds*series.findIndex(value=>value*10000>=2640*9500);

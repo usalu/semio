@@ -16,7 +16,20 @@
       "const": "deleteWorkset"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Workset",
+          "de": "Bearbeitungsbereich"
+        },
+        "ref": {
+          "kind": "workset"
+        },
+        "group": "target",
+        "order": 10
+      }
     }
   }
 }

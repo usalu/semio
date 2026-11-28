@@ -32,15 +32,15 @@ pub(super) fn segments(path: &[String]) -> Vec<&str> {
 }
 
 pub(super) fn at<S: ToValue>(snapshot: &S, path: &[String]) -> Result<DslValue, SnapshotEditError> {
-    snapshot.value_at_path(&segments(path)).map_err(|error| path_error("snapshot-edit.path-missing", path, error))
+    snapshot.value_at_path(&segments(path)).map_err(|error| path_error("stdio.snapshot-edit.path-missing", path, error))
 }
 
 pub(super) fn shape<S: ToValue>(snapshot: &S, path: &[String]) -> Result<ValueShape, SnapshotEditError> {
-    snapshot.value_shape_at_path(&segments(path)).map_err(|error| path_error("snapshot-edit.path-missing", path, error))
+    snapshot.value_shape_at_path(&segments(path)).map_err(|error| path_error("stdio.snapshot-edit.path-missing", path, error))
 }
 
 pub(super) fn index(index: u64, path: &[String]) -> Result<usize, SnapshotEditError> {
-    usize::try_from(index).ok().filter(|_| index <= SNAPSHOT_PATCH_MAX_INDEX).ok_or_else(|| path_error("snapshot-edit.invalid-index", path, "object insertion index exceeds the portable integer range"))
+    usize::try_from(index).ok().filter(|_| index <= SNAPSHOT_PATCH_MAX_INDEX).ok_or_else(|| path_error("stdio.snapshot-edit.invalid-index", path, "object insertion index exceeds the portable integer range"))
 }
 
 /// 📍️ `path` with an appending `-` of an array parent replaced by that array's length in `snapshot`.
@@ -58,11 +58,11 @@ pub(super) fn object_key_index<S: ToValue>(snapshot: &S, path: &[String]) -> Res
     let Some((key, parent)) = path.split_last() else { return Ok(None) };
     let ValueShape::Object { len } = shape(snapshot, parent)? else { return Ok(None) };
     for position in 0..len {
-        if snapshot.value_key_at_path(&segments(parent), position).map_err(|error| path_error("snapshot-edit.path-missing", parent, error))? == *key {
+        if snapshot.value_key_at_path(&segments(parent), position).map_err(|error| path_error("stdio.snapshot-edit.path-missing", parent, error))? == *key {
             return Ok(Some(position));
         }
     }
-    Err(path_error("snapshot-edit.path-missing", path, "the addressed object key does not exist"))
+    Err(path_error("stdio.snapshot-edit.path-missing", path, "the addressed object key does not exist"))
 }
 
 pub(super) fn steps<S: ToValue>(snapshot: &S, patch: &SnapshotPatch) -> Result<Vec<Step>, SnapshotEditError> {
@@ -79,7 +79,7 @@ pub(super) fn steps<S: ToValue>(snapshot: &S, patch: &SnapshotPatch) -> Result<V
             let from = decode_pointer(from)?;
             let path = decode_pointer(path)?;
             if from.is_empty() || path.is_empty() || (path.len() > from.len() && path.starts_with(&from)) {
-                return Err(SnapshotEditError::new("snapshot-edit.invalid-move", pointer(&path), "a move cannot address the root or a descendant of its source"));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.invalid-move", pointer(&path), "a move cannot address the root or a descendant of its source"));
             }
             if from == path {
                 return Ok(Vec::new());
@@ -94,10 +94,10 @@ pub(super) fn steps<S: ToValue>(snapshot: &S, patch: &SnapshotPatch) -> Result<V
         SnapshotPatch::Rename { path, key } => {
             let path = decode_pointer(path)?;
             let Some((old, parent)) = path.split_last() else {
-                return Err(SnapshotEditError::new("snapshot-edit.root-operation", "", "cannot rename the document root"));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.root-operation", "", "cannot rename the document root"));
             };
             if !matches!(shape(snapshot, parent)?, ValueShape::Object { .. }) {
-                return Err(SnapshotEditError::new("snapshot-edit.not-object", pointer(&path), "only an object key can be renamed"));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.not-object", pointer(&path), "only an object key can be renamed"));
             }
             if old == key {
                 return Ok(Vec::new());
@@ -118,11 +118,11 @@ pub(super) fn steps<S: ToValue>(snapshot: &S, patch: &SnapshotPatch) -> Result<V
 
 /// ✂️ The units `remove` covers at `offset` of the container at `path`, validated against its length.
 fn splice_range(offset: usize, remove: usize, len: usize, path: &[String]) -> Result<std::ops::Range<usize>, SnapshotEditError> {
-    offset.checked_add(remove).filter(|end| *end <= len).map(|end| offset..end).ok_or_else(|| path_error("snapshot-edit.index-out-of-bounds", path, "the splice range exceeds the container"))
+    offset.checked_add(remove).filter(|end| *end <= len).map(|end| offset..end).ok_or_else(|| path_error("stdio.snapshot-edit.index-out-of-bounds", path, "the splice range exceeds the container"))
 }
 
 fn splice_mismatch(path: &[String]) -> SnapshotEditError {
-    path_error("snapshot-edit.splice-mismatch", path, "the splice value is not of the addressed container's kind")
+    path_error("stdio.snapshot-edit.splice-mismatch", path, "the splice value is not of the addressed container's kind")
 }
 
 pub(super) fn child(path: &[String], segment: impl Into<String>) -> Vec<String> {
@@ -142,7 +142,7 @@ pub(super) fn octets(value: &DslValue, path: &[String]) -> Result<Vec<u8>, Snaps
 fn text_at<S: ToValue>(snapshot: &S, path: &[String]) -> Result<String, SnapshotEditError> {
     match at(snapshot, path)? {
         DslValue::String(text) => Ok(text),
-        _ => Err(path_error("snapshot-edit.not-container", path, "the addressed value is not text")),
+        _ => Err(path_error("stdio.snapshot-edit.not-container", path, "the addressed value is not text")),
     }
 }
 
@@ -154,7 +154,7 @@ fn text_range(text: &str, range: &std::ops::Range<usize>, path: &[String]) -> Re
     if text.is_char_boundary(range.start) && text.is_char_boundary(range.end) {
         Ok(())
     } else {
-        Err(path_error("snapshot-edit.char-boundary", path, "a text splice must address UTF-8 character boundaries"))
+        Err(path_error("stdio.snapshot-edit.char-boundary", path, "a text splice must address UTF-8 character boundaries"))
     }
 }
 
@@ -172,13 +172,13 @@ pub(super) fn splice_removed<S: ToValue>(snapshot: &S, path: &[String], offset: 
         ValueShape::Object { len } => DslValue::Object(
             splice_range(offset, remove, len, path)?
                 .map(|position| {
-                    let key = snapshot.value_key_at_path(&segments(path), position).map_err(|error| path_error("snapshot-edit.path-missing", path, error))?;
+                    let key = snapshot.value_key_at_path(&segments(path), position).map_err(|error| path_error("stdio.snapshot-edit.path-missing", path, error))?;
                     let value = at(snapshot, &child(path, key.clone()))?;
                     Ok((key, value))
                 })
                 .collect::<Result<_, SnapshotEditError>>()?,
         ),
-        _ => return Err(path_error("snapshot-edit.not-container", path, "a splice addresses an array, octets, text or an object")),
+        _ => return Err(path_error("stdio.snapshot-edit.not-container", path, "a splice addresses an array, octets, text or an object")),
     })
 }
 
@@ -194,14 +194,14 @@ pub(super) fn splice_units(shape: &ValueShape, value: &DslValue, path: &[String]
 }
 
 pub(super) fn edit<S: ToValue + FromValue>(snapshot: &mut S, path: &[String], edit: ValueEdit) -> Result<(), SnapshotEditError> {
-    snapshot.edit_value_at_path(&segments(path), edit).map_err(|error| path_error("snapshot-edit.schema-invalid", path, error))
+    snapshot.edit_value_at_path(&segments(path), edit).map_err(|error| path_error("stdio.snapshot-edit.schema-invalid", path, error))
 }
 
 fn equivalent_at<S: ToValue>(snapshot: &S, path: &[String], value: &DslValue) -> Result<(), SnapshotEditError> {
     if values_equivalent(&at(snapshot, path)?, value) {
         Ok(())
     } else {
-        Err(path_error("snapshot-edit.lossy-conversion", path, "the typed field would normalize or discard part of the edit"))
+        Err(path_error("stdio.snapshot-edit.lossy-conversion", path, "the typed field would normalize or discard part of the edit"))
     }
 }
 
@@ -248,11 +248,11 @@ fn apply_splice<S: ToValue + FromValue>(snapshot: &mut S, path: &[String], offse
         }
         ValueShape::Object { len } => {
             let DslValue::Object(members) = value else { return Err(splice_mismatch(path)) };
-            let removed = splice_range(offset, remove, len, path)?.map(|position| snapshot.value_key_at_path(&segments(path), position).map_err(|error| path_error("snapshot-edit.path-missing", path, error))).collect::<Result<Vec<_>, _>>()?;
+            let removed = splice_range(offset, remove, len, path)?.map(|position| snapshot.value_key_at_path(&segments(path), position).map_err(|error| path_error("stdio.snapshot-edit.path-missing", path, error))).collect::<Result<Vec<_>, _>>()?;
             let mut keys = std::collections::BTreeSet::new();
             for (key, _) in members {
                 if !keys.insert(key.as_str()) || (!removed.contains(key) && object_key_index(snapshot, &child(path, key.clone())).is_ok()) {
-                    return Err(path_error("snapshot-edit.key-exists", &child(path, key.clone()), format!("object key '{key}' already exists")));
+                    return Err(path_error("stdio.snapshot-edit.key-exists", &child(path, key.clone()), format!("object key '{key}' already exists")));
                 }
             }
             let common = removed.iter().zip(members).take_while(|(removed, (key, _))| *removed == key).count();
@@ -267,7 +267,7 @@ fn apply_splice<S: ToValue + FromValue>(snapshot: &mut S, path: &[String], offse
             }
             members.iter().try_for_each(|(key, member)| equivalent_at(snapshot, &child(path, key.clone()), member))
         }
-        _ => Err(path_error("snapshot-edit.not-container", path, "a splice addresses an array, octets, text or an object")),
+        _ => Err(path_error("stdio.snapshot-edit.not-container", path, "a splice addresses an array, octets, text or an object")),
     }
 }
 
@@ -285,43 +285,43 @@ pub(super) fn apply_step<S: ToValue + FromValue>(snapshot: &mut S, step: &Step) 
             ValueEdit::Set(value.clone())
         }
         StepEdit::Insert(value) => {
-            let (key, parent) = path.split_last().ok_or_else(|| SnapshotEditError::new("snapshot-edit.root-operation", "", "cannot insert at the document root"))?;
+            let (key, parent) = path.split_last().ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.root-operation", "", "cannot insert at the document root"))?;
             match shape(snapshot, parent)? {
-                ValueShape::Object { .. } if object_key_index(snapshot, &path).is_ok() => return Err(path_error("snapshot-edit.key-exists", &path, format!("object key '{key}' already exists"))),
+                ValueShape::Object { .. } if object_key_index(snapshot, &path).is_ok() => return Err(path_error("stdio.snapshot-edit.key-exists", &path, format!("object key '{key}' already exists"))),
                 ValueShape::Array { len } => {
                     array_index(key, len, &pointer(&path), true)?;
                 }
                 ValueShape::Object { .. } => {}
-                _ => return Err(path_error("snapshot-edit.not-container", &path, "the addressed parent is a scalar")),
+                _ => return Err(path_error("stdio.snapshot-edit.not-container", &path, "the addressed parent is a scalar")),
             }
             ValueEdit::Insert(value.clone())
         }
         StepEdit::InsertAt(value, position) => {
-            let (key, parent) = path.split_last().ok_or_else(|| SnapshotEditError::new("snapshot-edit.root-operation", "", "cannot insert at the document root"))?;
+            let (key, parent) = path.split_last().ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.root-operation", "", "cannot insert at the document root"))?;
             let ValueShape::Object { len } = shape(snapshot, parent)? else {
-                return Err(path_error("snapshot-edit.not-object", &path, "positioned insertion requires an object parent"));
+                return Err(path_error("stdio.snapshot-edit.not-object", &path, "positioned insertion requires an object parent"));
             };
             if object_key_index(snapshot, &path).is_ok() {
-                return Err(path_error("snapshot-edit.key-exists", &path, format!("object key '{key}' already exists")));
+                return Err(path_error("stdio.snapshot-edit.key-exists", &path, format!("object key '{key}' already exists")));
             }
             if *position > len {
-                return Err(path_error("snapshot-edit.index-out-of-bounds", &path, "object insertion index is out of range"));
+                return Err(path_error("stdio.snapshot-edit.index-out-of-bounds", &path, "object insertion index is out of range"));
             }
             ValueEdit::InsertAt { value: value.clone(), index: *position }
         }
         StepEdit::Remove => {
             if path.is_empty() {
-                return Err(SnapshotEditError::new("snapshot-edit.root-operation", "", "cannot remove the document root"));
+                return Err(SnapshotEditError::new("stdio.snapshot-edit.root-operation", "", "cannot remove the document root"));
             }
             shape(snapshot, &path)?;
             ValueEdit::Remove
         }
         StepEdit::Splice { .. } => unreachable!("a splice step is applied by apply_splice"),
     };
-    snapshot.edit_value_at_path(&segments(&path), edit).map_err(|error| path_error("snapshot-edit.schema-invalid", &path, error))?;
+    snapshot.edit_value_at_path(&segments(&path), edit).map_err(|error| path_error("stdio.snapshot-edit.schema-invalid", &path, error))?;
     if let StepEdit::Set(value) | StepEdit::Insert(value) | StepEdit::InsertAt(value, _) = &step.edit {
         if !values_equivalent(&at(snapshot, &path)?, value) {
-            return Err(path_error("snapshot-edit.lossy-conversion", &path, "the typed field would normalize or discard part of the edit"));
+            return Err(path_error("stdio.snapshot-edit.lossy-conversion", &path, "the typed field would normalize or discard part of the edit"));
         }
     }
     Ok(())
@@ -338,7 +338,7 @@ pub(super) fn validate_patch_within(patch: &SnapshotPatch, budget: usize) -> Res
     };
     for path in pointers {
         if decode_pointer(path)?.len() > SNAPSHOT_PATCH_MAX_SEGMENTS {
-            return Err(SnapshotEditError::new("snapshot-edit.patch-limit", path.as_str(), "a snapshot patch pointer permits 128 segments"));
+            return Err(SnapshotEditError::new("stdio.snapshot-edit.patch-limit", path.as_str(), "a snapshot patch pointer permits 128 segments"));
         }
     }
     if let SnapshotPatch::Insert { index: Some(position), path, .. } | SnapshotPatch::Move { index: Some(position), path, .. } | SnapshotPatch::Splice { offset: position, path, .. } = patch {
@@ -347,14 +347,14 @@ pub(super) fn validate_patch_within(patch: &SnapshotPatch, budget: usize) -> Res
     if let SnapshotPatch::Splice { remove, path, value, .. } = patch {
         index(*remove, &decode_pointer(path)?)?;
         if !matches!(value, DslValue::Array(_) | DslValue::Bytes(_) | DslValue::String(_) | DslValue::Object(_)) {
-            return Err(SnapshotEditError::new("snapshot-edit.splice-mismatch", path.as_str(), "a splice inserts array items, octets, text or object members"));
+            return Err(SnapshotEditError::new("stdio.snapshot-edit.splice-mismatch", path.as_str(), "a splice inserts array items, octets, text or object members"));
         }
     }
     if let SnapshotPatch::Set { value, path } | SnapshotPatch::Insert { value, path, .. } | SnapshotPatch::Splice { value, path, .. } = patch {
         validate_value(value, path)?;
     }
-    if patch.encode_op().map_err(|error| SnapshotEditError::new("snapshot-edit.patch-limit", "", error.to_string()))?.len() > budget.min(SNAPSHOT_PATCH_MAX_BYTES) {
-        return Err(SnapshotEditError::new("snapshot-edit.patch-limit", "", "snapshot patch exceeds the native publication item limit"));
+    if patch.encode_op().map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.patch-limit", "", error.to_string()))?.len() > budget.min(SNAPSHOT_PATCH_MAX_BYTES) {
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.patch-limit", "", "snapshot patch exceeds the native publication item limit"));
     }
     Ok(())
 }

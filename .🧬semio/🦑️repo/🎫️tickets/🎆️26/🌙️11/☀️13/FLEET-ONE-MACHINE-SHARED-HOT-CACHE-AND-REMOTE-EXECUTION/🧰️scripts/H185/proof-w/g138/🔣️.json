@@ -1,0 +1,106 @@
+{
+ "cases": [
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof/m0.ts",
+   "scratch": true
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof-collect/deep/m1.ts",
+   "scratch": true
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proofs/m2.json",
+   "scratch": true
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/make-proof.py",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/probe/m3.ts",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/proof/m4.ts",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/📝️notes/proof/m5.ts",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🧰️scripts/H1/proof/m6.ts",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️other/x/🧰️scripts/H1/proof/m7.ts",
+   "scratch": false
+  },
+  {
+   "path": "src/🧰️scripts/H1/proof/m8.ts",
+   "scratch": false
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/result.md",
+   "scratch": false
+  }
+ ],
+ "lines": [
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof/m0.ts",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof-collect/deep/m1.ts",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proofs/m2.json",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/make-proof.py",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/probe/m3.ts",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/proof/m4.ts",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/📝️notes/proof/m5.ts",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🧰️scripts/H1/proof/m6.ts",
+  "?? .🧬semio/🦑️repo/🎫️other/x/🧰️scripts/H1/proof/m7.ts",
+  "?? src/🧰️scripts/H1/proof/m8.ts",
+  "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/result.md",
+  "?? a/new.ts",
+  " M .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof/m0.ts",
+  "AD .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof-collect/deep/m1.ts",
+  " M a/old.ts"
+ ],
+ "view": {
+  "lines": [
+   " M .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof/m0.ts",
+   " M a/old.ts",
+   "?? .🧬semio/🦑️repo/🎫️other/x/🧰️scripts/H1/proof/m7.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/result.md",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/📝️notes/proof/m5.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/make-proof.py",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/probe/m3.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/proof/m4.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🧰️scripts/H1/proof/m6.ts",
+   "?? a/new.ts",
+   "?? src/🧰️scripts/H1/proof/m8.ts",
+   "AD .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof-collect/deep/m1.ts"
+  ],
+  "digest": "67378e519816fb98653ac1e877ce0e6917a7b18e5fe02ef060a555596a00a0a4"
+ },
+ "without": {
+  "lines": [
+   " M .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof/m0.ts",
+   " M a/old.ts",
+   "?? .🧬semio/🦑️repo/🎫️other/x/🧰️scripts/H1/proof/m7.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/result.md",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/📝️notes/proof/m5.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/make-proof.py",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/probe/m3.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/proof/m4.ts",
+   "?? .🧬semio/🦑️repo/🎫️tickets/🧰️scripts/H1/proof/m6.ts",
+   "?? a/new.ts",
+   "?? src/🧰️scripts/H1/proof/m8.ts",
+   "AD .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/SOME-TICKET/🧰️scripts/H1/proof-collect/deep/m1.ts"
+  ],
+  "digest": "67378e519816fb98653ac1e877ce0e6917a7b18e5fe02ef060a555596a00a0a4"
+ }
+}

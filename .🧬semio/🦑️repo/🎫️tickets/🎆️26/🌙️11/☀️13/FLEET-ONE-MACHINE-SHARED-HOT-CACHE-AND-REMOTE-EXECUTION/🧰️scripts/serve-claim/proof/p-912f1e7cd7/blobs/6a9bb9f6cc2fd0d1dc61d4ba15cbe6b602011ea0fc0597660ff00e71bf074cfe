@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "serve-instance",
+  "languages": ["en", "de"],
+  "messages": {
+    "identity.invalid": {"en": "Serve instance requires a bounded owner and variant identity", "de": "Serve-Instanz braucht eine begrenzte Besitzer- und Variantenkennung"},
+    "root.bound": {"en": "Serve instance root exceeds its path bound", "de": "Wurzel der Serve-Instanz überschreitet ihre Pfadgrenze"},
+    "root.outside": {"en": "Serve instance root must lie inside the instances partition of its profile", "de": "Wurzel der Serve-Instanz muss in der Instanz-Partition ihres Profils liegen"},
+    "record.invalid": {"en": "Invalid serve instance {record}: {detail}", "de": "Ungültiger Serve-Instanz-Datensatz {record}: {detail}"},
+    "lease.contended": {"en": "Serve instance lease of {variant} is contended", "de": "Lease der Serve-Instanz {variant} ist umkämpft"},
+    "lease.foreign": {"en": "Serve instance lease of {variant} is not held by process {pid}", "de": "Lease der Serve-Instanz {variant} gehört nicht Prozess {pid}"},
+    "port.held": {"en": "Port {port} is claimed by {owner} serving {variant} (pid {pid}, started {startedAt})", "de": "Port {port} ist von {owner} für {variant} beansprucht (PID {pid}, gestartet {startedAt})"},
+    "port.contended": {"en": "Claim of port {port} is contended", "de": "Anspruch auf Port {port} ist umkämpft"},
+    "port.unrecorded": {"en": "Port {port} is in use by a process that holds no serve claim", "de": "Port {port} wird von einem Prozess ohne Serve-Anspruch belegt"},
+    "port.exhausted": {"en": "No free loopback port could be claimed after {attempts} attempts", "de": "Nach {attempts} Versuchen liess sich kein freier Loopback-Port beanspruchen"},
+    "probe.absent": {"en": "{variant} has no serve instance for this agent", "de": "{variant} hat für diesen Agenten keine Serve-Instanz"},
+    "probe.holder-dead": {"en": "{variant} instance holder (pid {pid}) is dead; its lease and port are free", "de": "Halter der Instanz {variant} (PID {pid}) ist tot; Lease und Port sind frei"},
+    "probe.starting": {"en": "{variant} instance at {origin} is still starting", "de": "Instanz {variant} unter {origin} startet noch"},
+    "probe.port-unclaimed": {"en": "{variant} instance at {origin} does not hold the claim of port {port}", "de": "Instanz {variant} unter {origin} hält den Anspruch auf Port {port} nicht"},
+    "probe.unrecorded": {"en": "{variant} instance serves components without a source digest: {components}", "de": "Instanz {variant} liefert Komponenten ohne Quell-Digest: {components}"},
+    "probe.stale": {"en": "{variant} instance serves another build than expected: {components}", "de": "Instanz {variant} liefert einen anderen Build als erwartet: {components}"},
+    "probe.trusted": {"en": "{variant} instance at {origin} serves build {digest}", "de": "Instanz {variant} unter {origin} liefert Build {digest}"}
+  }
+}

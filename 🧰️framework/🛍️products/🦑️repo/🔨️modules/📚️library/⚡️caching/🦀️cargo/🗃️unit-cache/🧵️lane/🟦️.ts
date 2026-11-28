@@ -14,7 +14,7 @@ export function laneTargetNamespaceV1(input:Readonly<{version:number;build:strin
 export function lanePathsV1(root:string,id:string){
  if(!idPattern.test(id))throw Error("Invalid Cargo lane identifier");
  const base=join(root,layout.lanes,id);
- return Object.freeze({id,base,target:join(base,laneTargetNamespaceV1({version:layout.targetIdentityVersion,build:".",target:layout.target})),build:base,temporaries:join(base,layout.compilerTemporaries),live:join(base,layout.live),stamps:join(base,layout.stamps),metadata:join(base,layout.metadata),size:join(base,layout.size)});
+ return Object.freeze({id,base,target:join(base,laneTargetNamespaceV1({version:layout.targetIdentityVersion,build:".",target:layout.target})),build:base,temporaries:join(base,layout.compilerTemporaries),live:join(base,layout.live),stamps:join(base,layout.stamps),metadata:join(base,layout.metadata),size:join(base,layout.size),builds:join(base,layout.builds)});
 }
 
 /** 🧹️ Hands rustc the short temporary directory of a lane for its codegen files (`-Z temps-dir`): their names carry the crate name up to three times, so below the unit directory they overran the 256 character bound that the path envelope (`📏️path-envelope`) now models at this place. Only compilations whose arguments already carry an unstable flag (the repository's rustflags carry `-Z threads=0`, so its nightly toolchain takes them) get it; probes and a stable toolchain get nothing. */
@@ -63,6 +63,14 @@ export function recordLanePeakV1(root:string,crateKey:string,bytes:number):void{
  try{if(!Number.isSafeInteger(bytes)||bytes<=0)return;const peaks=readLanePeaksV1(root);if((peaks[crateKey]??0)>=bytes)return;writeAtomicV1(peaksPath(root),JSON.stringify({...peaks,[crateKey]:bytes}));}catch{}
 }
 
+/** 🧾️ When the last builds of a lane started, newest first (`lane.builds`, schema `LaneBuilds`): evidence of which units a build since then used. Absent or unreadable evidence is empty. */
+export function readLaneBuildsV1(root:string,id:string):readonly number[]{
+ try{const row=JSON.parse(readFileSync(lanePathsV1(root,id).builds,"utf8"));return Object.freeze(row?.version===1&&Array.isArray(row.startedMs)?row.startedMs.filter((value:unknown)=>Number.isSafeInteger(value)&&(value as number)>=0).sort((left:number,right:number)=>right-left).slice(0,policy.laneUnits.recordedBuilds):[]);}catch{return Object.freeze([]);}
+}
+
+/** 🧾️ Records that a build entered the lane at `startedMs`; only the last `laneUnits.recordedBuilds` starts are kept. Never throws. */
+export function recordLaneBuildV1(root:string,id:string,startedMs:number):void{try{writeAtomicV1(lanePathsV1(root,id).builds,JSON.stringify({version:1,startedMs:[startedMs,...readLaneBuildsV1(root,id)].slice(0,policy.laneUnits.recordedBuilds)}));}catch{}}
+
 /** 🚪️ Registers one running command in its lane and records who uses it for which crate set. The marker is kept fresh by a heartbeat and removed on release (a lane image that failed under the command keeps its marker: the release never turns the command's own result into an internal error, a dead holder frees the lane anyway); garbage collection never touches a lane with a fresh marker. */
 export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
  const paths=lanePathsV1(root,id);
@@ -70,6 +78,7 @@ export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:rea
  const before=readLaneV1(root,id),names=crates===undefined?before?.crates:[...new Set(crates)].sort(),who=owner??(before?.session===undefined?undefined:{session:before.session,agent:before.agent!});
  const kept=flavour??before?.flavour;
  writeAtomicV1(paths.metadata,JSON.stringify({version:1,id,createdMs:before?.createdMs??Date.now(),usedMs:Date.now(),...kept===undefined?{}:{flavour:kept},...who===undefined?{}:{session:who.session,agent:who.agent},...names===undefined?{}:{crateKey:crateKeyV1(names),crates:names.slice(0,policy.pool.listedCrates)}}));
+ recordLaneBuildV1(root,id,Date.now());
  const touch=()=>{try{const now=new Date(),record=readLaneV1(root,id);if(record!==undefined)writeAtomicV1(paths.metadata,JSON.stringify({...record,usedMs:now.getTime()}));utimesSync(paths.metadata,now,now);}catch{}};
  const marker=join(paths.live,process.pid+"-"+randomBytes(3).toString("hex")),write=()=>writeAtomicV1(marker,JSON.stringify({...ownProcessIdentityV1(),startedMs:Date.now()}));write();
  const beat=setInterval(()=>{try{const now=new Date();utimesSync(marker,now,now);}catch{}},policy.slot.heartbeatMilliseconds);beat.unref?.();

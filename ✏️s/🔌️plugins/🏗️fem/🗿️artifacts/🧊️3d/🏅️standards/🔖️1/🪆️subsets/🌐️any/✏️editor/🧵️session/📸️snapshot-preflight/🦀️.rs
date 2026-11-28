@@ -28,6 +28,7 @@ pub(super) struct Current {
     pub(super) identity: Identity,
     pub(super) bound: RevisionBinding,
     pub(super) fingerprint: u64,
+    pub(super) spawn: semio_plugin::SpawnAck,
 }
 
 impl Current {

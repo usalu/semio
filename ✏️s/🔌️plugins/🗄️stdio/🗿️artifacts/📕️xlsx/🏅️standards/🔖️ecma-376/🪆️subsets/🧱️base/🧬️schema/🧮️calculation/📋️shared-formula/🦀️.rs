@@ -135,9 +135,3 @@ fn reference_at(chars: &[char], at: usize, d_row: i64, d_col: i64) -> Option<(St
     }
     None
 }
-
-//#region 🧪️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests

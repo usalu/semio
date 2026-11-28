@@ -118,7 +118,7 @@ fn the_sampled_poche_area_of_curved_regions_agrees_with_the_closed_form_of_the_b
     let oracle: serde_json::Value = serde_json::from_slice(&read("🔬️measure/🔣️.json")).expect("the oracle table");
     let model = house();
     let drawings = compute_view_linework(&model);
-    for (id, plan) in drawings.iter().map(|(id, drawing)| (id, &drawing.lines)) {
+    for (id, plan) in drawings.iter().filter(|(id, _)| is_drawn(model.views[*id].kind)).map(|(id, drawing)| (id, &drawing.lines)) {
         let exact: f64 = plan
             .regions
             .iter()

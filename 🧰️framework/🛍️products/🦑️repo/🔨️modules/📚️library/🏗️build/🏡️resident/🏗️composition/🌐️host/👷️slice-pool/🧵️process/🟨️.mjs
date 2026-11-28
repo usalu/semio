@@ -65,12 +65,14 @@ export const parentPort={postMessage:message=>{
  process.send?.(message);
 }};
 
-const DATA_STRINGS_V1=Object.freeze(["code","root","entry"]);
+const DATA_STRINGS_V1=Object.freeze(["code","root","entry","source","sha256","vanishedPath"]),DATA_FLAGS_V1=Object.freeze(["replicaUnsettled","unresolvedImport"]);
 
 /** 🏷️ What the load script sends when it fails: message and stack as before, plus the data that names a refused place (`code`, `errno`, `root`, `entry`; the refusal of a `RepoError` keeps its own fields) that an error loses when it crosses the process boundary as text alone. */
 export function errorMessageV1(error){
  const data={};
  for(const name of DATA_STRINGS_V1)if(typeof error?.[name]==="string")data[name]=error[name];
+ for(const name of DATA_FLAGS_V1)if(error?.[name]===true)data[name]=true;
+ if(Array.isArray(error?.watched))data.watched=error.watched.filter(path=>typeof path==="string").slice(0,16);
  if(Number.isInteger(error?.errno))data.errno=error.errno;
  const refusal=error?.name==="RepoError"&&typeof error.code==="string"&&typeof error.key==="string"?{refusal:{code:error.code,key:error.key,values:{...error.values}}}:{};
  return{message:String(error?.message??error),stack:String(error?.stack??""),...Object.keys(data).length?{data}:{},...refusal};

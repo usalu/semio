@@ -319,42 +319,6 @@ fn pilot_languages() -> &'static [semio_framework_dsl::LanguageSpec] {
 #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️unit/🦀️.rs"]
 mod diff_unit;
 #[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-16/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_16_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-19/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_19_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-22/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_22_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-3/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_3_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-4/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_4_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-53/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_53_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-5/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_5_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-60/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_60_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-6/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_6_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-7/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_7_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/📄️blatt-8/🧪️tests/🎩️example/🦀️.rs"]
-mod examples_blatt_8_example;
-#[cfg(test)]
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌶️nonconforming/🧪️tests/🧩️example/🦀️.rs"]
-mod examples_nonconforming_example;
-#[cfg(test)]
 #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs"]
 mod inferences_compliance_report;
 #[cfg(test)]

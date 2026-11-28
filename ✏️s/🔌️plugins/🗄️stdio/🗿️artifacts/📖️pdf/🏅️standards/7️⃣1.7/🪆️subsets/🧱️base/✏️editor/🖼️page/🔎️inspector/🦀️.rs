@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔎️Inspector
-pub(crate) struct InspectorField {
+pub struct InspectorField {
     pub id: &'static str,
     pub label_en: &'static str,
     pub label_de: &'static str,
@@ -104,6 +104,7 @@ pub(super) fn authoring_controls(page: usize, size: (f64, f64), controller_id: &
         ("pdf-add-highlight", "highlight", "Add highlight", "Hervorhebung hinzufügen", place(120.0, 14.0), ""),
         ("pdf-add-underline", "underline", "Add underline", "Unterstreichung hinzufügen", place(120.0, 14.0), ""),
         ("pdf-add-strikeout", "strikeOut", "Add strike-out", "Durchstreichung hinzufügen", place(120.0, 14.0), ""),
+        ("pdf-add-squiggly", "squiggly", "Add squiggly underline", "Wellenlinie hinzufügen", place(120.0, 14.0), ""),
         ("pdf-add-ink", "ink", "Add freehand stroke", "Freihandlinie hinzufügen", Vec::new(), strokes.as_str()),
     ] {
         let mut arguments = object_args(page, kind, "", &numbers)?;
@@ -145,10 +146,16 @@ fn text_field(id: &'static str, label_en: &'static str, label_de: &'static str, 
 }
 
 /// 📚 Document-level inputs: layout, mode, metadata, tagging, bookmark, destination, document id, open link and page label prefix.
-fn document_fields(snapshot: &PdfSnapshot) -> Vec<InspectorField> {
+fn document_fields(snapshot: &PdfSnapshot, page: usize) -> Vec<InspectorField> {
     let flag = |value: bool| if value { 1.0 } else { 0.0 };
     let mark = snapshot.mark_info.as_ref().map_or((0.0, 0.0, 0.0), |mark| (flag(mark.marked), flag(mark.user_properties), flag(mark.suspects)));
     let identity = |index: usize| snapshot.document_id.as_ref().map(|id| String::from_utf8_lossy(&id[index]).into_owned()).unwrap_or_default();
+    let identities = (identity(0), identity(1));
+    let label = snapshot.page_labels.iter().filter(|range| range.start_index as usize <= page).max_by_key(|range| range.start_index);
+    let label_style = label.and_then(|range| range.style.clone()).map(|style| lower_first(format!("{style:?}"))).unwrap_or_default();
+    let label_prefix = label.and_then(|range| range.prefix.clone()).unwrap_or_default();
+    let label_start = label.filter(|range| range.start_index as usize == page).map_or(1.0, |range| f64::from(range.start));
+    let companion = |mut field: InspectorField, text: String| { field.text = Some(text); field };
     vec![
         text_field("pdf-doc-layout", "Page layout (singlePage, oneColumn, twoColumnLeft, twoColumnRight, twoPageLeft, twoPageRight)", "Seitenlayout (singlePage, oneColumn, twoColumnLeft, twoColumnRight, twoPageLeft, twoPageRight)", "set-page-layout", "text", snapshot.page_layout.as_ref().map(|layout| lower_first(format!("{layout:?}"))).unwrap_or_default(), Vec::new(), Some("")),
         text_field("pdf-doc-mode", "Page mode (useNone, useOutlines, useThumbs, fullScreen, useOc, useAttachments)", "Seitenmodus (useNone, useOutlines, useThumbs, fullScreen, useOc, useAttachments)", "set-page-mode", "text", snapshot.page_mode.as_ref().map(|mode| lower_first(format!("{mode:?}"))).unwrap_or_default(), Vec::new(), Some("")),
@@ -156,12 +163,12 @@ fn document_fields(snapshot: &PdfSnapshot) -> Vec<InspectorField> {
         placed("pdf-doc-marked", "Tagged (1 yes, 0 no)", "Mit Tags (1 ja, 0 nein)", "set-mark-info", "x", mark.0, &[("y", mark.1), ("width", mark.2)]),
         placed("pdf-doc-user-properties", "User properties (1 yes, 0 no)", "Benutzereigenschaften (1 ja, 0 nein)", "set-mark-info", "y", mark.1, &[("x", mark.0), ("width", mark.2)]),
         placed("pdf-doc-suspects", "Suspects (1 yes, 0 no)", "Verdachtsfälle (1 ja, 0 nein)", "set-mark-info", "width", mark.2, &[("x", mark.0), ("y", mark.1)]),
-        text_field("pdf-doc-id-permanent", "Permanent document id", "Dauerhafte Dokumentkennung", "set-document-id", "text", identity(0), Vec::new(), Some("")),
-        text_field("pdf-doc-id-changing", "Changing document id", "Wechselnde Dokumentkennung", "set-document-id", "extra", identity(1), Vec::new(), Some("")),
+        companion(text_field("pdf-doc-id-permanent", "Permanent document id", "Dauerhafte Dokumentkennung", "set-document-id", "text", identities.0.clone(), Vec::new(), Some("")), identities.1.clone()),
+        companion(text_field("pdf-doc-id-changing", "Changing document id", "Wechselnde Dokumentkennung", "set-document-id", "extra", identities.1, Vec::new(), Some("")), identities.0),
         text_field("pdf-doc-open-link", "Open action link address", "Adresse der Öffnen-Aktion", "set-open-action", "text", String::new(), Vec::new(), Some("uri")),
         text_field("pdf-page-bookmark", "Add bookmark for this page", "Lesezeichen für diese Seite hinzufügen", "set-outline", "text", String::new(), vec![("x", -1.0)], Some("")),
         text_field("pdf-page-destination", "Named destination for this page", "Benanntes Ziel für diese Seite", "set-named-destination", "object", String::new(), Vec::new(), Some("")),
-        text_field("pdf-page-label-prefix", "Page label prefix", "Präfix der Seitenbeschriftung", "set-page-label", "extra", String::new(), vec![("x", 1.0)], Some("")),
+        companion(text_field("pdf-page-label-prefix", "Page label prefix", "Präfix der Seitenbeschriftung", "set-page-label", "extra", label_prefix, vec![("x", label_start)], Some("")), label_style),
     ]
 }
 
@@ -211,7 +218,7 @@ pub(super) fn entry_forms(snapshot: &PdfSnapshot, controller_id: &str, publicati
         .collect()
 }
 
-pub(super) fn page_fields(snapshot: &PdfSnapshot, index: usize) -> Vec<InspectorField> {
+pub fn page_fields(snapshot: &PdfSnapshot, index: usize) -> Vec<InspectorField> {
     let (width, height, rotation, user_unit) = snapshot.pages.get(index).map(|page| (page.width(), page.height(), page.rotate as f64, page.user_unit.unwrap_or(1.0))).unwrap_or((0.0, 0.0, 0.0, 1.0));
     use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::io::text::snapshot::date::print_pdf_date;
     let text = |value: &Option<String>| value.clone().unwrap_or_default();
@@ -232,7 +239,7 @@ pub(super) fn page_fields(snapshot: &PdfSnapshot, index: usize) -> Vec<Inspector
         placed("pdf-page-height", "Page height", "Seitenhöhe", "set-page-size", "height", height, &[("width", width)]),
         placed("pdf-page-rotation", "Rotation", "Drehung", "set-page-rotation", "x", rotation, &[]),
         placed("pdf-page-user-unit", "User unit scale", "Maßstab der Benutzereinheit", "set-page-user-unit", "x", user_unit, &[]),
-    ]).chain(document_fields(snapshot)).collect()
+    ]).chain(document_fields(snapshot, index)).collect()
 }
 
 pub(super) fn page_boundary_fields(page: &PdfPage) -> impl Iterator<Item = InspectorField> {
@@ -304,11 +311,9 @@ pub(super) fn field_input(
     let mut numbers = field.numbers.clone();
     numbers.retain(|(key, _)| *key != field.key);
     let object_id = field.object_key.as_deref().unwrap_or(object_id);
-    let mut arguments = object_args(page, object_id, field.key, &numbers)?;
-    if let Some(text) = &field.text {
-        arguments = insert_text_arg(arguments, text)?;
-    }
-    arguments = insert_named_text_arg(arguments, "locale", locale.as_str())?;
+    let companion = field.text.as_deref().map(|text| (if field.action == "set-document-id" && field.key == "text" { "extra" } else { "text" }, text));
+    let texts: Vec<(&str, &str)> = companion.into_iter().chain([("locale", locale.as_str())]).collect();
+    let arguments = object_args_with(page, object_id, field.key, &numbers, &texts)?;
     let draft_target = inspector_draft_target(controller_id, field.action, page, object_id, field.key)?;
     let quad = field.action == "set-page-extra" && object_id.starts_with("box.");
     let (kind, shown) = match field.kind {
@@ -345,19 +350,23 @@ fn inspector_draft_target(controller_id: &str, action_id: &str, page: usize, obj
 }
 
 pub(super) fn object_args(page: usize, object_id: &str, field: &str, numbers: &[(&str, f64)]) -> UiAssemblyResult<UiValue> {
+    object_args_with(page, object_id, field, numbers, &[])
+}
+
+/// 🧱 Builds the whole argument map in one pass: the page, object and field, the numeric companions and the text companions (copying a built map again spends the arena's page grant).
+pub(super) fn object_args_with(page: usize, object_id: &str, field: &str, numbers: &[(&str, f64)], texts: &[(&str, &str)]) -> UiAssemblyResult<UiValue> {
     let mut entries = vec![("page", UiValue::Number(page_number(page) as f64)), ("object", UiValue::Text(inspector_text(object_id)?)), ("field", UiValue::Text(inspector_text(field)?))];
     for (key, value) in numbers {
         entries.push((key, UiValue::Number(*value)));
+    }
+    for (key, value) in texts {
+        entries.push((key, UiValue::Text(inspector_text(value)?)));
     }
     let mut map = UiMapBuilder::try_new().ok_or_else(|| inspector_error("pdf.object.args"))?;
     for (key, value) in entries {
         map.try_insert(key.to_string(), value).map_err(|_| inspector_error("pdf.object.arg"))?;
     }
     Ok(UiValue::Map(map.finish()))
-}
-
-fn insert_text_arg(arguments: UiValue, text: &str) -> UiAssemblyResult<UiValue> {
-    insert_named_text_arg(arguments, "text", text)
 }
 
 pub(super) fn insert_named_text_arg(arguments: UiValue, key: &str, text: &str) -> UiAssemblyResult<UiValue> {

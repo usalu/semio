@@ -14,8 +14,8 @@ import {HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_POLICY_V1,HOST_WARDEN_SWAP_V1,HOST_
 
 const MEGABYTE=1048576;
 
-/** 📡️ Everything the loop reaches the machine through, injectable: the host sample, the process table, the footprint of a process tree (what it holds including what the OS compressed or swapped out of it; absent: the resident set of the table is the measure), signals, the clock, the standard error line, the directory of the warden, the sleep and the mode. */
-export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;write:(line:string)=>void;directory:string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce"}>;
+/** 📡️ Everything the loop reaches the machine through, injectable: the host sample, the process table, the footprint of a process tree (what it holds including what the OS compressed or swapped out of it; absent: the resident set of the table is the measure), signals, the clock, the standard error line, the directory of the warden, the start text of one process (for verifying a recorded process when the table cannot be read), the sleep and the mode. */
+export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce"}>;
 /** 🎛️ What one run of the loop may be told besides its ports. */
 export type HostWardenLoopOptionsV1=Readonly<{ports:HostWardenPortsV1;policy?:HostWardenPolicyV1;tables?:HostWardenTablesV1;workspaces?:readonly string[];within?:number;prefixes?:readonly string[];maxTicks?:number;signal?:AbortSignal;code?:string;platform?:NodeJS.Platform;sources?:()=>string|Promise<string>;ceilings?:CompileBudgetPolicyV1;grants?:()=>readonly HostWardenGrantV1[];handover?:number;successor?:()=>void}>;
 /** 🏁️ How a run ended and what it did. */
@@ -261,8 +261,65 @@ const percentile=(values:readonly number[],share:number):number=>{if(!values.len
 const round=(value:number,digits=2):number=>Math.round(value*10**digits)/10**digits;
 
 type Record1=Readonly<{id:string;pid:number;start:string;kind:string;sinceMs:number}>;
+type MemberV1=Readonly<{pid:number;start:string}>;
+type SuspensionV1=Record1&Readonly<{members:readonly MemberV1[]}>;
 
-/** 🔁️ Runs the host warden until it has no subject for `idleMilliseconds`, its sources changed, the signal aborts, another warden holds the lock or `maxTicks` ticks ran. Every tick samples the host and the process table, classifies the subjects, decides, and for each action writes its record first (`state.json` with the suspended set; the `cancelled/<pid>.<start digest>.json` record for a cancel), then signals (suspend: SIGSTOP to the tree, parent first; resume: SIGCONT; cancel: SIGCONT, then the signal of the kind), then appends the alarm to `alarms.jsonl` and writes it to the standard error in English and German. A resume writes the state after its signal, so a crash never loses a stopped process. In observe mode, and on a platform that cannot suspend, nothing is signalled and alarms are marked observed. A starting warden resumes every process a dead predecessor left suspended, and every exit resumes what this run suspended.
+const SIGNALS=["SIGSTOP","SIGCONT","SIGKILL","SIGTERM"] as const;
+type SignalNameV1=typeof SIGNALS[number];
+
+/** 🛟️ Sends SIGCONT to what a suspension stopped: every recorded process whose start text still matches (read from `rows`, or from `startOf` when the table could not be read, so a reused pid is never signalled) and the current tree below the recorded root. A process that is gone is skipped. With `stoppedOnly` only processes the table shows stopped are signalled. */
+export function resumeHostWardenSuspensionV1(entry:SuspensionV1,rows:readonly HostWardenRowV1[],ports:Readonly<{signal:(pid:number,name:SignalNameV1)=>void;startOf:(pid:number)=>string}>,tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1,stoppedOnly:boolean=false):void{
+ const byPid=new Map(rows.map(row=>[row.pid,row] as const)),pids=new Set<number>(),known=rows.length>0;
+ const matches=(pid:number,start:string):boolean=>known?byPid.get(pid)?.start===start&&(!stoppedOnly||byPid.get(pid)!.stopped):ports.startOf(pid)===start;
+ for(const member of entry.members)if(matches(member.pid,member.start))pids.add(member.pid);
+ if(known&&matches(entry.pid,entry.start))for(const pid of planWardenSignalsV1(rows,{pid:entry.pid,scope:tables.kinds.find(kind=>kind.name===entry.kind)?.scope??"tree"},tables,new Set([process.pid])))if(!stoppedOnly||byPid.get(pid)?.stopped)pids.add(pid);
+ for(const pid of pids)ports.signal(pid,"SIGCONT");
+}
+
+const suspensionsFolder=(directory:string,policy:HostWardenPolicyV1):string=>join(directory,policy.suspensionsDirectory);
+const readSuspensions=(path:string):{pid:number;start:string;entries:SuspensionV1[]}|undefined=>{
+ const value=readJson(path) as {pid?:unknown;start?:unknown;entries?:unknown}|undefined;
+ if(value===undefined||value===null||typeof value!=="object"||!Array.isArray(value.entries))return undefined;
+ const entries:SuspensionV1[]=[];
+ for(const item of value.entries as Record<string,unknown>[]){
+  if(item===null||typeof item!=="object"||!Number.isInteger(item.pid))continue;
+  const members=(Array.isArray(item.members)?item.members as Record<string,unknown>[]:[]).filter(member=>member!==null&&typeof member==="object"&&Number.isInteger(member.pid)&&typeof member.start==="string").map(member=>({pid:member.pid as number,start:member.start as string}));
+  entries.push({id:String(item.id??""),pid:item.pid as number,start:typeof item.start==="string"?item.start:"",kind:String(item.kind??""),sinceMs:typeof item.sinceMs==="number"?item.sinceMs:0,members});
+ }
+ return{pid:Number(value.pid),start:typeof value.start==="string"?value.start:"",entries};
+};
+
+/** 🛟️ Adopts the suspensions of dead wardens: every `suspensions/<pid>.json` whose owner is gone (its pid does not exist or its start text differs) has its recorded processes resumed ({@link resumeHostWardenSuspensionV1}) and is removed; the file of a live owner and of `self` is left alone. The read is lenient (no schema check), so a journal written by another version of the code is adopted all the same. `rows` is read only when an orphan exists. Returns the resumed subjects. Run by every warden at start and on every tick, and by every ensure, so a stopped process never outlives its owner. */
+export function adoptHostWardenSuspensionsV1(options:Readonly<{directory:string;rows:()=>readonly HostWardenRowV1[];signal:(pid:number,name:SignalNameV1)=>void;startOf?:(pid:number)=>string;self?:number;write?:(line:string)=>void;policy?:HostWardenPolicyV1;tables?:HostWardenTablesV1;platform?:NodeJS.Platform}>):readonly SuspensionV1[]{
+ const folder=suspensionsFolder(options.directory,options.policy??POLICY),startOf=options.startOf??(pid=>wardenProcessStartV1(pid,options.platform)),adopted:SuspensionV1[]=[];
+ let names:string[];
+ try{names=readdirSync(folder).filter(name=>name.endsWith(".json"));}catch{return adopted;}
+ let rows:readonly HostWardenRowV1[]|undefined;
+ for(const name of names){
+  const path=join(folder,name),owner=Number(name.slice(0,-5)),journal=readSuspensions(path);
+  if(owner===options.self)continue;
+  const start=journal?.start??"";
+  if(Number.isInteger(owner)&&owner>0&&alive(owner)&&(start===""||startOf(owner)===start))continue;
+  if(journal!==undefined){
+   rows??=options.rows();
+   for(const entry of journal.entries){
+    resumeHostWardenSuspensionV1(entry,rows,{signal:options.signal,startOf},options.tables);
+    adopted.push(entry);
+    for(const language of["en","de"] as const)options.write?.(formatHostWardenNoticeV1(language,"left",{kind:entry.kind,pid:entry.pid}));
+   }
+  }
+  rmSync(path,{force:true});
+ }
+ return adopted;
+}
+
+const readTableSync=(platform:NodeJS.Platform):readonly HostWardenRowV1[]=>{
+ if((HOST_WARDEN_PLATFORMS_V1.observeOnly as readonly string[]).includes(platform))return[];
+ const table=HOST_WARDEN_TABLE_V1,done=spawnSync(table.command,[...table.quickArguments],{windowsHide:true,encoding:"utf8",maxBuffer:64*MEGABYTE,timeout:POLICY.commandMilliseconds,env:{...process.env,...wardenLocale(platform)}});
+ return parseWardenProcessTableV1(done.stdout??"");
+};
+
+/** 🔁️ Runs the host warden until it has no subject for `idleMilliseconds`, its sources changed, the signal aborts, another warden holds the lock or `maxTicks` ticks ran. Every tick samples the host and the process table, classifies the subjects, decides, and for each action writes its record first (the journal `suspensions/<pid>.json` with every process it is about to stop, which a failed write turns into no suspension, and `state.json` with the suspended set; the `cancelled/<pid>.<start digest>.json` record for a cancel), then signals (suspend: SIGSTOP to the tree, parent first; resume: SIGCONT; cancel: SIGCONT, then the signal of the kind), then appends the alarm to `alarms.jsonl` and writes it to the standard error in English and German. A resume writes the state after its signal, so a crash never loses a stopped process. In observe mode, and on a platform that cannot suspend, nothing is signalled and alarms are marked observed. Every exit path (idle, code, signal, limit, an error) resumes what this run suspended whatever the mode, with the recorded start texts when the table cannot be read; a switch to observe resumes it at once; a process whose subject vanished or was resumed by its owner is resumed with its recorded members. A starting warden and every tick adopt the journal of any dead warden ({@link adoptHostWardenSuspensionsV1}), as does every {@link ensureHostWardenV1}, so a process the warden stopped never outlives the warden that owns it.
  * @see ../🧬️schema/🔣️.json */
 export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promise<HostWardenLoopResultV1>{
  const ports=options.ports,policy=options.policy??POLICY,tables=options.tables??HOST_WARDEN_TABLES_V1,platform=options.platform??process.platform,directory=ports.directory;
@@ -291,9 +348,10 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  let lastResumeMs:number|undefined,previous:HostWardenPreviousV1={level:"calm",calmTicks:0},nearCeiling=false,level:"calm"|"guard"|"danger"="calm",lastSubjectAt=ports.now(),lastCodeCheck=ports.now(),stopReason:HostWardenLoopResultV1["reason"]|undefined;
  const mode=():"observe"|"enforce"=>observeOnly?"observe":ports.mode();
  const exclusion=(rows:readonly HostWardenRowV1[]):Set<number>=>{const byPid=new Map(rows.map(row=>[row.pid,row] as const)),found=new Set<number>([process.pid]);for(let row=byPid.get(process.pid);row!==undefined&&!found.has(row.parent)&&row.parent>0;row=byPid.get(row.parent))found.add(row.parent);return found;};
- const signalTree=(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree"}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[]):void=>{
+ const signalTree=(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree"}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[]):readonly number[]=>{
   const pids=planWardenSignalsV1(rows,subject,tables,exclusion(rows));
   for(const name of names)for(const pid of pids)ports.signal(pid,name);
+  return pids;
  };
  const appendAlarm=(alarm:HostWardenAlarmV1):void=>{
   try{
@@ -353,26 +411,20 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
   return subjects.map(subject=>{const known=footprints.get(subject.id);return known!==undefined&&known.megabytes>subject.megabytes?{...subject,megabytes:known.megabytes}:subject;});
  };
  const ancestorsOf=(rows:readonly HostWardenRowV1[],pid:number):number[]=>{const byPid=new Map(rows.map(row=>[row.pid,row] as const)),found:number[]=[];for(let at=byPid.get(byPid.get(pid)?.parent??0);at!==undefined&&at.pid>0&&found.length<64&&!found.includes(at.pid);at=byPid.get(at.parent))found.push(at.pid);return found;};
- const resumeAll=async(rows:readonly HostWardenRowV1[]):Promise<void>=>{
-  for(const entry of[...suspended.values()]){
-   const row=rows.find(candidate=>candidate.pid===entry.pid&&candidate.start===entry.start);
-   if(row!==undefined)signalTree(rows,{pid:entry.pid,scope:tables.kinds.find(kind=>kind.name===entry.kind)?.scope??"tree"},["SIGCONT"]);
-   suspended.delete(entry.id);
-  }
+ const startOf=ports.start??((pid:number)=>wardenProcessStartV1(pid,platform)),members=new Map<string,readonly MemberV1[]>(),journalFile=join(suspensionsFolder(directory,policy),`${process.pid}.json`);
+ const writeJournal=():void=>{
+  if(suspended.size===0){rmSync(journalFile,{force:true});return;}
+  mkdirSync(dirname(journalFile),{recursive:true});
+  writeAtomic(journalFile,JSON.stringify({version:1,pid:process.pid,start:selfStart,atMs:ports.now(),entries:[...suspended.values()].map(entry=>({...entry,members:members.get(entry.id)??[]}))}));
  };
- const predecessor=readJson(stateFile);
- if(isHostWardenV1("State",predecessor)&&mode()==="enforce"&&!observeOnly){
-  const left=(predecessor as {suspended:readonly Record1[]}).suspended;
-  if(left.length>0){
-   const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);
-   for(const entry of left){
-    const row=rows.find(candidate=>candidate.pid===entry.pid&&candidate.start===entry.start);
-    if(row===undefined)continue;
-    signalTree(rows,{pid:entry.pid,scope:tables.kinds.find(kind=>kind.name===entry.kind)?.scope??"tree"},["SIGCONT"]);
-    for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"left",{kind:entry.kind,pid:entry.pid}));
-   }
-  }
- }
+ const releaseEntry=(entry:Record1,rows:readonly HostWardenRowV1[],stoppedOnly:boolean=false):void=>resumeHostWardenSuspensionV1({...entry,members:members.get(entry.id)??[]},rows,{signal:ports.signal,startOf},tables,stoppedOnly);
+ const forget=(id:string):void=>{suspended.delete(id);members.delete(id);};
+ const resumeAll=(rows:readonly HostWardenRowV1[]):void=>{
+  for(const entry of[...suspended.values()]){releaseEntry(entry,rows);forget(entry.id);}
+  try{writeJournal();}catch(error){ports.write(`[warden] journal failed / Journal fehlgeschlagen: ${String((error as Error)?.message??error).split("\n")[0]}`);}
+ };
+ const adopt=(rows:()=>readonly HostWardenRowV1[]):void=>{try{adoptHostWardenSuspensionsV1({directory,rows,signal:ports.signal,startOf,self:process.pid,write:ports.write,policy,tables,platform});}catch{}};
+ {const orphans=(()=>{try{return readdirSync(suspensionsFolder(directory,policy)).some(name=>name.endsWith(".json")&&name!==`${process.pid}.json`);}catch{return false;}})();if(orphans){const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);adopt(()=>rows);}}
  if(observeOnly)for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"observeOnly",{platform}));
  for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"started",{pid:process.pid,mode:mode(),code,directory}));
  const protectList=():readonly string[]=>{const value=readJson(join(directory,policy.protectFile));return isHostWardenV1("Protect",value)?value as string[]:[];};
@@ -403,7 +455,11 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     for(const subject of subjects){if(subject.suspended){if(!since.has(subject.id))since.set(subject.id,suspended.get(subject.id)?.sinceMs??now);}else since.delete(subject.id);}
     for(const id of[...since.keys()])if(!ids.has(id))since.delete(id);
     let dirty=false;
-    for(const id of[...suspended.keys()]){const subject=subjects.find(candidate=>candidate.id===id);if(subject===undefined||!subject.suspended){suspended.delete(id);dirty=true;}}
+    adopt(()=>rows);
+    const claimsNow=readClaimsOfV1(directory,now);
+    for(const entry of[...suspended.values()]){const subject=subjects.find(candidate=>candidate.id===entry.id);if(subject===undefined||!subject.suspended){if(claimsNow.get(entry.pid)?.stopped!==true)releaseEntry(entry,rows,true);forget(entry.id);dirty=true;}}
+    if(mode()==="observe"&&suspended.size>0){resumeAll(rows);dirty=true;}
+    if(dirty)try{writeJournal();}catch{}
     booked={count:listed.length,megabytes:listed.reduce((sum,grant)=>sum+grant.reservedMegabytes,0)};foreign=foreignWardenHoldersV1(rows,subjects,policy.foreignHeavyMegabytes,exclusion(rows));
     if(subjects.length>0||listed.length>0||foreign.heavy>0)lastSubjectAt=now;
     const decision=decideHostWardenV1(policy,host,subjects,lastResumeMs===undefined?previous:{...previous,resumedSeconds:Math.max(0,Math.floor((now-lastResumeMs)/1000))}),effective=mode(),byId=new Map(subjects.map(subject=>[subject.id,subject] as const)),keys=new Set(decision.actions.map(action=>`${action.action}.${action.id}`));
@@ -419,17 +475,20 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
      if(effective==="enforce"){
       const start=subject.start??"",scope=subject.scope??"tree";
       if(action.action==="suspend"){
-       suspended.set(subject.id,{id:subject.id,pid:subject.pid,start,kind:subject.kind,sinceMs:now});since.set(subject.id,now);{const known=flaps.get(subject.id)??{suspends:[]};known.suspends.push(now);flaps.set(subject.id,known);}writeState(host,decision,subjects);
+       const byPid=new Map(rows.map(row=>[row.pid,row.start] as const));members.set(subject.id,planWardenSignalsV1(rows,{pid:subject.pid,scope},tables,exclusion(rows)).map(pid=>({pid,start:byPid.get(pid)??""})));
+       suspended.set(subject.id,{id:subject.id,pid:subject.pid,start,kind:subject.kind,sinceMs:now});
+       try{writeJournal();}catch(error){forget(subject.id);ports.write(`[warden] journal failed, not suspended / Journal fehlgeschlagen, nicht angehalten: ${String((error as Error)?.message??error).split("\n")[0]}`);continue;}
+       since.set(subject.id,now);{const known=flaps.get(subject.id)??{suspends:[]};known.suspends.push(now);flaps.set(subject.id,known);}writeState(host,decision,subjects);
        signalTree(rows,{pid:subject.pid,scope},["SIGSTOP"]);counters.suspended++;
       }else if(action.action==="resume"){
-       signalTree(rows,{pid:subject.pid,scope},["SIGCONT"]);suspended.delete(subject.id);since.delete(subject.id);counters.resumed++;{const known=flaps.get(subject.id)??{suspends:[]};known.resumedAtMs=now;flaps.set(subject.id,known);}lastResumeMs=now;writeState(host,decision,subjects);
+       signalTree(rows,{pid:subject.pid,scope},["SIGCONT"]);{const entry=suspended.get(subject.id);if(entry!==undefined)releaseEntry(entry,rows);}forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.resumed++;{const known=flaps.get(subject.id)??{suspends:[]};known.resumedAtMs=now;flaps.set(subject.id,known);}lastResumeMs=now;writeState(host,decision,subjects);
       }else{
        const command=rows.find(row=>row.pid===subject.pid)?.command??"",buildScriptOutput=buildScriptOutputDirectoryV1(command);
        const record:HostWardenCancelV1={version:1,pid:subject.pid,start,kind:subject.kind,owner:subject.owner??"",command:command.slice(0,512),megabytes:subject.megabytes,atMs:now,reason:action.reason,ancestors:ancestorsOf(rows,subject.pid),...buildScriptOutput&&buildScriptOutput.length<=256?{buildScriptOutput}:{},...action.capMegabytes===undefined?{}:{capMegabytes:action.capMegabytes},...subject.grantMegabytes===undefined?{}:{grantMegabytes:subject.grantMegabytes},...action.reason==="ceiling"&&subject.ceiling!==undefined?{ceiling:subject.ceiling}:{}};
        writeAtomic(join(cancelled,`${subject.pid}.${createHash("sha256").update(start).digest("hex").slice(0,8)}.json`),JSON.stringify(record));
        const signal=subject.signal??"SIGKILL";
        signalTree(rows,{pid:subject.pid,scope},signal==="SIGTERM"?[signal,"SIGCONT"]:[signal]);
-       suspended.delete(subject.id);since.delete(subject.id);counters.cancelled++;writeState(host,decision,subjects);
+       forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.cancelled++;writeState(host,decision,subjects);
       }
      }
      if(effective==="enforce"||!announced.has(`${action.action}.${action.id}`))appendAlarm(alarm);
@@ -451,7 +510,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
    await ports.sleep(observeOnly?policy.observeOnlyMilliseconds:level==="calm"&&!nearCeiling?policy.calmMilliseconds:policy.tightMilliseconds,options.signal);
   }
  }finally{
-  if(mode()==="enforce"&&!observeOnly&&suspended.size>0){const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);await resumeAll(rows);if(last!==undefined)writeState(last.host,last.decision,last.subjects);}
+  if(suspended.size>0){const rows=await ports.table().catch(()=>[] as readonly HostWardenRowV1[]);resumeAll(rows);if(last!==undefined)writeState(last.host,last.decision,last.subjects);}
   try{const held=readJson(lockFile);if(isHostWardenV1("Lock",held)&&(held as {pid:number}).pid===process.pid)rmSync(lockFile,{force:true});}catch{}
  }
  return done(stopReason??"limit",counters.ticks,{suspended:counters.suspended,resumed:counters.resumed,cancelled:counters.cancelled});
@@ -487,7 +546,9 @@ export function ensureHostWardenV1(options:Readonly<{directory?:string;code?:str
 
 const ensureOnce=(options:Readonly<{directory?:string;spawn?:(command:string,args:readonly string[],log:number)=>void;observe?:boolean;main?:string}>,now:number,code:string):Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed"}>=>{
  try{
-  const directory=hostWardenDirectoryV1(options.directory),state=readJson(join(directory,POLICY.stateFile)) as {atMs?:unknown;pid?:unknown;code?:unknown}|undefined;
+  const directory=hostWardenDirectoryV1(options.directory);
+  try{adoptHostWardenSuspensionsV1({directory,rows:()=>readTableSync(process.platform),signal:(pid,name)=>{try{process.kill(pid,name);}catch{}}});}catch{}
+  const state=readJson(join(directory,POLICY.stateFile)) as {atMs?:unknown;pid?:unknown;code?:unknown}|undefined;
   if(state!==undefined&&typeof state.atMs==="number"&&typeof state.pid==="number"&&now-state.atMs<=POLICY.staleMilliseconds&&alive(state.pid))return{started:false,reason:state.code===code?"running":"replacing"};
   mkdirSync(directory,{recursive:true});
   const log=join(directory,POLICY.logFile);

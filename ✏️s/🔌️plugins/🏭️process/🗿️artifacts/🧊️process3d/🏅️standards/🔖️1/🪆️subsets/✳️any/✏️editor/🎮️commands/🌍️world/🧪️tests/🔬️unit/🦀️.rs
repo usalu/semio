@@ -72,7 +72,7 @@ async fn an_armed_capability_pointer_down_places_one_step_on_the_demo_document()
     let config = Process3dConfig::default();
     let cfg = ConfigView { snapshot: &config, window: None };
     let view = semio_plugin::ViewModel { active_utility_id: Some(placement::PLACE_CAPABILITY_UTILITY.into()), ..Default::default() };
-    let ctx = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: Some(view) };
+    let ctx = semio_s_artifact_process_process3d_kit::Process3dDispatchCtx { interaction: Default::default(), view_state: Some(&view) };
     let machine = &snapshot.workshop.machines[0];
     let chosen = Some((machine.id.as_str(), machine.capabilities[0].id.as_str()));
     let emit = world_pointer_down::handle_placement(&world_pointer_down::WorldPointerDown { position: [0.1, 0.2, 0.3] }, &doc, &cfg, &ctx, chosen).expect("the placement emits");

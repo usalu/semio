@@ -5,7 +5,8 @@ mod original_host{
  use semio_plugin_guest_contract::operation_authority;
  use semio_os_kernel::os_vcs::io::binary::entity_identity::control::OriginalOperationReceiving;
  use std::sync::Arc;
- use semio_plugin_interpreter::{CoreInstanceOpening,CoreModule,CoreOriginalHostCall,ExportKind};
+ use semio_plugin_interpreter::{CoreModule,ExportKind};
+ use semio_plugin_interpreter_instance::{CoreInstanceOpening,CoreOriginalHostCall};
  use semio_framework_job::{StepContext,OriginalTurnFailure};
  use semio_framework_value::{RetainedCloneProgress,ValueError,ValueRefusalKind};
  use std::mem::size_of;
@@ -33,7 +34,7 @@ mod original_host{
    ("semio:framework/pure@1.0.0","actor-execution-clock-us")=>Ok(Self::ActorExecutionClock(argument_u64(call,0)?,i(1)?as u32)),
    ("semio:framework/pure@1.0.0","now-ms")=>Ok(Self::NowMs),
    ("semio:framework/pure@1.0.0","log")=>Ok(Self::Log{pointer:i(2)?as u32,length:i(3)?as u32 as usize,level:Some((i(0)?as u32,i(1)?as u32 as usize))}),
-   ("semio:framework/pure@1.0.0","trace-span")=>Ok(Self::Log{pointer:i(0)?as u32,length:i(1)?as u32 as usize,level:None}),
+   ("semio:framework/pure@1.0.0","trace-span")|("semio:framework/pure@1.0.0","report-fault")=>Ok(Self::Log{pointer:i(0)?as u32,length:i(1)?as u32 as usize,level:None}),
    ("semio:framework/pure@1.0.0","operation-begin")=>Ok(Self::PureBegin(i(0)?as u32)),
    ("semio:framework/pure@1.0.0","operation-progress")=>Ok(Self::PureProgress([n(0)?,n(1)?,n(2)?])),
    ("semio:framework/pure@1.0.0","operation-allocation")=>Ok(Self::PureAllocation([n(0)?,n(1)?,n(2)?,n(3)?])),

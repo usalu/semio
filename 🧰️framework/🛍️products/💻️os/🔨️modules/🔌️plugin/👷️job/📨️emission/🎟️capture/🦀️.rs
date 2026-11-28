@@ -62,6 +62,8 @@ impl<A:ArtifactApp> OriginalEmissionSource<A>{
  /// ⚓️ The following verb pins its actual Store frontier only after preceding typing commits have published.
  pub fn pin_host_base(&mut self,base:[u8;32],cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if let Some(original)=self.host_base{return if original==base{Ok(true)}else{Err(refusal().into())}}let d=fixed::<Option<[u8;32]>>();built(cx,&mut self.construction,&mut self.host_base,original(d),||Ok((base,progress(d))))}
  pub fn host_active(&self)->bool{self.host.is_some()&&!self.host_finished}
+ /// 🧭️ Whether an unfinished source was admitted for another verb source, i.e. a refused press left it behind and the next action must retire it first.
+ pub fn abandoned_by(&self,verb:&str)->bool{self.input.is_none()&&self.pending()&&self.verb_source.is_some_and(|source|source!=(verb.as_ptr()as usize,verb.len()))}
  pub fn host_args(&self)->Option<&semio_framework_value::DslValue>{self.host.as_ref().and_then(|host|host.args())}
  /// 🧱️ The accepted native mutation enters a retained emission with its original text allocation.
  pub fn advance_host(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{

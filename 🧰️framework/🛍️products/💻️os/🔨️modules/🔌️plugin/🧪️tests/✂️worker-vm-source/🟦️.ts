@@ -20,7 +20,7 @@ export function guestFactorySource(body: string): string {
 /** 🪢️ A host shim module in the generated shape (`createActorHost(actorId, activationGeneration)` answering one host per activation) whose host is the given object literal source.
  * @see ../../🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts */
 export function hostFactorySource(members: string): string {
-  return `export function createActorHost(actorId, activationGeneration) {\nreturn { ${members} };\n}\n`;
+  return `export function createActorHost(actorId, activationGeneration) {\nreturn { __guestFault() {}, ${members} };\n}\n`;
 }
 
 /** 🧊️ The core module loader of a test guest that asks for none: a request is a defect of the case. */

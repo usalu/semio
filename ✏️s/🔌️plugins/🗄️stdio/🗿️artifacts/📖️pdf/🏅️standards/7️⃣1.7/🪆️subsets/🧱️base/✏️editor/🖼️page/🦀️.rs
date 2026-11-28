@@ -39,6 +39,9 @@ use serde_json::{json, Value};
 mod windows;
 pub use self::windows::*;
 
+#[path = "📋️clipboard/🦀️.rs"]
+pub mod clipboard;
+
 #[path = "🎬️actions/🦀️.rs"]
 mod actions;
 pub use self::actions::*;

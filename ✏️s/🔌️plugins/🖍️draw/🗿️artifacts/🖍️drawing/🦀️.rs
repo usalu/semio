@@ -120,6 +120,7 @@ pub fn io() -> semio_plugin::app::declarations::IoDeclaration {
                     deserializer_entry::<DrawingSnapshot, import::svg::v1_1::any::SvgIntoDraw>(DRAWING_DIALECT),
                     serializer_entry::<DrawingSnapshot, export::dwg::v_ac1018::any::DrawingIntoDwg>(DRAWING_DIALECT),
                     serializer_entry::<DrawingSnapshot, export::dxf::v_r12::any::DrawingIntoDxf>(DRAWING_DIALECT),
+                    serializer_entry::<DrawingSnapshot, export::txt::v_utf_8::any::DrawingIntoTxt>(DRAWING_DIALECT),
                 ]
             })
             .as_slice()

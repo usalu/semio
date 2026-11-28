@@ -32,6 +32,7 @@ pub(super) struct CurrentSession {
     pub(super) previous_valid: Option<u16>,
     pub(super) bound: RevisionBinding,
     pub(super) fingerprint: u64,
+    pub(super) spawn: semio_plugin::SpawnAck,
 }
 
 impl CurrentSession {

@@ -1,4 +1,5 @@
-use semio_plugin_interpreter::{CoreInstanceOpening,CoreModule,CoreOriginalInvocationStatus,Value};
+use semio_plugin_interpreter::{CoreModule,Value};
+use semio_plugin_interpreter_instance::{CoreInstanceOpening,CoreOriginalInvocationStatus};
 use semio_framework_actor::{OriginalGuestExecutionBudget,RetainedTurnInput};
 use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller};
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetirementDemand};

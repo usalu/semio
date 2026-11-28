@@ -4,7 +4,7 @@ pub use wasmtime::{Config, Engine, Error, InstanceAllocationStrategy, PoolingAll
 
 /// 🧩️ The component-model embedding API of the host layers: components, linkers, resource tables, async accessors and streams, and the WIT binding generator.
 pub mod component {
-    pub use wasmtime::component::{Accessor, Component, Destination, HasSelf, Linker, Resource, ResourceTable, StreamProducer, StreamReader, StreamResult, VecBuffer, bindgen};
+    pub use wasmtime::component::{Accessor, Component, Destination, Func, HasSelf, Linker, Resource, ResourceTable, StreamProducer, StreamReader, StreamResult, Val, VecBuffer, bindgen, types};
 }
 
 /// 🪟️ The WASI preview 2 embedding API of the host layers: guest contexts, their views and the linker registration.

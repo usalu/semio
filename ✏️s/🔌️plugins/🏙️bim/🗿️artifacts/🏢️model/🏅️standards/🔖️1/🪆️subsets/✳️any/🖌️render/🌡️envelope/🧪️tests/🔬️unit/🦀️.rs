@@ -65,8 +65,9 @@ fn a_surface_without_a_u_value_is_neutral_and_no_step_of_the_scale_is() {
 fn the_scale_is_monotone_from_the_blue_channel_to_the_red_channel() {
     let reds: Vec<u8> = (0..=20).map(|step| u_value_rgb(Some(f64::from(step) / 10.0))[0]).collect();
     let blues: Vec<u8> = (0..=20).map(|step| u_value_rgb(Some(f64::from(step) / 10.0))[2]).collect();
-    assert!(reds[0] < reds[10] && reds[10] < reds[20], "{reds:?}");
+    assert!(reds[..=10].windows(2).all(|pair| pair[0] < pair[1]), "the red channel climbs from the cold end to the neutral grey: {reds:?}");
     assert!(blues[0] > blues[20], "{blues:?}");
+    assert!(reds[0] < blues[0] && blues[20] < reds[20], "the cold end is blue and the hot end is red: {reds:?} {blues:?}");
 }
 
 #[test]

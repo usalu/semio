@@ -17,7 +17,9 @@ use semio_renderer_wgpu_fixtures::shell::{host_test_shell, mouse_pointer, paint_
 use semio_renderer_wgpu_host_base::action_args_json;
 use semio_renderer_wgpu_icon_host::icon_export::IconExportFault;
 use semio_renderer_wgpu_shell_actions::ActionsCtx;
-use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, file_open_import_actions};
+use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, file_open_import_actions, import_transfer_notice, parse_file_open_answer};
+#[cfg(not(target_arch = "wasm32"))]
+use semio_renderer_wgpu_shell_doc_open::read_picked_file;
 use semio_renderer_wgpu_shell_dock::{PanelAnchorState, ShellDock};
 use semio_renderer_wgpu_shell_docs::{
     FRAMEWORK_SYNC_PANEL_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID, SHELL_DOCUMENT_RETIREMENT_BYTES, SHELL_DOCUMENT_RETIREMENT_CAPACITY, SHELL_DOCUMENT_RETIREMENT_INDEX_BYTES, SHELL_DOCUMENT_RETIREMENT_ITEMS, SHELL_DOCUMENT_RETIREMENT_WORD_BITS,
@@ -29,7 +31,7 @@ use semio_renderer_wgpu_shell_plugins::{ShellPluginInstall, ShellPluginInstallPh
 use semio_renderer_wgpu_shell_pointer::{CONTROL_ID, PointerCtx};
 use semio_renderer_wgpu_shell_session::{SessionCtx, claim_app_catalogue_fetch, panel_ui_records};
 use semio_renderer_wgpu_shell_state::ShellState;
-use semio_renderer_wgpu_shell_surfaces::OpenedFile;
+use semio_renderer_wgpu_shell_surfaces::{FileOpenRefusal, OpenedFile};
 #[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_shell_surfaces::{ShellIoCompletion, ShellPoolFuture};
 use semio_renderer_wgpu_shell_sync::ShellSyncOwner;

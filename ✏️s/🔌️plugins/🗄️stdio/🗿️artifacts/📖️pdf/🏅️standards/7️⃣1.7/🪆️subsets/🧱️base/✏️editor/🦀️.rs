@@ -169,9 +169,7 @@ impl ArtifactEditor for Pdf17Editor {
     }
 
     fn decode_natural_file(bytes: &[u8]) -> Result<Self::Snapshot, semio_plugin::MediaError> {
-        let snapshot = crate::standards::v1_7::subsets::base::io::import::decode_pdf(bytes).map_err(|error| semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), error.to_string()))?;
-        crate::standards::v1_7::subsets::base::io::import::original_custody::retain_file(bytes, &snapshot.objects);
-        Ok(snapshot)
+        crate::standards::v1_7::subsets::base::io::import::decode_natural_pdf(bytes)
     }
 
     fn build_natural_file_decode_owner(bytes: Vec<u8>, contract: semio_plugin::ToolExecutionContract) -> Result<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>, semio_plugin::MediaError> {
@@ -227,6 +225,11 @@ impl ArtifactEditor for Pdf17Editor {
 
     fn agent_target_revision(_action: &str, args: &semio_framework_value::DslValue, doc: &ArtifactView<'_, Self::Snapshot>) -> Result<Option<String>, Fault> {
         crate::editor::page::page_text_agent_revision(doc.snapshot, args)
+    }
+    crate::editor::page::clipboard::pdf_text_clipboard!("s.stdio.pdf@1.7/*#editor");
+
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(crate::editor::page::object_topology(doc.snapshot))
     }
     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }

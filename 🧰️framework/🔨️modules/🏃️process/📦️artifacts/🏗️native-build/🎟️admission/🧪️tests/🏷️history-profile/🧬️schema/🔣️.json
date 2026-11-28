@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schemas/native-build/admission/history-profile-corpus.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profiles", "finals", "cold"],
+  "properties": {
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["profile", "lto", "key", "named"],
+        "properties": {
+          "profile": { "enum": ["prototype", "release"] },
+          "lto": { "type": "string", "pattern": "^[a-z]+$" },
+          "key": { "type": "string" },
+          "named": { "type": ["string", "null"], "description": "The LTO setting the key names; null for the reference (thin) setting." }
+        }
+      }
+    },
+    "finals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crate", "package", "thinPeakMegabytes", "leanPeakMegabytes", "history"],
+      "properties": {
+        "crate": { "type": "string" },
+        "package": { "type": "string" },
+        "thinPeakMegabytes": { "type": "integer", "minimum": 1 },
+        "leanPeakMegabytes": { "type": "integer", "minimum": 1 },
+        "history": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["key", "megabytes"], "properties": { "key": { "type": "string" }, "megabytes": { "type": "integer", "minimum": 1 } } }
+        }
+      }
+    },
+    "cold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["leanBytes", "thinBytes", "parentGrantMegabytes"],
+      "properties": { "leanBytes": { "type": "integer" }, "thinBytes": { "type": "integer" }, "parentGrantMegabytes": { "type": "integer" } }
+    }
+  }
+}

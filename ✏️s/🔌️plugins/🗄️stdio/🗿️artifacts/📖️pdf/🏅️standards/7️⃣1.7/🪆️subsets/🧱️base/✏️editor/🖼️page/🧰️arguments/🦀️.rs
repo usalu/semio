@@ -13,7 +13,7 @@ pub fn req_text(args: Option<&semio_framework_value::DslValue>, key: &str) -> Re
     if directed_field(args) == key {
         return committed_argument(args, key).ok_or_else(|| refuse(PdfFault::ArgumentMissing, format!("the action requires argument '{key}'")).with_param("argument", key));
     }
-    semio_s_artifact_stdio_contract::window_kit_required_text_argument(args, key).map_err(|error| fault(error.message))
+    semio_s_artifact_stdio_contract::window_kit_required_text_argument(args, key).map_err(|error| refuse(PdfFault::ArgumentMissing, error.message).with_param("argument", key))
 }
 
 fn directed_field(args: Option<&semio_framework_value::DslValue>) -> String {
@@ -37,7 +37,7 @@ fn committed_argument(args: Option<&semio_framework_value::DslValue>, key: &str)
 //#region 🧰️ArgumentsIndexed
 /// 📃️ Reads the one-based page number a person typed; the zero-based index is only made by [`resolve_page`].
 pub fn req_page(args: Option<&semio_framework_value::DslValue>, key: &str) -> Result<u32, Fault> {
-    semio_s_artifact_stdio_contract::window_kit_required_index_argument(args, key).map_err(|error| fault(error.message))
+    semio_s_artifact_stdio_contract::window_kit_required_index_argument(args, key).map_err(|error| refuse(PdfFault::ArgumentMissing, error.message).with_param("argument", key))
 }
 
 /// 📑️ The one-based page number when the action carries one, absent otherwise.

@@ -41,7 +41,7 @@ test("the line names every number in English and in German and the two texts tak
  expect(createAdoptCountersV1().line("en")).toContain("0 owners listed");
 });
 
-test("unexpected and unrecognized failures use the bounded unknown counter, and cancellation stays separate",()=>{
+test("unrecognized lookup fault reasons use the bounded unknown counter, every other failure is typed, and cancellation stays separate",()=>{
  const counters=createAdoptCountersV1(),failure={code:"BUILD_TAKE_MISS",outcome:"fault",lookupFault:"https://example.invalid/private-owner"};
  expect(recordTakeLookFailureV1(failure,counters,false)).toBe("fault");
  expect(recordTakeLookFailureV1(Error("broken probe"),counters,false)).toBe("miss");
@@ -49,8 +49,69 @@ test("unexpected and unrecognized failures use the bounded unknown counter, and 
  expect(recordTakeLookFailureV1({code:"BUILD_TAKE_MISS",outcome:"miss"},counters,false)).toBe("miss");
  expect(recordTakeLookFailureV1({code:"BUILD_TAKE_MISS",outcome:"fetched"},counters,false)).toBe("stale");
  expect(counters.counts()).toMatchObject({fault:2,miss:1,stale:1});
- expect(counters.lookups()).toEqual({misses:1,cancelled:1,faults:{...Object.fromEntries(schema.definitions.LookupFaultCounts.required.map(key=>[key,0])),unknown:2}});
+ expect(counters.lookups()).toEqual({misses:1,cancelled:1,faults:{...zeroFaults(),unknown:1,other:1}});
  expect(counters.line("en")).not.toContain("private-owner");
+});
+
+const zeroFaults=()=>Object.fromEntries(schema.definitions.LookupFaultCounts.required.map(key=>[key,0]));
+const raised=(code:string|undefined,message:string,extra:object={})=>Object.assign(Error(message),code===undefined?{}:{code},extra);
+
+test("a farm job that failed is counted as farm-job and names its owner",()=>{
+ const counters=createAdoptCountersV1();
+ expect(recordTakeLookFailureV1(raised("graph.farm-job-failed","farm refused the look"),counters,false,"@semio-tech/a")).toBe("miss");
+ expect(counters.lookups().faults).toEqual({...zeroFaults(),"farm-job":1});
+ expect(counters.faulted()).toEqual({total:1,first:[{owner:"@semio-tech/a",reason:"farm-job"}]});
+});
+
+test("a deferred owner is counted as owner-deferred",()=>{
+ const counters=createAdoptCountersV1();
+ recordTakeLookFailureV1(raised("BUILD_OWNER_DEFERRED","deferred"),counters,false,"b");
+ expect(counters.lookups().faults).toEqual({...zeroFaults(),"owner-deferred":1});
+ expect(counters.faulted().first).toEqual([{owner:"b",reason:"owner-deferred"}]);
+});
+
+test("a store that changed is counted as store-changed by its code and by its flag",()=>{
+ const counters=createAdoptCountersV1();
+ recordTakeLookFailureV1(raised("BUILD_STORE_CHANGED","moved"),counters,false,"c");
+ recordTakeLookFailureV1(raised(undefined,"moved",{storeChanged:true}),counters,false,"d");
+ expect(counters.lookups().faults).toEqual({...zeroFaults(),"store-changed":2});
+ expect(counters.faulted().first.map(row=>row.owner)).toEqual(["c","d"]);
+});
+
+test("an unknown throw keeps its code and the head of its message and counts as other",()=>{
+ const counters=createAdoptCountersV1(),long="x".repeat(500)+"\nsecond line";
+ expect(recordTakeLookFailureV1(raised("ECONNRESET","socket hung up\nat somewhere"),counters,false,"e")).toBe("miss");
+ recordTakeLookFailureV1(raised(undefined,long),counters,false,"f");
+ recordTakeLookFailureV1("a string was thrown",counters,false,"g");
+ recordTakeLookFailureV1({code:"BUILD_TAKE_MISS",outcome:"fault"},counters,false,"h");
+ expect(counters.lookups().faults).toEqual({...zeroFaults(),other:4});
+ const {first}=counters.faulted();
+ expect(first[0]).toEqual({owner:"e",reason:"other",code:"ECONNRESET",message:"socket hung up at somewhere"});
+ expect(first[1]!.code).toBe("Error");expect(first[1]!.message!.length).toBeLessThanOrEqual(schema.definitions.Policy.const.faultMessageCharacters);
+ expect(first[2]).toEqual({owner:"g",reason:"other",code:"string",message:"a string was thrown"});
+ expect(first[3]).toEqual({owner:"h",reason:"other",code:"BUILD_TAKE_MISS",message:""});
+ expect(counters.line("en")).toContain("e (other ECONNRESET: socket hung up at somewhere)");
+});
+
+test("a typed fleet lookup fault keeps its reason and names its owner",()=>{
+ const counters=createAdoptCountersV1();
+ recordTakeLookFailureV1({code:"BUILD_TAKE_MISS",outcome:"fault",lookupFault:"transport"},counters,false,"i");
+ expect(counters.lookups().faults).toEqual({...zeroFaults(),transport:1});
+ expect(counters.faulted().first).toEqual([{owner:"i",reason:"transport"}]);
+});
+
+test("the faulted owners are named once each, the first 20 only, in the adoption line in both languages",()=>{
+ const counters=createAdoptCountersV1(),limit=schema.definitions.Policy.const.faultedOwnersMaximum;
+ expect(limit).toBe(20);
+ for(let owner=0;owner<25;owner++){const name="o"+owner;recordTakeLookFailureV1(raised("graph.farm-job-failed","x"),counters,false,name);recordTakeLookFailureV1(raised("graph.farm-job-failed","x"),counters,false,name);}
+ const {total,first}=counters.faulted();
+ expect(total).toBe(25);expect(first.length).toBe(20);expect(first[0]!.owner).toBe("o0");expect(first[19]!.owner).toBe("o19");
+ expect(counters.lookups().faults["farm-job"]).toBe(50);
+ const en=counters.line("en"),de=counters.line("de");
+ expect(en).toContain("50 faulted (farm-job 50); first 20 of 25 faulted owners: o0 (farm-job), o1 (farm-job)");
+ expect(en).not.toContain("o20 (");
+ expect(de).toContain("die ersten 20 von 25 gestörten Projekten: o0 (farm-job)");
+ expect(en).not.toContain("{");expect(de).not.toContain("{");
 });
 
 test("the hot names are scanned in the background once per interval after the last scan ended, an ask never waits, and every name counts as listed once",async()=>{

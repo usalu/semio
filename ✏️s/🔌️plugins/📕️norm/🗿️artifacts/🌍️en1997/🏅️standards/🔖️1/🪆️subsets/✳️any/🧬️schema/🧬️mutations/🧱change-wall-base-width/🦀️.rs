@@ -30,11 +30,11 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeWallBaseWidth 
         crate::change_wall_base_width::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({
-        crate::change_wall_base_width::inverse::inverse(self, base)?
-    
-    })
-}
+        Ok(match crate::change_wall_base_width::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
+    }
 }
 
 //#region 🪢️Mounts

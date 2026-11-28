@@ -129,7 +129,31 @@ fn mounted_job_admit(job: u64, input: &mut Option<Vec<u8>>, restored: &mut Optio
         }
         Ok(shell_owner)
     })?;
-    semio_plugin::reactor::jobs::admit_original_job(input, restored, cx, move |input, restored| MountedBoundedJob { shell: shell_owner, identity, input: Some(input), restored })
+    let admitted = semio_plugin::reactor::jobs::admit_original_job(input, restored, cx, move |input, restored| MountedBoundedJob { shell: shell_owner, identity, input: Some(input), restored })?;
+    if admitted.is_some() { acknowledge_spawn(identity); }
+    Ok(admitted)
+}
+
+/// 🚫️ The host's refusal event of a spawn: the unacknowledged current of that job repeats it once per refusal and ends in the coded, visible fault when the bound is spent.
+fn spawn_refused(job: u64, _reason: &[u8]) {
+    MOUNTED.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        let Some(current) = registry.current.iter_mut().flatten().find(|current| current.identity.job == job) else { return };
+        let index = current.shell as usize;
+        if current.spawn.refuse() != semio_plugin::SpawnRefusal::Exhausted { return }
+        let shell = registry.shells[index].clone();
+        let Ok(mut owner) = shell.try_borrow_mut() else { return };
+        if let Some(state) = owner.as_mut() { let _ = state.fail(semio_plugin::SPAWN_REFUSED_CODE.as_bytes().to_vec()); }
+    });
+}
+
+/// 📮️ The host admitted the job of this identity: its spawn is no longer owed a repeat.
+fn acknowledge_spawn(identity: MountedIdentity) {
+    MOUNTED.with(|registry| {
+        if let Some(current) = registry.borrow_mut().current.iter_mut().flatten().find(|current| current.identity == identity) {
+            current.spawn.acknowledge();
+        }
+    });
 }
 
 /// 🏭️ Preallocates the fixed arena at plugin installation and registers the explicit job factory.
@@ -138,6 +162,7 @@ pub fn initialize() {
         let _ = registry.borrow().free_len;
     });
     semio_plugin::reactor::jobs::register_bounded_job_kind(FEM2D_MOUNTED_JOB_KIND, BoundedJobFactory { admit: mounted_job_admit, demands: mounted_job_demands });
+    semio_plugin::register_spawn_refusal_observer(spawn_refused);
 }
 //#endregion 💼️JobBridge
 
@@ -348,6 +373,14 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> 
             }
             return Vec::new();
         }
+        if let Some(current) = registry.current[current_slot].as_mut().filter(|current| current.app_instance_id == render.app_instance_id && current.matches(render)) {
+            if current.spawn.take_repeat() {
+                return vec![Effect::SpawnJob { job: current.identity.job, kind: FEM2D_MOUNTED_JOB_KIND.to_string(), input: encode_input(current.shell, current.identity), placement: JobPlacement::Isolated }];
+            }
+            if current.spawn.take_exhausted_notice() {
+                return vec![Effect::Notify { message: semio_plugin::SPAWN_REFUSED_CODE.to_string() }];
+            }
+        }
         let previous = if let Some(current) = registry.current[current_slot] {
             if current.app_instance_id != render.app_instance_id {
                 return Vec::new();
@@ -397,7 +430,7 @@ pub fn reconcile(doc: &semio_plugin::ArtifactPendingView<'_, Fem2dSnapshot>) -> 
         state.family = registry.families[current_slot];
         state.mode_index = registry.mode_indices[current_slot];
         *registry.shells[shell as usize].borrow_mut() = Some(state);
-        registry.current[current_slot] = Some(CurrentSession { app_instance_id: render.app_instance_id, shell, identity, previous_valid, bound: RevisionBinding::of_identity(identity), fingerprint: snapshot_fingerprint });
+        registry.current[current_slot] = Some(CurrentSession { app_instance_id: render.app_instance_id, shell, identity, previous_valid, bound: RevisionBinding::of_identity(identity), fingerprint: snapshot_fingerprint, spawn: semio_plugin::SpawnAck::emitted() });
         let mut effects = Vec::with_capacity(2);
         if let Some(previous) = previous {
             effects.push(Effect::CancelJob { job: previous.identity.job });

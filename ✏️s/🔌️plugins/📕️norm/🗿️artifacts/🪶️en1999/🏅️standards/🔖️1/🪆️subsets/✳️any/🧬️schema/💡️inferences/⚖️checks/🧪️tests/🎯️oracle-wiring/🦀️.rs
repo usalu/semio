@@ -1,6 +1,8 @@
 //! 🎯️ Typed wiring of the blessed EN 1999 oracle cases to OUR evaluators: one adapter per oracle check, driven by the shared `oracle_driver`.
 
-use crate::joints::pin_bending_moment;
+use crate::part_1_1::mono_i_constants;
+use crate::joints::pin_bending_moment_with_gaps;
+use crate::web_stiffener::{effective_section, required_inertia, Constants};
 use crate::part_1_1::{angle_constants, channel_constants, chi_from_lambda, elliptical_constants, tee_constants, lambda_bar, m_cr_ltb, n_cr, plastic_moduli, section_geometry};
 use crate::polygon_props;
 use semio_s_plugin_norm_mechanics::{analyse_section, Material, SectionConstants};
@@ -12,17 +14,15 @@ fn section(kind: &str, height: f64, width: f64, flange: f64, web: f64, diameter:
     AluminiumSection { id: String::new(), kind: match kind { "tube" | "chs" => semio_s_artifact_norm_en1999_model::SectionKind::Chs, "rhs" => semio_s_artifact_norm_en1999_model::SectionKind::Rhs, "box" => semio_s_artifact_norm_en1999_model::SectionKind::Box, "angle" => semio_s_artifact_norm_en1999_model::SectionKind::Angle, "channel" => semio_s_artifact_norm_en1999_model::SectionKind::Channel, "free" => semio_s_artifact_norm_en1999_model::SectionKind::Free, _ => semio_s_artifact_norm_en1999_model::SectionKind::ExtrudedI }, height, width, flange_thickness: flange, web_thickness: web, outer_diameter: diameter, elements: Vec::new() }
 }
 
-/// 📐️ The doubly symmetric I-section of a case that carries top and bottom flanges; unequal flanges have no analytic section.
-fn extruded_i(inputs: &Inputs) -> AluminiumSection {
-    assert!((inputs.num("b_t") - inputs.num("b_b")).abs() < 1e-12 && (inputs.num("t_ft") - inputs.num("t_fb")).abs() < 1e-12, "the analytic I-section has equal flanges");
-    section("extrudedI", inputs.num("h"), inputs.num("b_t"), inputs.num("t_ft"), inputs.num("tw"), 0.0)
-}
-
-/// 🅸️ I-section constants through `section_geometry` and `plastic_moduli`.
+/// 🅸️ I-section constants: equal flanges through `section_geometry` and `plastic_moduli`, unequal flanges through the finite-element solver on the mono-symmetric outline (`mono_i_constants`).
 fn section_i(inputs: &Inputs) -> Outputs {
-    let s = extruded_i(inputs);
-    let (a, iy, iz, _, _, it, iw) = section_geometry(&s);
-    Outputs::default().with("A", a).with("Iy", iy).with("Iz", iz).with("It", it).with("Iw", iw).with("Wpl_y", plastic_moduli(&s).0)
+    let (top, bottom) = ([inputs.num("b_t"), inputs.num("t_ft")], [inputs.num("b_b"), inputs.num("t_fb")]);
+    if (top[0] - bottom[0]).abs() < 1e-12 && (top[1] - bottom[1]).abs() < 1e-12 {
+        let s = section("extrudedI", inputs.num("h"), top[0], top[1], inputs.num("tw"), 0.0);
+        let (a, iy, iz, _, _, it, iw) = section_geometry(&s);
+        return Outputs::default().with("A", a).with("Iy", iy).with("Iz", iz).with("It", it).with("Iw", iw).with("Wpl_y", plastic_moduli(&s).0);
+    }
+    kernel_outputs(mono_i_constants(inputs.num("h"), top, bottom, inputs.num("tw"), inputs.num("r")))
 }
 
 /// 🔲️ Sharp-cornered rectangular hollow section constants through `section_geometry` and `plastic_moduli`.
@@ -105,13 +105,22 @@ fn lateral_torsional_buckling(inputs: &Inputs) -> Outputs {
     Outputs::default().with("Iz", iz).with("It", it).with("Iw", iw).with("M_cr", m_cr).with("lambda_LT", lambda).with("chi_LT", chi).with("M_b_Rd", chi * wel_y * f_o / inputs.num("gamma_M1"))
 }
 
-/// 📌️ Pin bending moment of a double-shear pin through `joints::pin_bending_moment`, which models plates without gaps (a = c = 0, inner plate b).
+/// 📌️ Pin bending moment of a double-shear pin through `joints::pin_bending_moment_with_gaps` (outer plates a, inner plate b, gap c).
 fn pin_bending(inputs: &Inputs) -> Outputs {
-    Outputs::default().with("M_Ed", pin_bending_moment(inputs.num("F"), inputs.num("b")))
+    Outputs::default().with("M_Ed", pin_bending_moment_with_gaps(inputs.num("F"), inputs.num("a"), inputs.num("b"), inputs.num("c")))
 }
 
-/// 🗂️ One adapter per oracle check of EN 1999 that has an evaluator entry point; the tee and elliptical hollow sections have none.
-static ADAPTERS: [Adapter; 11] = [
+/// 🦴️ Transverse web stiffener through `web_stiffener::{effective_section, required_inertia}`: effective area and inertia of the bar with its web strip, the required inertia and their ratio I_min / I_st.
+fn web_stiffener(inputs: &Inputs) -> Outputs {
+    let (width, thickness, tw) = (inputs.num("width"), inputs.num("thickness"), inputs.num("tw"));
+    let eff = effective_section(width, thickness, inputs.text("sides") == "two", tw, 0.5 * (inputs.num("strip") - thickness));
+    let k = Constants { strip: 0.0, short: inputs.num("factor_short"), long: inputs.num("factor_long"), aspect: inputs.num("aspect"), length: 0.0 };
+    let i_min = required_inertia(inputs.num("h_w"), tw, inputs.num("a"), &k);
+    Outputs::default().with("A", eff.area).with("I_st", eff.inertia).with("I_min", i_min).with("stiffness_ratio", i_min / eff.inertia)
+}
+
+/// 🗂️ One adapter per oracle check of EN 1999 that has an evaluator entry point.
+static ADAPTERS: [Adapter; 12] = [
     Adapter { check: "en1999.section.i", evaluator: "crate::part_1_1::{section_geometry, plastic_moduli}", run: section_i },
     Adapter { check: "en1999.section.rhs-sharp", evaluator: "crate::part_1_1::{section_geometry, plastic_moduli}", run: section_rhs },
     Adapter { check: "en1999.section.chs", evaluator: "crate::part_1_1::{section_geometry, plastic_moduli}", run: section_chs },
@@ -122,7 +131,8 @@ static ADAPTERS: [Adapter; 11] = [
     Adapter { check: "en1999.section.polygon-holes", evaluator: "crate::polygon_props", run: section_polygon },
     Adapter { check: "en1999.6.3.1.flexural-buckling", evaluator: "crate::part_1_1::{section_geometry, n_cr, lambda_bar, chi_from_lambda}", run: flexural_buckling },
     Adapter { check: "en1999.6.3.2.ltb", evaluator: "crate::part_1_1::{section_geometry, m_cr_ltb, chi_from_lambda}", run: lateral_torsional_buckling },
-    Adapter { check: "en1999.8.5.pin-bending-moment", evaluator: "crate::joints::pin_bending_moment", run: pin_bending },
+    Adapter { check: "en1999.8.5.pin-bending-moment", evaluator: "crate::joints::pin_bending_moment_with_gaps", run: pin_bending },
+    Adapter { check: "en1999.6.7.6.web-stiffener", evaluator: "crate::web_stiffener::{effective_section, required_inertia}", run: web_stiffener },
 ];
 
 /// ⚠️ No documented differences: every deviation of our evaluators from the blessed values stays a visible mismatch.

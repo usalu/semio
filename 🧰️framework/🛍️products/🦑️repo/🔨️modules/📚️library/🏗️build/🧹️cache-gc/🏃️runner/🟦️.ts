@@ -30,7 +30,7 @@ export type CacheRunnerPortsV1=Readonly<{
  mountPoints?():Promise<readonly string[]>;
  platform?:NodeJS.Platform;
  images?:CacheImagesV1;
- delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean}>):Promise<string|undefined>;
+ delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;reclaimBytes?:number}>):Promise<string|undefined>;
 }>;
 
 /** 👓️ What the collector asks of the image a path lives in: `run` executes one short step under the shared lease of that image (a path outside every image runs the step as it is). */
@@ -477,7 +477,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
   }
   await ports.images?.settle();
   for(const row of deferred){
-   const answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined}):undefined;
+   const answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,reclaimBytes:request.reclaimBytes??0}):undefined;
    if(answer!==undefined){delegated.push({owner:row.owner,text:answer});notes[row.slot]=text("gc.owner",{owner:row.owner,text:answer});}else notes[row.slot]=text("gc.managed",{id:row.id,owner:row.owner});
   }
   const plans=planCacheCollectionV1(targets,now,request.reclaimBytes??0),removed:CacheRemovalV1[]=[],failed:{target:string;name:string;message:string}[]=[],gone=new Map<string,number>(),goneNames=new Set<string>();let kept=0,freed=0;

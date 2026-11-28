@@ -7,13 +7,14 @@ use semio_framework_value::DslValue;
 use semio_s_artifact_norm_en1993_model::{rolled_heb_catalogue, En1993Snapshot};
 use semio_s_plugin_norm_app_surface::NormEdit;
 
-use crate::{insert_section, En1993Mutation};
+use crate::En1993Mutation;
+use semio_s_artifact_norm_en1993_mut_general_materials::{insert_section, GeneralMaterialsMutation};
 
 fn choose_section(document: &En1993Snapshot, member_path: &str, height: f64) -> Result<Vec<En1993Mutation>, String> {
     let section = rolled_heb_catalogue().into_iter().min_by(|a, b| (a.h - height).abs().total_cmp(&(b.h - height).abs())).ok_or("empty section catalogue")?;
     let mut out = Vec::new();
     if !document.sections.iter().any(|s| s.id == section.id) {
-        out.push(En1993Mutation::InsertSection(insert_section::InsertSection { index: None, section: section.clone() }));
+        out.push(En1993Mutation::from(GeneralMaterialsMutation::InsertSection(insert_section::InsertSection { index: None, section: section.clone() })));
     }
     out.extend(EDIT_RULES.resolve(document, &NormEdit::SetField { path: member_path.to_string(), value: DslValue::String(section.id) })?);
     Ok(out)

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.dev.serve-instance.v1",
+  "description": "🪪️ A private development serve instance: one agent's own serve of one playground variant and profile, with its own port, activation receipt, module root, and extension root, leased by exactly one live process. Its holder is named by pid and creation time (semio:process:identity:v1), so a dead holder's lease and port claim are reclaimed and a reused pid never keeps them. A port is claimed exclusively machine-wide in the ports directory before the server binds it. The instance receipt is the served-build record: its components and source digests make the served-build digest a probe compares before it trusts the server. A rebuild stages one component into one instance; no other instance observes it.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": "instances",
+        "ports": "🔌️ports",
+        "lease": "🔣️lease.json",
+        "modules": "modules",
+        "activation": "activation",
+        "extensions": "extensions",
+        "ownerKeyLength": 16,
+        "maximumRootLength": 180,
+        "portAttempts": 16,
+        "claimAttempts": 8,
+        "environment": "SEMIO_DEV_SERVE_INSTANCE_ROOT",
+        "sharedDirectories": ["🪞️vendor", "🧵️shard"]
+      }
+    },
+    "Holder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pid", "startMs"],
+      "properties": {
+        "pid": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+        "startMs": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Owner": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "Variant": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "Profile": { "enum": ["prototype", "release"] },
+    "Port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+    "Lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "owner", "variant", "profile", "holder", "port", "origin", "state", "startedAtMs"],
+      "properties": {
+        "version": { "const": 1 },
+        "owner": { "$ref": "#/definitions/Owner" },
+        "variant": { "$ref": "#/definitions/Variant" },
+        "profile": { "$ref": "#/definitions/Profile" },
+        "holder": { "$ref": "#/definitions/Holder" },
+        "port": { "$ref": "#/definitions/Port" },
+        "origin": { "type": "string", "pattern": "^http://(127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]):[0-9]{4,5}$" },
+        "state": { "enum": ["starting", "serving"] },
+        "startedAtMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "PortClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "port", "owner", "variant", "profile", "holder"],
+      "properties": {
+        "version": { "const": 1 },
+        "port": { "$ref": "#/definitions/Port" },
+        "owner": { "$ref": "#/definitions/Owner" },
+        "variant": { "$ref": "#/definitions/Variant" },
+        "profile": { "$ref": "#/definitions/Profile" },
+        "holder": { "$ref": "#/definitions/Holder" }
+      }
+    },
+    "Verdict": { "enum": ["absent", "holder-dead", "starting", "port-unclaimed", "unrecorded", "stale", "trusted"] }
+  },
+  "$ref": "#/definitions/Lease"
+}

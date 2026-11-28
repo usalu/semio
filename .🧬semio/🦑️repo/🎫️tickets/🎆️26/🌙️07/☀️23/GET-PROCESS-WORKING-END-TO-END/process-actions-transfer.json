@@ -1,0 +1,179 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "X0 demo document loaded: Timber Beam, 4 steps, 0.1740 m3",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__doc=async()=>{const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}};window.__dlNew=async(from,ext,ms)=>{const h=window.__h;let e;await h.until(()=>{e=window.__dl.slice(from).find(d=>d.name.toLowerCase().endsWith(ext)&&d.bytes&&d.bytes.length>0);return e},ms||90000,'download '+ext);return e};window.__text=(e)=>new TextDecoder().decode(e.bytes);window.__b64=(u)=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};window.__pickFile=async(accept,before)=>{const h=window.__h;await h.until(()=>window.__fileReq.length>before&&window.__fileReq[window.__fileReq.length-1].accept.includes(accept),30000,'file request '+accept);return true};await h.stepsNow(s=>s.n===4,150000,'demo steps');await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');const d=await window.__doc();h.ok(d.rows.includes('Timber Beam')&&Math.abs(d.steps.vol-0.174)<1e-3&&d.steps.n===4,'demo '+h.json(d));window.__demo=d;return h.json(d)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "X1 Export Model STEP: ISO-10303-21 file with solid geometry",
+  "js": "(async()=>{const h=window.__h;const n0=window.__dl.length;await h.form('Export Model…');await h.pick(\"STEP\");await h.exec();const e=await window.__dlNew(n0,\".step\");h.ok(e.name.toLowerCase().endsWith(\".step\")&&e.name.length>5,'download name '+e.name);const len=e.bytes.length;h.ok(len>0&&len===e.size,'non-empty bytes '+len+' size '+e.size);const t=window.__text(e);h.ok(t.includes('ISO-10303-21'),'STEP magic '+t.slice(0,40));h.ok(/MANIFOLD_SOLID_BREP|ADVANCED_FACE/.test(t),'STEP has solid geometry entities');return h.json({name:e.name,bytes:len,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "X2 Export Model OBJ: vertex and face lines",
+  "js": "(async()=>{const h=window.__h;const n0=window.__dl.length;await h.form('Export Model…');await h.pick(\"OBJ\");await h.exec();const e=await window.__dlNew(n0,\".obj\");h.ok(e.name.toLowerCase().endsWith(\".obj\")&&e.name.length>4,'download name '+e.name);const len=e.bytes.length;h.ok(len>0&&len===e.size,'non-empty bytes '+len+' size '+e.size);const t=window.__text(e);const L=t.split('\\n');const v=L.filter(l=>l.startsWith('v ')).length,f=L.filter(l=>l.startsWith('f ')).length;h.ok(v>=4&&f>=4,'OBJ vertices '+v+' faces '+f);return h.json({name:e.name,bytes:len,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "X3 Export Model STL: 80-byte header, triangle count matches 84+50n",
+  "js": "(async()=>{const h=window.__h;const n0=window.__dl.length;await h.form('Export Model…');await h.pick(\"STL\");await h.exec();const e=await window.__dlNew(n0,\".stl\");h.ok(e.name.toLowerCase().endsWith(\".stl\")&&e.name.length>4,'download name '+e.name);const len=e.bytes.length;h.ok(len>0&&len===e.size,'non-empty bytes '+len+' size '+e.size);const dv=new DataView(e.bytes.buffer,e.bytes.byteOffset,e.bytes.byteLength);const tri=dv.getUint32(80,true);h.ok(tri>0&&len===84+50*tri,'binary STL size '+len+' vs 84+50*'+tri);return h.json({name:e.name,bytes:len,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "X4 Export Model GLB: glTF container with consistent length",
+  "js": "(async()=>{const h=window.__h;const n0=window.__dl.length;await h.form('Export Model…');await h.pick(\"GLB\");await h.exec();const e=await window.__dlNew(n0,\".glb\");h.ok(e.name.toLowerCase().endsWith(\".glb\")&&e.name.length>4,'download name '+e.name);const len=e.bytes.length;h.ok(len>0&&len===e.size,'non-empty bytes '+len+' size '+e.size);const dv=new DataView(e.bytes.buffer,e.bytes.byteOffset,e.bytes.byteLength);h.ok(String.fromCharCode(...e.bytes.slice(0,4))==='glTF','GLB magic');h.ok(dv.getUint32(4,true)===2,'glTF version');h.ok(dv.getUint32(8,true)===len,'GLB declared length '+dv.getUint32(8,true)+' vs '+len);return h.json({name:e.name,bytes:len,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "X5 Export Document produces a non-empty archive",
+  "js": "(async()=>{const h=window.__h;h.ok(h.steps().n===4,'before '+h.json(h.steps()));const n0=window.__dl.length;await h.actions();h.click('Export Document');const e=await window.__dlNew(n0,'.semio-archive');h.ok(e.bytes.length>1000&&e.size===e.bytes.length,'archive bytes '+e.bytes.length);window.__archive={bytes:e.bytes.length,name:e.name};await h.until(()=>h.notices().some(t=>/Exported/.test(t)),20000,'export notice');return h.json({name:e.name,bytes:e.bytes.length,steps:h.steps(),notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "X6 save the exported archive to disk",
+  "js": "(async()=>{const h=window.__h;const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.semio-archive')&&d.bytes);h.ok(e,'archive download');return 'saved '+e.bytes.length})()",
+  "save": {
+   "js": "(async()=>{const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.semio-archive')&&d.bytes);return window.__b64(e.bytes)})()",
+   "path": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-document.semio-archive"
+  },
+  "settleMs": 300
+ },
+ {
+  "name": "X7 Set Stock Box (1 m3) as the small model source",
+  "js": "(async()=>{const h=window.__h;await h.form('Set Stock…');await h.pick('Box');await h.exec();await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-1.0)<0.03,120000,'box stock');return h.json(h.steps())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "X8 Export Model STEP of the box fits the model-file limit",
+  "js": "(async()=>{const h=window.__h;const n0=window.__dl.length;await h.form('Export Model…');await h.pick('STEP');await h.exec();const e=await window.__dlNew(n0,'.step');h.ok(window.__text(e).includes('ISO-10303-21'),'STEP magic');h.ok(e.bytes.length<=24576,'box STEP %d bytes exceeds the 24576 limit'.replace('%d',e.bytes.length));return h.json({bytes:e.bytes.length})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "X9 save the box STEP to disk",
+  "js": "(async()=>'s')()",
+  "save": {
+   "js": "(async()=>{const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.step')&&d.bytes);return window.__b64(e.bytes)})()",
+   "path": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-box.step"
+  },
+  "settleMs": 300
+ },
+ {
+  "name": "X10 change the document: Set Stock Cylinder",
+  "js": "(async()=>{const h=window.__h;await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-0.2827)/0.2827<0.03,120000,'cylinder stock');await h.panel('Artifact');await h.wait(800);const d=await window.__doc();h.ok(!d.rows.includes('Timber Beam'),'timber gone '+h.json(d));window.__changed=d;return h.json(d)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "X11 Import Document opens the document file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Import Document…');await window.__pickFile('semio-archive',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-document.semio-archive"
+   ]
+  }
+ },
+ {
+  "name": "X12 Import Document restored the exported document: Timber Beam, 4 steps, 0.1740 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<150000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')),'timeout waiting for restored demo: '+h.json(d));h.ok(d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam'),'restored '+h.json(d));h.ok(h.json(d.rows)===h.json(window.__demo.rows),'rows differ '+h.json(d.rows)+' vs '+h.json(window.__demo.rows));return h.json({d,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "X13 Set Stock Cylinder before Load Model",
+  "js": "(async()=>{const h=window.__h;await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-0.2827)/0.2827<0.03,120000,'cylinder stock');return h.json(h.steps())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "X14 Load Model opens the model file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await window.__pickFile('.stp',b);return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-box.step"
+   ]
+  }
+ },
+ {
+  "name": "X15 Load Model replaced the stock with the imported box solid (1 m3)",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<150000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&Math.abs(d.steps.vol-1.0)<0.03))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&Math.abs(d.steps.vol-1.0)<0.03),'timeout waiting for imported box volume: '+h.json(d));h.ok(Math.abs(d.steps.vol-1.0)<0.03&&!d.rows.includes('Timber Beam'),'imported '+h.json(d));window.__loaded=d;return h.json({d,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "X16 Set Stock Sphere to get a distinct document before failures",
+  "js": "(async()=>{const h=window.__h;await h.form('Set Stock…');await h.pick('Sphere');await h.exec();await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-0.5236)/0.5236<0.03,120000,'sphere stock');const d=await window.__doc();window.__before=d;return h.json(d)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "Foversized-a Load Model request for an oversized file (>24576 bytes)",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-oversized.step"
+   ]
+  }
+ },
+ {
+  "name": "Foversized-b an oversized file (>24576 bytes) is refused with a visible notice and the document stays unchanged",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no import-refusal notice: '+h.json(h.notices())+' body '+document.body.innerText.slice(-300));await h.wait(1500);const d=await window.__doc();h.ok(h.json(d)===h.json(window.__before),'document changed '+h.json(d)+' vs '+h.json(window.__before));return h.json({n,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "Fgarbage-a Load Model request for a garbage file",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-garbage.step"
+   ]
+  }
+ },
+ {
+  "name": "Fgarbage-b a garbage file is refused with a visible notice and the document stays unchanged",
+  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no import-refusal notice: '+h.json(h.notices())+' body '+document.body.innerText.slice(-300));await h.wait(1500);const d=await window.__doc();h.ok(h.json(d)===h.json(window.__before),'document changed '+h.json(d)+' vs '+h.json(window.__before));return h.json({n,d})})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "Z the app stays usable after the refused imports: Set Stock Box still works",
+  "js": "(async()=>{const h=window.__h;await h.form('Set Stock…');await h.pick('Box');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-1.0)<0.03,120000,'box stock');return h.json(s)})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ }
+]

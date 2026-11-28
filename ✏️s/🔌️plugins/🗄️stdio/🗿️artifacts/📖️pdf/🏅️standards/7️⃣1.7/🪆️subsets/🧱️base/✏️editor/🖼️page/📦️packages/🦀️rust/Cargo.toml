@@ -40,4 +40,5 @@ semio-s-artifact-stdio-pdf-page-coordinates = { path = "../../🧭️geometry/�
 semio-s-artifact-stdio-pdf-snapshot-2 = { path = "../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

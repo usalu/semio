@@ -236,15 +236,26 @@ impl<'a> Graft<'a> {
             return Ok(false);
         }
         let mut probe = typed.clone();
-        let appended = content && typed.content.len() > read.content.len() && typed.content.iter().zip(read.content.iter()).all(|(typed, read)| typed == read);
+        let original_len = read.content.len();
+        let wraps_original = typed.content.len() > original_len + 2
+            && matches!(typed.content.get(0), Some(PdfOp::Save))
+            && matches!(typed.content.get(original_len + 1), Some(PdfOp::Restore))
+            && typed.content.iter().skip(1).zip(read.content.iter()).all(|(typed, read)| typed == read);
+        let appended = wraps_original || (content && typed.content.len() > original_len && typed.content.iter().zip(read.content.iter()).all(|(typed, read)| typed == read));
         if !content {
             probe.content.clear();
         } else if appended {
-            probe.content = typed.content.iter().skip(read.content.len()).cloned().collect();
+            probe.content = typed.content.iter().skip(original_len + usize::from(wraps_original)).cloned().collect();
         }
         if !annotations {
             probe.annotations.clear();
         }
+        let prefix = wraps_original.then(|| {
+            let id = self.reserve();
+            let value = PdfObject::Stream { dict: Vec::new(), data: stream_bytes(b"q\n"), filters: Vec::new() };
+            self.graph.insert(id.num, PdfIndirectObject { id, value });
+            id
+        });
         let (objects, _) = lower_page_standalone(snapshot, &probe, index, reference, reference, self.next, LowerOptions::default(), targets, &HashMap::new())?;
         let mut scratch: HashMap<u32, PdfObject> = objects.into_iter().map(|object| (object.id.num, object.value)).collect();
         let lowered = scratch.remove(&reference.num).and_then(|value| value.as_dict().map(<[PdfDictEntry]>::to_vec)).unwrap_or_default();
@@ -286,6 +297,7 @@ impl<'a> Graft<'a> {
                         Some(other) => vec![other.clone()],
                         None => Vec::new(),
                     };
+                    if let Some(prefix) = prefix { parts.insert(0, PdfObject::Ref(prefix)); }
                     parts.push(tail.clone());
                     Some(PdfObject::Array(parts))
                 }

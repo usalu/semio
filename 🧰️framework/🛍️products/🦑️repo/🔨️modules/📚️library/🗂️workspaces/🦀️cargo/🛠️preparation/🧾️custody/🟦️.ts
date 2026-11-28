@@ -140,6 +140,18 @@ export function observeCargoPreparationSourceV1(...paths:string[]):void {const s
 export function observeCargoPreparationInputV1(path:string,kind:CargoPreparationInputV1["kind"]="file",bytes?:string|Buffer,suffix?:string):void {const state=capture();if(state){physical(state.row.root,path);const input=bytes===undefined?cargoPreparationInputV1(state.row.root,path,kind,suffix):{path,kind,sha256:digest(bytes)},key=JSON.stringify([path,kind,suffix]),previous=state.inputs.get(key);if(bytes!==undefined&&(kind!=="file"||suffix!==undefined))throw Error("Preparation read bytes require a file");if(previous&&previous.sha256!==input.sha256&&!state.outputs.has(path))throw Error(`Preparation read changed: ${path}`);state.inputs.set(key,input);}}
 /** 📤️ Retains the exact file bytes published by the active preparation operation. */
 export function observeCargoPreparationOutputV1(path:string,bytes:string|Buffer):void {const state=capture();if(state){physical(state.row.root,path);state.outputs.set(path,{path,kind:"file",sha256:digest(bytes)});}}
+/** 📖️ Reads the custody a finished preparation recipe published at `file`. A recipe that ends without publishing it (its script never calls `completeCargoPreparationObservationV1`) is named with its script and command in both languages, instead of surfacing as a bare missing file of a random run directory.
+ * @see ./🧪️tests/🟦️.ts */
+export function readCargoPreparationObservationFileV1(file:string,script:string,command:readonly string[]):unknown {
+ let text:string;
+ try{text=readFileSync(file,"utf8");}
+ catch(error){
+  if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;
+  const recipe=`${script} ${command.join(" ")}`;
+  throw Error(`Cargo preparation recipe finished without publishing its custody: ${recipe}; its script must call completeCargoPreparationObservationV1 after observing its inputs and outputs\nCargo-Vorbereitungsrezept endete ohne seine Obhut zu veröffentlichen: ${recipe}; sein Skript muss completeCargoPreparationObservationV1 aufrufen, nachdem es Ein- und Ausgaben beobachtet hat`);
+ }
+ return JSON.parse(text);
+}
 /** 🧾️ Publishes complete operation custody only after all inputs and outputs remain current. */
 export function completeCargoPreparationObservationV1():void {
  const state=capture();if(!state)return;const row={...state.row,resolverInputs:[],resolutions:[],sources:[...state.sources.values()],inputs:[...state.inputs.values()],outputs:[...state.outputs.values()]};assertCargoPreparationBytesCurrentV1(admitCargoPreparationObservationV1(row));writeFileSync(process.env.SEMIO_CARGO_PREPARATION_OBSERVATION!,JSON.stringify(row));active=undefined;

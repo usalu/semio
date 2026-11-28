@@ -1,0 +1,22 @@
+/** 🔬 Panel number-field probe: set Deformation Scale then Mode Index, sample readback/caption/image over time. Usage: node rw-num-probe.mjs <outdir> */
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const x = new Ctx(APPS["3d"], browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(180000);
+const RC = x.app.resultsClip; const T0 = Date.now(); const note = s => console.log(`${((Date.now() - T0) / 1000).toFixed(1)}s ${s}`);
+await x.panel("Results", true);
+const val = async name => x.page.getByRole("spinbutton", { name, exact: true }).first().inputValue();
+const watch = async (label, n, dt) => { for (let i = 0; i < n; i++) { await sleep(dt); note(`${label} idx=${await val("Mode Index")} scale=${await val("Deformation Scale")} caption="${await x.caption()}" hash=${await x.hash(RC)}`); } };
+await watch("base", 1, 500);
+const sc = x.page.getByRole("spinbutton", { name: "Deformation Scale", exact: true }).first();
+await sc.fill("500"); await sc.press("Enter"); note("scale 500 entered");
+await watch("after-scale", 8, 3000);
+const md = x.page.getByRole("combobox", { name: "Mode", exact: true }).first(); await x.chooseOption(md, /Modal/); note("modal picked");
+await watch("modal", 8, 3000);
+const ix = x.page.getByRole("spinbutton", { name: "Mode Index", exact: true }).first(); await ix.fill("2"); await ix.press("Enter"); note("index 2 entered");
+await watch("after-index", 10, 3000);
+await x.shot("rw-num-end");
+await browser.close();

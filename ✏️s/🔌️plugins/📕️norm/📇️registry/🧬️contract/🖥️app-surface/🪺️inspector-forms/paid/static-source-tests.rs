@@ -37,7 +37,7 @@ fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_b
 fn exact(demand:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:NATIVE_SCHEMA_METADATA_ITEMS,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth}}
 fn denied(axis:usize)->RetainedCloneGrant{let mut value=grant();match axis{0=>value.maximum_items=0,1=>value.maximum_copy_bytes=0,2=>value.maximum_capacity_bytes=0,3=>value.maximum_release_bytes=0,_=>value.maximum_depth=0}value}
 fn denied_from(base:RetainedCloneGrant,axis:usize)->RetainedCloneGrant{let mut value=base;match axis{0=>value.maximum_items=0,1=>value.maximum_copy_bytes=value.maximum_copy_bytes.saturating_sub(1),2=>value.maximum_capacity_bytes=value.maximum_capacity_bytes.saturating_sub(1),3=>value.maximum_release_bytes=value.maximum_release_bytes.saturating_sub(1),_=>value.maximum_depth=value.maximum_depth.saturating_sub(1)}value}
-fn limits()->JsonReadLimits{JsonReadLimits{maximum_bytes:1<<20,maximum_allocation_bytes:1<<20,maximum_depth:4096,maximum_items:2_000_000}}
+fn limits()->JsonReadLimits{JsonReadLimits{maximum_bytes:1<<20,maximum_allocation_bytes:1<<28,maximum_depth:4096,maximum_items:2_000_000}}
 fn failure(error:Failure)->ValueError{ValueError::new(ValueRefusalKind::InvariantViolated,format!("{error:?}"))}
 fn axes(demand:RetirementDemand)->impl Iterator<Item=usize>{(0..5).filter(move|axis|match axis{1=>demand.copy_bytes>0,2=>demand.capacity_bytes>0,3=>demand.release_bytes>0,4=>demand.depth>0,_=>true})}
 fn quiet(turn:&RetainedWorkOutcome<RetainedCloneStep,Failure>){assert_eq!(turn.work,0);assert_eq!(turn.result.as_ref().unwrap_or_else(|error|panic!("{error:?}")).progress(),RetainedCloneProgress::default());}
@@ -99,7 +99,7 @@ fn run<T:NativeReceive<dyn NativeValueSource>+Sync+serde::Serialize+'static>(see
  let mut owner=Owner::new();
  let mut preparation=prepare(&mut owner,|control|Prep::<T>::admit(&COMPILED,if seeds{COMPILED.seed_definitions_json}else{COMPILED.definitions_json},limits(),control,grant()));
  let mut count=0;
- while !preparation.ready()&&cancel!=Some(count){advance(&mut owner,&mut preparation);count+=1;if count==9_999{eprintln!("[DEBUG] stuck phase={} demand={:?}",preparation.phase as u8,preparation.demands(BODY,MAXIMUM));}assert!(count<10_000)}
+ while !preparation.ready()&&cancel!=Some(count){advance(&mut owner,&mut preparation);count+=1;assert!(count<10_000)}
  let mut output=None;
  if cancel.is_none(){
   assert!(preparation.ready());owner.receive(|control|{let turn=preparation.take(control,grant());match turn.result{Ok(Some((value,receipt)))=>{output=Some(value);(Ok(()),receipt,turn.work)},Ok(None)=>panic!("ready output omitted"),Err(error)=>(Err(error),Default::default(),turn.work)}});
@@ -128,7 +128,7 @@ fn source_heap_witness_detects_a_positive_seventy_three_byte_allocation(){
 
 fn read<T:NativeReceive<dyn NativeValueSource>+Sync+'static>(owner:&mut Owner,compiled:&'static CompiledMutationInputDefinitions,seeds:bool)->NormInspectorPreparedStaticSource<T>{
  let mut input=prepare(owner,|control|Prep::<T>::admit(compiled,if seeds{compiled.seed_definitions_json}else{compiled.definitions_json},limits(),control,grant()));
- for _ in 0..100_000{if input.ready(){break}advance(owner,&mut input)}
+ for _ in 0..2_000_000{if input.ready(){break}advance(owner,&mut input)}assert!(input.ready(),"static source preparation stayed unready");
  let mut output=None;
  owner.receive(|control|{let turn=input.take(control,grant());let Some((value,receipt))=turn.result.unwrap()else{panic!("static source not ready")};output=Some(value);(Ok(()),receipt,turn.work)});
  close(owner,&mut input);output.unwrap()

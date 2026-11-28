@@ -35,7 +35,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                 break;
             }
             for request in file_opens {
-                self.opening.run_file_open_request(request, &self.docs).await;
+                self.opening.run_file_open_request(request, &self.docs, self.chrome, self.prefs.active_locale()).await;
             }
         }
     }

@@ -201,6 +201,13 @@ impl protocol::OpText for Vdi3805Mutation {
 
 //#region 🔖️DemoCases
 /// 🧪️ One representative value per variant — reused by the round-trip law test below.
+/// 🎲️ The one document every demo case applies to.
+#[cfg(test)]
+pub(crate) fn demo_mutation_base() -> semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot {
+    semio_s_artifact_norm_vdi3805_model::reference_fixture()
+}
+
+/// 🎲️ One mutation of every variant, in a valid state of [`demo_mutation_base`].
 #[cfg(test)]
 pub(crate) fn demo_mutation_cases() -> Vec<Vdi3805Mutation> {
     use semio_s_artifact_norm_vdi3805_model::{GenericAttributes, 

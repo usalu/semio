@@ -8,6 +8,7 @@ pub(super) struct MountedState {
     pub(super) snapshot: Option<store::os_store::snapshot_read::SnapshotRead<Fem3dSnapshot>>,
     pub(super) snapshot_return: Option<store::os_store::snapshot_read::SnapshotReadReturn>,
     pub(super) cancel: semio_framework_job::CancelToken,
+    pub(super) supersede_epoch: u64,
     pub(super) preview_sequence: u64,
     pub(super) credit: Fem3dPageCredit,
     pub(super) backing: Fem3dBackingCredit,
@@ -35,6 +36,7 @@ impl MountedState {
             snapshot: Some(snapshot),
             snapshot_return: None,
             cancel: semio_framework_job::root_cancel_token(),
+            supersede_epoch: semio_plugin::supersede_epoch(identity.app_instance_id),
             preview_sequence: 0,
             credit,
             backing: Fem3dBackingCredit::new(),
@@ -57,7 +59,7 @@ impl MountedState {
 
     pub(super) fn step(&mut self, cx: &mut StepContext<'_>) -> Result<JobStep, semio_framework_job::OriginalTurnFailure> {
         cx.set_stage(if self.cancel.is_cancelled_now() { "fem3d.cancelled" } else if self.done { "fem3d.validated" } else if self.numerical_done { "fem3d.visual" } else { self.numerical.as_ref().map_or("fem3d.preparation", |child| child.stage.progress_stage()) });
-        if self.snapshot.as_ref().is_some_and(|snapshot| !snapshot.commit_authority_matches(self.identity.generation.0, self.identity.canonical_base_revision)) {
+        if semio_plugin::supersede_epoch(self.identity.app_instance_id) != self.supersede_epoch || self.snapshot.as_ref().is_some_and(|snapshot| !snapshot.commit_authority_matches(self.identity.generation.0, self.identity.canonical_base_revision)) {
             self.cancel.cancel_now();
         }
         if self.cancel.is_cancelled_now() {
@@ -243,6 +245,7 @@ impl MountedState {
 
     fn terminal_placeholder(&self) -> Self {
         Self {
+            supersede_epoch: self.supersede_epoch,
             identity: self.identity,
             snapshot: None,
             snapshot_return: None,

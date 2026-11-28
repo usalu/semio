@@ -240,6 +240,32 @@ fn property_list_naming_a_group_lowers_to_the_group_object() {
     assert_eq!(decoded.properties[0].entries, seed.properties[0].entries);
 }
 
+/// 🧾 A merged field and widget dictionary lifts to a field that owns /FT /Ff /V and a widget that keeps none of them, so editing the field value cannot leave a stale /V on the widget for a third-party reader.
+#[test]
+fn merged_widget_keeps_no_stale_field_entries() {
+    let objects = [
+        "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Annots [4 0 R] >>",
+        "<< /Type /Annot /Subtype /Widget /FT /Tx /Ff 4096 /T (name) /V (Ada) /Rect [10 10 100 30] /F 4 >>",
+    ];
+    let mut bytes = b"%PDF-1.7\n".to_vec();
+    let mut offsets = Vec::new();
+    for (index, body) in objects.iter().enumerate() {
+        offsets.push(bytes.len());
+        bytes.extend(format!("{} 0 obj\n{body}\nendobj\n", index + 1).into_bytes());
+    }
+    let xref = bytes.len();
+    bytes.extend(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).into_bytes());
+    for offset in &offsets { bytes.extend(format!("{offset:010} 00000 n \n").into_bytes()); }
+    bytes.extend(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1).into_bytes());
+    let snapshot = decode_pdf(&bytes).unwrap();
+    let widget = &snapshot.pages[0].annotations[0];
+    assert!(widget.extra.iter().all(|entry| !["FT", "Ff", "V"].contains(&entry.key.as_str())), "{:?}", widget.extra);
+    let field = &snapshot.acro_form.as_ref().unwrap().fields[0];
+    assert!(matches!(&field.kind, PdfFormFieldKind::Text { value: Some(value), .. } if value == "Ada"));
+}
+
 #[test]
 fn rich_document_round_trips_every_lane() {
     let seed = rich_document();
@@ -276,6 +302,18 @@ fn encryption_round_trips_with_every_algorithm() {
         assert_same_lanes(&decoded, &expected);
         let owner = decode_pdf_with_password(&bytes, "owner").unwrap();
         assert_eq!(owner.pages, seed.pages);
+        let compressed = encode_pdf_with(&seed, &EncodeOptions { write: WriteOptions { xref_stream: true, encryption: None }, ..Default::default() }).unwrap();
+        assert_same_lanes(&decode_pdf_with_password(&compressed, "pw").unwrap(), &expected);
+        let reference = semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_encrypted_page_text;
+        let classic_text = reference(&bytes, "pw").unwrap();
+        assert_eq!(classic_text.len(), seed.pages.len());
+        assert_eq!(reference(&compressed, "pw").unwrap(), classic_text);
+        let (mut writer, mut streamed) = DocumentStream::begin(&seed, seed.pages.len(), EncodeOptions::default()).unwrap();
+        for page in &seed.pages {
+            streamed.extend(writer.page(page).unwrap());
+        }
+        streamed.extend(writer.finish().unwrap());
+        assert_eq!(reference(&streamed, "pw").unwrap(), classic_text);
     }
 }
 

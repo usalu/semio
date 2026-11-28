@@ -113,6 +113,15 @@ pub mod leaves {
     pub use semio_s_artifact_bim_model_mut_any_22::standards::v1::subsets::any::schema::mutations::set_wall_type_of;
     pub use semio_s_artifact_bim_model_mut_any_11::standards::v1::subsets::any::schema::mutations::set_window_type;
     pub use semio_s_artifact_bim_model_mut_any_49::standards::v1::subsets::any::schema::mutations::set_workset;
+    pub use semio_s_artifact_bim_model_mut_any_112::standards::v1::subsets::any::schema::mutations::create_support;
+    pub use semio_s_artifact_bim_model_mut_any_112::standards::v1::subsets::any::schema::mutations::delete_support;
+    pub use semio_s_artifact_bim_model_mut_any_44::standards::v1::subsets::any::schema::mutations::set_support;
+    pub use semio_s_artifact_bim_model_mut_any_113::standards::v1::subsets::any::schema::mutations::create_load_case;
+    pub use semio_s_artifact_bim_model_mut_any_113::standards::v1::subsets::any::schema::mutations::delete_load_case;
+    pub use semio_s_artifact_bim_model_mut_any_45::standards::v1::subsets::any::schema::mutations::set_load_case;
+    pub use semio_s_artifact_bim_model_mut_any_114::standards::v1::subsets::any::schema::mutations::create_load;
+    pub use semio_s_artifact_bim_model_mut_any_114::standards::v1::subsets::any::schema::mutations::delete_load;
+    pub use semio_s_artifact_bim_model_mut_any_46::standards::v1::subsets::any::schema::mutations::set_load;
 }
 
 #[cfg(test)]
@@ -587,9 +596,13 @@ pub const KINDS: &[&str] = &[
 //#endregion 🔖️Operations
 
 //#region 🔖️Apply
-/// 📦️ Applies `mutation` onto `snapshot`, returning the resulting snapshot, through the central applier.
+/// 📦️ Applies `mutation` onto `snapshot`, returning the resulting snapshot, through the central applier. A mutation whose outcome carries an error or fatal message is refused with the code, text and target of that message.
 pub fn apply_model_mutation(snapshot: &ModelSnapshot, mutation: &ModelMutation) -> protocol::MutationApplyResult<ModelSnapshot> {
-    store::apply_mutation(snapshot, mutation).map(|(next, _messages)| next)
+    let (next, messages) = store::apply_mutation(snapshot, mutation)?;
+    match messages.into_iter().find(|message| message.level >= semio_framework_diagnostic::Severity::Error) {
+        Some(message) => Err(protocol::MutationApplyError::new(message.code.0, message.message).at(message.target)),
+        None => Ok(next),
+    }
 }
 
 /// ↩️ Computes `mutation`'s concrete inverse mutations against `snapshot` (pre-state), in storage order.

@@ -418,6 +418,10 @@ impl<A: ArtifactApp> ToolOperations<A> {
             let Some((_,owner))=self.tool_operations.entry_mut(index)else{continue;};
             if let Some((grant,progress))=owner.publication_ownership_progress.take(){return Some((owner.operation.operation,grant,progress));}
         }
+        for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS{
+            let Some((_,pending))=self.latest_wins_commands.entry_mut(index)else{continue;};
+            if let Some((grant,progress))=pending.receipt.take(){return Some((pending.operation.operation,grant,progress));}
+        }
         None
     }
 }

@@ -165,7 +165,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_field() {
         apply_mutation(&mut state, mutation);
     });
     assert_eq!(state.streams[0].chunks[0].fourcc, "01wb");
-    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[semio_framework_async_macros::async_test]

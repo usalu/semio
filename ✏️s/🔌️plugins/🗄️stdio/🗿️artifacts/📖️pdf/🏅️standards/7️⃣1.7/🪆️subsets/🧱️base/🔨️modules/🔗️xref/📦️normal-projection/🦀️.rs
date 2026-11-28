@@ -47,6 +47,7 @@ pub struct NormalProjectionCursor {
     phase: Phase,
     type_position: usize,
     keep_object_streams: bool,
+    keep_encrypted_streams: bool,
     object_stream: bool,
     compressed_length: bool,
     maximum_stream_bytes: usize,
@@ -77,17 +78,20 @@ impl NormalProjectionCursor {
         Self {
             id, frame: PdfNormalObjectCursor::new(offset, limits), frame_closed: false, current: None,
             decoder: None, data: None, dictionary: None, retiring: None, phase: Phase::Frame,
-            type_position: 0, keep_object_streams: false, object_stream: false, compressed_length: false, maximum_stream_bytes,
+            type_position: 0, keep_object_streams: false, keep_encrypted_streams: false, object_stream: false, compressed_length: false, maximum_stream_bytes,
         }
     }
 
     pub fn keep_object_streams(mut self) -> Self { self.keep_object_streams = true; self }
 
+    /// 🔒️ Keeps ciphertext in its original encoding until the authenticated graph can decrypt it.
+    pub fn keep_encrypted_streams(mut self, enabled: bool) -> Self { self.keep_encrypted_streams = enabled; self }
+
     /// 🔁️ Reuses this closed cursor's box for the next object at `offset`, keeping its object-stream policy and stream ceiling, so a graph import allocates one projection for every object instead of one per object; `false` unless the cursor is closed (it then owns nothing).
     pub fn restart(&mut self, id: ObjRef, offset: usize, limits: CosLimits) -> bool {
         if !matches!(self.phase, Phase::Closed) { return false; }
-        let (keep_object_streams, maximum_stream_bytes) = (self.keep_object_streams, self.maximum_stream_bytes);
-        *self = Self { keep_object_streams, ..Self::new(id, offset, limits, maximum_stream_bytes) };
+        let (keep_object_streams, keep_encrypted_streams, maximum_stream_bytes) = (self.keep_object_streams, self.keep_encrypted_streams, self.maximum_stream_bytes);
+        *self = Self { keep_object_streams, keep_encrypted_streams, ..Self::new(id, offset, limits, maximum_stream_bytes) };
         true
     }
 
@@ -191,7 +195,7 @@ impl NormalProjectionCursor {
                 return receipt(Ok(NormalProjectionEvent::More), 1);
             }
         }
-        if !self.object_stream && declares_logical_codec(dict) {
+        if self.keep_encrypted_streams || !self.object_stream && declares_logical_codec(dict) {
             self.phase = Phase::Shape(Shape::Reference);
             return receipt(Ok(NormalProjectionEvent::More), 1);
         }

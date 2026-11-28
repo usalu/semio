@@ -135,7 +135,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &SemioDocumentSnapshot) -> R
         };
     }
     let index = position(segment, None, path)?;
-    let block = located.list.get(index).ok_or_else(|| fault("snapshot-edit.index-out-of-bounds", path, format!("no block {index}")))?;
+    let block = located.list.get(index).ok_or_else(|| fault("stdio.snapshot-edit.index-out-of-bounds", path, format!("no block {index}")))?;
     if let SnapshotEditEvent::MoveValue { from, .. } = event {
         if segments(from)?.get(..=located.at) != segs.get(..=located.at) {
             return Err(unsupported(path, "no kind moves a row out of its block"));
@@ -149,14 +149,14 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &SemioDocumentSnapshot) -> R
     let replace = || make("set-block-content", vec![("path", slot(index)), ("block", next.clone())]);
     let SnapshotEditEvent::SetValue { value, .. } = event else { return replace() };
     let rest: Vec<&str> = segs[depth..].iter().map(String::as_str).collect();
-    let run = |at: &str| at.parse::<usize>().map_err(|_| fault("snapshot-edit.index-invalid", path, format!("'{at}' is not a run position")));
+    let run = |at: &str| at.parse::<usize>().map_err(|_| fault("stdio.snapshot-edit.index-invalid", path, format!("'{at}' is not a run position")));
     match rest.as_slice() {
         ["level"] => make("set-heading-level", vec![("path", slot(index)), ("level", value.clone())]),
         ["ordered"] => make("set-list-ordered", vec![("path", slot(index)), ("ordered", value.clone())]),
         ["style_id"] => make("set-paragraph-style", vec![("path", slot(index)), ("style_id", value.clone())]),
         ["runs", at, "text"] => make("set-run-text", vec![("path", slot(index)), ("run_index", count(run(at)?)), ("text", value.clone())]),
         ["runs", at, "style", ..] => {
-            let style = field(&next, "runs").and_then(|runs| item(runs, run(at).ok()?)).and_then(|entry| field(entry, "style")).cloned().ok_or_else(|| fault("snapshot-edit.path-missing", path, format!("no run {at}")))?;
+            let style = field(&next, "runs").and_then(|runs| item(runs, run(at).ok()?)).and_then(|entry| field(entry, "style")).cloned().ok_or_else(|| fault("stdio.snapshot-edit.path-missing", path, format!("no run {at}")))?;
             make("set-run-style", vec![("path", slot(index)), ("run_index", count(run(at)?)), ("style", style)])
         }
         ["alt" | "image_id" | "width" | "height"] => {

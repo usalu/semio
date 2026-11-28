@@ -4,6 +4,7 @@ import {join} from "node:path";
 import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {requireRemoteExecutionShapeV1} from "../../🟦️.ts";
+import {REMOTE_EXECUTION_ADMISSION_POLICY_V1,evaluateRemoteExecutionAdmissionV1} from "../../🌡️load/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {attachClusterV1,eventuallyV1 as eventuallyUnscaledV1,startClusterV1,writeHostViewV1,type ClusterV1} from "../🧰️cluster/🟦️.ts";
 const eventuallyV1=(condition:()=>boolean|Promise<boolean>,milliseconds:number,message:string):Promise<void>=>eventuallyUnscaledV1(condition,stretchedBudgetMillisecondsV1(milliseconds),message);
@@ -45,11 +46,12 @@ const row=(table:any,name:string):any=>table.machines.find((machine:any)=>machin
 const workerOf=(run:{response:any}):string=>run.response.result?.execution_metadata?.worker??"";
 
 test("every machine appears in the live table with its platform key, capacity, pressure, headroom and worker state, and a machine that falls silent expires",async()=>{
- const fleet=await startFleet(["w0","w1","w2"]),table=await fleet.load();
+ const fleet=await startFleet(["w0","w1","w2"]),table=await fleet.load(),view=JSON.parse(readFileSync(join(fleet.directory,"w0.view.json"),"utf8")),spare=evaluateRemoteExecutionAdmissionV1({view,running:0,concurrency:Number.MAX_SAFE_INTEGER,nowMs:Date.now(),megabytes:REMOTE_EXECUTION_ADMISSION_POLICY_V1.smallestMegabytes,held:[]}).spareMegabytes;
+ expect(spare).toBeGreaterThan(0);expect(spare).toBeLessThan(view.host.availableMegabytes);
  expect(table.machines.map((machine:any)=>machine.origin)).toEqual(["w0","w1","w2"]);
  for(const machine of table.machines){
   expect(machine.platform.key).toMatch(/^(macos|linux|windows)-(arm64|amd64)-([0-9a-f]{16}|none)$/u);expect(machine.capacity).toEqual({cores:8,memoryMegabytes:65536});
-  expect(machine).toMatchObject({pressure:"normal",headroom:true,freeMegabytes:55904,worker:{state:"idle",sandbox:"isolated-root",confinement:"none",network:"unenforced",concurrency:2,running:0},offloadedIn:0,refused:0});
+  expect(machine).toMatchObject({pressure:"normal",headroom:true,freeMegabytes:spare,worker:{state:"idle",sandbox:"isolated-root",confinement:"none",network:"unenforced",concurrency:2,running:0},offloadedIn:0,refused:0});
   expect(machine.ageSeconds).toBeLessThanOrEqual(3);
  }
  fleet.workers.get("w2")!.kill("SIGKILL");

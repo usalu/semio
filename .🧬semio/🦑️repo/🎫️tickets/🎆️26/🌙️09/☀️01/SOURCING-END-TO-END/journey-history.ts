@@ -27,13 +27,15 @@ async function journey(browser: Browser, language: "en" | "de") {
   const openHistory = async () => { if (!(await historyOpen())) await page.locator("[id='framework.panel.history']").click(); await eventually(async () => assert.ok(await historyOpen(), "History panel not open")); };
   const rows = () => page.evaluate(prefix => [...document.querySelectorAll(`[id^='${prefix}'][role=treeitem]`)].map(element => (element as HTMLElement).innerText.replace(/\s+/gu, " ").trim()), historyPrefix);
   const rowIds = () => page.evaluate(prefix => [...document.querySelectorAll(`[id^='${prefix}'][role=treeitem]`)].map(element => element.id.slice(prefix.length)), historyPrefix);
+  const countCell = (kind: string) => rowIn(curated(), kind).getByRole("spinbutton").first();
   const curatedNames = async () => (await names(curated())).filter(name => name !== "No data" && name !== "Keine Daten");
   const add = async (kind: string) => { await rowIn(pool(), kind).getByRole("button", { name: t.increase, exact: true }).click(); await eventually(async () => assert.ok((await curatedNames()).includes(kind), `${kind} not curated`)); };
   const sameSet = (left: string[], right: string[]) => assert.deepEqual([...left].sort(), [...right].sort());
   const entry = (hint: RegExp) => page.locator(`[id^='${historyPrefix}framework.history.commands␟'],[id^='${historyPrefix}framework.history.entry.']`).filter({ hasText: hint }).first();
   const menuOpen = () => page.locator("[id='action.exportArtifactDocument']").isVisible().catch(() => false);
-  const menu = async (actionId: string) => {
-    if (!(await menuOpen())) await page.locator("[id='framework.window.sourcingPool.engagement.toggle']").click();
+  const editorToggle = "framework.window.sourcingPool.engagement.toggle", viewerToggle = "framework.window.frameworkWindowTable.engagement.toggle";
+  const menu = async (actionId: string, toggle = editorToggle) => {
+    if (!(await menuOpen())) await page.locator(`[id='${toggle}']`).click();
     const item = page.locator(`[id='action.${actionId}']`);
     await eventually(async () => assert.ok(await item.isVisible(), `menu item ${actionId} not visible`));
     await item.click();
@@ -47,6 +49,24 @@ async function journey(browser: Browser, language: "en" | "de") {
     await dismissIntroduction(page);
     await settle(3000);
     await openHistory();
+  };
+  const filterRoundTrip = async (shellNoise = true) => {
+    const combo = page.locator(`[id='${historyPrefix}framework.history.filter/framework.history.filter.control']`);
+    const choose = async (index: number) => { await combo.click(); await page.getByRole("option").nth(index).click(); await settle(900); };
+    const mutations = (shown: string[]) => shown.some(row => /beam-kvh-c24/u.test(row)), others = (shown: string[]) => shown.some(row => l.panelNoise.test(row));
+    await combo.click();
+    const offered = await page.getByRole("option").allInnerTexts();
+    await page.keyboard.press("Escape");
+    assert.equal(offered.length, 3, `filter options ${offered}`);
+    await choose(1);
+    await eventually(async () => { const shown = await rows(); assert.ok(!mutations(shown) && (!shellNoise || others(shown)), `without mutations ${shown}`); });
+    const without = await rows();
+    await choose(2);
+    await eventually(async () => { const shown = await rows(); assert.ok(mutations(shown) && !others(shown), `only mutations ${shown}`); });
+    const only = await rows();
+    await choose(0);
+    await eventually(async () => { const shown = await rows(); assert.ok(mutations(shown) && (!shellNoise || others(shown)), `all ${shown}`); });
+    return { offered, without, only };
   };
   const wanted = (name: string) => process.env.STEPS === undefined || new RegExp(process.env.STEPS, "iu").test(name);
   const step = async (name: string, seed: string[], run: () => Promise<Record<string, unknown>>) => {
@@ -89,24 +109,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => sameSet(await curatedNames(), [kvh, ipe]));
       return { rows: await rows() };
     });
-    await step("history command filter shows only mutations or only other commands", [kvh, ipe], async () => {
-      const combo = page.locator(`[id='${historyPrefix}framework.history.filter/framework.history.filter.control']`);
-      const choose = async (index: number) => { await combo.click(); await page.getByRole("option").nth(index).click(); await settle(900); };
-      const mutations = (shown: string[]) => shown.some(row => /beam-kvh-c24/u.test(row)), others = (shown: string[]) => shown.some(row => l.panelNoise.test(row));
-      await combo.click();
-      const offered = await page.getByRole("option").allInnerTexts();
-      await page.keyboard.press("Escape");
-      assert.equal(offered.length, 3, `filter options ${offered}`);
-      await choose(1);
-      await eventually(async () => { const shown = await rows(); assert.ok(!mutations(shown) && others(shown), `without mutations ${shown}`); });
-      const without = await rows();
-      await choose(2);
-      await eventually(async () => { const shown = await rows(); assert.ok(mutations(shown) && !others(shown), `only mutations ${shown}`); });
-      const only = await rows();
-      await choose(0);
-      await eventually(async () => { const shown = await rows(); assert.ok(mutations(shown) && others(shown), `all ${shown}`); });
-      return { offered, without, only };
-    });
+    await step("history command filter shows only mutations or only other commands", [kvh, ipe], async () => filterRoundTrip());
     await step("commit checkpoint keeps the curated state and records a checkpoint", [kvh], async () => {
       const before = checkpoints(await rows());
       await historyAction("commitCheckpoint").click();
@@ -158,13 +161,32 @@ async function journey(browser: Browser, language: "en" | "de") {
       await menu("importArtifactDocument");
       await (await chooser).setFiles(path);
     };
-    await step("viewer role opens the same document and its history panel lists the commands", [kvh], async () => {
+    const asViewer = async () => {
       await page.locator("[id='playground.navbar.roles.viewer']").click();
       await settle(5000);
       assert.deepEqual(s.faults.filter(line => /role switch/u.test(line)).map(line => line.slice(0, 300)), [], "the role switch to the viewer failed");
       await openHistory();
-      await eventually(async () => assert.ok((await rows()).some(row => /beam-kvh-c24/u.test(row)), `no curation entry in ${await rows()}`));
-      return { rows: await rows() };
+    };
+    await step("viewer role opens the same document and its history panel lists the commands and filters them", [kvh, ipe], async () => {
+      await asViewer();
+      await eventually(async () => assert.ok((await rows()).some(row => /beam-kvh-c24/u.test(row)) && (await rows()).some(row => /beam-steel-ipe200/u.test(row)), `no curation entries in ${await rows()}`));
+      const listed = await rows();
+      const filtered = await filterRoundTrip(false);
+      return { rows: listed, filtered };
+    });
+    await step("viewer exports the same archive that carries the curated rows", [kvh, ipe], async () => {
+      await asViewer();
+      const download = page.waitForEvent("download", { timeout: 20_000 });
+      await menu("exportArtifactDocument", viewerToggle);
+      const file = await download;
+      const path = join(out, `history-${language}-viewer-${file.suggestedFilename()}`);
+      await file.saveAs(path);
+      const bytes = readFileSync(path);
+      assert.match(file.suggestedFilename(), /^curation-\d{8}T\d{6}Z\.semio-archive$/u);
+      assert.equal(bytes.subarray(4, 7).toString("latin1"), "SEM", "archive magic");
+      for (const id of ["beam-kvh-c24", "beam-steel-ipe200"]) assert.ok(bytes.includes(id), `archive lacks ${id}`);
+      await eventually(async () => assert.match(await s.body(), language === "en" ? /Exported/u : /exportiert/u));
+      return { name: file.suggestedFilename(), size: bytes.length };
     });
     await step("export document downloads a semio archive that carries the curated rows", [kvh, ipe], async () => {
       const { name, bytes } = await exportArchive();
@@ -303,7 +325,6 @@ async function journey(browser: Browser, language: "en" | "de") {
     let blocked: string | null = null;
     const control = (id: string) => page.locator(`[id='${id}']`);
     const editorInputs = () => page.locator(`[id*='/framework.history.editor.input.']:not([id$='.row']) input, input[id*='/framework.history.editor.input.']`);
-    const countCell = (kind: string) => rowIn(curated(), kind).getByRole("spinbutton").first();
     const chain = async (name: string, run: () => Promise<Record<string, unknown>>, seed: string[] = [kvh]) => {
       if (!wanted(name)) return;
       if (blocked !== null) {
@@ -334,10 +355,15 @@ async function journey(browser: Browser, language: "en" | "de") {
       return {};
     });
     await chain("history edit use selection takes the selected row as the reference", async () => {
+      const reference = page.locator("[id$='framework.history.editor.input.item.objectId.chip.0.row']");
+      const accept = page.locator("[id$='framework.history.editor.accept.row'] button");
+      assert.equal((await reference.innerText()).trim(), kvh, "the reference starts at the mutation's own object");
+      assert.ok(await accept.isDisabled(), "Accept is offered before any input changed");
       await rowIn(pool(), ipe).locator("td").nth(1).click();
       await page.getByRole("button", { name: /Use selection|Auswahl verwenden/u }).first().click();
-      await eventually(async () => assert.ok((await s.body()).includes("beam-steel-ipe200") || (await s.body()).includes(ipe)));
-      return {};
+      await eventually(async () => assert.equal((await reference.innerText()).trim(), ipe, "the reference field does not show the selected row"));
+      await eventually(async () => assert.ok(await accept.isEnabled(), "Accept stays disabled after the reference changed"));
+      return { reference: (await reference.innerText()).trim() };
     });
     await chain("history edit withdraw removes a mutation from the replay and restore returns it", async () => {
       await control("ui.timeTravel.exit").click();
@@ -382,16 +408,56 @@ async function journey(browser: Browser, language: "en" | "de") {
       await finalizeToDialog();
       await page.keyboard.press("Escape");
       await eventually(async () => assert.ok(await control("shell.time-travel.finalize").isVisible()));
-      return {};
+      assert.equal(await page.getByRole("button", { name: /Overwrite|Überschreiben/u }).count(), 0, "the dialog stayed open after Escape");
+      const focused = await page.evaluate(() => { const active = document.activeElement as HTMLElement | null; return { id: active?.id ?? "", text: active?.innerText?.trim() ?? "", tag: active?.tagName ?? "" }; });
+      assert.equal(focused.id, "shell.time-travel.finalize", `focus did not return to the finalize control: ${JSON.stringify(focused)}`);
+      return { focused };
     });
-    await chain("history edit cancel replay, rerun and exit leave a consistent session", async () => {
+    const later = s.kinds.filter(kind => kind !== kvh).slice(0, 8);
+    await chain("history edit cancel replay then rerun keeps the edit through the commit", async () => {
+      await editorInputs().first().fill("3");
+      const arm = () => page.evaluate(() => {
+        const host = window as unknown as { __cancel?: { clicked: boolean; observer: MutationObserver } };
+        host.__cancel?.observer.disconnect();
+        const state = { clicked: false, observer: new MutationObserver(() => { const button = document.getElementById("shell.time-travel.cancel-replay"); if (button && !state.clicked) { state.clicked = true; button.click(); } }) };
+        state.observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+        host.__cancel = state;
+      });
+      const clicked = () => page.evaluate(() => (window as unknown as { __cancel: { clicked: boolean } }).__cancel.clicked);
+      const fault = page.locator(`[id='${historyPrefix}framework.history.timeTravel.fault']`);
+      const rerun = control("shell.time-travel.rerun"), finalize = control("shell.time-travel.finalize");
+      await arm();
+      await control("ui.timeTravel.accept").click();
+      let landed = false, attempts = 0;
+      for (; attempts < 5 && !landed; attempts++) {
+        await eventually(async () => assert.ok(await clicked(), "the replay never showed Cancel replay"), 30_000);
+        await eventually(async () => assert.ok(await fault.count() > 0 || (await control("shell.time-travel.cancel-replay").count() === 0 && await finalize.isEnabled()), "the replay neither finished nor reported the cancel"), 90_000);
+        landed = await fault.count() > 0;
+        if (!landed) { await arm(); await rerun.click(); }
+      }
+      assert.ok(landed, `the cancel never landed before the replay finished in ${attempts} attempts`);
+      assert.match(await fault.innerText(), /cancel|abgebrochen/iu, "the cancelled replay shows no notice");
+      await eventually(async () => assert.ok(await rerun.isEnabled(), "Replay again is not offered after the cancel"));
+      assert.equal(await control("shell.time-travel.cancel-replay").count(), 0, "Cancel replay stayed after the cancel");
+      assert.equal(await countCell(kvh).inputValue(), "1", "the cancelled replay still applied the edit");
+      await rerun.click();
+      await eventually(async () => assert.equal(await fault.count(), 0, "the rerun kept the cancelled notice"), 60_000);
+      await eventually(async () => assert.ok(await control("shell.time-travel.cancel-replay").count() === 0 && await finalize.isEnabled(), "the rerun never finished the replay"), 90_000);
+      await finalize.click();
+      await page.getByRole("button", { name: /Overwrite|Überschreiben/u }).click();
+      await eventually(async () => assert.equal(await countCell(kvh).inputValue(), "3", "the edit that survived cancel and rerun was not committed"), 60_000);
+      await eventually(async () => assert.equal(await control("ui.timeTravel.exit").count(), 0, "session stayed open after the commit"));
+      sameSet(await curatedNames(), [kvh, ...later]);
+      return { later: later.length, attempts };
+    }, [kvh, ...later]);
+    await chain("history edit exit after a finished replay restores the unedited document", async () => {
       await editorInputs().first().fill("3");
       await control("ui.timeTravel.accept").click();
-      await control("shell.time-travel.cancel-replay").click({ timeout: 3000 }).catch(() => undefined);
-      await eventually(async () => assert.ok(await control("shell.time-travel.rerun").isVisible() || await control("shell.time-travel.finalize").isVisible()), 60_000);
-      if (await control("shell.time-travel.rerun").isEnabled().catch(() => false)) await control("shell.time-travel.rerun").click();
+      await eventually(async () => assert.equal(await countCell(kvh).inputValue(), "3", "the replay never showed the edit"), 60_000);
+      await eventually(async () => assert.ok(await control("shell.time-travel.cancel-replay").count() === 0 && await control("shell.time-travel.finalize").isEnabled(), "the replay never finished"), 60_000);
       await control("ui.timeTravel.exit").click();
       await eventually(async () => assert.equal(await control("ui.timeTravel.exit").count(), 0, "session stayed open"));
+      await eventually(async () => assert.equal(await countCell(kvh).inputValue(), "1", "exit kept the unfinalized edit"));
       assert.deepEqual(await curatedNames(), [kvh]);
       return {};
     });

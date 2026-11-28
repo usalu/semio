@@ -123,10 +123,6 @@
     "path": ".🧬semio/old-repo"
    },
    {
-    "kind": "ticket-generated",
-    "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/🗑️generated"
-   },
-   {
     "kind": "windows-illegal",
     "path": "bad:name.txt"
    },
@@ -166,11 +162,11 @@
    "pkg/target",
    ".generation3d-foo-link",
    ".🧬semio/old-repo",
-   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/🗑️generated",
    "bad:name.txt",
    "trail."
   ],
   "survivors": [
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/🗑️generated",
    "src/main.ts",
    "src/dist/keep.js",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/🎫️ticket.json",
@@ -260,13 +256,13 @@
    "exists": true
   },
   {
-   "name": "the generated output of a closed ticket is removed",
+   "name": "the generated output of a closed ticket is refused: only the local output worker clears it",
    "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/🗑️generated",
    "dry": false,
    "illegal": false,
    "cargo": false,
-   "expected": true,
-   "exists": false
+   "expected": false,
+   "exists": true
   }
  ],
  "skipped": {

@@ -1,5 +1,5 @@
 //! 📊️ The table window kit and its editable row windows.
-use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, WindowKindDefinition};
+use semio_framework::{ActionArgDef, ActionDefinition, ActionKind, InteractionRef, WindowKindDefinition};
 use semio_ui_contract::BuiltNode;
 /// 🧬️ SEMANTIC-UI-CONTRACT-AND-RENDERER-FAMILY (`sdk-flip`, 26/08/20): the choke point. Every
 /// UI-bearing plugin in the fleet imports its UI vocabulary through THIS block, so flipping it
@@ -140,6 +140,38 @@ impl WindowKit for TableWindowKit {
 }
 
 impl TableWindowKit {
+    /// 🕹️ The window kind of a table whose row picks select inside the app's `interaction_id` domain: the renderer dispatches the framework `interactionSelect`/`interactionHover` verbs, which the app manifest declares for every window kind scoped to a domain, so no plugin-private `selectRow` verb exists to drop.
+    pub fn selectable_window_kind(interaction_id: &str) -> WindowKindDefinition {
+        let mut kind = Self::window_kind();
+        kind.interactions = vec![InteractionRef::new(interaction_id)];
+        kind
+    }
+
+    /// 🎯️ Emits the table contract with one caller-chosen stable row id per row, the rows of `selected_ids` painted selected, and row picks bound to `domain_id` under `granularity_id` — the selection the framework `copy` verb reads.
+    pub fn render_selectable(view: &TableView, row_ids: &[String], selected_ids: &[String], domain_id: &str, granularity_id: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+        let columns: Vec<Value> = view.columns.iter().enumerate().map(|(index, label)| serde_json::json!({ "id": index.to_string(), "label": label })).collect();
+        let rows: Vec<Value> = view
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(index, cells)| {
+                let mut record = serde_json::Map::new();
+                record.insert("id".into(), Value::String(row_ids.get(index).cloned().unwrap_or_else(|| index.to_string())));
+                for (column, cell) in cells.iter().enumerate() {
+                    record.insert(column.to_string(), Value::String(cell.clone()));
+                }
+                Value::Object(record)
+            })
+            .collect();
+        let columns_json = serde_json::to_string(&columns).map_err(|_| ui_assembly_error("table-window.selectable-columns"))?;
+        let rows_json = serde_json::to_string(&rows).map_err(|_| ui_assembly_error("table-window.selectable-rows"))?;
+        let mut scene = semio_ui_scene::TableScene::base(columns_json, rows_json);
+        scene.selection_json = Some(serde_json::json!({ "selectedIds": selected_ids }).to_string());
+        scene.domain_id = Some(domain_id.into());
+        scene.domain_granularity_id = Some(granularity_id.into());
+        scene_surface(Self::KIND_ID, SurfaceKind::Table, &scene, surface_name(locale, "Table", "Tabelle"), None)
+    }
+
     /// 📊️ Emits the renderer table contract both hosts read: `columnsJson` as `{id, label}` records
     /// and `rowsJson` as `{id, <column id>: cell}` records, keyed by column and row position.
     ///

@@ -239,12 +239,11 @@ CHECKS = {key[6:]: value for key, value in globals().items() if key.startswith("
 
 
 def run(path, checks, password):
-    encrypted = b"/Encrypt" in pathlib.Path(path).read_bytes()
     doc = pymupdf.open(path)
     py = pypdf.PdfReader(path)
-    if encrypted:
-        assert doc.needs_pass, "an encrypted file must need a password"
-        assert doc.authenticate(password) > 0, f"user password {password!r} must authenticate"
+    if doc.needs_pass or py.is_encrypted:
+        assert doc.needs_pass and py.is_encrypted, "both readers must detect password protection"
+        assert doc.authenticate(password) > 0 and py.decrypt(password) > 0, "both readers must authenticate the user password"
     assert doc.page_count > 0
     for index in range(doc.page_count):
         pixmap = doc[index].get_pixmap(dpi=50)
@@ -256,22 +255,33 @@ def run(path, checks, password):
     print(f"ok {path}: {doc.page_count} pages rendered, {sections} xref sections with exact offsets, checks {sorted(checks)}")
 
 
-def compare(original, saved, title):
+def compare(original, saved, title=None, marker=None):
     before, after = pymupdf.open(original), pymupdf.open(saved)
     assert before.page_count == after.page_count, (before.page_count, after.page_count)
     xref_offsets(saved)
-    for index in range(after.page_count):
+    strict = pypdf.PdfReader(saved, strict=True)
+    original_pdf = pypdf.PdfReader(original, strict=True)
+    for index in range(1 if marker else 0, after.page_count):
+        if marker:
+            assert strict.pages[index].get_contents().get_data() == original_pdf.pages[index].get_contents().get_data(), f"page {index + 1} content changed"
         assert before[index].get_text() == after[index].get_text(), f"page {index + 1} text differs"
         assert before[index].rect == after[index].rect, f"page {index + 1} size differs"
         pixmap = after[index].get_pixmap(dpi=36)
-        assert pixmap.width > 0 and pixmap.height > 0
+        reference = before[index].get_pixmap(dpi=36)
+        assert pixmap.width > 0 and pixmap.height > 0 and reference.samples == pixmap.samples, f"page {index + 1} pixels differ"
     if title is not None:
         assert after.metadata["title"] == title, (after.metadata["title"], title)
-    assert len(pypdf.PdfReader(saved).pages) == after.page_count
-    print(f"ok {saved}: {after.page_count} pages with the same text and size as {original}, all rendered, title {after.metadata['title']!r}")
+    assert len(strict.pages) == after.page_count
+    if marker:
+        assert strict.metadata.title == title and marker in strict.pages[0].extract_text()
+        bounds = after[0].search_for(marker)
+        expected = pymupdf.Rect(68, after[0].rect.height - 723, 180, after[0].rect.height - 692)
+        assert any(expected.contains(rect) for rect in bounds), f"missing {marker!r} at PDF point (72, 700), matched {bounds}"
+        assert before[0].get_pixmap(clip=expected).samples != after[0].get_pixmap(clip=expected).samples, "cover pixels at the insertion did not change"
+    print(f"ok {saved}: {after.page_count} pages, untouched pages retain their text, size and raster, title {after.metadata['title']!r}")
 
 
 if sys.argv[1] == "compare":
-    compare(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+    compare(sys.argv[2], sys.argv[3], *sys.argv[4:])
 elif sys.argv[1] == "check":
     run(sys.argv[2], json.loads(pathlib.Path(sys.argv[3]).read_text()), sys.argv[4] if len(sys.argv) > 4 else "")

@@ -65,6 +65,26 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
     expect(intents[0].args).toEqual({ domainId: "outliner.objects" });
     expect(intents[0].input).toEqual({ merge: "replace", method: "pick", targets: JSON.stringify([{ granularity: "piece", id: "seed-left-001" }]) });
   });
+  it("resolves a shift-click range pick over every row between the anchor and the clicked row", () => {
+    const intents: any[] = [];
+    const rendered = mount(
+      [
+        node(1, "outliner", { type: "tree", interactionDomain: "outliner.objects" }, [2], [selectBinding]),
+        node(2, "outliner.objects", { type: "treeSection", label: "Objects", defaultOpen: true, headerToolbar: null, window: null }, [3, 4, 5]),
+        treeItem(3, "seed-first-001", "Seed First", { granularity: "piece" }),
+        treeItem(4, "seed-middle-002", "Seed Middle", { granularity: "piece" }),
+        treeItem(5, "seed-last-003", "Seed Last", { granularity: "piece" }),
+      ],
+      1,
+      (intent) => intents.push(intent),
+    );
+    fireEvent.click(rendered.getByText("Seed First"));
+    fireEvent.click(rendered.getByText("Seed Last"), { shiftKey: true });
+    expect(intents.length).toBe(2);
+    const ranged = JSON.parse(intents[1].input.targets).map((target: { id: string }) => target.id).sort();
+    expect(ranged).toEqual(["seed-first-001", "seed-last-003", "seed-middle-002"]);
+    expect(intents[1].input.merge).toBe("replace");
+  });
   it("dispatches the mounted tree drop with document and step IDs at the released edge", () => {
     const intents: unknown[] = [];
     const mime = TREE_ROW_REORDER_MIME;

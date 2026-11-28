@@ -309,7 +309,7 @@ pub fn test_app_reduce(command: &TestCommand, doc: &ArtifactView<'_, TestSnapsho
                 Ok(Emit { ui_scope: UiDirtyScope::Partial { window_bodies: vec!["some.window".into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }, ..Default::default() })
             }
             TestCommand::CompositeEdit { slot, child_id, child_value } => Ok(Emit {
-                artifact_mutations: vec![TestMutation::SetLabel(SetLabel { value: "composite".into() })],
+                artifact_mutations: vec![test_composite_parent_mutation()],
                 child_preparations:std::collections::VecDeque::from([semio_plugin_decl_emission::child_emit_preparation::ChildEmitPreparation::of::<TestSnapshot,_>(slot.clone(),child_id.clone(),vec![TestMutation::SetCount(SetCount{value:*child_value})])]),
                 ..Default::default()
             }),
@@ -342,3 +342,9 @@ pub fn test_document_preparation_factory() -> std::sync::Arc<dyn store::os_store
             Some((semantics.entity, semantics.kind))
         })
     }
+
+/// 🏷️ The one parent mutation every `compositeEdit` publishes beside its member edit, shared by the direct reducer and the qualified member ladder.
+#[doc(hidden)]
+pub fn test_composite_parent_mutation() -> TestMutation {
+    TestMutation::SetLabel(SetLabel { value: "composite".into() })
+}

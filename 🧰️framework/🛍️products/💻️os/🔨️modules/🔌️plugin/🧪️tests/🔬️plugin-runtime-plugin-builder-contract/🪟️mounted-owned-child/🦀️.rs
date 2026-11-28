@@ -47,7 +47,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 use semio_os_kernel::{MemberFactory, Mutation, SpaceMember};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_label::SetLabel;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, meta, prepare_original_fixture_child, register_test_child};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{TestApp, contract_composed_app_raw, meta, prepare_original_fixture_child, register_test_child};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::config::mutations::TestConfigMutation;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::TestMutation;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::TestSnapshot;
@@ -56,7 +56,7 @@ use semio_framework_job::InteractiveJob as _;
 use semio_os_kernel as protocol;
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 
 #[test]
 fn mounted_owned_child_parent_fixture_requires_exact_original_mutation_admission() {

@@ -6,7 +6,7 @@ import { Surface } from "@semio-tech/ui-react";
  * (grammar highlighting, hover tokens, F2 rename with multi-span preview, alt-click completions),
  * its context menu and keyboard-editing wiring, and the SSR-safe `Textarea`-based fallback. */
 // #region 🔌️Adapters
-import { useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { Button, ContextMenuController, ContextMenuTriggerButton, Input, SharedBorderRow, SharedBorderRowCell, Textarea, useLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { textEditorActions, type ActionDescriptor, type ActionDispatchLifecycleV1, type ComponentSceneHostProps, type ContextMenuItemSpec, type PluginContextMenuRequest, type TextEditorScene } from "@semio-tech/framework";
@@ -64,7 +64,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
 
   return (
     <div ref={surfaceRef} className="relative min-h-0 flex-1" data-text-editor-ready={editorReady ? "true" : "false"} aria-busy={!editorReady}>
-      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} enablePointer={false} />
+      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onAttachFailure={props.onAttachFailure} enablePointer={false} />
       <TextPeerCaretsOverlayV1 windowId={presenceWindowId} project={projectPeerCaret} frame={presenceFrame + sessionEpoch} lineHeightPx={16} locale={typeof document !== "undefined" ? document.documentElement.lang : undefined} />
       <div
         className="absolute inset-0"
@@ -277,6 +277,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
       <ContextMenuController title={contextMenuTitleLabel} open={contextMenu != null} position={contextMenu?.position ?? null} items={contextMenu?.items ?? []} onOpenChange={(open) => !open && dismissContextMenu()} />
       <textarea
         ref={sinkRef}
+        id={`${surfaceId}.textbox`}
         className="absolute inset-0 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground opacity-0"
         value={scene.buffer}
         onChange={ignoreInputSinkChange}
@@ -529,6 +530,8 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
     return result.kind === "dispatch" ? onAction(result.action, lifecycle) : undefined;
   };
   const isClient = useClient();
+  const [canvasUnavailable, setCanvasUnavailable] = useState(false);
+  const useTextFallback = useCallback(() => setCanvasUnavailable(true), []);
   const explicitDraft = useMemo(() => parseTextEditorExplicitDraftSettings(scene?.settingsJson), [scene?.settingsJson]);
   const draftScope = JSON.stringify([node.controllerId, node.surfaceId, explicitDraft?.editAction, explicitDraft?.editArgument, Object.entries(explicitDraft?.editArguments ?? {}).filter(([key]) => key !== "revision")]);
   const publication = { scope: draftScope, buffer: scene?.buffer ?? "", revision: explicitDraft?.publicationRevision ?? "" };
@@ -641,8 +644,8 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
 
   return (
     <Surface className="semio-text-editor-host flex h-full min-h-[16rem] w-full flex-col" data-surface-id={node.surfaceId} data-dirty={explicitDraft && currentDraft.dirty ? "true" : "false"} aria-busy={explicitDraft && pending || undefined}>
-      {isClient ? (
-        <WasmEditorSurface scene={displayedScene} controllerId={node.controllerId} surfaceId={node.surfaceId} onAction={sourceOnAction} onSourceCommit={valueSource ? commitSource : undefined} label={valueSource?.label} readOnly={readOnly} explicitDraft={explicitDraft} explicitDraftDirty={currentDraft.dirty} descriptionId={failure ? statusId : undefined} invalid={Boolean(failure)} onDraftChange={valueSource ? changeSource : changeDraft} requestContextMenu={requestContextMenu} />
+      {isClient && !canvasUnavailable ? (
+        <WasmEditorSurface onAttachFailure={useTextFallback} scene={displayedScene} controllerId={node.controllerId} surfaceId={node.surfaceId} onAction={sourceOnAction} onSourceCommit={valueSource ? commitSource : undefined} label={valueSource?.label} readOnly={readOnly} explicitDraft={explicitDraft} explicitDraftDirty={currentDraft.dirty} descriptionId={failure ? statusId : undefined} invalid={Boolean(failure)} onDraftChange={valueSource ? changeSource : changeDraft} requestContextMenu={requestContextMenu} />
       ) : (
         <div className="relative min-h-0 flex-1">
           <HighlightedBuffer buffer={draft} tokens={tokens} />

@@ -40,6 +40,8 @@ test("the swap that is nearly used up is a danger by itself (17:30 incident), a 
  expect(level({...base,swapFreeMegabytes:900})).toMatchObject({level:"guard",trigger:"swap-free"});
  expect(level({...base,swapFreeMegabytes:1670,swapUsedMegabytes:1400}).level,"the resting state of this machine: 1400 of 3072 MB used").toBe("calm");
  expect(level({...base,swapUsedMegabytes:4,swapFreeMegabytes:16}).level).toBe("calm");
+ expect(level({...base,swapUsedMegabytes:603,swapFreeMegabytes:420}).level,"less than one swap file in use after a reboot, the volume can grow the swap").toBe("calm");
+ expect(level({...base,swapUsedMegabytes:1197,swapFreeMegabytes:850}).level,"under one and a half swap files in use with 14 GB headroom: the second file is filling, the volume grows the swap").toBe("calm");
  expect(level({...base,swapFreeMegabytes:null,swapUsedMegabytes:null}).level).toBe("calm");
  const compressed=(megabytes:number,live:Partial<HostWardenHostV1>={pressure:"warn"})=>level({...base,swapFreeMegabytes:2000,swapUsedMegabytes:1000,compressedMegabytes:megabytes,...live}).level;
  expect([compressed(4800),compressed(4950),compressed(5900),compressed(8260)],"with kernel pressure warn: 4.8 GB guard (the pressure alone), 4.9 GB guard, 5.9 GB danger, 8.26 GB (the incident peak) danger").toEqual(["guard","guard","danger","danger"]);

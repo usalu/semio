@@ -21,12 +21,10 @@ testkit = []
 
 [dependencies]
 semio-framework-actor = { workspace = true }
-semio-framework-job = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-plugin-interpreter-numeric = { path = "../../🔢️numeric-semantics/📦️packages/🦀️rust" }
 
 [dev-dependencies]
-semio-framework-job = { workspace = true, features = ["testkit"] }
 # 🐎️ The independent execution oracle of the interpreter's laws (`🧪️tests/🔬️unit`): the same Wasmtime the plugin host links, never a
 # dependency of the crate itself.
 semio-framework-test-fixtures = { path = "../../../../../../../🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }

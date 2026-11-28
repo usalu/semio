@@ -767,3 +767,30 @@ it("settles a no-op commit that publishes nothing without leaving the draft dirt
   expect(control.value).toBe("");
   expect(control.hasAttribute("data-draft-dirty")).toBe(false);
 });
+
+for (const phase of ["typed", "committed"] as const) it(`keeps a ${phase} draft and its commit when the host replaces the input element`, async () => {
+  const store = new UiDocumentStore("replaced-draft");
+  const intents: any[] = [];
+  let complete: (outcome: InputOutcomeV1) => void = () => {};
+  const context = { store, onAction: () => {}, onIntent: (intent: unknown) => { intents.push(intent); return new Promise<InputOutcomeV1>((resolve) => { complete = resolve; }); } };
+  const publish = (value: string, revision: string, ordinal: number) => store.loadSnapshot({ surface: "replaced-draft", revision: ordinal, root: 1, layoutEpoch: 0n, nodes: [{ id: 1, key: "cell", component: { type: "input", kind: "text", value, commit: "blur", draftTarget: "cell:replaced", publicationRevision: revision }, disabled: false, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, accessibility: { label: "Cell", description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger: "commit", action: { scope: "csv", name: "set-cell", version: 1 }, args: { row: 0, column: 0, revision: "0" } }] }] } as any);
+  publish("", "10", 1);
+  const first = render(createElement(UiNodeView, { store, id: 1, context }));
+  const typed = first.getByRole("textbox", { name: "Cell" }) as HTMLInputElement;
+  fireEvent.change(typed, { target: { value: "kept" } });
+  if (phase === "committed") fireEvent.blur(typed);
+  first.unmount();
+  const second = render(createElement(UiNodeView, { store, id: 1, context }));
+  const replaced = second.getByRole("textbox", { name: "Cell" }) as HTMLInputElement;
+  expect(replaced.value).toBe("kept");
+  if (phase === "typed") {
+    expect(replaced.hasAttribute("data-draft-dirty")).toBe(true);
+    fireEvent.blur(replaced);
+  }
+  expect(intents).toHaveLength(1);
+  expect(intents[0].input).toBe("kept");
+  act(() => publish("kept", "11", 2));
+  await act(async () => complete({ kind: "applied", inputSeq: 1, commit: { operation: "1", revision: "11" } }));
+  expect(replaced.value).toBe("kept");
+  expect(replaced.hasAttribute("data-draft-dirty")).toBe(false);
+});

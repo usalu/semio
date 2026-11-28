@@ -3,6 +3,26 @@
 use super::*;
 
 //#region 🧮️ContentOps
+/// 🛡️ Preserves the existing graphics program and leaves the page's initial state available for new paint.
+pub fn isolated_page_content(page: &PdfPage) -> Result<Vec<PdfOp>, Fault> {
+    let mut depth = 0usize;
+    let mut unguarded = false;
+    for op in &page.content {
+        match op {
+            PdfOp::Save => depth += 1,
+            PdfOp::Restore => depth = depth.checked_sub(1).ok_or_else(|| fault("unbalanced PDF graphics state"))?,
+            _ if depth == 0 => unguarded = true,
+            _ => {}
+        }
+    }
+    if depth != 0 { return Err(fault("unbalanced PDF graphics state")); }
+    let mut content = Vec::with_capacity(page.content.len() + usize::from(unguarded) * 2);
+    if unguarded { content.push(PdfOp::Save); }
+    content.extend(page.content.iter().cloned());
+    if unguarded { content.push(PdfOp::Restore); }
+    Ok(content)
+}
+
 pub fn ensure_font(snapshot: &PdfSnapshot, text: &str) -> Result<(String, Option<PdfMutation>), Fault> {
     let mut fonts = FontMeasurements::new(snapshot);
     let encodes = |codec: &semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::FontCodec| text.split('\n').all(|line| codec.shows_text(line.strip_suffix('\r').unwrap_or(line)));

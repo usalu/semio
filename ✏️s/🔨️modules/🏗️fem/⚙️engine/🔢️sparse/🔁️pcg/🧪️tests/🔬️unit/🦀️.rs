@@ -1068,3 +1068,79 @@ fn pcg_construction_initializes_one_scalar_per_opportunity_and_closes_interrupti
     assert!(closed);
     original.finish();
 }
+
+/// 🔺️ Runs the PCG state of `a x = b` from zero under one preconditioner in bounded chunks, returning the iteration count, the solution and the most units one chunk spent.
+fn solve_with_chunks(a: &Csr, b: &VecD, preconditioner: PcgPreconditioner, chunk: usize) -> (usize, VecD, usize) {
+    let mut state = PcgCheckpoint::new(a.clone(), b.clone(), VecD::zeros(a.n), 1e-12, 4 * a.n, 64);
+    state.preconditioner = preconditioner;
+    let mut most = 0;
+    while state.stage != PcgStage::Complete {
+        most = most.max(state.advance(chunk));
+    }
+    assert!(state.converged, "{preconditioner:?} converges");
+    (state.iteration, VecD::from_vec(state.x.iter().copied().collect()), most)
+}
+
+/// 🔺️ LAW: symmetric Gauss-Seidel preconditioning needs far fewer iterations than the diagonal on the same SPD system, reaches the solution a third-party sparse direct solver
+/// (SciPy `spsolve`, vector in `🔺️sgs-poisson`) computes, and stays bounded: no chunk spends more than its unit budget plus the one row that completes it.
+#[test]
+fn symmetric_gauss_seidel_pcg_needs_far_fewer_iterations_and_matches_the_scipy_solution() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔺️sgs-poisson/🔣️.json")).unwrap();
+    let side = fixture["side"].as_u64().unwrap() as usize;
+    let rule = &fixture["rule"];
+    let (multiplier, modulus, offset, divisor) = (rule["multiplier"].as_i64().unwrap(), rule["modulus"].as_i64().unwrap(), rule["offset"].as_i64().unwrap(), rule["divisor"].as_f64().unwrap());
+    let n = side * side;
+    let mut coo = Coo::new(n);
+    for y in 0..side {
+        for x in 0..side {
+            let i = y * side + x;
+            coo.add(i, i, 4.0);
+            if x > 0 { coo.add(i, i - 1, -1.0); }
+            if x + 1 < side { coo.add(i, i + 1, -1.0); }
+            if y > 0 { coo.add(i, i - side, -1.0); }
+            if y + 1 < side { coo.add(i, i + side, -1.0); }
+        }
+    }
+    let a = coo.to_csr();
+    let b = VecD::from_vec((0..n).map(|i| ((i as i64 * multiplier) % modulus - offset) as f64 / divisor).collect());
+    let (jacobi_iterations, jacobi, _) = solve_with_chunks(&a, &b, PcgPreconditioner::Jacobi, 37);
+    let (gauss_seidel_iterations, gauss_seidel, most) = solve_with_chunks(&a, &b, PcgPreconditioner::SymmetricGaussSeidel, 37);
+    eprintln!("[DEBUG] poisson {n}: Jacobi {jacobi_iterations} iterations, symmetric Gauss-Seidel {gauss_seidel_iterations}, most units in one chunk {most}");
+    assert!(gauss_seidel_iterations * 3 <= jacobi_iterations * 2, "{gauss_seidel_iterations} against {jacobi_iterations} iterations");
+    assert!(most <= 38, "one chunk spent {most} units of 37");
+    let maximum = fixture["maximum"].as_f64().unwrap();
+    for sample in fixture["samples"].as_array().unwrap() {
+        let index = sample["index"].as_u64().unwrap() as usize;
+        let expected = sample["value"].as_f64().unwrap();
+        assert!((gauss_seidel.get(index) - expected).abs() <= 1e-9 * maximum, "symmetric Gauss-Seidel solution {index}");
+        assert!((jacobi.get(index) - expected).abs() <= 1e-9 * maximum, "Jacobi solution {index}");
+    }
+    let norm = gauss_seidel.0.iter().map(|value| value * value).sum::<f64>().sqrt();
+    assert!((norm - fixture["solutionNorm"].as_f64().unwrap()).abs() <= 1e-9 * norm);
+}
+
+/// 💾️ LAW: every checkpoint control record cut inside either Gauss-Seidel sweep names its preconditioner, so a restore resumes the same sweep pair.
+#[test]
+fn symmetric_gauss_seidel_pcg_checkpoint_control_names_its_preconditioner_in_every_sweep_cut() {
+    let mut coo = Coo::new(6);
+    for i in 0..6 {
+        coo.add(i, i, 3.0);
+        if i > 0 { coo.add(i, i - 1, -1.0); }
+        if i + 1 < 6 { coo.add(i, i + 1, -1.0); }
+    }
+    let a = coo.to_csr();
+    let b = VecD::from_vec(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let mut state = PcgCheckpoint::new(a, b, VecD::zeros(6), 1e-12, 24, 8);
+    state.preconditioner = PcgPreconditioner::SymmetricGaussSeidel;
+    let operation = test_operation(5);
+    let mut cut = Vec::new();
+    while state.stage != PcgStage::Complete {
+        if matches!(state.stage, PcgStage::InitialPrecondition | PcgStage::InitialPreconditionBackward | PcgStage::IterationPrecondition | PcgStage::IterationPreconditionBackward) {
+            cut.push(state.checkpoint_control(operation));
+        }
+        state.advance(2);
+    }
+    assert!(cut.len() > 4, "the sweeps are cut into several bounded chunks");
+    assert!(cut.iter().all(|control| control[25] == 1), "every control record names the preconditioner");
+    assert!(cut.iter().any(|control| control[8] == PcgStage::InitialPreconditionBackward as u64 || control[8] == PcgStage::IterationPreconditionBackward as u64), "backward sweeps are checkpointed");
+}

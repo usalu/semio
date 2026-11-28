@@ -1,4 +1,5 @@
 import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {mkdir,rename,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 
@@ -23,6 +24,12 @@ const writeAtomicV1=(file:string,text:string):void=>{
  mkdirSync(dirname(file),{recursive:true});
  const temporary=`${file}.${process.pid}.tmp`;
  writeFileSync(temporary,text);renameSync(temporary,file);
+};
+
+const writeAtomicAsyncV1=async(file:string,text:string):Promise<void>=>{
+ await mkdir(dirname(file),{recursive:true});
+ const temporary=`${file}.${process.pid}.tmp`;
+ await writeFile(temporary,text);await rename(temporary,file);
 };
 
 /** 🖋️ Keeps the record of one role: rewritten when `current` flips, when the disk digest moves, and at least every minute (inside the freshness bound of the table); `staleSinceMs` is the first look that saw a disk digest other than the running one (kept while it stays different). */
@@ -58,9 +65,9 @@ export function sidecarCodeMirrorOfV1(input:Readonly<{origin:string;rows:Readonl
 }
 
 /** 📡️ Publishes the table of this machine into the fleet store (rewritten when a role flips or every minute), so `repo fleet status` and the convergence table read one file per origin. A missing store says nothing. */
-export function createSidecarCodeMirrorV1(input:Readonly<{root:string;store:string|undefined;origin:string;roles:readonly string[];now?:()=>number}>):Readonly<{tick():SidecarCodeMirrorV1|undefined}>{
+export function createSidecarCodeMirrorV1(input:Readonly<{root:string;store:string|undefined;origin:string;roles:readonly string[];asynchronous?:boolean;now?:()=>number}>):Readonly<{tick():SidecarCodeMirrorV1|undefined}>{
  const now=input.now??Date.now;
- let lastKey="",lastWrite=0,lastRead=-Infinity,last:SidecarCodeMirrorV1|undefined;
+ let lastKey="",lastWrite=0,lastRead=-Infinity,writing=false,last:SidecarCodeMirrorV1|undefined;
  return Object.freeze({tick():SidecarCodeMirrorV1|undefined{
   if(input.store===undefined||input.store==="")return undefined;
   if(now()-lastRead<READ_MILLISECONDS&&last!==undefined)return last;
@@ -70,6 +77,12 @@ export function createSidecarCodeMirrorV1(input:Readonly<{root:string;store:stri
   const at=now(),table=sidecarCodeMirrorOfV1({origin:input.origin,rows,now:at}),key=JSON.stringify(Object.entries(table.roles).map(([role,row])=>[role,row.pid,row.running,row.disk,row.current]));
   last=table;
   if(key===lastKey&&at-lastWrite<STORE_REWRITE_MILLISECONDS)return table;
+  if(input.asynchronous===true){
+   if(writing)return table;
+   writing=true;lastKey=key;lastWrite=at;
+   void writeAtomicAsyncV1(sidecarCodeStoreFileV1(input.store,input.origin),JSON.stringify(table)).catch(()=>{lastKey="";}).finally(()=>{writing=false;});
+   return table;
+  }
   try{writeAtomicV1(sidecarCodeStoreFileV1(input.store,input.origin),JSON.stringify(table));lastKey=key;lastWrite=at;}catch{}
   return table;
  }});

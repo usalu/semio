@@ -214,9 +214,10 @@ export interface WasmCanvasProps {
   /** 📸️ The owner's session handle ({@link frameDemandingSessionV1}): calls through it repaint the canvas on demand. */
   readonly onSessionReady?: (session: WasmCanvasSession) => void;
   readonly enablePointer?: boolean;
+  readonly onAttachFailure?: (error: unknown) => void;
 }
 
-export function WasmCanvas({ className, sessionFactory, onSessionReady, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
+export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const sessionRef = React.useRef<WasmCanvasSession | null>(null);
@@ -308,8 +309,8 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, enablePo
       canvas.height = Math.round(initH * dpr);
       canvas.style.width = `${initW}px`;
       canvas.style.height = `${initH}px`;
-      const attachResult = typeof session.attachCanvas === "function" ? session.attachCanvas(canvas, initW, initH, dpr) : Promise.resolve();
-      void Promise.resolve(attachResult).then(() => {
+      const attachSession = async () => session.attachCanvas?.(canvas, initW, initH, dpr);
+      void attachSession().then(() => {
         if (torndown) return;
         const resize = () => {
           const rect = container.getBoundingClientRect();
@@ -336,6 +337,10 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, enablePo
           canvas.addEventListener("dblclick", onDoubleClick);
           canvas.addEventListener("wheel", onWheel, { passive: false });
         }
+      }, error => {
+        if (torndown) return;
+        if (onAttachFailure) onAttachFailure(error);
+        else console.warn("Canvas attachment failed", error);
       });
     };
     const attachWhenLaidOut = (): boolean => {
@@ -380,7 +385,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, enablePo
       sessionRef.current?.detachGpu?.();
       sessionRef.current = null;
     };
-  }, [enablePointer, onSessionReady, renderFrame, sessionFactory]);
+  }, [enablePointer, onAttachFailure, onSessionReady, renderFrame, sessionFactory]);
 
   return (
     <div ref={containerRef} className={className ?? "relative h-full w-full min-h-0 min-w-0"}>

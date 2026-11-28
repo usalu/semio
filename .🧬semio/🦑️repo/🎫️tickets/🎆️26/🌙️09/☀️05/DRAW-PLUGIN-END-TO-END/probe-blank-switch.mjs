@@ -55,7 +55,7 @@ page.on("worker", worker => {
 page.on("pageerror", error => errors.push(String(error)));
 page.on("console", message => {
   const value = message.text();
-  if (value.startsWith("[DEBUG] ")) { console.log("[DEBUG] P", Date.now() % 1000000, value.slice(0, 300)); return void report.debug.push(value); }
+  if (value.startsWith("[DEBUG] ")) { console.log("[DEBUG] P", Date.now() % 1000000, value.slice(0, 4000)); return void report.debug.push(value); }
   if (message.type() === "error" || message.type() === "warning" && value.includes("refused: dispatch-failed")) errors.push(value);
 });
 const engagement = page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first();

@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/describe/component-receipt/sources.json",
+  "title": "Semio OS Plugin Component Sources",
+  "description": "The repository sources one component build read, published beside its receipt in the plugin module. Its rows hash to the receipt's sourceTreeDigest, so activation re-hashes the live files and refuses a module whose sources moved on.",
+  "$ref": "#/$defs/ComponentSourcesV1",
+  "$defs": {
+    "ComponentSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "ComponentSourcePath": {
+      "description": "Repository-relative, forward-slashed path of one file the build read.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000]+$(?![\\s\\S])"
+    },
+    "ComponentSourceRowV1": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": [
+        { "$ref": "#/$defs/ComponentSourcePath" },
+        { "$ref": "#/$defs/ComponentSha256" }
+      ]
+    },
+    "ComponentSourcesV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "sourceTreeDigest", "rows"],
+      "properties": {
+        "schema": { "const": "semio.plugin.component-sources/v1" },
+        "sourceTreeDigest": { "$ref": "#/$defs/ComponentSha256" },
+        "rows": {
+          "description": "Every source row, ordered by the UTF-8 bytes of path NUL sha256, exactly the order sourceTreeDigest hashes.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 262144,
+          "items": { "$ref": "#/$defs/ComponentSourceRowV1" }
+        }
+      }
+    },
+    "ComponentSourceChangeV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "recorded", "live"],
+      "properties": {
+        "path": { "$ref": "#/$defs/ComponentSourcePath" },
+        "recorded": { "$ref": "#/$defs/ComponentSha256" },
+        "live": { "oneOf": [{ "$ref": "#/$defs/ComponentSha256" }, { "type": "null" }] }
+      }
+    },
+    "ComponentSourceVerdictV1": {
+      "description": "What activation knows about one staged module: its sources are current, they moved on (stale), or nothing binds the module to its sources (unattested).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "current" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "changedCount", "changed"],
+          "properties": {
+            "kind": { "const": "stale" },
+            "changedCount": { "type": "integer", "minimum": 1 },
+            "changed": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/ComponentSourceChangeV1" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "reason"],
+          "properties": {
+            "kind": { "const": "unattested" },
+            "reason": { "enum": ["receipt-missing", "sources-missing", "sources-unreadable", "sources-unbound"] }
+          }
+        }
+      ]
+    },
+    "ComponentSourceTextsV1": {
+      "description": "The bilingual activation texts of every verdict that refuses a module.",
+      "const": {
+        "languages": ["en", "de"],
+        "messages": {
+          "stale": {
+            "en": "built from older sources: {changedCount} file(s) changed since the build, first {path}",
+            "de": "aus älteren Quellen gebaut: {changedCount} Datei(en) seit dem Build geändert, zuerst {path}"
+          },
+          "unattested.receipt-missing": {
+            "en": "no component receipt, so the module's sources are unknown",
+            "de": "keine Komponentenquittung, daher sind die Quellen des Moduls unbekannt"
+          },
+          "unattested.sources-missing": {
+            "en": "no source list beside the receipt, so the module's sources cannot be checked",
+            "de": "keine Quellenliste neben der Quittung, daher lassen sich die Quellen des Moduls nicht prüfen"
+          },
+          "unattested.sources-unreadable": {
+            "en": "the source list beside the receipt is not a valid component source list",
+            "de": "die Quellenliste neben der Quittung ist keine gültige Komponenten-Quellenliste"
+          },
+          "unattested.sources-unbound": {
+            "en": "the source list does not hash to the receipt's source tree digest",
+            "de": "die Quellenliste ergibt nicht den Quellbaum-Hash der Quittung"
+          }
+        }
+      }
+    }
+  }
+}

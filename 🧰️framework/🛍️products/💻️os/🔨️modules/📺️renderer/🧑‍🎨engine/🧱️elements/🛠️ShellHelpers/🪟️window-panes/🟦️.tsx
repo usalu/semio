@@ -9,7 +9,7 @@ import { childElementId, Icon, type IconName, Tree, type TreeDataItem, type Tree
 import { type ReactElement, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { type ActionPaneState, actionStageKey } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { type ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
-import { EMPTY_APP_LABELS_OVERLAY, resolveActionArgDef, resolveAppLabel, type ResolvedActionDefinition, resolveManifestLabel, ribbonParentLabel, shellLabel } from "../🏷️labels/🟦️.tsx";
+import { actionDescriptionText, EMPTY_APP_LABELS_OVERLAY, resolveActionArgDef, resolveAppLabel, type ResolvedActionDefinition, resolveManifestLabel, ribbonParentLabel, shellLabel } from "../🏷️labels/🟦️.tsx";
 import { FRAMEWORK_RESERVED_ACTION_IDS } from "../🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { actionRequiresStagedForm, stagedArgTreeItem } from "./📝️staged-args/🟦️.tsx";
 
@@ -36,6 +36,11 @@ export function actionCategories(actions: readonly ActionDefinition[], appLabels
     categories.push({ id, label: actionCategoryLabel(id, appLabelsOverlay) });
   }
   return categories;
+}
+
+/** 📝️ The Actions rail row label: the text itself, or — when the action declares a description — the text carrying it as tooltip (`title`) and accessible description (`aria-description`). */
+export function actionRowLabel(text: string, description: string | undefined): ReactNode {
+  return description === undefined ? text : <span title={description} aria-description={description}>{text}</span>;
 }
 
 /**
@@ -71,13 +76,14 @@ export function buildActionCategoryTree(
         const icon = action.iconId ? <Icon icon={action.iconId as IconName} size="small" /> : undefined;
         const rowDisabled = disabled && !FRAMEWORK_RESERVED_ACTION_IDS.has(action.id);
         const rowClassName = rowDisabled ? "pointer-events-none opacity-50" : undefined;
+        const label = actionRowLabel(action.label, action.description);
         if (!actionRequiresStagedForm(action)) {
-          return { id: `action.${action.id}`, label: action.label, icon, className: rowClassName, onClick: () => !rowDisabled && onExecute({ controllerId, action: action.id }) };
+          return { id: `action.${action.id}`, label, icon, className: rowClassName, onClick: () => !rowDisabled && onExecute({ controllerId, action: action.id }) };
         }
         const expanded = expandedActionId === action.id;
         return {
           id: `action.${action.id}`,
-          label: `${action.label}…`,
+          label: actionRowLabel(`${action.label}…`, action.description),
           icon: icon ?? <Icon icon={expanded ? "chevron-down" : "chevron-right"} size="small" />,
           className: rowClassName,
           onClick: () => !rowDisabled && onExpandedChange(expanded ? null : action.id),
@@ -188,6 +194,7 @@ export function windowActionPaneNode(
   const actions = resolvedActions.map((action) => ({
     ...action,
     label: resolveAppLabel(appLabelsOverlay, "action", action.id, resolveManifestLabel(action.label, terminology, locale)),
+    description: actionDescriptionText(action, terminology, locale),
     args: action.args.map((def) => resolveActionArgDef(def, action.id, appLabelsOverlay, terminology, locale, manifests, selectedArtifactKinds)),
   }));
   const activeUtilityId = actionPane.activeUtilityByWindowId[windowId] ?? null;

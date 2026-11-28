@@ -30,7 +30,8 @@ export function vanishedMemberPathV1(root:string,error:unknown):string|undefined
 export function followedPathsV1(root:string,error:unknown):string[]{
   for(let depth=0,value:unknown=error;value!==null&&typeof value==="object"&&depth<=4;depth++,value=(value as {cause?:unknown}).cause){
     if(STALE_IMPLEMENTATION_CODES_V1.has(String((value as {code?:unknown}).code)))return [];
-    const vanished=vanishedMemberPathV1(root,value);if(vanished!==undefined)return [vanished];
+    const vanished=vanishedMemberPathV1(root,value),named=(value as {vanishedPath?:unknown}).vanishedPath;if(vanished!==undefined)return [vanished];
+    if(typeof named==="string"&&isAbsolute(named)&&insideRootV1(root,named))return [named];
   }
   const edit=concurrentEditOfV1(error);
   return edit!==undefined&&isAbsolute(edit.path)&&insideRootV1(root,edit.path)?[edit.path]:[];

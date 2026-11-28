@@ -487,6 +487,21 @@ pub fn world3d_selection_json_with_granularity(method: &str, ids: &[String], hov
     }
     value.to_string()
 }
+/// 🖍️ The selection lane of a scene whose hovered target is drawn as several instances (a kind stood for by one instance per copy): `hovered_ids` names every instance of `hovered_id`, so the host paints them all and not only the one whose id equals the target.
+pub fn world3d_selection_json_with_hovered_ids(method: &str, ids: &[String], hovered_id: Option<&str>, hovered_ids: &[String]) -> String {
+    let mut value = json!({
+        "method": method,
+        "mode": "replace",
+        "ids": ids,
+        "hoveredId": hovered_id,
+    });
+    if !hovered_ids.is_empty() {
+        if let Some(object) = value.as_object_mut() {
+            object.insert("hoveredIds".into(), json!(hovered_ids));
+        }
+    }
+    value.to_string()
+}
 pub fn world3d_default_camera() -> String {
     world3d_camera_json([4.0, -4.0, 3.0], [0.0, 0.0, 0.0], 45.0)
 }

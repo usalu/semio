@@ -33,7 +33,7 @@ fn retire_turn(actor:&mut Actor,law:&serde_json::Value,mut result:TurnResult){
  actor.retire(law,result.effects);
  match result.status{TurnStatus::Idle|TurnStatus::MoreWork=>{},other=>panic!("actual Puzzle actor turn failed: {other:?}")}
 }
-fn poll(actor:&mut Actor,events:&[Event],identity:&mut EntityIdentityAuthority<'_>)->TurnResult{
+fn poll(actor:&mut Actor,events:&mut [Event],identity:&mut EntityIdentityAuthority<'_>)->TurnResult{
  actor.turn(|runtime,instance,cx|{
   let input=RetainedTurnInput::borrow_original(cx)?;let mut loan=OriginalJobTurnLoan::new();
   let held=loan.checkout(input,cx)?.expect("funded original actor command crossing");
@@ -79,8 +79,8 @@ fn exchange(actor:&mut Actor,law:&serde_json::Value,identity:&mut EntityIdentity
  });
  assert!(!birth.overflowed);let release_ceiling=birth.requested_bytes;let mut driver=driver;let mut answered=false;let mut completed=false;
  for _ in 0..turns(law){
-  let event=driver.next_page().expect("actual command page").map(|(cursor,bytes)|Event::CommandIngressPage{cursor,bytes}).unwrap_or(Event::Wake);
-  let result=poll(actor,std::slice::from_ref(&event),identity);
+  let mut event=driver.next_page().expect("actual command page").map(|(cursor,bytes)|Event::CommandIngressPage{cursor,bytes}).unwrap_or(Event::Wake);
+  let result=poll(actor,std::slice::from_mut(&mut event),identity);
   actor.turn(|_,_,cx|{
    let grant=cx.retained_grant();assert!(grant.maximum_items>0&&grant.maximum_depth>0&&grant.maximum_release_bytes>=COMMAND_PAGE_MAXIMUM_BYTES&&!cx.retirement_should_yield(),"original turn must preadmit a physical command page release");
    let(progress,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||driver.observe(&result.command_ingress,grant.maximum_release_bytes.min(COMMAND_PAGE_MAXIMUM_BYTES)));
@@ -112,12 +112,12 @@ pub fn setup(actor:&mut Actor,law:&serde_json::Value,identity:&mut EntityIdentit
  let event=Event::InstanceOpen{purpose: semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary,request,app_id:AppInstanceId(law["component"]["appId"].as_str().unwrap().into()),actor:"puzzle-export-cancel".into(),config:Vec::new(),assets:Vec::new(),capabilities:Vec::new(),quotas:QuotaSchema::default()};
  let mut event=Some(event);let mut captured=None;
  for _ in 0..turns(law){
-  let result=poll(actor,event.as_ref().map(std::slice::from_ref).unwrap_or(&[Event::Wake]),identity);
+  let result=poll(actor,event.as_mut().map(std::slice::from_mut).unwrap_or(&mut [Event::Wake]),identity);
   if let Some(receipt)=result.lifecycle_receipt{assert!(matches!(receipt,ActorInstanceLifecycleReceipt::Captured{..}));assert_eq!(receipt.request_sequence(),request.request_sequence);captured=Some(receipt);}
   if let Some(event)=event.take(){actor.retire(law,event)}retire_turn(actor,law,result);if captured.is_some(){break}
  }
  let receipt=captured.expect("real Puzzle instance must publish Captured");
- let result=poll(actor,&[Event::InstanceLifecycleAck(ActorInstanceLifecycleAck{receipt})],identity);retire_turn(actor,law,result);
+ let result=poll(actor,&mut [Event::InstanceLifecycleAck(ActorInstanceLifecycleAck{receipt})],identity);retire_turn(actor,law,result);
  let before=history(actor,law,identity,instance,10);let initial_alternative=before.active_alternative_id.clone();actor.retire(law,before);
  Session{lifetime:receipt.lifetime(),initial_alternative,instance}
 }
@@ -134,11 +134,11 @@ pub fn assert_after_cancel(actor:&mut Actor,law:&serde_json::Value,identity:&mut
 pub fn close(actor:&mut Actor,law:&serde_json::Value,identity:&mut EntityIdentityAuthority<'_>,session:Session){
  let request=ActorInstanceCloseRequest{lifetime:session.lifetime,request_sequence:20};let mut event=Some(Event::InstanceClose(request));let mut retired=false;
  for _ in 0..turns(law){
-  let result=poll(actor,event.as_ref().map(std::slice::from_ref).unwrap_or(&[Event::Wake]),identity);let receipt=result.lifecycle_receipt;
+  let result=poll(actor,event.as_mut().map(std::slice::from_mut).unwrap_or(&mut [Event::Wake]),identity);let receipt=result.lifecycle_receipt;
   if let Some(event)=event.take(){actor.retire(law,event)}retire_turn(actor,law,result);
   if let Some(receipt)=receipt{
    assert_eq!(receipt.lifetime(),session.lifetime);assert_eq!(receipt.request_sequence(),request.request_sequence);retired|=matches!(receipt,ActorInstanceLifecycleReceipt::Retired{..});
-   let result=poll(actor,&[Event::InstanceLifecycleAck(ActorInstanceLifecycleAck{receipt})],identity);retire_turn(actor,law,result);
+   let result=poll(actor,&mut [Event::InstanceLifecycleAck(ActorInstanceLifecycleAck{receipt})],identity);retire_turn(actor,law,result);
   }if retired{break}
  }
  assert!(retired,"real Puzzle instance must retire before its actor context");actor.retire(law,session.initial_alternative);context(actor,law,identity,true);

@@ -11,6 +11,17 @@
       "subgrade": "K2",
       "kind": "Carbon",
       "rambergOsgoodN": 0.0
+    },
+    {
+      "id": "mat-s355-web",
+      "grade": "S460",
+      "fy": 460000000.0,
+      "fu": 550000000.0,
+      "eModulus": 210000000000.0,
+      "gModulus": 81000000000.0,
+      "subgrade": "K2",
+      "kind": "Carbon",
+      "rambergOsgoodN": 0.0
     }
   ],
   "sections": [

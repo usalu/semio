@@ -13,7 +13,7 @@ fn base() -> En1993Snapshot {
 #[test]
 fn change_annex_switches_national_annex() {
     let before = base();
-    let mutation = En1993Mutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::En });
+    let mutation = En1993Mutation::from(semio_s_artifact_norm_en1993_mut_general::GeneralMutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: AnnexChoice::En }));
     let (after, _) = apply_en1993_mutation(&before, &mutation).expect("apply");
     assert_eq!(after.annex, AnnexChoice::En);
 }
@@ -50,10 +50,10 @@ fn insert_and_remove_member_round_trip() {
         deflection_limit_ratio: 300.0,
         analysis: semio_s_artifact_norm_en1993_model::AnalysisKind::Elastic,
     };
-    let insert = En1993Mutation::InsertMember(semio_s_artifact_norm_en1993_mut_general::insert_member::InsertMember { index: Some(before.members.len()), member: member.clone() });
+    let insert = En1993Mutation::from(semio_s_artifact_norm_en1993_mut_general::GeneralMutation::InsertMember(semio_s_artifact_norm_en1993_mut_general::insert_member::InsertMember { index: Some(before.members.len()), member: member.clone() }));
     let (mid, _) = apply_en1993_mutation(&before, &insert).expect("insert");
     assert_eq!(mid.members.len(), before.members.len() + 1);
-    let remove = En1993Mutation::RemoveMember(semio_s_artifact_norm_en1993_mut_general::remove_member::RemoveMember { index: mid.members.len() - 1 });
+    let remove = En1993Mutation::from(semio_s_artifact_norm_en1993_mut_general::GeneralMutation::RemoveMember(semio_s_artifact_norm_en1993_mut_general::remove_member::RemoveMember { index: mid.members.len() - 1 }));
     let (after, _) = apply_en1993_mutation(&mid, &remove).expect("remove");
     assert_eq!(after.members.len(), before.members.len());
 }

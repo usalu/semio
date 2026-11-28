@@ -67,7 +67,7 @@ fn an_unchanged_node_publishes_nothing_and_a_whole_part_replacement_is_refused()
     };
     assert!(resolve(&base, SnapshotEditEvent::SetValue { path: format!("/xmlParts/{part}/document/root/name"), value: DslValue::String(root_name) }).is_empty());
     let whole = SnapshotEditEvent::SetValue { path: format!("/xmlParts/{part}/document"), value: DslValue::Null };
-    assert_eq!(EDIT_RULES.resolve::<DocxSnapshot, DocxMutation>(&base, &whole).unwrap_err().code, "snapshot-edit.unsupported-path");
+    assert_eq!(EDIT_RULES.resolve::<DocxSnapshot, DocxMutation>(&base, &whole).unwrap_err().code, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[test]

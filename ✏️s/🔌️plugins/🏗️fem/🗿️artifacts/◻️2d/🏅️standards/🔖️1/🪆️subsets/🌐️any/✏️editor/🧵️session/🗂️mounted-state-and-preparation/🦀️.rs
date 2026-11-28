@@ -65,6 +65,7 @@ pub(super) struct MountedState {
     pub(super) snapshot: Option<store::os_store::snapshot_read::SnapshotRead<Fem2dSnapshot>>,
     pub(super) snapshot_return: Option<store::os_store::snapshot_read::SnapshotReadReturn>,
     pub(super) cancel: semio_framework_job::CancelToken,
+    pub(super) supersede_epoch: u64,
     pub(super) stage: MountedStage,
     pub(super) admitted_items: usize,
     pub(super) graph_plans: Vec<FemStagePlan>,
@@ -186,6 +187,11 @@ pub(super) const SESSION_CLOSE_RELEASE_BYTES: usize = largest(&[
     size_of::<PendingSnapshotFault>(),
 ]);
 
+/// 🏷️ A run that ended by cancellation (superseded by a newer revision or a document replacement) is not a fault: only its detail's `-cancelled` suffix tells them apart.
+pub(super) fn terminal_visual_state(detail: &[u8]) -> FemVisualState {
+    if detail.ends_with(b"-cancelled") { FemVisualState::Cancelled } else { FemVisualState::FaultedCancelled }
+}
+
 impl MountedState {
     pub(super) fn child_close_demands(&self, demand: &mut RetirementDemand) -> Result<(), ValueError> {
         if let Some(child) = self.graph.as_ref() { merge_close_demand(demand, semio_s_fem_sparse::numerical_close_demand(child)?); }
@@ -208,6 +214,7 @@ impl MountedState {
             snapshot: Some(snapshot),
             snapshot_return: None,
             cancel: semio_framework_job::root_cancel_token(),
+            supersede_epoch: semio_plugin::supersede_epoch(identity.app_instance_id),
             stage: MountedStage::PrepareGraph,
             admitted_items,
             graph_plans: Vec::new(),
@@ -249,7 +256,7 @@ impl MountedState {
             detail = b"fem2d.session-fault-capacity".to_vec();
         }
         self.fault = Some(detail.clone());
-        self.visual.state = FemVisualState::FaultedCancelled;
+        self.visual.state = terminal_visual_state(&detail);
         self.stage = MountedStage::Fault;
         JobStep::Failed(detail)
     }

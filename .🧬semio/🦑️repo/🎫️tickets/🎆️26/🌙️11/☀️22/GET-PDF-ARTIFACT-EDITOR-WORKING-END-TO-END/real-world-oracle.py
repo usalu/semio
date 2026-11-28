@@ -3,6 +3,8 @@
 usage: uv run --offline --with pymupdf==1.26.7 python -I real-world-oracle.py <original.pdf> <saved.pdf> <edited title> <inserted text>
 """
 import sys
+from collections import Counter
+from pathlib import Path
 
 import pymupdf
 
@@ -26,17 +28,21 @@ def main():
     original, before = digest(original_path)
     saved, after = digest(saved_path)
     checks = []
+    original_bytes = Path(original_path).read_bytes()
+    saved_bytes = Path(saved_path).read_bytes()
+    checks.append(("incremental append", len(saved_bytes) > len(original_bytes) and saved_bytes.startswith(original_bytes), f"{len(original_bytes)} -> {len(saved_bytes)} bytes"))
     checks.append(("page count", len(before) == len(after), f"{len(before)} -> {len(after)}"))
     for index, (old, new) in enumerate(zip(before, after)):
-        for key in ("images", "fonts", "links"):
+        for key in ("images", "links"):
             checks.append((f"page {index + 1} {key}", old[key] == new[key], f"{old[key]} -> {new[key]}"))
         if index == 0:
+            checks.append(("page 1 keeps its fonts", not (Counter(old["fonts"]) - Counter(new["fonts"])), f"{old['fonts']} -> {new['fonts']}"))
             checks.append(("page 1 keeps its text", old["text"].strip() in new["text"] or new["words"] >= old["words"], f"{old['words']} -> {new['words']} words"))
         else:
+            checks.append((f"page {index + 1} fonts", old["fonts"] == new["fonts"], f"{old['fonts']} -> {new['fonts']}"))
             checks.append((f"page {index + 1} text", old["text"] == new["text"], f"{old['words']} -> {new['words']} words"))
-    page_one = saved[0]
-    drawn = inserted in page_one.get_text("text") or any(inserted.encode() in page_one.read_contents() for _ in [0])
-    checks.append(("inserted text on page 1", drawn, inserted))
+    drawn = after[0]["text"].count(inserted) > before[0]["text"].count(inserted)
+    checks.append(("inserted text within page 1", drawn, inserted))
     checks.append(("inserted text only on page 1", all(inserted not in page["text"] for page in after[1:]), inserted))
     checks.append(("title", saved.metadata.get("title") == title, saved.metadata.get("title")))
     checks.append(("outline", original.get_toc() == saved.get_toc(), f"{len(original.get_toc())} entries"))

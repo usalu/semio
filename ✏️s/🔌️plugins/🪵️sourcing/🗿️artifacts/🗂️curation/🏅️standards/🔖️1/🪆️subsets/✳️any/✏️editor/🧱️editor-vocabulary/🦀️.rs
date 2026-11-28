@@ -37,15 +37,20 @@ pub fn sourcing_curation_io() -> semio_plugin::AppIo {
 /// `SOURCING_DIALECT` + `AppRole` via `surface_app_id`, never hand-written).
 pub const SOURCING_CONTROLLER_ID: &str = "sourcing-curation";
 pub const SOURCING_DRAG_MIME: &str = "application/x-semio-sourcing-object";
-/// 🕹️ The framework interaction domain every sourcing table row and grid object is picked in.
-pub const SOURCING_ROWS_DOMAIN: &str = "rows";
-/// 🕹️ The granularity a stock kind is picked under in [`SOURCING_ROWS_DOMAIN`].
-pub const SOURCING_OBJECT_GRANULARITY: &str = "object";
+pub use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::schema::domain::{SOURCING_OBJECT_GRANULARITY, SOURCING_ROWS_DOMAIN};
 pub const DEMO_STOCK_EXAMPLE_ID: &str = crate::examples::demo::ID;
 /// 🖱️ The id of the Grid's selection utility: while it is active a plain drag on the canvas draws the selection rectangle instead of orbiting.
 pub const SOURCING_UTILITY_SELECT: &str = "select";
+/// 🪢️ The id of the Grid's lasso utility: while it is active a plain drag draws a free polygon and selects every kind enclosed by it (the framework lasso utility id).
+pub const SOURCING_UTILITY_SELECT_LASSO: &str = "selectLasso";
 /// 🫙️ The shell's "no example" selection.
 pub const EMPTY_EXAMPLE_ID: &str = "";
+
+/// 📝️ The English and German description of `stockFromCatalogue`, declared once: the manifest publishes it and the Restock button shows it as its tooltip and accessible description.
+pub const STOCK_FROM_CATALOGUE_DESCRIPTION: (&str, &str) = (
+    "Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts.",
+    "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten.",
+);
 
 /// 🎯️ An `ActionDescriptor` addressed at this app — the single factory every taxonomy node's chrome
 /// builds its `on_change`/drop actions with.

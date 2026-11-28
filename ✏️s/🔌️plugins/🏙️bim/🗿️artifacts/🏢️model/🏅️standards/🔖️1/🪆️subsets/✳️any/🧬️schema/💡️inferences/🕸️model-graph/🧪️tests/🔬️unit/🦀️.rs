@@ -74,6 +74,7 @@ use semio_framework_test_fixtures::fixture_text;
 
 static HOUSE: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🏠️house/📸️snapshot/🔣️.json"));
 static FULL: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏠️house/📸️snapshot/🔣️.json"));
+static ENERGY: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🔥️energy/📸️snapshot/🔣️.json"));
 static JOINS: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🧪️tests/🧫️fixtures/💡️inferences/🔗️wall-joins/📸️snapshot/🔣️.json"));
 
 fn decode(text: &str) -> ModelSnapshot {
@@ -82,6 +83,17 @@ fn decode(text: &str) -> ModelSnapshot {
 
 fn full() -> ModelSnapshot {
     decode((*FULL))
+}
+
+/// 🌐️ The energy house with a clash set, a rule and a wall standing on a slab, so that every kind of node has an instance.
+fn exhaustive() -> ModelSnapshot {
+    let mut value: serde_json::Value = serde_json::from_str((*ENERGY)).expect("the energy house is JSON");
+    value["clash_sets"] = serde_json::json!({ "cs-all": { "name": "Walls against slabs", "a": { "classes": ["Wall"], "storeys": [], "phases": [], "ids": [] }, "b": { "classes": ["Slab"], "storeys": [], "phases": [], "ids": [] }, "tolerance": 0.001, "clearance": 0.0 } });
+    value["rules"] = serde_json::json!({ "ru-stair": { "name": "Stair width", "kind": "MinStairWidth", "limit": 0.9, "severity": "Warning", "scope": { "storeys": [], "phases": [], "ids": [], "filter": "" } } });
+    value["walls"]["w-b-south"]["base_slab"] = serde_json::json!("sl-b");
+    value["curtain_wall_types"] = serde_json::json!({ "cwt": { "name": "Facade", "u_grid": { "Spacing": { "spacing": 1.5 } }, "v_grid": { "Spacing": { "spacing": 1.0 } }, "interior_mullion": { "Rectangle": { "width": 0.05, "depth": 0.1 } }, "border_mullion": { "Rectangle": { "width": 0.05, "depth": 0.1 } }, "panel": "Glass", "panel_material": "m-glass", "mullion_material": "m-glass" } });
+    value["curtain_walls"] = serde_json::json!({ "cw-1": { "storey": "st-ground", "curtain_wall_type": "cwt", "axis": { "Line": { "start": { "x": 0.0, "y": -4.0 }, "end": { "x": 6.0, "y": -4.0 } } }, "base_offset": 0.0, "top": { "StoreyTop": { "offset": 0.0 } }, "phase": "New", "name": "Curtain" } });
+    decode(&value.to_string())
 }
 
 fn house() -> ModelSnapshot {
@@ -139,7 +151,7 @@ fn the_plan_is_topological_for_every_selection_and_names_only_planned_parents() 
 
 #[test]
 fn a_selection_plans_only_its_kinds_and_their_ancestors() {
-    let snapshot = full();
+    let snapshot = exhaustive();
     let kinds_of = |wanted: u64| semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::plan::build(&snapshot, semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::kinds::closure(wanted)).iter().map(|step| step.key.kind()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(kinds_of(kinds::LEVELS), [NodeKind::Storey].into());
     assert_eq!(kinds_of(kinds::LAYOUTS), [NodeKind::Storey, NodeKind::Band, NodeKind::WallLayout].into());

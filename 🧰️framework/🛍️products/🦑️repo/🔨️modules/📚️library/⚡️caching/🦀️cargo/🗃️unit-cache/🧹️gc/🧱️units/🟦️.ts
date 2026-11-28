@@ -70,6 +70,12 @@ const isDirectory=(path:string):boolean=>{try{return lstatSync(path).isDirectory
 const modified=(path:string):number=>{try{return lstatSync(path).mtimeMs;}catch{return 0;}};
 const usedAtMs=(directory:string):number=>{let latest=modified(directory);try{for(const name of readdirSync(directory))latest=Math.max(latest,modified(join(directory,name)));}catch{}return latest;};
 
+/** 🕰️ The last time a build used the unit directory `path`: the newest change of the unit, its fingerprint files (Cargo touches them for every unit it plans, `-Z mtime-on-use`), its output directory or its compiler lock; never an access time, which measuring itself would renew. */
+export function unitUsedMsV1(path:string):number{return Math.floor(Math.max(modified(path),usedAtMs(join(path,policy.marker)),modified(join(path,policy.outputDirectory)),modified(join(path,policy.lockName))));}
+
+/** 🏷️ What kind of target a unit directory builds: the sorted names of the dependency files of its fingerprint (`dep-lib-serde`, `dep-test-lib-x`, `dep-run-build-script-build-script-build`), empty for a unit Cargo only prepared. Two hash directories of one crate with the same kind are variants of one unit. */
+export function unitKindV1(path:string):string{try{return readdirSync(join(path,policy.marker)).filter(name=>name.startsWith("dep-")).sort().join("|");}catch{return "";}}
+
 /** 🗺️ Every profile directory of the compiler image that holds a `build` directory, with the build directory its lease is named by: the declared bases, at most `maximumProfileDepth` levels of profile and target-triple directories below each. Bounded directory reads only. */
 export function unitProfilesV1(store:string):UnitProfileV1[]{
  const found=new Map<string,UnitProfileV1>();
@@ -84,7 +90,7 @@ export function unitProfilesV1(store:string):UnitProfileV1[]{
  return [...found.values()].sort((left,right)=>order(left.profileDirectory,right.profileDirectory));
 }
 
-/** 🫀️ Whether a profile's lane has a live holder: a build that entered the lane and may still read or report any unit below it, however long a unit has been idle. Probed anew at every use, never cached. */
+/** 🫀️ Whether a profile's lane has a live holder: a build that entered the lane, however long a unit has been idle: a running cargo creates the directories of every planned unit up front and writes into them when the unit's job starts, possibly hours later. Probed anew at every use, never cached. */
 export type ProfileLivePortV1=(profile:UnitProfileV1)=>boolean;
 
 /** 🫀️ The real port: the lane of a profile is the `u/l/<id>` directory above it; a profile outside a lane is never live. */
@@ -98,7 +104,7 @@ export function profileLivePortV1(store:string,nowMs:number=Date.now()):ProfileL
 }
 
 const turn=()=>new Promise<void>(done=>setImmediate(done));
-/** 🔭️ Measures every unit below the profiles: allocated bytes, the last time anything in it changed (never an access time, which measuring itself would renew) and whether it has a live holder (`buildHolderLiveV1`): a running compiler holds its lock, compilers hold the build lease of its profile or a live build holds its lane. Without a lock backend a unit counts as held until the held grace has passed. */
+/** 🔭️ Measures every unit below the profiles (every unit of a lane a build entered is held for as long as the build lives: cargo prepares the directories of all planned units when it starts and writes their fingerprints hours later, however idle they look; a profile whose build lease compilers hold keeps the units its builds use, `unitsCoveredV1`): allocated bytes, the last time anything in it changed (never an access time, which measuring itself would renew) and whether it has a live holder (`buildHolderLiveV1`): a running compiler holds its lock, compilers hold the build lease of its profile or a live build holds its lane. Without a lock backend a unit counts as held until the held grace has passed. */
 export async function measureUnitsV1(profiles:readonly UnitProfileV1[],options:CargoGcControlV1&Readonly<{nowMs:number;busy:(profile:UnitProfileV1)=>boolean;live?:ProfileLivePortV1;lock?:IncrementalLockPortV1}>):Promise<BuildUnitV1[]>{
  const lock=options.lock??tryLockSessionV1,rows:BuildUnitV1[]=[];let done=0;
  for(const [index,profile] of profiles.entries()){
@@ -108,7 +114,7 @@ export async function measureUnitsV1(profiles:readonly UnitProfileV1[],options:C
    const pending:Array<Omit<BuildUnitV1,"held">&Readonly<{lock:"held"|"free"|"missing"|"unsupported"}>>=[];
    for(const path of directoriesOf(crate)){
     if(!isDirectory(join(path,policy.marker)))continue;
-    const used=Math.floor(Math.max(modified(path),usedAtMs(join(path,policy.marker)),modified(join(path,policy.outputDirectory)),modified(join(path,policy.lockName)))),probe=lock(join(path,policy.lockName));
+    const used=unitUsedMsV1(path),probe=lock(join(path,policy.lockName));
     if(typeof probe==="object")probe.release();
     const bytes=await allocatedCargoBytesV1(path,policy.maximumEntriesPerUnit,options);
     pending.push({path,crate:basename(crate),profile:profile.profile,bytes,lastUsedMs:used,lock:typeof probe==="object"?"free":probe});

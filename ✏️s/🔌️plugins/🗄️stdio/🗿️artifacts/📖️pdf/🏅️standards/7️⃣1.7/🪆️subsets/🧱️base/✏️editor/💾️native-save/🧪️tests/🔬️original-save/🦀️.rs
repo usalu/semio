@@ -459,6 +459,57 @@ fn incremental_two_pages_title_and_text_append_to_the_original() {
     assert_objects_unchanged(&opened, &reopened, &[page, info]);
 }
 
+/// 🎓️ Saves a text edit on the nested thesis page tree with its original navigation intact.
+#[test]
+fn incremental_thesis_text_edit_retains_navigation_and_untouched_pages() {
+    use crate::standards::v1_7::subsets::base::{io::foreign_artifacts::NativePdfArtifactResources, modules::fonts::FontCodec};
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::{reference_navigation, reference_page_operator_names};
+    let input = include_bytes!("../../../../🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf");
+    let opened = decode_pdf(input).unwrap();
+    let mut snapshot = opened.clone();
+    snapshot.info.title = Some("Edited bachelor thesis".into());
+    let assets = NativePdfArtifactResources::from_objects(&opened.objects);
+    let text = "Hello";
+    let font = opened.fonts.iter().find(|font| FontCodec::new(font, &assets).is_ok_and(|codec| codec.shows_text(text))).unwrap();
+    let original = std::mem::take(&mut snapshot.pages[0].content);
+    snapshot.pages[0].content.push(PdfOp::Save);
+    snapshot.pages[0].content.extend(original.iter().cloned());
+    snapshot.pages[0].content.extend([
+        PdfOp::Restore,
+        PdfOp::Save,
+        PdfOp::BeginText,
+        PdfOp::SetFont { name: font.id.clone(), size: 12.0 },
+        PdfOp::SetFillRgb { r: 0.0, g: 0.0, b: 0.0 },
+        PdfOp::SetTextMatrix { matrix: [1.0, 0.0, 0.0, 1.0, 72.0, 700.0] },
+        PdfOp::ShowText { text: PdfTextString::text(text) },
+        PdfOp::EndText,
+        PdfOp::Restore,
+    ]);
+    let saved = drive_save(&snapshot, BROWSER_TURN, None, Some(base_of(input, &opened))).bytes;
+    assert!(saved.starts_with(input));
+    assert!((input.len() + 1..input.len() + 256 * 1024).contains(&saved.len()));
+    assert_eq!(reference_navigation(&saved).unwrap(), reference_navigation(input).unwrap());
+    let before = reference_page_operator_names(input).unwrap();
+    let after = reference_page_operator_names(&saved).unwrap();
+    assert_eq!(after.len(), 65);
+    let text_shows = |operators: &[String]| operators.iter().filter(|operator| operator.as_str() == "Tj").count();
+    assert_eq!(after[0].first().unwrap(), "q");
+    assert_eq!(&after[0][1..before[0].len() + 1], &before[0]);
+    assert_eq!(after[0][before[0].len() + 1], "Q");
+    assert_eq!(text_shows(&after[0]), text_shows(&before[0]) + 1);
+    assert_eq!(after[1..], before[1..]);
+    let reopened = decode_pdf(&saved).unwrap();
+    let cover_contents = |document: &PdfSnapshot| {
+        document.objects.iter().find(|row| row.id.num == 146).unwrap().value.dict_get("Contents").unwrap().clone()
+    };
+    let contents = cover_contents(&reopened);
+    let streams = contents.as_array().unwrap();
+    assert_eq!(streams.len(), 3);
+    assert_eq!(streams[1], cover_contents(&opened));
+    assert_eq!(reopened.info.title, snapshot.info.title);
+    dump("incremental-thesis-positioned.pdf", &saved);
+}
+
 /// 🔄️ A rotation is a geometry edit of one page and appends too.
 #[test]
 fn incremental_rotation_appends_one_page_row() {
@@ -568,4 +619,125 @@ fn a_second_incremental_save_stacks_on_the_first() {
     assert_eq!(last.info.title.as_deref(), Some("Second"));
     assert_eq!(last.pages[0].content, first.pages[0].content);
     assert_eq!(last.pages[1].content, second.pages[1].content);
+}
+
+/// 🔐️ A two-page document with typed text on page one and the standard security handler under `algorithm`, user password `u`, owner password `o`.
+fn sealed_snapshot(algorithm: crate::standards::v1_7::subsets::base::schema::snapshot::PdfEncryptionAlgorithm) -> PdfSnapshot {
+    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfEncryption;
+    let mut snapshot = decode_pdf(TWO_PAGES).unwrap();
+    typed_hello(&mut snapshot, 0);
+    snapshot.encryption = Some(PdfEncryption { algorithm, permissions: -3904, user_password: "u".into(), owner_password: Some("o".into()), encrypt_metadata: true });
+    snapshot
+}
+
+const SEALED_ALGORITHMS: [crate::standards::v1_7::subsets::base::schema::snapshot::PdfEncryptionAlgorithm; 4] = {
+    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfEncryptionAlgorithm::*;
+    [Rc4_40, Rc4_128, Aes128, Aes256]
+};
+
+fn dump_sealed(name: &str, bytes: &[u8]) {
+    if let Some(dir) = std::env::var_os("SEMIO_PDF_ENCRYPTED_SAVE_DIR") { std::fs::write(std::path::Path::new(&dir).join(name), bytes).unwrap(); }
+}
+
+/// 🔐️ The registered Save writes an encrypted document every algorithm reads back: our own opener and the independent reader both decrypt it with the user password, neither with a wrong one.
+#[test]
+fn an_encrypted_document_saves_and_both_readers_decrypt_it() {
+    use crate::standards::v1_7::subsets::base::{io::{error::PdfEngineError, import::{decode_pdf_with_password, page_text}}};
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
+    for algorithm in SEALED_ALGORITHMS {
+        let snapshot = sealed_snapshot(algorithm);
+        let run = drive_save(&snapshot, BROWSER_TURN, None, None);
+        assert!(run.done, "{algorithm:?} Save finishes");
+        let bytes = run.bytes;
+        dump_sealed(&format!("{algorithm:?}.pdf"), &bytes);
+        assert!(bytes.windows(8).any(|window| window == b"/Encrypt") && bytes.windows(3).any(|window| window == b"/ID"));
+        assert!(!bytes.windows(5).any(|window| window == b"Hello"), "{algorithm:?}: the page content is sealed");
+        assert!(matches!(decode_pdf(&bytes), Err(PdfEngineError::Unsupported(_))), "{algorithm:?}: a password is required");
+        assert!(decode_pdf_with_password(&bytes, "wrong").is_err());
+        for password in ["u", "o"] {
+            let opened = decode_pdf_with_password(&bytes, password).unwrap_or_else(|error| panic!("{algorithm:?} opens with {password}: {error}"));
+            assert_eq!(opened.pages.len(), 2);
+            assert_eq!(opened.encryption.as_ref().map(|encryption| encryption.algorithm), Some(algorithm));
+            assert!(page_text(&opened, 0).unwrap().contains("Hello"), "{algorithm:?}: the typed text survives");
+            assert_eq!(opened.pages[1], snapshot.pages[1]);
+        }
+        let pages = oracle::reference_encrypted_page_text(&bytes, "u").unwrap_or_else(|error| panic!("{algorithm:?} independent reader: {error}"));
+        assert_eq!(pages.len(), 2);
+        assert!(pages[0].contains("Hello"), "{algorithm:?}: the independent reader decrypts the text: {pages:?}");
+        assert!(oracle::reference_encrypted_page_text(&bytes, "wrong").is_err(), "{algorithm:?}: a wrong password never authenticates");
+    }
+}
+
+/// 🔐️ Every grant size preserves the same document with fresh ciphertext. Cancellation leaves no closing trailer.
+#[test]
+fn an_encrypted_save_is_turn_size_independent_and_cancellable() {
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_encrypted_page_text;
+    let snapshot = sealed_snapshot(crate::standards::v1_7::subsets::base::schema::snapshot::PdfEncryptionAlgorithm::Aes128);
+    let large = native_save_with(&snapshot, false, None);
+    let browser = drive_save(&snapshot, BROWSER_TURN, None, None);
+    assert!(large.done && browser.done);
+    assert_ne!(large.bytes, browser.bytes);
+    let expected = reference_encrypted_page_text(&large.bytes, "u").unwrap();
+    assert_eq!(expected.len(), snapshot.pages.len());
+    assert!(expected[0].contains("Hello"));
+    assert_eq!(reference_encrypted_page_text(&browser.bytes, "u").unwrap(), expected);
+    let cancelled = drive_save(&snapshot, BROWSER_TURN, Some(browser.turns - 4), None);
+    assert!(!cancelled.done);
+    assert!(!cancelled.bytes.windows(5).any(|window| window == b"%%EOF"));
+}
+
+/// 🔓️ An encrypted file opened with its password re-saves under the same handler, and clearing the encryption saves a plain file.
+#[test]
+fn an_opened_encrypted_file_resaves_encrypted_and_plain_after_removal() {
+    use crate::standards::v1_7::subsets::base::io::{error::PdfEngineError, import::{decode_pdf_with_password, page_text}};
+    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfEncryptionAlgorithm;
+    let first = drive_save(&sealed_snapshot(PdfEncryptionAlgorithm::Aes256), BROWSER_TURN, None, None).bytes;
+    let mut opened = decode_pdf_with_password(&first, "u").unwrap();
+    opened.info.title = Some("Second".into());
+    let second = drive_save(&opened, BROWSER_TURN, None, Some(base_of(&first, &opened))).bytes;
+    let reopened = decode_pdf_with_password(&second, "u").unwrap();
+    assert_eq!(reopened.info.title.as_deref(), Some("Second"));
+    assert!(page_text(&reopened, 0).unwrap().contains("Hello"));
+    assert!(matches!(decode_pdf(&second), Err(PdfEngineError::Unsupported(_))));
+    let mut plain = opened.clone();
+    plain.encryption = None;
+    let third = drive_save(&plain, BROWSER_TURN, None, Some(base_of(&first, &opened))).bytes;
+    dump_sealed("removed.pdf", &third);
+    assert!(!third.windows(8).any(|window| window == b"/Encrypt"));
+    let clear = decode_pdf(&third).unwrap();
+    assert!(clear.encryption.is_none() && page_text(&clear, 0).unwrap().contains("Hello"));
+}
+
+/// 🧠️ An encrypted document whose largest object exceeds the per-turn copy grant declines with the memory cause instead of stalling.
+#[test]
+fn an_encrypted_save_over_the_copy_grant_declines_instead_of_stalling() {
+    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfEncryptionAlgorithm, PdfObject, stream_bytes};
+    let mut snapshot = sealed_snapshot(PdfEncryptionAlgorithm::Aes128);
+    let number = snapshot.objects.iter().map(|object| object.id.num).max().unwrap() + 1;
+    snapshot.objects.push(crate::standards::v1_7::subsets::base::schema::snapshot::PdfIndirectObject {
+        id: crate::standards::v1_7::subsets::base::schema::snapshot::ObjRef { num: number, gen: 0 },
+        value: PdfObject::Stream { dict: Vec::new(), data: stream_bytes(&vec![7u8; 2 * BROWSER_TURN.maximum_copy_bytes]), filters: Vec::new() },
+    });
+    let revision = [42; 32];
+    let mut source = caller();
+    let mut decoder = source.admitted_decoder();
+    source.retain_dispatch().unwrap();
+    let mut candidate = None;
+    let mut birth = MediaConstruction::default();
+    assert!((0..64).any(|_| source.turn_with_decoder(BROWSER_TURN, &mut decoder, |cx| admit_retained_candidate(&snapshot, revision, &mut candidate, &mut birth, cx)).unwrap()));
+    let mut program = ClassicPdfSaveProgram::new(candidate.unwrap(), ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES);
+    let refused = (0..TURN_LIMIT).find_map(|_| match source.turn_with_decoder(BROWSER_TURN, &mut decoder, |cx| program.prepare_original(&snapshot, revision, cx)) {
+        Ok(PlanDecision::ReferenceRequired(cause)) => Some(cause),
+        Ok(PlanDecision::Ready) => panic!("an oversized sealed object must not be admitted"),
+        _ => None,
+    });
+    assert_eq!(refused, Some(crate::producer::SaveCause::Memory));
+    let mut close = ProgramClose::new(program.retire());
+    for _ in 0..TURN_LIMIT {
+        source.turn_with_decoder(TURN, &mut decoder, |cx| cx.with_original_retirement(|cx| close.close_step(cx))).unwrap();
+        if close.terminal_is_empty() { break; }
+    }
+    assert!(close.terminal_is_empty());
+    close_construction(&mut source, &mut decoder, &mut birth);
+    finish(source, &mut decoder);
 }

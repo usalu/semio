@@ -1,0 +1,200 @@
+{
+ "requests": [
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "--lib"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "--lib",
+   "law_x"
+  ],
+  [
+   "test",
+   "--lib",
+   "-p",
+   "semio-a",
+   "--",
+   "law_x",
+   "--exact"
+  ],
+  [
+   "test",
+   "--lib",
+   "--package=semio-a",
+   "--no-run"
+  ],
+  [
+   "test",
+   "-psemio-a",
+   "--lib",
+   "--color",
+   "always"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "-p",
+   "semio-b",
+   "--lib"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-b",
+   "-p",
+   "semio-a",
+   "--lib"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "--lib",
+   "--release"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "--lib",
+   "--features",
+   "x,y"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "--lib",
+   "-F",
+   "y x"
+  ],
+  [
+   "check",
+   "-p",
+   "semio-a",
+   "--lib"
+  ],
+  [
+   "check",
+   "-p",
+   "semio-a",
+   "--lib",
+   "--message-format",
+   "json"
+  ],
+  [
+   "build",
+   "-p",
+   "semio-a",
+   "--lib",
+   "--target",
+   "wasm32-wasip2"
+  ],
+  [
+   "build",
+   "-p",
+   "semio-a",
+   "--lib"
+  ],
+  [
+   "test",
+   "-p",
+   "semio-a",
+   "--lib",
+   "--future-flag"
+  ]
+ ],
+ "relations": [
+  {
+   "a": 0,
+   "b": 1,
+   "relation": "same-build"
+  },
+  {
+   "a": 0,
+   "b": 2,
+   "relation": "same-build"
+  },
+  {
+   "a": 0,
+   "b": 3,
+   "relation": "same-build"
+  },
+  {
+   "a": 0,
+   "b": 4,
+   "relation": "same-build"
+  },
+  {
+   "a": 1,
+   "b": 2,
+   "relation": "same-build"
+  },
+  {
+   "a": 5,
+   "b": 6,
+   "relation": "same-request"
+  },
+  {
+   "a": 0,
+   "b": 5,
+   "relation": "different-build"
+  },
+  {
+   "a": 0,
+   "b": 7,
+   "relation": "different-build"
+  },
+  {
+   "a": 0,
+   "b": 8,
+   "relation": "different-build"
+  },
+  {
+   "a": 8,
+   "b": 9,
+   "relation": "same-request"
+  },
+  {
+   "a": 0,
+   "b": 10,
+   "relation": "different-build"
+  },
+  {
+   "a": 10,
+   "b": 11,
+   "relation": "same-build"
+  },
+  {
+   "a": 12,
+   "b": 13,
+   "relation": "different-build"
+  },
+  {
+   "a": 0,
+   "b": 14,
+   "relation": "different-build"
+  },
+  {
+   "a": 0,
+   "b": 0,
+   "relation": "same-request"
+  },
+  {
+   "a": 0,
+   "b": 1,
+   "relation": "different-request"
+  },
+  {
+   "a": 10,
+   "b": 11,
+   "relation": "different-request"
+  }
+ ]
+}

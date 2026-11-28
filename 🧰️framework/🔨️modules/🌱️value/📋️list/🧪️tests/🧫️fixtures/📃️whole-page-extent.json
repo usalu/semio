@@ -1,0 +1,14 @@
+{
+  "pageItems": 4,
+  "maximum": 64,
+  "extents": [
+    { "extent": 0, "expected": 0 },
+    { "extent": 1, "expected": 4 },
+    { "extent": 2, "expected": 4 },
+    { "extent": 4, "expected": 4 },
+    { "extent": 5, "expected": 8 },
+    { "extent": 63, "expected": 64 },
+    { "extent": 100, "expected": 64 }
+  ],
+  "streamedPushes": 2
+}

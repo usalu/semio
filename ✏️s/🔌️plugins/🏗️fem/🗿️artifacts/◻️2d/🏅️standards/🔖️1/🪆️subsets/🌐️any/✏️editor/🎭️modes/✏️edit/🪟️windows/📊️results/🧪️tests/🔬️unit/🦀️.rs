@@ -407,3 +407,14 @@ fn a_stale_generation_is_captioned_as_updating_in_both_languages() {
     assert_eq!(de, "Ergebnisse werden aktualisiert… · Konvergiert");
     assert_eq!(stale_caption("Converged", false, &Fem2dLabels::NATIVE_EN), "Converged");
 }
+
+/// 🌐️ LAW: the superseded status is spelled in both locales, differs between them and is never the failure noun.
+#[test]
+fn the_superseded_status_is_localized_and_is_not_the_failure_noun() {
+    use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels;
+    assert_ne!(Fem2dLabels::NATIVE_EN.superseded.as_str(), Fem2dLabels::NATIVE_DE.superseded.as_str());
+    for labels in [&Fem2dLabels::NATIVE_EN, &Fem2dLabels::NATIVE_DE] {
+        assert!(!labels.superseded.as_str().is_empty());
+        assert_ne!(labels.superseded.as_str(), labels.failed.as_str());
+    }
+}

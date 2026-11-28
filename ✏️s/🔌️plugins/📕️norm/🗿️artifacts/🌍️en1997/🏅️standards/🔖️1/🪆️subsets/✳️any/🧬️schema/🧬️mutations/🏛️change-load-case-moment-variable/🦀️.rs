@@ -33,7 +33,10 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangeLoadCaseMoment
         crate::change_load_case_moment_variable::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_load_case_moment_variable::inverse::inverse(self, base)
+        Ok(match crate::change_load_case_moment_variable::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
     }
 }
 

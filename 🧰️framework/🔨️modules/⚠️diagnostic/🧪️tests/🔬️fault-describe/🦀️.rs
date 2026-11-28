@@ -22,7 +22,7 @@ fn describe_survives_a_wire_round_trip() {
 
 #[test]
 fn bounded_fault_wire_preserves_source_span_and_named_path() {
-    let mut fault = Fault::new(FaultOrigin::App, "snapshot-edit.invalid-source", "unexpected token".repeat(256)).with_param("path", "/rows/2/name");
+    let mut fault = Fault::new(FaultOrigin::App, "stdio.snapshot-edit.invalid-source", "unexpected token".repeat(256)).with_param("path", "/rows/2/name");
     fault.span = Some(TextSpan::with_length(4, 9, 1));
     let encoded = encode_fault_bytes_bounded(&fault, 480).expect("the bounded canonical carrier admits a narrowed source diagnostic");
     assert!(encoded.len() <= 480);
@@ -30,7 +30,7 @@ fn bounded_fault_wire_preserves_source_span_and_named_path() {
     assert_eq!(oracle["span"], serde_json::json!({ "line": 4, "column": 9, "length": 1 }));
     assert_eq!(oracle["params"]["path"], "/rows/2/name");
     let decoded = try_decode_fault_bytes(&encoded).expect("the bounded Fault wire decodes");
-    assert_eq!(decoded.code.0, "snapshot-edit.invalid-source");
+    assert_eq!(decoded.code.0, "stdio.snapshot-edit.invalid-source");
     assert_eq!(decoded.span, fault.span);
     assert_eq!(decoded.param("path"), Some("/rows/2/name"));
 }

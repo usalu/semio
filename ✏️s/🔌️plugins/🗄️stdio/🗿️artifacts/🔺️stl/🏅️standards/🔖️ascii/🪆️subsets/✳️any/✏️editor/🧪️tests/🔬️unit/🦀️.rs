@@ -41,7 +41,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_field() {
     let whole = emit(editing::SnapshotEditEvent::SetValue { path: "/triangles/0".into(), value: semio_framework_value::ToValue::to_value(&StlTriangle { normal: [0.0, 0.0, 1.0], vertices: [[1.0, 0.0, 0.0]; 3] }) }).expect("a whole-triangle set resolves");
     assert!(matches!(whole.artifact_mutations.as_slice(), [StlMutation::SetTriangleNormal(_), StlMutation::SetTriangleVertices(_)]));
     let unnamed = emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("the schema stamp has no kind");
-    assert_eq!(unnamed.code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(unnamed.code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[semio_framework_async_macros::async_test]

@@ -19,8 +19,13 @@ const fixture = JSON.parse(readFileSync(join(engineRoot, "🧪️tests/🧫️fi
 
 describe("focused control keyboard ownership", () => {
   test.each(controlCases)("$id", (row) => {
-    const target = document.createElement(row.tag);
-    for (const [key, value] of Object.entries(row.attributes ?? {})) target.setAttribute(key, value);
+    const make = (spec: { tag: string; attributes?: Record<string, string> }) => {
+      const element = document.createElement(spec.tag);
+      for (const [key, value] of Object.entries(spec.attributes ?? {})) element.setAttribute(key, value);
+      return element;
+    };
+    const target = make(row);
+    (row.within ?? []).reduceRight<Element>((child, spec) => { const parent = make(spec); parent.append(child); return parent; }, target);
     const event = new KeyboardEvent("keydown", {...row, bubbles:true});
     let owned: boolean | undefined;
     target.addEventListener("keydown", (event) => owned = controlOwnsKeyboardEvent(event));

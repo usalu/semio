@@ -32,8 +32,9 @@ const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const checkout=(endpoint?:string):string=>{
  const root=mkdtempSync(join(tmpdir(),"rexec-bazel-"));scratch.push(root);mkdirSync(join(root,".cache","f"),{recursive:true});
- const facts={version:1,group:"g1",generation:3,publishedAtMs:1,publisher:{directory:"/var/lib/semio-remote-cache",port:6090,host:"h1"},cache:{endpoints:["http://10.0.0.5:6090"],instance:"semio",access:"read-write",protocols:["bazel-http","nx-self-hosted"],protocolVersion:1},auth:{scheme:"semio-fleet-v1",roles:["cache-read","cache-write","submit","worker","admin"]},...endpoint===undefined?{}:{execution:{endpoint,protocolVersion:1}}};
- writeFileSync(fleetCacheLocalPathV1(root),JSON.stringify({version:1,fetchedAtMs:Date.now(),checkedAtMs:Date.now(),selectedEndpoint:null,facts}));
+ const url=endpoint===undefined?undefined:new URL(endpoint),execution=url===undefined?{}:{execution:{origin:"sched",port:Number(url.port),protocolVersion:1}};
+ const facts={version:1,group:"g1",generation:3,publishedAtMs:1,publisher:{origin:"h1",directory:"/var/lib/semio-remote-cache",port:6090},cache:{instance:"semio",access:"read-write",protocols:["bazel-http","nx-self-hosted"],protocolVersion:1},auth:{scheme:"semio-fleet-v1",roles:["cache-read","cache-write","submit","worker","admin"]},...execution};
+ writeFileSync(fleetCacheLocalPathV1(root),JSON.stringify({version:1,fetchedAtMs:Date.now(),checkedAtMs:Date.now(),selectedEndpoint:null,candidates:[],selectedExecution:endpoint??null,facts}));
  return root;
 };
 const hostOf=execution.bazelExecutionPlatformV1(host.platform,host.arch);

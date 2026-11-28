@@ -195,6 +195,15 @@ impl PublicationPace {
 /// 🪜️ Iterations a subspace job runs before its first checkpoint or preview.
 pub(super) const SUBSPACE_PUBLICATION_MINIMUM_ITERATIONS: usize = 8;
 
+/// 🌡️ Power steps that estimate the spectral radius of `K⁻¹B` for the shift; each costs one solve, where the former rigorous bound cost one solve per equation.
+pub(super) const SUBSPACE_SHIFT_POWER_STEPS: usize = 24;
+
+/// 🌡️ Safety factor on the estimated spectral radius. Any shift of at least half the radius already keeps the dominant eigenspace positive; the margin covers the estimate's slow approach from below.
+pub(super) const SUBSPACE_SHIFT_MARGIN: f64 = 1.25;
+
+/// 🪜️ Most subspace columns an interactive job grows to when it does not converge; larger orders fail with an unconverged witness instead of escalating to a dense solve.
+pub(super) fn subspace_column_ceiling(n: usize, p: usize) -> usize { n.min(64.max(p.saturating_add(8).saturating_mul(4))) }
+
 #[derive(Clone, PartialEq)]
 pub(super) struct SubspaceWork {
     pub(super) stage: SubspaceStage,
@@ -404,24 +413,78 @@ impl SubspaceCheckpoint {
         self.work.scalar = 0.0;
     }
 
-    pub(super) fn advance_inverse_norm_initialize(&mut self){
+    /// 🌡️ Power step of the shift estimate: forms `rhs = B·x₀` row by row from the probe vector `x₀` and accumulates `‖x₀‖²` in `coefficient`.
+    pub(super) fn advance_inverse_norm_initialize(&mut self)->Result<(),()>{
         let work=&mut self.work;
-        if work.first<self.n{work.rhs.set(work.first,0,u8::from(work.first==work.reserve)as f64);if work.reserve==0{work.candidate_x.set(work.first,0,0.0);}work.first+=1;}else{self.reset_cursor(SubspaceStage::FactorForwardEntry);}
+        if work.first==self.n{self.reset_cursor(SubspaceStage::FactorForwardEntry);return Ok(())}
+        let start=self.b.indptr(work.first).ok_or(())?as usize;
+        let end=self.b.indptr(work.first+1).ok_or(())?as usize;
+        if start+work.third<end{
+            let index=start+work.third;
+            let row=self.b.index(index).ok_or(())?as usize;
+            let value=self.b.value(index).ok_or(())?;
+            if row>=self.n||!value.is_finite(){return Err(())}
+            work.scalar+=value*self.x.get(row,0);
+            work.third+=1;
+            return Ok(())
+        }
+        let probe=self.x.get(work.first,0);
+        work.rhs.set(work.first,0,work.scalar);
+        work.coefficient+=probe*probe;
+        work.scalar=0.0;
+        work.third=0;
+        work.first+=1;
+        Ok(())
     }
 
-    pub(super) fn advance_inverse_norm_accumulate(&mut self){
+    /// 🌡️ Closes a power step: the growth `‖K⁻¹B x₀‖/‖x₀‖` is the running spectral radius estimate of `K⁻¹B`, `x₀` becomes the normalised image, and after the last step the estimate is the shift `σ`, which keeps every negative eigenvalue of `K⁻¹B + σ` below the positive ones.
+    pub(super) fn advance_inverse_norm_accumulate(&mut self)->Result<(),()>{
+        let n=self.n;
         let work=&mut self.work;
-        if work.phase==0{
-            if work.first<self.n{work.candidate_x.add_at(work.first,0,work.solved.get(work.first,0).abs());work.first+=1;}
-            else if work.reserve+1<self.n{work.reserve+=1;self.reset_cursor(SubspaceStage::NormInverseInitialize);}
-            else{work.first=0;work.coefficient=0.0;work.phase=1;}
-        }else if work.first<self.n{work.coefficient=work.coefficient.max(work.candidate_x.get(work.first,0));work.first+=1;}else{self.shift=Some(work.coefficient);self.reset_cursor(SubspaceStage::NormRightRows);self.work.coefficient=0.0;}
+        match work.phase{
+            0=>{
+                if work.first<n{let value=work.solved.get(work.first,0);work.scalar+=value*value;work.first+=1;}
+                else{
+                    let growth=work.scalar.sqrt();
+                    let ratio=growth/work.coefficient.sqrt();
+                    if !ratio.is_finite(){return Err(())}
+                    work.cosine=ratio;
+                    work.sine=growth;
+                    work.second=0;
+                    work.phase=1;
+                }
+            }
+            _=>{
+                if work.sine>0.0&&work.second<n{
+                    let value=work.solved.get(work.second,0)/work.sine;
+                    self.x.set(work.second,0,value);
+                    work.second+=1;
+                    return Ok(())
+                }
+                let ratio=work.cosine;
+                let done=work.sine==0.0||work.reserve+1>=SUBSPACE_SHIFT_POWER_STEPS;
+                let step=work.reserve+1;
+                if done{
+                    self.shift=Some(ratio*SUBSPACE_SHIFT_MARGIN);
+                    self.reset_cursor(SubspaceStage::NormRightRows);
+                    self.work.coefficient=0.0;
+                    self.work.cosine=0.0;
+                    self.work.sine=0.0;
+                    self.work.reserve=0;
+                }else{
+                    self.reset_cursor(SubspaceStage::NormInverseInitialize);
+                    self.work.coefficient=0.0;
+                    self.work.reserve=step;
+                }
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn advance_right_norm(&mut self)->Result<(),()>{
         let work=&mut self.work;
         if work.first==self.n{
-            let shift=self.shift.ok_or(())?*work.coefficient*(1.0+64.0*f64::EPSILON);
+            let shift=self.shift.ok_or(())?*(1.0+64.0*f64::EPSILON);
             if !shift.is_finite(){return Err(())}
             self.shift=Some(shift);
             self.reset_cursor(if self.m==self.n{SubspaceStage::ShiftOperatorColumnRow}else{SubspaceStage::ApplyOperatorColumnRow});

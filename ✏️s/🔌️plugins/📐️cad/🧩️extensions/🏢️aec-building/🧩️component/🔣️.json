@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "cad-extension-aec-building",
-    "label": "CAD AEC Building",
+    "label": {
+      "native": {
+        "en": "CAD AEC Building",
+        "de": "CAD AEC Gebäude"
+      },
+      "reuse": {
+        "en": "CAD AEC Building",
+        "de": "CAD AEC Gebäude"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],
@@ -55,7 +64,18 @@
             "inferenceSchemaVersion": 1,
             "algorithmVersion": 1,
             "policyVersion": 1,
-            "contributor": "cad-extension-aec-building"
+            "contributor": "cad-extension-aec-building",
+            "payload": {
+              "payloadSchemaId": "s.cad-extension-aec-building.structure-summary.payload.v1",
+              "inputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"PackBoundInferenceRequest\",\n  \"description\": \"No caller payload: the gateway binds the artifact named by `artifactId` as the whole request body (its canonical pack bytes). Send `payload` omitted or `{}`.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"maxProperties\": 0\n}\n",
+              "outputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"BuildingStructureSummary\",\n  \"description\": \"Building-domain summary of a cad document: whether a building model is attached and how many `building-storey` nodes it holds.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"buildingModelPresent\", \"storeyCount\"],\n  \"properties\": {\n    \"buildingModelPresent\": { \"type\": \"boolean\" },\n    \"storeyCount\": { \"type\": \"integer\", \"minimum\": 0 }\n  }\n}\n",
+              "progressUnit": "document",
+              "artifactBinding": {
+                "field": "",
+                "encoding": "artifact-pack-bytes",
+                "required": true
+              }
+            }
           }
         ]
       }
@@ -105,7 +125,18 @@
             "inferenceSchemaVersion": 1,
             "algorithmVersion": 1,
             "policyVersion": 1,
-            "contributor": "cad-extension-aec-building"
+            "contributor": "cad-extension-aec-building",
+            "payload": {
+              "payloadSchemaId": "s.cad-extension-aec-building.structure-summary.payload.v1",
+              "inputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"PackBoundInferenceRequest\",\n  \"description\": \"No caller payload: the gateway binds the artifact named by `artifactId` as the whole request body (its canonical pack bytes). Send `payload` omitted or `{}`.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"maxProperties\": 0\n}\n",
+              "outputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"BuildingStructureSummary\",\n  \"description\": \"Building-domain summary of a cad document: whether a building model is attached and how many `building-storey` nodes it holds.\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"buildingModelPresent\", \"storeyCount\"],\n  \"properties\": {\n    \"buildingModelPresent\": { \"type\": \"boolean\" },\n    \"storeyCount\": { \"type\": \"integer\", \"minimum\": 0 }\n  }\n}\n",
+              "progressUnit": "document",
+              "artifactBinding": {
+                "field": "",
+                "encoding": "artifact-pack-bytes",
+                "required": true
+              }
+            }
           }
         ]
       }

@@ -46,7 +46,13 @@ export class ShardRequestTransport {
     if (message.kind === "result" && message.beat && typeof message.beat.turnSeq === "number") this.hub.watchdog.recordHeartbeat(slot, message.beat.turnSeq, this.state.now(), message.beat.phase ?? null);
     if (message.kind === "worker-fault") {
       const detail = formatShardWorkerFault(slot.index, message);
-      this.state.onActorTrap?.(message.actorId ?? "*", detail);
+      this.state.onActorTrap?.(message.actorId ?? "*", detail, message.fault);
+      return;
+    }
+    if (message.kind === "guest-trace") {
+      const traces = ((globalThis as { __semioGuestTraces?: Record<string, unknown[]> }).__semioGuestTraces ??= {});
+      (traces[message.actorId] ??= []).push(message.trace);
+      console.info(`[semio-guest-trace] actor ${message.actorId} generation ${message.activationGeneration}: globalThis.__semioGuestTraces[${JSON.stringify(message.actorId)}]`);
       return;
     }
     if (message.kind === "trap") {

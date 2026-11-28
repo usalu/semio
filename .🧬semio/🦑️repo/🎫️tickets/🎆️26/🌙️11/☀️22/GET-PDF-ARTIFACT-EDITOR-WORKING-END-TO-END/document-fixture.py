@@ -38,6 +38,7 @@ def build(folder: pathlib.Path):
         locked = pymupdf.open(str(folder / "plain.pdf"))
         locked.save(str(folder / f"{name}.pdf"), encryption=method, user_pw="user", owner_pw="owner", deflate=False)
     garbage = folder / "garbage.pdf"
+    (folder / "corrupt.pdf").write_bytes(b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 17 0 R >>\nendobj\nstartxref\n99999999\n%%EOF\n")
     garbage.write_bytes(b"this is not a pdf at all\n" * 40)
     check = pymupdf.open(str(folder / "doc.pdf"))
     print("ok", check.page_count, check.get_toc(), check.embfile_names())

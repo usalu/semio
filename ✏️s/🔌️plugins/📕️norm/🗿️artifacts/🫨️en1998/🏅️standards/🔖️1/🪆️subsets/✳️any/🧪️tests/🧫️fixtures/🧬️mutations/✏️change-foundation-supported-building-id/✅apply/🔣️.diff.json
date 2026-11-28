@@ -39,7 +39,7 @@
       {
         "id": "fd-1",
         "patch": {
-          "supportedBuildingId": "bldg-office2",
+          "supportedBuildingId": "bldg-office-2",
           "areaM2": null,
           "pRdPa": null,
           "passiveResistanceN": null,

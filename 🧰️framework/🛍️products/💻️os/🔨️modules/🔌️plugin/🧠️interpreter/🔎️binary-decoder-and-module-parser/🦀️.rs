@@ -269,7 +269,7 @@ impl ModuleParser {
             if type_index as usize >= self.types.len() {
                 return Err(CoreError::Validation(format!("function type index {type_index} is out of bounds")));
             }
-            functions.push(FunctionDecl::Defined { type_index, locals, body: body.into(), controls: Arc::new(controls) });
+            functions.push(FunctionDecl::Defined { type_index, locals, body: body.into(), controls: Arc::new(controls.into()) });
         }
         for export in self.exports.values() {
             match *export {

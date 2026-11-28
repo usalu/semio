@@ -2,7 +2,8 @@
 use semio_framework_actor::{OriginalGuestExecutionBudget,RetainedTurnInput};
 use semio_framework_job::{Generation,OperationId,OriginalJobFixtureCaller,default_now_us};
 use semio_framework_value::RetainedCloneGrant;
-use semio_plugin_interpreter::{CoreInstanceOpening,CoreModule,ExportKind,OwnedSemioExport,Value};
+use semio_plugin_interpreter::{CoreModule,ExportKind,OwnedSemioExport,Value};
+use semio_plugin_interpreter_instance::{CoreInstanceOpening};
 use semio_plugin_interpreter_imports::{OriginalHostState,advance};
 use std::{sync::Arc,time::Duration};
 

@@ -109,7 +109,7 @@ fn drawing_original_lookup_preserves_both_sources_and_refuses_every_zero_axis() 
     let target = FixtureSource::from_owner(PagedUtf8::<{usize::MAX}>::try_from_str(&long).unwrap());
     let mut lookup = DrawingOriginalLookup::default();
     let refusal = (0..1000).find_map(|_| turn(GRANT, |effect| lookup.advance(overflow.borrow(), target.borrow(), BODY, effect)).err()).unwrap();
-    assert_eq!(refusal.primary().unwrap().kind, ValueRefusalKind::DepthLimit);
+    assert_eq!(refusal.kind, ValueRefusalKind::DepthLimit);
     lookup.begin_close();
     for _ in 0..1000 {
         if lookup.terminal_is_empty() { break; }

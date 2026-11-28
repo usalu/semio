@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "flow-extension-draw",
-    "label": "Draw",
+    "label": {
+      "native": {
+        "en": "Draw",
+        "de": "Zeichnen"
+      },
+      "reuse": {
+        "en": "Draw",
+        "de": "Zeichnen"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

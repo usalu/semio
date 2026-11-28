@@ -40,3 +40,14 @@ semio-s-artifact-draw-drawing-mutations = { workspace = true, features = ["testk
 semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
+semio-s-artifact-draw-drawing = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-s-artifact-draw-drawing-scene-mounted = { workspace = true }
+base64_codec = { workspace = true }
+png = { workspace = true }
+semio-ui-locale = { workspace = true }
+semio-s-artifact-draw-drawing-examples = { workspace = true }
+semio-s-artifact-draw-drawing-host-arena = { workspace = true }
+semio-s-artifact-draw-drawing-metadata = { workspace = true, features = ["testkit"] }
+semio-s-artifact-draw-drawing-scene-paint = { workspace = true, features = ["testkit"] }
+semio-s-artifact-stdio-pdf = { workspace = true }
+semio-framework-pack = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }

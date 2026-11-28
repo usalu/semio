@@ -6,7 +6,7 @@ use crate::editor::puzzle5d::precompute::fill::tests::tool_run_action;
 use crate::editor::puzzle5d::precompute::fill::tests::FILL_RUN_TURNS;
 use crate::editor::puzzle5d::precompute::PUZZLE5D_PLANNER_TRACE_TWIN_BIT;
 use crate::editor::puzzle5d::entities::puzzle5d_grip_full_id;
-use crate::editor::puzzle5d::testkit::{app_with_registry, close_app, dispatch, dispatch_armed, projection_of, window_view, Puzzle5dTestApp};
+use crate::editor::puzzle5d::testkit::{app_with_registry, close_app, dispatch, dispatch_armed, projection_of, retire_view, window_view, Puzzle5dTestApp};
 
 
 
@@ -38,6 +38,7 @@ fn target(app: &mut Puzzle5dTestApp, grip: Option<&str>, what: &str, until: impl
             let cx = app.1.cx();
             ::semio_framework_async::poll::resolve_ready(inner.pending_effects(Some(&view), cx)).expect("pending effects").unwrap_or_default()
         };
+        retire_view(view);
         for effect in effects {
             if let Effect::DispatchAction { action, args, .. } = effect {
                 tool_run_action(app, &action, args.as_ref().map_or(serde_json::Value::Null, serde_json::Value::from));

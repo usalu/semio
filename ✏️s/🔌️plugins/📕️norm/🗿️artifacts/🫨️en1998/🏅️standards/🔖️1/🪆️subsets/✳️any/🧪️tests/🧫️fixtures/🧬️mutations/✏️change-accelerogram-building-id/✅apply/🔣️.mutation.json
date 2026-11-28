@@ -1,5 +1,5 @@
 {
   "mutation": "changeAccelerogramBuildingId",
   "id": "acc-1",
-  "newBuildingId": "bldg-office2"
+  "newBuildingId": "bldg-office-2"
 }

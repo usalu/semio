@@ -2,6 +2,9 @@
   "name": "@teaching/architecture-course",
   "metadata": {
     "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+      ],
       "dashboard": {
         "compounds": [
           {

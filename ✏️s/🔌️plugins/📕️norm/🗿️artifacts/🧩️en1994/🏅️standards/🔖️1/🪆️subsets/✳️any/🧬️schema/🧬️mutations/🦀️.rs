@@ -433,7 +433,7 @@ mod kinds_catalog;
 #[path = "🧰️testkit/🦀️.rs"]
 mod testkit;
 #[cfg(any(test, feature = "testkit"))]
-pub use testkit::demo_mutation_cases;
+pub use testkit::{demo_mutation_base, demo_mutation_cases};
 
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `mutations` schema facet.

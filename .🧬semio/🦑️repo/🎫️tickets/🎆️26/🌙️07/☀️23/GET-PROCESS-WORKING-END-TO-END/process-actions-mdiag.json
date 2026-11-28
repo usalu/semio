@@ -1,0 +1,161 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=this.HDR.map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync install(label){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';for(const g of this.HDR){if(h.find(label))break;const b=h.find(g);if(b){const sec=b.closest('[data-slot=tree-section-row]');if(!sec||sec.getAttribute('aria-expanded')!=='true')b.click();await h.wait(800)}}const e=await h.until(()=>h.find(label),15000,'row '+label);e.click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync expandCat(){const h=window.__h;for(const g of this.HDR){const b=h.find(g);const s=b&&b.closest('[data-slot=tree-section-row]');if(s&&s.getAttribute('aria-expanded')!=='true'){s.click();await h.wait(900)}}},\nasync arm(machine,cap){const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await this.expandCat();const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=e.innerText.trim().split('\\n')[0].trim();return t===lab||t.startsWith(lab+' needs')});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();return h.steps()},\nasync doc(){const h=window.__h;if(!h.find('Add Step…'))await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return 'ok'})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "D1a Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&window.__fileReq[window.__fileReq.length-1].accept.includes('.step'),30000,'file request');return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-D1-0.045x0.045x0.02.step"
+   ]
+  }
+ },
+ {
+  "name": "D1b imported STEP stock 0.045x0.045x0.02 m has 0 steps and volume 4.05e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)/4.05e-05<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)/4.05e-05<0.01),'timeout waiting for imported volume 4.05e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:4.05e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "D1i install",
+  "js": "(async()=>{const h=window.__h;const r=await window.__m.install(\"Circular Saw\");return r})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "D1a arm",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Circular Saw\",\"Crosscut\");return 'armed'})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "D1b click",
+  "js": "(async()=>{const h=window.__h;return 'c'})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "D1b2 escape any armed placement",
+  "js": "(async()=>{const h=window.__h;if(window.__m.util()!=='select'){window.__m.k=0}return String(window.__m.util())})()",
+  "settleMs": 1000,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "D1c result",
+  "js": "(async()=>{const h=window.__h;await h.wait(8000);await h.actions();return h.json([window.__b,h.steps(),document.body.innerText.match(/\\d+\\/\\d+ Steps[^\\n]*/)])})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "D2a Load Model STEP opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&window.__fileReq[window.__fileReq.length-1].accept.includes('.step'),30000,'file request');return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-D2-0.3x0.2x0.1.step"
+   ]
+  }
+ },
+ {
+  "name": "D2b imported STEP stock 0.3x0.2x0.1 m has 0 steps and volume 0.006 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01),'timeout waiting for imported volume 0.006: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:0.006,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "D2a arm",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\");return 'armed'})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "D2b click",
+  "js": "(async()=>{const h=window.__h;return 'c'})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "D2b2 escape any armed placement",
+  "js": "(async()=>{const h=window.__h;if(window.__m.util()!=='select'){window.__m.k=0}return String(window.__m.util())})()",
+  "settleMs": 1000,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "D2c result",
+  "js": "(async()=>{const h=window.__h;await h.wait(8000);await h.actions();return h.json([window.__b,h.steps(),document.body.innerText.match(/\\d+\\/\\d+ Steps[^\\n]*/)])})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ },
+ {
+  "name": "D3a Load Model OBJ opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&window.__fileReq[window.__fileReq.length-1].accept.includes('.obj'),30000,'file request');return h.json(window.__fileReq.slice(b))})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-D3-0.3x0.2x0.1.obj"
+   ]
+  }
+ },
+ {
+  "name": "D3b imported OBJ stock 0.3x0.2x0.1 m has 0 steps and volume 0.006 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01),'timeout waiting for imported volume 0.006: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:0.006,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "D3a arm",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\");return 'armed'})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "D3b click",
+  "js": "(async()=>{const h=window.__h;return 'c'})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "D3b2 escape any armed placement",
+  "js": "(async()=>{const h=window.__h;if(window.__m.util()!=='select'){window.__m.k=0}return String(window.__m.util())})()",
+  "settleMs": 1000,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "D3c result",
+  "js": "(async()=>{const h=window.__h;await h.wait(8000);await h.actions();return h.json([window.__b,h.steps(),document.body.innerText.match(/\\d+\\/\\d+ Steps[^\\n]*/)])})()",
+  "settleMs": 300,
+  "timeoutMs": 60000
+ }
+]

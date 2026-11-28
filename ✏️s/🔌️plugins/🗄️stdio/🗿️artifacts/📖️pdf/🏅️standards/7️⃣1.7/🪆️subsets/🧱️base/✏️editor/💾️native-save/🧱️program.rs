@@ -1,4 +1,5 @@
 use super::{classic_graph_quote::{GraphLoan, GraphQuote, QUOTE_WORK}, classic_graph_writer::{AppendFrame, ClassicGraphWriter},
+    sealed_writer::{SealedQuote, SealedWriter, hash_object, identifier},
     increment::{Compact, IncrementPlan, IncrementRoom, IncrementRows, OriginalBase, PAGE_WORK}};
 
 use std::io::Write;
@@ -22,7 +23,7 @@ const REFERENCE_WAITS: usize = 4096;
 
 /// 🛤️ How this Save spells the file: an appended section over the retained original, or the whole document written compactly.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Route { Undecided, Increment, Compact }
+enum Route { Undecided, Increment, Compact, Sealed }
 
 pub struct ClassicPdfSaveProgram {
     original: Option<OriginalBase>,
@@ -51,6 +52,11 @@ pub struct ClassicPdfSaveProgram {
     offsets_birth: MediaConstruction,
     prefix: usize,
     writer: Option<ClassicGraphWriter>,
+    sealed: Option<SealedWriter>,
+    sealed_quote: Option<SealedQuote>,
+    sealed_hash: Option<semio_framework_hash::Sha256>,
+    sealed_id: Option<[Vec<u8>; 2]>,
+    sealed_at: usize,
     reference: Option<PinnedPdfGraph>,
     reference_birth: MediaConstruction,
     reference_wanted: bool,
@@ -65,6 +71,7 @@ impl ClassicPdfSaveProgram {
             control_trailer: None, control_birth: Default::default(), control_ready: false,
             proof: ExactGraphProof::new(), proof_grant: None, proof_ready: false,
             scratch_birth: Default::default(), offsets: None, offsets_birth: Default::default(), prefix: 0, writer: None,
+            sealed: None, sealed_quote: None, sealed_hash: None, sealed_id: None, sealed_at: 0,
             reference: None, reference_birth: Default::default(), reference_wanted: false, reference_turns: 0, reference_waits: 0 }
     }
 
@@ -104,7 +111,8 @@ impl ClassicPdfSaveProgram {
 
     /// ♻️ Transfers every retained child to the enclosing job's original close path.
     pub fn retire(self) -> ClassicPdfSaveRetirement {
-        let (written, table) = self.writer.map_or((None, None), |writer| { let (buffer, table) = writer.into_parts(); (Some(buffer), Some(table)) });
+        let (written, table) = self.writer.map(ClassicGraphWriter::into_parts).or_else(|| self.sealed.map(SealedWriter::into_parts))
+            .map_or((None, None), |(buffer, table)| (Some(buffer), Some(table)));
         ClassicPdfSaveRetirement {
             graph: self.graph, pending_graft: self.graft, proof: self.proof, control_trailer: self.control_trailer,
             control_birth: self.control_birth, scratch_birth: self.scratch_birth,
@@ -139,9 +147,9 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
         cx.original_source_parent()?;
         self.graph.loan(snapshot, revision).map_err(|_| invalid("current PDF graph has another original revision"))?;
         if cx.should_yield() || cx.is_cancelled() { return Ok(PlanDecision::Pending); }
-        if self.writer.is_some() { return Ok(PlanDecision::Ready); }
+        if self.writer.is_some() || self.sealed.is_some() { return Ok(PlanDecision::Ready); }
         if self.route == Route::Undecided {
-            self.route = match (self.original.clone(), self.document.clone()) {
+            self.route = if snapshot.encryption.is_some() { self.reference_wanted = true; Route::Sealed } else { match (self.original.clone(), self.document.clone()) {
                 (Some(original), _) if self.graph.needs_ordinary_graft() => { self.increment = Some(IncrementPlan::new(original)); Route::Increment }
                 (None, Some(document)) if self.graph.needs_ordinary_graft() && !snapshot.objects.is_empty() => {
                     self.increment = Some(IncrementPlan::retained(document));
@@ -149,7 +157,7 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
                     Route::Increment
                 }
                 _ => Route::Compact,
-            };
+            } };
         }
         if self.route == Route::Increment && !self.entered {
             let base = self.graph.loan(snapshot, revision).map_err(|_| invalid("current PDF graph has another original revision"))?;
@@ -251,6 +259,55 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
                 self.graft_grant = None;
             }
             return Ok(PlanDecision::Pending);
+        }
+        if self.route == Route::Sealed {
+            let parameters = snapshot.encryption.as_ref().ok_or_else(|| invalid("sealed PDF Save lost its encryption"))?;
+            let Some(quote) = self.sealed_quote else {
+                if cx.fuel_remaining() < QUOTE_WORK as u64 { return Ok(PlanDecision::Pending); }
+                let ceiling = cx.original_turn_ceiling().0;
+                let quote = match SealedQuote::of(loan) {
+                    Ok(quote) if quote.capacity <= ceiling.maximum_capacity_bytes.min(ceiling.maximum_copy_bytes)
+                        && quote.objects.saturating_mul(size_of::<u32>()) <= ceiling.maximum_capacity_bytes => quote,
+                    _ => return Ok(PlanDecision::ReferenceRequired(SaveCause::Memory)),
+                };
+                cx.consume_fuel((quote.work as u64).min(cx.fuel_remaining()));
+                self.sealed_quote = Some(quote);
+                return Ok(PlanDecision::Pending);
+            };
+            if loan.trailer.id.is_none() && self.sealed_id.is_none() {
+                if cx.fuel_remaining() < QUOTE_WORK as u64 { return Ok(PlanDecision::Pending); }
+                let hash = self.sealed_hash.get_or_insert_with(semio_framework_hash::Sha256::new);
+                let mut work = 0;
+                while self.sealed_at < loan.len() && work < QUOTE_WORK {
+                    work += hash_object(hash, loan.object(self.sealed_at).ok_or_else(|| invalid("sealed PDF identifier lost its object"))?);
+                    self.sealed_at += 1;
+                }
+                cx.consume_fuel((work as u64).min(cx.fuel_remaining()));
+                if self.sealed_at == loan.len() { self.sealed_id = self.sealed_hash.take().map(identifier); }
+                return Ok(PlanDecision::Pending);
+            }
+            if self.scratch.is_none() || !self.scratch_birth.terminal_is_empty() {
+                admit_scratch(&mut self.scratch_birth, &mut self.scratch, cx, quote.capacity)?;
+                return Ok(PlanDecision::Pending);
+            }
+            if self.offsets.is_none() || !self.offsets_birth.terminal_is_empty() {
+                admit_offsets(&mut self.offsets_birth, &mut self.offsets, cx, quote.objects)?;
+                return Ok(PlanDecision::Pending);
+            }
+            let id = loan.trailer.id.clone().or_else(|| self.sealed_id.take()).ok_or_else(|| invalid("sealed PDF has no identifier"))?;
+            let buffer = self.scratch.take().ok_or_else(|| invalid("sealed PDF scratch receiver is empty"))?;
+            let offsets = self.offsets.take().ok_or_else(|| invalid("sealed PDF offset receiver is empty"))?;
+            match SealedWriter::start(loan, &quote, parameters, id, self.maximum, buffer, offsets) {
+                Ok(writer) => self.sealed = Some(writer),
+                Err((_, buffer, offsets)) => {
+                    self.scratch = Some(buffer);
+                    self.offsets = Some(offsets);
+                    return Err(invalid("sealed PDF writer refused its admitted buffers").into());
+                }
+            }
+            self.prefix = quote.capacity;
+            self.revision = Some(revision);
+            return Ok(PlanDecision::Ready);
         }
         if self.quote.is_none() {
             if cx.fuel_remaining() < QUOTE_WORK as u64 { return Ok(PlanDecision::Pending); }
@@ -354,33 +411,12 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
         if prefix > ceiling.maximum_copy_bytes || prefix > ceiling.maximum_capacity_bytes || table > ceiling.maximum_capacity_bytes {
             return Ok(self.refuse());
         }
-        let copied = size_of::<Vec<u8>>();
         if self.scratch.is_none() || !self.scratch_birth.terminal_is_empty() {
-            self.scratch_birth.built(cx, &mut self.scratch, OriginalConstructionDemand {
-                items: 1, copy_bytes: copied, capacity_bytes: prefix, release_bytes: 0, depth: 1,
-            }, || {
-                let mut buffer = Vec::new();
-                buffer.try_reserve_exact(prefix).map_err(|_| ValueError::literal(
-                    ValueRefusalKind::AllocationFailed, "classic PDF scratch admission refused",
-                ))?;
-                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copied,
-                    retained_capacity_bytes: buffer.capacity(), ..Default::default() };
-                Ok((buffer, progress))
-            })?;
+            admit_scratch(&mut self.scratch_birth, &mut self.scratch, cx, prefix)?;
             return Ok(PlanDecision::Pending);
         }
         if self.offsets.is_none() || !self.offsets_birth.terminal_is_empty() {
-            self.offsets_birth.built(cx, &mut self.offsets, OriginalConstructionDemand {
-                items: 1, copy_bytes: size_of::<Vec<u32>>(), capacity_bytes: table, release_bytes: 0, depth: 1,
-            }, || {
-                let mut offsets = Vec::new();
-                offsets.try_reserve_exact(objects).map_err(|_| ValueError::literal(
-                    ValueRefusalKind::AllocationFailed, "classic PDF offset table admission refused",
-                ))?;
-                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Vec<u32>>(),
-                    retained_capacity_bytes: offsets.capacity() * size_of::<u32>(), ..Default::default() };
-                Ok((offsets, progress))
-            })?;
+            admit_offsets(&mut self.offsets_birth, &mut self.offsets, cx, objects)?;
             return Ok(PlanDecision::Pending);
         }
         let buffer = self.scratch.take().ok_or_else(|| invalid("classic PDF scratch receiver is empty"))?;
@@ -420,19 +456,54 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
             let base = self.increment.as_ref();
             let original = base.and_then(IncrementPlan::source).map(|source| &**source as &dyn ByteReadSource);
             let base_len = base.and_then(IncrementPlan::tail).map_or(0, |tail| tail.length);
+            if let Some(sealed) = self.sealed.as_mut() {
+                return sealed.step(loan, sink, grant).map_err(|_| invalid("sealed PDF writer refused its next span"));
+            }
             let writer = self.writer.as_mut().ok_or_else(|| invalid("classic PDF has no admitted writer"))?;
             let mut tee = Tee { inner: sink, written: &mut self.written, base: base_len, appended: if self.route == Route::Increment { self.appended.as_mut() } else { None } };
             writer.step(loan, &mut tee, grant, original).map_err(|_| invalid("classic PDF writer refused its next span"))
         })();
         match result {
             Ok(turn) => PdfEmissionTurn { result: Ok(turn.done), read: turn.prepared,
-                work: if turn.control { self.prefix.saturating_sub(turn.prepared) } else { 0 } },
+                work: if turn.control { self.sealed.as_ref().map_or(self.prefix, SealedWriter::reserved).saturating_sub(turn.prepared) } else { 0 } },
             Err(error) => PdfEmissionTurn { result: Err(error), read: 0, work: 0 },
         }
     }
 }
 
 fn invalid(detail: &'static str) -> ValueError { ValueError::invariant(detail) }
+
+/// 🧱️ Admits the one paid control buffer of `prefix` bytes a writer spells every control turn into.
+fn admit_scratch(construction: &mut MediaConstruction, output: &mut Option<Vec<u8>>, cx: &mut StepContext<'_>, prefix: usize) -> Result<bool, OriginalTurnFailure> {
+    let copied = size_of::<Vec<u8>>();
+    construction.built(cx, output, OriginalConstructionDemand {
+        items: 1, copy_bytes: copied, capacity_bytes: prefix, release_bytes: 0, depth: 1,
+    }, || {
+        let mut buffer = Vec::new();
+        buffer.try_reserve_exact(prefix).map_err(|_| ValueError::literal(
+            ValueRefusalKind::AllocationFailed, "classic PDF scratch admission refused",
+        ))?;
+        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copied,
+            retained_capacity_bytes: buffer.capacity(), ..Default::default() };
+        Ok((buffer, progress))
+    })
+}
+
+/// 🔢️ Admits the one paid offset table of `objects` entries a writer records every object start into.
+fn admit_offsets(construction: &mut MediaConstruction, output: &mut Option<Vec<u32>>, cx: &mut StepContext<'_>, objects: usize) -> Result<bool, OriginalTurnFailure> {
+    let table = objects.saturating_mul(size_of::<u32>());
+    construction.built(cx, output, OriginalConstructionDemand {
+        items: 1, copy_bytes: size_of::<Vec<u32>>(), capacity_bytes: table, release_bytes: 0, depth: 1,
+    }, || {
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(objects).map_err(|_| ValueError::literal(
+            ValueRefusalKind::AllocationFailed, "classic PDF offset table admission refused",
+        ))?;
+        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Vec<u32>>(),
+            retained_capacity_bytes: offsets.capacity() * size_of::<u32>(), ..Default::default() };
+        Ok((offsets, progress))
+    })
+}
 
 /// 🪞️ Forwards the written bytes and keeps a copy of every byte beyond the base file for the custody rebase.
 struct Tee<'a> {

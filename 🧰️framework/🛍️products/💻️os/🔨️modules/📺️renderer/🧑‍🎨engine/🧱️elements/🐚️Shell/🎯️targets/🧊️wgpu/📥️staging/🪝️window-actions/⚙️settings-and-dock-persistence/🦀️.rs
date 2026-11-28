@@ -189,7 +189,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     {
                         if self.queue_original_media(controller_id, args.as_ref()) { continue; }
                         let controller_id = controller_id.to_string();
-                        self.settle.submit_shell_io_future(async move { ShellIoCompletion::Import(PickedImport { opened: request_file_open(&accept, read_as.as_deref(), multiple, max_file_bytes).await, controller_id, import_action, args, multiple }) });
+                        self.settle.submit_shell_io_future(async move { { let FileOpenAnswer { opened, refusal } = request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await; ShellIoCompletion::Import(PickedImport { opened, refusal, controller_id, import_action, args, multiple }) } });
                     }
                 }
                 semio_framework::kernel::Effect::ClipboardWrite { fragment } => {

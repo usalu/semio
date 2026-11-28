@@ -2,6 +2,27 @@
 
 use super::*;
 
+//#region 🧩️ConcatConstSlices
+/// 🧩️ Joins `parts` in order into one `N`-element array at compile time (`N` is their summed length), the table a grouped mutation aggregate publishes over its groups' own tables; `fill` only seeds the array before every slot is overwritten.
+pub const fn concat_const_slices<T: Copy, const N: usize>(parts: &[&[T]], fill: T) -> [T; N] {
+    let mut out = [fill; N];
+    let mut at = 0;
+    let mut part = 0;
+    while part < parts.len() {
+        let slice = parts[part];
+        let mut index = 0;
+        while index < slice.len() {
+            out[at] = slice[index];
+            at += 1;
+            index += 1;
+        }
+        part += 1;
+    }
+    assert!(at == N, "concatenated tables must fill the declared length");
+    out
+}
+//#endregion 🧩️ConcatConstSlices
+
 //#region 🪪️MutationLeafDescriptor
 /// 🧷️ Exact fourteen-field static metadata contract for one direct mutation leaf.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -44,7 +44,7 @@ fn failed_input_cleanup_requires_actual_acknowledgment_and_same_header_deallocat
    let (module,core)=state.original_core_mut()?;
    let Some(semio_plugin_interpreter::ExportKind::Function(function))=module.export(OwnedSemioExport::AdmitActorInput.core_name())else{panic!("actual input function missing")};
    assert!(core.begin_function_step(module,*function,&arguments,cx).is_err());
-   let foreign=semio_plugin_interpreter::CoreInputRetirementAuthority::new();
+   let foreign=semio_plugin_interpreter_instance::CoreInputRetirementAuthority::new();
    assert!(core.begin_input_retirement_step(module,&foreign,failed_epoch,&arguments,cx).is_err());
    assert!(!core.resources().unwrap().active());
    assert_eq!(cx.retained_progress(),progress_before);

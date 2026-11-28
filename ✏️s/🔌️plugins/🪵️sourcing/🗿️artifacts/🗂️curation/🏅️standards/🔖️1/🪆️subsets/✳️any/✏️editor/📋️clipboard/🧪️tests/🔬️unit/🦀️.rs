@@ -134,3 +134,15 @@ fn a_negative_typed_count_is_refused_and_zero_removes() {
     let run = |value: f64| curation_set_count::handle(&curation_set_count::CurationSetCount { object_id: KVH.into(), delta: None, value: Some(value) }, &semio_plugin::ArtifactView::new(&document, &history), &semio_plugin::ConfigView { snapshot: &cfg, window: None }).expect("handle").artifact_mutations.len();
     assert_eq!((run(-3.0), run(f64::NAN), run(0.0), run(5.0), run(3.0)), (0, 0, 1, 1, 0));
 }
+
+/// ⚖️ LAW: a viewer copy is the editor's packet, so it pastes into the editor as curated counts.
+#[test]
+fn a_viewer_copy_pastes_into_the_editor() {
+    use semio_plugin::ArtifactViewer;
+    let document = document();
+    assert_eq!(<crate::viewer::sourcing::SourcingViewer as ArtifactViewer>::clipboard_media_type(), Some(crate::editor::sourcing::clipboard::media_type()));
+    let fragment = crate::schema::domain::clipboard::copy_fragment(&document, &ids(&[IPE, KVH]), crate::viewer::sourcing::SOURCING_VIEWER_CONTROLLER_ID).expect("viewer copy");
+    assert_eq!(fragment.source_app, crate::viewer::sourcing::SOURCING_VIEWER_CONTROLLER_ID);
+    assert_eq!(decode(&fragment).expect("decode").items, vec![CuratedItem { object_id: KVH.into(), count: 3 }, CuratedItem { object_id: IPE.into(), count: 1 }]);
+    assert!(!paste(&document, &fragment, &placement(PasteAnchor::Original)).expect("paste").is_empty());
+}

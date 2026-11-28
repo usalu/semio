@@ -506,14 +506,15 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
             TimeTravelStage::Finalizing => HistoryTimeTravelStage::Finalizing,
         };
         let preview_progress = (session.stage == TimeTravelStage::Editing).then(|| self.preview_progress()).flatten();
+        let replay_progress = session.progress.filter(|progress| progress.total > 0);
         Some(HistoryTimeTravel {
             session_id: session.id.to_string(),
             generation: session.generation,
             stage,
             target: session.pending.as_ref().map(|pending| pending.target.mutation.0.clone()),
             target_label: self.editor.as_ref().map(|editor| editor.label.clone()),
-            done: preview_progress.map(|progress| progress.done).or_else(|| session.progress.map(|progress| progress.done)),
-            total: preview_progress.map(|progress| progress.total).or_else(|| session.progress.map(|progress| progress.total)),
+            done: preview_progress.map(|progress| progress.done).or_else(|| replay_progress.map(|progress| progress.done)),
+            total: preview_progress.map(|progress| progress.total).or_else(|| replay_progress.map(|progress| progress.total)),
             processed: (session.stage == TimeTravelStage::Replaying).then(|| self.processed()).flatten(),
             worst: session.report.as_ref().and_then(|report| report.worst),
             blocking: session.report.as_ref().is_some_and(protocol::ReplayReport::blocks_finalize),

@@ -169,7 +169,7 @@ def nearest_tsconfig(path):
 def strip_comments(text):
     return re.sub(r'(?m)^\s*//.*$|(?<![:"\w])//[^\n"]*$', "", text)
 
-def tsconfig_files(path):
+def tsconfig_files(path, slice_=None):
     seen, files_, include_roots = [], set(), []
     current = path
     while current and current not in seen:
@@ -184,13 +184,16 @@ def tsconfig_files(path):
                 include_roots += [f for f in files if rx.match(f) and re.search(r"\.(?:[cm]?tsx?|json)$", f) and not f.endswith(".json")]
         parent = data.get("extends")
         current = os.path.normpath(os.path.join(os.path.dirname(current), parent)) if parent else None
+    if slice_ is not None: include_roots = [f for f in include_roots if any(f.startswith(e) if e.endswith("/") else f == e for e in slice_)]
     return files_, set(include_roots)
 
-def vitest_entries(config):
+def vitest_entries(config, slice_=None):
     text = open(os.path.join(workspace, config), encoding="utf8").read()
     match = re.search(r"include:\s*\[(.*?)\]", text, re.S)
     names = re.findall(r'"([^"]+)"', match.group(1)) if match else []
-    return [config] + [os.path.normpath(os.path.join(site, n)) for n in names]
+    unknown = [n for n in (slice_ or []) if n not in names]
+    if unknown: raise SystemExit("Slice names no include entry: " + ", ".join(unknown))
+    return [config] + [os.path.normpath(os.path.join(site, n)) for n in (slice_ or names)]
 
 def cargo_dependencies(manifest_rel, workspace_paths):
     text = open(os.path.join(workspace, manifest_rel), encoding="utf8").read()
@@ -240,13 +243,13 @@ for name, spec in fixture["targets"].items():
     reads = set()
     for read in spec["reads"]:
         kind = read["kind"]
-        if kind == "vitest": reads |= closure(vitest_entries(sub(read["config"])))
+        if kind == "vitest": reads |= closure(vitest_entries(sub(read["config"]), read.get("slice")))
         elif kind == "imports": entries = [sub(e) for e in read["entries"]]; reads |= closure(entries + [resolve_relative(e, s) for e in entries for s in read.get("specifiers", [])] if "specifiers" in read else entries, types=read.get("types", False)) | (set(entries) if "specifiers" in read else set())
         elif kind == "workspace-manifests": reads |= set(WORKSPACE_MANIFESTS) | {os.path.dirname(WORKSPACE_MANIFESTS[0]) + "/bun.lock"}
         elif kind == "nearest-tsconfig": reads |= {t for t in (nearest_tsconfig(f) for f in list(reads) if SOURCE.search(f)) if t}
         elif kind == "files": reads |= {f for f in map(sub, read["paths"]) if f in file_set}
         elif kind == "tsconfig":
-            configs, roots = tsconfig_files(sub(read["path"]))
+            configs, roots = tsconfig_files(sub(read["path"]), [sub(e) for e in read["slice"]] if "slice" in read else None)
             reads |= configs | closure(roots, types=True)
         elif kind == "rust": crates, _ = rust_crates({k: sub(v) if isinstance(v, str) else v for k, v in read.items()}); reads |= crates
     reads = {r for r in reads if (r in file_set or os.path.exists(os.path.join(workspace, r))) and r not in PRESENTATION and not r.startswith(SCHEDULING)}

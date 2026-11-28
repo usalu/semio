@@ -28,10 +28,10 @@ impl Default for Transform {
 
 fn vector(value: &DslValue, key: &str, default: [f64; 3]) -> Result<[f64; 3], Fault> {
     let Some(found) = value.get(key) else { return Ok(default) };
-    let items = found.as_array().filter(|items| items.len() == 3).ok_or_else(|| edit_fault("snapshot-edit.transform-invalid", format!("transform.{key} must be three numbers")))?;
+    let items = found.as_array().filter(|items| items.len() == 3).ok_or_else(|| edit_fault("stdio.snapshot-edit.transform-invalid", format!("transform.{key} must be three numbers")))?;
     let mut out = [0.0; 3];
     for (slot, item) in out.iter_mut().zip(items) {
-        *slot = item.as_f64().filter(|number| number.is_finite()).ok_or_else(|| edit_fault("snapshot-edit.transform-invalid", format!("transform.{key} must be three finite numbers")))?;
+        *slot = item.as_f64().filter(|number| number.is_finite()).ok_or_else(|| edit_fault("stdio.snapshot-edit.transform-invalid", format!("transform.{key} must be three finite numbers")))?;
     }
     Ok(out)
 }
@@ -44,11 +44,11 @@ impl Transform {
     }
 
     pub fn from_value(value: &DslValue) -> Result<Self, Fault> {
-        value.as_object().ok_or_else(|| edit_fault("snapshot-edit.transform-invalid", "transform must be an object"))?;
+        value.as_object().ok_or_else(|| edit_fault("stdio.snapshot-edit.transform-invalid", "transform must be an object"))?;
         let defaults = Self::default();
         let scale = vector(value, "scale", defaults.scale)?;
         if scale.iter().any(|factor| *factor == 0.0) {
-            return Err(edit_fault("snapshot-edit.transform-invalid", "transform.scale must not contain zero"));
+            return Err(edit_fault("stdio.snapshot-edit.transform-invalid", "transform.scale must not contain zero"));
         }
         Ok(Self { translate: vector(value, "translate", defaults.translate)?, rotate_degrees: vector(value, "rotate", defaults.rotate_degrees)?, scale, pivot: vector(value, "pivot", defaults.pivot)? })
     }

@@ -161,6 +161,21 @@ async function inspectFleetInstallMetadataV1(directory:string,roots:readonly str
  return {fingerprint:createHash("sha256").update(rows.join("\n")).digest("hex")};
 }
 
+/** 🚧️ Finds a physical install directory without following workspace or generation aliases. */
+async function fleetInstallDirectoryV1(directory:string,root:string,check:()=>void):Promise<string|undefined>{
+ if(!fleetInstallPathFitsV1(directory,root))throw Error("Expected a bounded relative install path");
+ let path=directory,device:number|undefined;
+ for(const component of ["",...root.split("/")]){
+  check();
+  path=join(path,component);
+  const facts=await lstat(path).catch((error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;});
+  if(!facts)return undefined;
+  if(!facts.isDirectory()||device!==undefined&&facts.dev!==device)throw Error("Physical fleet install directory required: "+path);
+  device??=facts.dev;
+ }
+ return path;
+}
+
 /** 🔁️ Points every absolute link below the roots that starts with the publisher's dependency store at the local one. */
 export async function rewriteFleetInstallLinksV1(directory:string,roots:readonly string[],from:string,to:string,check:()=>void,platform:NodeJS.Platform=process.platform):Promise<number>{
  const source=fleetInstallLinkTextV1(from,platform).replace(/[\\/]+$/u,""),target=to.replace(/[\\/]+$/u,"");let changed=0;
@@ -173,7 +188,9 @@ export async function rewriteFleetInstallLinksV1(directory:string,roots:readonly
    else if(facts.isDirectory())await walk(child);
   }
  };
- for(const root of roots){const path=join(directory,...root.split("/"));if(await lstat(path).then(()=>true,()=>false))await walk(path);}
+ const paths:string[]=[];
+ for(const root of roots){const path=await fleetInstallDirectoryV1(directory,root,check);if(path!==undefined)paths.push(path);}
+ for(const path of paths)await walk(path);
  return changed;
 }
 
@@ -401,7 +418,13 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
  const {context}=request,directory=directoryOf(context,request.space),key=fleetInstallKeyV1(request.projectionSha256,request.runtime),found=manifest??await fleetInstallManifestV1(context,key,request.space);
  if(directory===undefined||!found||found.key!==key||found.projectionSha256!==request.projectionSha256||JSON.stringify(found.runtime)!==JSON.stringify(request.runtime))return false;
  if(new Set(found.roots).size!==found.roots.length||found.roots.some(root=>!fleetInstallPathFitsV1(request.directory,root)||!request.roots.includes(root)))return false;
- for(const root of found.roots)if(await lstat(join(request.directory,...root.split("/"))).then(()=>true,()=>false))return false;
+ try{
+  for(const root of found.roots)if(await fleetInstallDirectoryV1(request.directory,root,request.check)!==undefined)return false;
+ }catch(error){
+  request.check();
+  request.event?.({stage:"skip",detail:error instanceof Error?error.message:String(error)});
+  return false;
+ }
  const machine=context.root===undefined?undefined:readFleetMachineV1(context.root),currentLock=request.lock??await lockOf(request.directory,request.lockFile);
  if(machine===undefined||machine.storeRoot===undefined||currentLock===undefined)return false;
  if(found.lock.sha256!==currentLock.sha256||found.lock.packages!==currentLock.packages){request.event?.({stage:"skip",detail:"the pack was installed from other packages than this lockfile pins"});return false;}

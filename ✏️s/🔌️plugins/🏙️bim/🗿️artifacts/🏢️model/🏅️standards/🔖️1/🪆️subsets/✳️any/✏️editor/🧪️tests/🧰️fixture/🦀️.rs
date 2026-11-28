@@ -346,9 +346,39 @@ pub mod support {
         <BimModelApp as semio_plugin::ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births")
     }
 
+    const INSTANCE_STOCK: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+
+    /// 🪹️ An empty owner for command laws outside the app's host: every inference session a law warms in it is retired through the framework's paid close loop when the owner goes out of scope.
+    pub struct EmptyInstance(semio_plugin::ArtifactInstanceOperationOwnerHandle);
+
+    impl std::ops::Deref for EmptyInstance {
+        type Target = semio_plugin::ArtifactInstanceOperationOwnerHandle;
+        fn deref(&self) -> &Self::Target {
+            &self.0
+        }
+    }
+
+    impl Drop for EmptyInstance {
+        fn drop(&mut self) {
+            if std::thread::panicking() || self.0.inference_is_empty() {
+                return;
+            }
+            let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(2), semio_framework_job::Generation(1), INSTANCE_STOCK, || Some(1), 1000, 1 << 24);
+            let loan = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: 1 << 16, ..INSTANCE_STOCK };
+            for _ in 0..(1 << 18) {
+                if self.0.close_terminal_is_empty().expect("mounted owner observable") {
+                    break;
+                }
+                caller.retirement_turn(loan, |cx| Ok(self.0.close_inference_step(cx, loan))).expect("funded close turn").expect("mounted inference retires");
+            }
+            assert!(self.0.close_terminal_is_empty().expect("mounted owner observable"), "the mounted inference did not close");
+            caller.retire(INSTANCE_STOCK);
+        }
+    }
+
     /// 🧳️ Makes an empty owner for command laws outside the app's host.
-    pub fn empty_instance() -> semio_plugin::ArtifactInstanceOperationOwnerHandle {
-        semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(semio_plugin::plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner))
+    pub fn empty_instance() -> EmptyInstance {
+        EmptyInstance(semio_plugin::ArtifactInstanceOperationOwnerHandle::new(Box::new(semio_plugin::plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner)))
     }
 
     pub fn english() -> ViewModel {

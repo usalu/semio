@@ -34,12 +34,12 @@ macro_rules! one {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn refuse(what: impl std::fmt::Display) -> Fault {
-    Fault::from(format!("snapshot-edit.unsupported: {what}"))
+    Fault::from(format!("stdio.snapshot-edit.unsupported: {what}"))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn decode<T: FromValue>(value: &DslValue) -> Result<T, Fault> {
-    T::from_value(value.clone()).map_err(|error| Fault::from(format!("snapshot-edit.schema-invalid: {error}")))
+    T::from_value(value.clone()).map_err(|error| Fault::from(format!("stdio.snapshot-edit.schema-invalid: {error}")))
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

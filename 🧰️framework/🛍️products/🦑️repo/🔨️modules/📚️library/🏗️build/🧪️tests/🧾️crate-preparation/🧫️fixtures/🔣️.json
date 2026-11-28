@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "rule": {
+    "crateDirectory": "📦️packages/🦀️rust",
+    "projectFile": "📋️project.json",
+    "cargoFile": "Cargo.toml",
+    "generatedOutputMarker": "🤖️generated",
+    "preparationPath": [
+      "package",
+      "metadata",
+      "semio",
+      "preparation"
+    ],
+    "commandPrefix": "repo ./",
+    "verdicts": [
+      "ignored",
+      "pass",
+      "missing",
+      "mismatch"
+    ],
+    "rustReferencePattern": "(#\\[path\\s*=\\s*\"[^\"]*|include!\\(\\s*\"[^\"]*)🤖️generated",
+    "rustSourceExtension": ".rs"
+  },
+  "minimumLiveGeneratedTargets": 10,
+  "cases": [
+    {
+      "name": "declared generator matches the target script command",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts graph-generate"
+        },
+        "outputs": [
+          "{projectRoot}/../../🤖️generated"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n\n[package.metadata.semio.preparation]\nscript = \"📜️script.ts\"\ncommand = [\"graph-generate\"]\n",
+      "verdict": "pass",
+      "rustConsumes": true
+    },
+    {
+      "name": "generated target without a Cargo declaration",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts graph-generate"
+        },
+        "outputs": [
+          "{projectRoot}/../../🤖️generated"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n",
+      "verdict": "missing",
+      "rustConsumes": true
+    },
+    {
+      "name": "declared command differs from the target command",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts graph-generate"
+        },
+        "outputs": [
+          "{projectRoot}/../../🤖️generated"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n\n[package.metadata.semio.preparation]\nscript = \"📜️script.ts\"\ncommand = [\"typegen\"]\n",
+      "verdict": "mismatch",
+      "rustConsumes": true
+    },
+    {
+      "name": "declared script differs from the target script",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts graph-generate"
+        },
+        "outputs": [
+          "{projectRoot}/../../🤖️generated"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n\n[package.metadata.semio.preparation]\nscript = \"📜️other.ts\"\ncommand = [\"graph-generate\"]\n",
+      "verdict": "mismatch",
+      "rustConsumes": true
+    },
+    {
+      "name": "multi-argument command must match every argument in order",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts generate --check"
+        },
+        "outputs": [
+          "{projectRoot}/../../🤖️generated/🏷️kinds"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n\n[package.metadata.semio.preparation]\nscript = \"📜️script.ts\"\ncommand = [\"generate\"]\n",
+      "verdict": "mismatch",
+      "rustConsumes": true
+    },
+    {
+      "name": "target without generated output needs no declaration",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts test"
+        },
+        "outputs": [
+          "{projectRoot}/.🧾️store/build.json"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n",
+      "verdict": "ignored",
+      "rustConsumes": true
+    },
+    {
+      "name": "generated output that no Rust source of the crate reads",
+      "target": {
+        "options": {
+          "command": "repo ./📜️script.ts typegen"
+        },
+        "outputs": [
+          "{projectRoot}/../../🤖️generated/🎭️actor"
+        ]
+      },
+      "cargoToml": "[package]\nname = \"fixture\"\n",
+      "rustConsumes": false,
+      "verdict": "ignored"
+    }
+  ],
+  "rustReferenceCases": [
+    {
+      "source": "#[path = \"🤖️generated/📇️registry/🦀️.rs\"]\npub mod graph_manifest;",
+      "consumes": true
+    },
+    {
+      "source": "include!(\"../🤖️generated/🏷️entity-kinds/🦀️.rs\");",
+      "consumes": true
+    },
+    {
+      "source": "//! `🤖️generated/🟦️.ts` is rendered from this schema",
+      "consumes": false
+    }
+  ]
+}

@@ -326,7 +326,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if self.interaction.local_interaction_query.as_ref().is_some_and(|query| query.has_pending_work()) {
             self.interaction.local_interaction_query_turn = !self.interaction.local_interaction_query_turn;
             if self.interaction.local_interaction_query_turn {
-                self.interaction.advance_local_interaction_query_one(cx, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(retained), semio_plugin_interaction::query::LOCAL_INTERACTION_QUERY_PAGE_BYTES)?;
+                self.interaction.advance_local_interaction_query_one(cx, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(retained.restricted_by(cx.retained_grant())), semio_plugin_interaction::query::LOCAL_INTERACTION_QUERY_PAGE_BYTES)?;
                 return Ok(());
             }
         }
@@ -384,7 +384,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             let lane = semio_plugin_instance_ladders::ladders_lifecycle_stores::ORIGINAL_STORE_LANES
                 .get(usize::from(self.close.close_owned_stage)).copied().unwrap_or("complete");
             let window = &self.stores.window_config_store;
-            return format!("OwnedStores {lane} advance={} window registry={}/{} preview={} actor={}/{}", self.close.close_owned_advance_ready, window.owners.len(), window.birth.terminal_is_empty(), window.preview_active_epoch.is_some(), window.actor.is_some(), window.actor_retirement.is_some());
+            return format!("OwnedStores {lane} phase={} advance={} window registry={}/{} preview={} actor={}/{}", self.stores.store.close_owned_phase_witness(), self.close.close_owned_advance_ready, window.owners.len(), window.birth.terminal_is_empty(), window.preview_active_epoch.is_some(), window.actor.is_some(), window.actor_retirement.is_some());
         }
         if matches!(ladder.close_rung(), semio_plugin_instance_ladders::ladders_close_ladder::CloseRung::StoreReplacement) {
             if let Some((operation, replacement)) = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|index| self.ingest.store_replacement_jobs.entry(index)) {
@@ -884,14 +884,18 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         let envelopes = protocol::decode_envelopes(mutations).map_err(|error| error.into_fault())?;
         let mut reports = Vec::with_capacity(envelopes.len());
         let generation = self.stores.store.generation();
+        let mut refusal = None;
         for envelope in envelopes {
-            reports.push(self.stores.store.ingest_remote(envelope).await.map_err(|error| error.into_fault())?);
+            match self.stores.store.ingest_remote(envelope).await {
+                Ok(report) => reports.push(report),
+                Err(error) => { refusal = Some(error.into_fault()); break; }
+            }
         }
         self.history.invalidate_cache();
         if self.stores.store.generation() != generation {
             self.dispatch_ctx().queue_base_moved();
         }
-        Ok(reports)
+        match refusal { Some(fault) => Err(fault), None => Ok(reports) }
     }
 
     async fn ingest_operations_text(&mut self, operations_text: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {

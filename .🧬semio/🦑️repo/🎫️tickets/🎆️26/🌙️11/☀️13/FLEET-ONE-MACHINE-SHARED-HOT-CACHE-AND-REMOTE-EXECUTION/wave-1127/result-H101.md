@@ -22,3 +22,15 @@ Note 20:55: the 20:47 launch/🟦️.ts landing (dynamic shard import 2 `../` sh
 | - | H90 (hand-merged launcher, stage H101/stage90) | - | - | TRUE RED: typecheck TS2769 3x in build/🎚️mode/🦀️profile/🧪️tests/🟦️.ts(75) after 3-way merge of profile schema vs new live CargoProfileSettingsV1 (optLevel/debug/codegenUnits shape); unit-cache test timeouts (pre-existing on live) | - |
 | - | H88 admission (00:03 retry, stage H101/stage88) | 00:03-00:36 | none | REFUSED only by typecheck: pre-existing live error `🎟️admission/🧪️tests/🪓️ceiling-cancel/🟦️.ts(35,62)` TS2769/7053 (peer test, not in H88); tests gate PASSED (1808 s). Fix staged: H101/stageC2 (landing 01:00), then re-run H88 | - |
 | - | H92 (restaged on live gates.ts by hand: `H101/stage92`) | 00:45 | none | typecheck green; tests red: removal tests 10 fail = overlay path > 256 ("Materialized absolute path exceeds 256 characters": overlay root + emoji dirs) and test-file 3 fail (text law, arguments vectors; unexplained; not reproduced live) -> overlay path-length false red + unexplained, needs H92/H89 | - |
+| 8 | H101 ceiling-cancel test typing fix (unblocks admission typecheck) | 00:38 | stageC2-20261127T233849-c4c80e | green | 10 / 10 |
+| - | H88 admission retries 00:45 / 01:09 / killed 01:30 | - | - | typecheck green after C2; tests gate passed once (1808 s), then deadline 536 s exceeded under load; third run passed gates and waited for the slot, cancelled by me to give the slot to H107 | 10 / 10 |
+| 9 | H107 stage-state (machinePathV1) | 02:11 | stage-state-20261128T011105-cd4fc6 | green (typecheck 359 s, tests 1.7 s) | 12 / 12 |
+| 10 | H103 policy componentEdgeValidity=true (graph) | 02:10 | stageF-20261128T011021-da26d9 | green (tests 110 s) | 10 / 12 |
+| 11 | H111 stage2 host-capacity command tests | 02:20 | stage2-20261128T012014-075d30 | green (tests 9 s) | 12 / 12 |
+| 12 | H115 watchdog + machine daemon core (15 new files) | 03:04 | stage-h115-20261128T020411-66fdde | green, 0 test failures read | 12 / 12 |
+
+## State at 03:05 (11/28)
+HELD by coordinator order (H108 seal read pid 41584 computing): H92 (H107 stage, gates green, my wait cancelled), H90, H96, H98, H112, H114 (needs live re-run of its 3 test files first), H116 a/b (b held), H109, H87, H86, H91, H99, H100, H94, H78, H105 B, H106, H88 (stage H101/stage88, gates passed once; re-run needed).
+Superseded/dropped: H95 (by H114). Old H90/H92/H96/H98 entries dropped for the H107 restages.
+Gate gaps found: dangling-imports misses dynamic imports; "tests: passed" printed with failures (H111); overlay path length > 256 for removal tests; slot label lags ~1 min.
+Rollbacks: stageR-20261127T190109-922060, stageS-20261127T200137-569676, stageS-20261127T200533-ea3b12, s1-20261127T200911-34d7e6, stageT2-20261127T210127-b9b865, stageU-20261127T220120-8f17d8, s2-20261127T220610-eee0fa, stageG-20261127T230101-d479db, stageC2-20261127T233849-c4c80e, stageF-20261128T011021-da26d9, stage-state-20261128T011105-cd4fc6, stage2-20261128T012014-075d30, stage-h115-20261128T020411-66fdde.

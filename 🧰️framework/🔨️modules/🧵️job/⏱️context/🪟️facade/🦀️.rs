@@ -66,7 +66,7 @@ pub use retirement_pump::{OriginalRetirementPump,OriginalRetirementTurn};
 pub mod testkit {
     pub use semio_framework_job_context_step::testkit::{
         admit_return_origin, close_ledger, issue_initiating_event, ledger_demands, operation_mut, original_return_source,
-        original_total_retained_start, payload_ledger, refuse_current_retained_receipt, renew_payload_page_grant, renew_pinned_turn, renew_turn,
+        original_total_retained_start, payload_ledger, refuse_current_retained_receipt, renew_payload_page_grant, renew_pinned_turn, renew_turn, succeed_event_stock,
         request_return_publisher, retained_grant_mut, retained_progress_mut, return_budget_is_bound, return_budget_is_inherited,
         return_budget_snapshot, return_source_is_borrowed, return_source_pinned, return_table_present, set_cancel_receipt_refusal,
         set_loan_receipt_refusal, source_return_budget_is_bound, take_issued_event_stock, with_native_decode_progress, with_original_work_refusals,

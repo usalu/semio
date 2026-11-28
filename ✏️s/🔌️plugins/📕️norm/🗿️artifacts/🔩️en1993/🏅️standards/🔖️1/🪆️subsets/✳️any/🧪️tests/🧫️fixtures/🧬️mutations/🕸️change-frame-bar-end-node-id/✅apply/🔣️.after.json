@@ -812,6 +812,15 @@
       "support": "Fixed",
       "loadX": 0.0,
       "loadZ": 0.0
+    },
+    {
+      "id": "node-b-alt",
+      "label": "Eaves left",
+      "x": 0.0,
+      "z": 4.0,
+      "support": "Free",
+      "loadX": 20000.0,
+      "loadZ": -200000.0
     }
   ],
   "frameBars": [

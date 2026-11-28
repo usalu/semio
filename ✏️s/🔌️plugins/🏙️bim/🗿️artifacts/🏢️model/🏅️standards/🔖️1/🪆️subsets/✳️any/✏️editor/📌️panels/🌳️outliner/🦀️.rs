@@ -30,6 +30,7 @@ use semio_ui_locale::Label;
 pub const BODY_KEY: &str = "bim.edit.outliner";
 const ROOT: &str = "bim-outliner";
 const SECTION: &str = "bim-outliner.model";
+const ADD_SECTION: &str = "bim-outliner.add-rows";
 /// 📂️ A group of at most this many elements opens on first paint; a larger one waits for the host to open it and then streams its slice.
 const OPEN_GROUP_LIMIT: usize = 12;
 /// 🏘️ The kinds that belong to the project, not to a storey: they are one group each under the sites.
@@ -64,7 +65,7 @@ const VIEW_ADDS: [(&str, fn(&BimLabels) -> semio_ui_locale::LabelText); 5] = [
     ("perspective", |labels| labels.name_camera),
 ];
 
-/// 🌳️ One row of the outliner's single logical roster.
+/// 🌳️ One row of the outliner's logical roster: the model tree first, then the rows that add to it, each in its own windowed section so the add rows never starve the tree of the first-paint budget.
 enum Row<'a> {
     Add(&'static EntityKind),
     AddView(usize),
@@ -247,18 +248,23 @@ fn empty_row(labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
 //#region 🔖️Render
 /// 🌳️ Renders the outliner.
 pub fn render(snapshot: &ModelSnapshot, inference: &ModelInference, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let rows = roster(snapshot);
+    let (adds, model): (Vec<Row<'_>>, Vec<Row<'_>>) = roster(snapshot).into_iter().partition(|row| matches!(row, Row::Add(_) | Row::AddView(_)));
     let title = if snapshot.project.name.is_empty() { labels.panel_outliner.as_str() } else { snapshot.project.name.as_str() };
-    PanelTreeBuilder::new(ROOT)?
-        .window_section(windows, SECTION, Some(ui_label(title)?), true, &rows, |row| match row {
-            Row::Add(kind) => add_row(kind, labels),
-            Row::AddView(index) => add_view_row(*index, labels),
-            Row::Empty => empty_row(labels),
-            Row::Site(id) => site_row(windows, snapshot, inference, labels, id),
-            Row::Project(kind) => project_group(windows, snapshot, inference, labels, kind),
-        })?
-        .interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_ELEMENT_DOMAIN)?
-        .build()
+    let build = |row: &Row<'_>| match row {
+        Row::Add(kind) => add_row(kind, labels),
+        Row::AddView(index) => add_view_row(*index, labels),
+        Row::Empty => empty_row(labels),
+        Row::Site(id) => site_row(windows, snapshot, inference, labels, id),
+        Row::Project(kind) => project_group(windows, snapshot, inference, labels, kind),
+    };
+    let mut builder = PanelTreeBuilder::new(ROOT)?;
+    if !model.is_empty() {
+        builder = builder.window_section(windows, SECTION, Some(ui_label(title)?), true, &model, &build)?;
+    }
+    if !adds.is_empty() {
+        builder = builder.window_section(windows, ADD_SECTION, None, true, &adds, &build)?;
+    }
+    builder.interaction_domain(BIM_EDITOR_CONTROLLER_ID, BIM_ELEMENT_DOMAIN)?.build()
 }
 //#endregion 🔖️Render
 

@@ -6,7 +6,7 @@ const RULES: EditRules = EditRules {
     entities: &[
         EntityRule::new("/fmt", "set-fmt", "fmt").carrying(&[Carried { payload: "layers", pointer: "/layers" }]),
         EntityRule::new("/layers/*", "set-layer", "layer").selecting(&[Selector::Field { payload: "name", field: "name" }]),
-        EntityRule::new("/layers/*/tags/*", "set-tag", "tag").selecting(&[Selector::Index("layer"), Selector::Index("tag")]),
+        EntityRule::new("/layers/*/tags/*", "set-tag", "tag").selecting(&[Selector::Index("layer"), Selector::Index("position")]),
     ],
     inserts: &[InsertRule::new("/layers", "insert-layer", "layer").at("index")],
     removes: &[RemoveRule::by_key("/layers", "remove-layer", "name", "name"), RemoveRule::by_index("/layers/*/tags", "remove-tag", "tag").selecting(&[Selector::Index("layer")])],
@@ -66,7 +66,7 @@ fn moves_and_renames_stay_inside_one_entity() {
     let moved = RULES.plan(&tree(), &SnapshotEditEvent::MoveValue { from: "/layers/0/tags/1".into(), path: "/layers/0/tags/0".into() }).unwrap();
     assert_eq!(moved.expect("a plan").kind, "set-layer");
     let refused = RULES.plan(&tree(), &SnapshotEditEvent::MoveValue { from: "/layers/0".into(), path: "/layers/1".into() }).unwrap_err();
-    assert_eq!(refused.code, "snapshot-edit.unsupported-path");
+    assert_eq!(refused.code, "stdio.snapshot-edit.unsupported-path");
     let renamed = RULES.plan(&tree(), &SnapshotEditEvent::RenameKey { path: "/fmt/rate".into(), key: "hz".into() }).unwrap().expect("a plan");
     assert_eq!(entry(&renamed, "fmt"), &json(r#"{"channels":1,"hz":8000}"#));
 }
@@ -75,9 +75,9 @@ fn moves_and_renames_stay_inside_one_entity() {
 fn an_edit_that_changes_nothing_publishes_nothing_and_an_unnamed_path_is_refused() {
     assert_eq!(RULES.plan(&tree(), &SnapshotEditEvent::SetValue { path: "/fmt/rate".into(), value: json("8000") }).unwrap(), None);
     let refused = RULES.plan(&tree(), &SnapshotEditEvent::SetValue { path: "/fmt/nothing".into(), value: json("1") });
-    assert_eq!(refused.unwrap_err().code, "snapshot-edit.path-missing");
+    assert_eq!(refused.unwrap_err().code, "stdio.snapshot-edit.path-missing");
     let unnamed = RULES.plan(&json(r#"{"extra":1}"#), &SnapshotEditEvent::SetValue { path: "/extra".into(), value: json("2") }).unwrap_err();
-    assert_eq!((unnamed.code, unnamed.path.as_str()), ("snapshot-edit.unsupported-path", "/extra"));
+    assert_eq!((unnamed.code, unnamed.path.as_str()), ("stdio.snapshot-edit.unsupported-path", "/extra"));
     let source = RULES.plan(&tree(), &SnapshotEditEvent::ReplaceSource { source: "{}".into() }).unwrap_err();
-    assert_eq!(source.code, "snapshot-edit.unsupported-path");
+    assert_eq!(source.code, "stdio.snapshot-edit.unsupported-path");
 }

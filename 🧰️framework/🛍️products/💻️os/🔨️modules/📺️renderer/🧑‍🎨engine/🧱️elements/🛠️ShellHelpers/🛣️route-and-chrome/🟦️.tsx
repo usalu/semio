@@ -771,6 +771,30 @@ export function settledFaultNoticeV1(fault: { readonly code: string; readonly se
   return appFaultNoticeV1(fault, app, terminology) ?? { text: UNDECLARED_FAULT_NOTICE_V1[currentShellLocaleV1()].replace("{code}", fault.code), kind: fault.severity ?? "error", code: fault.code };
 }
 
+/** 🚫️ The typed fault a guest refusal carries as the actor's rejected-result reason (`action-guest-refused: <code>: <message>`, see `browserActorGuestRefusalReasonV1`), else `null`. The `{domain}`/`{granularity}`/`{mode}` notice parameter of an undeclared interaction value is read from the message's fixed tail (`undeclared interaction <param> <value>`, `undeclared_interaction_fault`). */
+export function guestRefusalFaultV1(reason: string | undefined): { readonly code: string; readonly params?: Readonly<Record<string, string>> } | null {
+  const match = /^action-guest-refused: ([a-z][a-z0-9_.-]*): (.*)$/su.exec(reason ?? "");
+  if (match === null) return null;
+  const undeclared = /undeclared interaction (domain|granularity|mode) (.+)$/su.exec(match[2]!);
+  return { code: match[1]!, ...(undeclared === null ? {} : { params: { [undeclared[1]!]: undeclared[2]! } }) };
+}
+
+/** 🧭️ The typed refusal of an interaction verb naming a domain, granularity or selection mode the app never declared (`AppDefinition.interactions`), else `null` — the host's twin of the guest's `undeclared_interaction_fault`, so the person is told at once, in their language, which value the domain does not offer instead of the verb vanishing. Codes and `{domain}`/`{granularity}`/`{mode}` parameters are the framework notices' own. */
+export function undeclaredInteractionFaultV1(app: Pick<AppDefinition, "interactions"> | undefined, action: string, args: unknown): { readonly code: string; readonly params: Readonly<Record<string, string>> } | null {
+  if (action !== "setInteractionGranularity" && action !== "setSelectionMode") return null;
+  const record = typeof args === "object" && args !== null ? args as Readonly<Record<string, unknown>> : {};
+  const domainId = record.domainId;
+  if (typeof domainId !== "string") return null;
+  const domain = app?.interactions?.find((entry) => entry.id === domainId);
+  if (domain === undefined) return { code: "interaction.domain-undeclared", params: { domain: domainId } };
+  if (action === "setInteractionGranularity") {
+    const granularity = record.granularityId;
+    return typeof granularity === "string" && !domain.granularities.some((entry) => entry.id === granularity) ? { code: "interaction.granularity-undeclared", params: { granularity } } : null;
+  }
+  const mode = record.mode;
+  return typeof mode === "string" && !(domain.selection.modes as readonly string[]).includes(mode) ? { code: "interaction.mode-undeclared", params: { mode } } : null;
+}
+
 /** 🔊️ The notice of a reserved verb's silent `{rejected: <code>}` result: a history-edit or a history-lane refusal, else `null` —
  * and `null` for a silent refusal ({@link HISTORY_SILENT_REFUSALS_V1}). */
 export function historyOutputNoticeV1(output: unknown, editCount: number): ShellNoticeV1 | null {

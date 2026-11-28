@@ -1,16 +1,17 @@
 import {execFile} from "node:child_process";
-import {existsSync} from "node:fs";
+import {existsSync,readFileSync,writeFileSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
 import {nativeImageBackingFilenameV1,nativeImageRootV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
-import {sleepV1,type ClaimV1} from "../../🔒️lock/🟦️.ts";
+import {claimHolderV1,sleepV1,type ClaimV1} from "../../🔒️lock/🟦️.ts";
 import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../💾️storage/🧾️ledger/🟦️.ts";
 import {gcNeedBytesV1,measureVolumeV1,unitBudgetBytesV1,type VolumeFactsV1} from "../🟦️.ts";
 import {tryClaimWithBallastV1} from "../🛟️ballast/🟦️.ts";
 import {collectIncrementalV1,type IncrementalLockPortV1} from "../🌱️incremental/🟦️.ts";
 import {collectTemporariesV1} from "../🗑️temporaries/🟦️.ts";
 import {collectComponentRunsV1} from "../🧩️runs/🟦️.ts";
+import {collectStaleTargetsV1} from "../🎯️targets/🟦️.ts";
 import {collectUnitsV1,type ProfileLeasePortV1,type ProfileLivePortV1} from "../🧱️units/🟦️.ts";
 import {fillRatesV1,fillReportV1,readFillSamplesV1} from "../📈️fill/🟦️.ts";
 import type {CargoGcControlV1} from "../📏️tree/🟦️.ts";
@@ -42,7 +43,7 @@ export function autoReclaimDemandBytesV1(availableBytes:number,rule:RustImageRec
 /** 💬️ One operator message with its placeholders filled. */
 export function autoReclaimTextV1(kind:keyof typeof messages,parameters:Readonly<Record<string,string|number>>,language:"en"|"de"):string{return messages[kind][language].replace(/\{(\w+)\}/gu,(_,name:string)=>String(parameters[name]??""));}
 
-/** 🌱️ Collects (or, in a dry run, only reports) what the Rust image can give back, least recently used first: the compiler temporaries of the lanes (garbage nothing reads; only under need, a dry run always reports them), then the Cargo incremental sessions, then the component runs a newer run supersedes, then the stale build units. Lock-aware: a unit a running build holds is never removed. It frees the most of the pressure rule of the image, the machine quota and the demand, measured by `measure`. Shared by `repo cache gc` and the automatic reclaim. */
+/** 🌱️ Collects (or, in a dry run, only reports) what the Rust image can give back, least recently used first: the compiler temporaries of the lanes (garbage nothing reads; only under need, a dry run always reports them), then the Cargo incremental sessions, then the component runs a newer run supersedes, then the stale build units, then the target directories tickets left that no build has written to for a day. Lock-aware: a unit a running build holds is never removed. It frees the most of the pressure rule of the image, the machine quota and the demand, measured by `measure`. Shared by `repo cache gc` and the automatic reclaim. */
 export async function collectRustImageV1(store:string,options:Readonly<{dryRun:boolean;language:"en"|"de";demandBytes:number;quotaBytes:number;unitBudgetBytes:number;measure:()=>VolumeFactsV1;control:(collector:string)=>CargoGcControlV1;write:(line:string)=>void}&RustImageHeldPortsV1>):Promise<void>{
  const{dryRun,measure,quotaBytes,demandBytes}=options,volume=measure(),need=Math.max(gcNeedBytesV1(volume.volumeBytes,volume.freeBytes),quotaBytes,demandBytes),report={language:options.language,write:options.write},held={lock:options.lock,leases:options.leases,live:options.live};
  const remaining=(planned:number):number=>{if(dryRun)return Math.max(0,need-planned);const now=measure(),gained=now.freeBytes-volume.freeBytes;return Math.max(gcNeedBytesV1(now.volumeBytes,now.freeBytes),quotaBytes-gained,demandBytes-gained,0);};
@@ -55,20 +56,29 @@ export async function collectRustImageV1(store:string,options:Readonly<{dryRun:b
   return afterSessions.unmeasured||current.unmeasured?undefined:current.freeBytes-afterSessions.freeBytes>=needRuns;
  },report,...options.control("runs")});
  const afterRuns=dryRun?volume:measure(),needUnits=remaining(temporaries.freedBytes+sessions.freedBytes+runs.freedBytes);
- await collectUnitsV1(store,{dryRun,needBytes:()=>needUnits,budgetBytes:options.unitBudgetBytes,satisfied:()=>needUnits>0&&measure().freeBytes-afterRuns.freeBytes>=needUnits,report,...held,...options.control("units")});
+ const units=await collectUnitsV1(store,{dryRun,needBytes:()=>needUnits,budgetBytes:options.unitBudgetBytes,satisfied:()=>needUnits>0&&measure().freeBytes-afterRuns.freeBytes>=needUnits,report,...held,...options.control("units")});
+ const afterUnits=dryRun?volume:measure(),needTargets=remaining(temporaries.freedBytes+sessions.freedBytes+runs.freedBytes+units.freedBytes);
+ if(needTargets>0)await collectStaleTargetsV1(store,{dryRun,needBytes:()=>needTargets,satisfied:()=>measure().freeBytes-afterUnits.freeBytes>=needTargets,report,lock:held.lock,...options.control("targets")});
  options.write(fillReportV1(fillRatesV1(readFillSamplesV1(join(store,"u")),Date.now()),measure().freeBytes,options.language));
 }
 
-/** 🏁️ How one request ended: nothing to do, space reclaimed, nothing reclaimable (all held), another agent's reclaim finished meanwhile, or a recent empty reclaim still cooling. */
-export type RustImageReclaimResultV1=Readonly<{outcome:"not-due"|"reclaimed"|"nothing"|"joined"|"cooling";availableBytes:number;freedBytes:number}>;
+/** 🏁️ How one request ended: nothing to do, space reclaimed, nothing reclaimable (all held), another agent's reclaim finished meanwhile, a recent reclaim that left the image due still cooling (across processes), or the wait for another command's reclaim ended because the image has room or the wait limit was reached (`proceeded`: the build goes on without the reclaim, a full image is relieved by the retry on ENOSPC). */
+export type RustImageReclaimResultV1=Readonly<{outcome:"not-due"|"reclaimed"|"nothing"|"joined"|"cooling"|"proceeded";availableBytes:number;freedBytes:number}>;
 /** 🔌️ What a request needs from outside the module. */
 export type RustImageReclaimRequestV1=Readonly<{
  root:string;capacityBytes:number;rule:RustImageReclaimRuleV1|((volumeBytes:number)=>RustImageReclaimRuleV1);language:"en"|"de";report:(line:string)=>void;signal?:AbortSignal;
  measure?:(root:string,capacityBytes:number)=>VolumeFactsV1;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;
- claim?:(directory:string,name:string)=>ClaimV1|undefined;
+ claim?:(directory:string,name:string)=>ClaimV1|undefined;holder?:(directory:string,name:string)=>Readonly<{pid:number;startMs:number;atMs:number;command?:string}>|undefined;
  collect?:(request:Readonly<{store:string;demandBytes:number;signal:AbortSignal;language:"en"|"de";progress:(stage:string,done:number,total:number)=>void;report:(line:string)=>void}>&RustImageHeldPortsV1)=>Promise<void>;
  kick?:(request:Readonly<{signal:AbortSignal}>)=>Promise<void>;
 }&RustImageHeldPortsV1>;
+
+/** 🪪️ The phase the claim holder publishes (`<locks>/rust-image-reclaim.phase`) so a waiter can name it; `undefined` while none is readable. */
+export function readReclaimPhaseV1(locks:string):Readonly<{pid:number;phase:string;atMs:number}>|undefined{try{const row=JSON.parse(readFileSync(join(locks,policy.phaseFile),"utf8")) as {pid?:unknown;phase?:unknown;atMs?:unknown};return typeof row.pid==="number"&&typeof row.phase==="string"&&typeof row.atMs==="number"?{pid:row.pid,phase:row.phase,atMs:row.atMs}:undefined;}catch{return undefined;}}
+function writeReclaimPhaseV1(locks:string,phase:string,atMs:number):void{try{writeFileSync(join(locks,policy.phaseFile),JSON.stringify({pid:process.pid,phase,atMs}));}catch{}}
+/** ⏲️ When the last reclaim that left the image due ended (`<locks>/rust-image-reclaim.stamp`): within `stillDueCooldownMilliseconds` of it no process starts another reclaim, so the holder cannot take the claim again and again while every waiter starves; `undefined` when none is recorded. */
+export function readReclaimStampV1(locks:string):number|undefined{try{const at=Number(readFileSync(join(locks,policy.stampFile),"utf8"));return Number.isFinite(at)?at:undefined;}catch{return undefined;}}
+function writeReclaimStampV1(locks:string,atMs:number|undefined):void{try{writeFileSync(join(locks,policy.stampFile),atMs===undefined?"":String(atMs));}catch{}}
 
 type FlightV1={promise:Promise<RustImageReclaimResultV1>;controller:AbortController;refs:number};
 const flights=new Map<string,FlightV1>(),cooling=new Map<string,number>(),gib=(bytes:number):string=>(bytes/GIB).toFixed(1);
@@ -80,16 +90,24 @@ async function runFlight(options:RustImageReclaimRequestV1,signal:AbortSignal):P
  let rule:RustImageReclaimRuleV1=typeof options.rule==="function"?{softAvailableBytes:0,targetAvailableBytes:1}:options.rule;
  if(!first.unmeasured&&typeof options.rule==="function")rule=options.rule(first.volumeBytes);
  if(first.unmeasured||!autoReclaimDueV1(first.freeBytes,rule))return{outcome:"not-due",availableBytes:first.freeBytes,freedBytes:0};
- const key=options.root,cooled=cooling.get(key);
- if(cooled!==undefined&&now()-cooled<policy.cooldownMilliseconds)return{outcome:"cooling",availableBytes:first.freeBytes,freedBytes:0};
+ const key=options.root,cooled=cooling.get(key),stamped=readReclaimStampV1(join(options.root,layout.locks));
+ if(cooled!==undefined&&now()-cooled<policy.cooldownMilliseconds||stamped!==undefined&&now()-stamped<policy.stillDueCooldownMilliseconds)return{outcome:"cooling",availableBytes:first.freeBytes,freedBytes:0};
  options.report(text("due",{free:gib(first.freeBytes)}));
  let claim:ClaimV1|undefined,announced=false;
+ const proceeded=(reason:"reasonRoom"|"reasonTimeout",freeBytes:number):RustImageReclaimResultV1=>{options.report(text("proceeding",{reason:autoReclaimTextV1(reason,{},language),free:gib(freeBytes)}));return{outcome:"proceeded",availableBytes:freeBytes,freedBytes:0};};
  try{
+  const locks=join(options.root,layout.locks),waitStart=now();let lastWaiting=-Infinity;
   for(;;){
    signal.throwIfAborted();
-   claim=claimOf(join(options.root,layout.locks),policy.claim);
+   claim=claimOf(locks,policy.claim);
    if(claim)break;
-   if(!announced){announced=true;options.report(text("joined",{free:gib(read().freeBytes)}));}
+   const waited=now()-waitStart,current=read();
+   if(!announced||now()-lastWaiting>=policy.progressMilliseconds){
+    announced=true;lastWaiting=now();const holder=(options.holder??claimHolderV1)(locks,policy.claim),phase=readReclaimPhaseV1(locks);
+    options.report(text("waiting",{holder:holder?.command?.split(" ").slice(1,3).join(" ")||"?",pid:holder?.pid??phase?.pid??"?",phase:phase?.phase??"?",held:Math.round((now()-(phase?.atMs??holder?.atMs??now()))/1000),waited:Math.round(waited/1000),maximum:Math.round(policy.joinMaximumMilliseconds/1000),free:gib(current.freeBytes)}));
+   }
+   if(current.freeBytes>=rule.softAvailableBytes*policy.roomPercent/100)return proceeded("reasonRoom",current.freeBytes);
+   if(waited>=policy.joinMaximumMilliseconds)return proceeded("reasonTimeout",current.freeBytes);
    await sleep(policy.joinPollMilliseconds,signal);
    const meanwhile=read();
    if(!autoReclaimDueV1(meanwhile.freeBytes,rule))return{outcome:"joined",availableBytes:meanwhile.freeBytes,freedBytes:0};
@@ -97,11 +115,13 @@ async function runFlight(options:RustImageReclaimRequestV1,signal:AbortSignal):P
   const before=read();
   if(!autoReclaimDueV1(before.freeBytes,rule))return{outcome:announced?"joined":"not-due",availableBytes:before.freeBytes,freedBytes:0};
   let lastProgress=-Infinity;
-  const progress=(stage:string,done:number,total:number)=>{const at=now();if(at-lastProgress<policy.progressMilliseconds)return;lastProgress=at;options.report(text("progress",{stage,done,total}));};
+  const progress=(stage:string,done:number,total:number)=>{const at=now();writeReclaimPhaseV1(join(options.root,layout.locks),stage,at);if(at-lastProgress<policy.progressMilliseconds)return;lastProgress=at;options.report(text("progress",{stage,done,total}));};
   const demandBytes=autoReclaimDemandBytesV1(before.freeBytes,rule);
   await(options.collect??defaultCollect(options))({store,demandBytes,signal,language,progress,report:options.report,lock:options.lock,leases:options.leases,live:options.live});
+  writeReclaimPhaseV1(join(options.root,layout.locks),"kick",now());
   try{await(options.kick??defaultKick(options))({signal});}catch(error){signal.throwIfAborted();void error;}
   const after=read(),freedBytes=Math.max(0,after.freeBytes-before.freeBytes);
+  writeReclaimStampV1(join(options.root,layout.locks),autoReclaimDueV1(after.freeBytes,rule)?now():undefined);
   if(freedBytes>0){cooling.delete(key);options.report(text("done",{freed:gib(freedBytes),free:gib(after.freeBytes)}));}
   else{cooling.set(key,now());options.report(text("nothing",{free:gib(after.freeBytes)}));}
   return{outcome:freedBytes>0?"reclaimed":"nothing",availableBytes:after.freeBytes,freedBytes};

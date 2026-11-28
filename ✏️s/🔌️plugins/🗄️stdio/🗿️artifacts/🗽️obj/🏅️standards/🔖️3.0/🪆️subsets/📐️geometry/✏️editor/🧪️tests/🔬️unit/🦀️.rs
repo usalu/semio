@@ -44,7 +44,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_row() {
     assert_eq!(state.groups[0].name, "floors");
     let dropped = emit(editing::SnapshotEditEvent::RemoveValue { path: "/vertices/0".into() }).expect("a vertex removal resolves");
     assert!(matches!(dropped.artifact_mutations.as_slice(), [ObjMutation::RemoveVertex(_)]));
-    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -63,7 +63,7 @@ async fn a_transform_gesture_moves_every_vertex_rotates_normals_and_keeps_the_re
     assert!((state.normals[0].y - 1.0).abs() < 1e-9);
     assert_eq!(state.faces, vec![face]);
     let refused = <ObjAnyEditor as editing::SnapshotEditingEditor>::snapshot_edit_emit(&gesture(r#"{"scale":[0,1,1]}"#), &base).err().expect("zero scale is refused");
-    assert_eq!(refused.code.0, "snapshot-edit.transform-invalid");
+    assert_eq!(refused.code.0, "stdio.snapshot-edit.transform-invalid");
 }
 
 #[test]

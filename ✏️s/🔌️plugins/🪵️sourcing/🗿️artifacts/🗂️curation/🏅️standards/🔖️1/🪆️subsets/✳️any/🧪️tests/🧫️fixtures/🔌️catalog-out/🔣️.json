@@ -1,0 +1,17 @@
+{
+  "curated": [
+    { "objectId": "window-fixed-150x150", "count": 5 },
+    { "objectId": "beam-steel-ipe200", "count": 3 },
+    { "objectId": "hexagonal-cut-concrete-forest-left", "count": 2 }
+  ],
+  "danglingObjectId": "no-such-kind",
+  "expected": {
+    "objectKindIds": ["window-fixed-150x150", "beam-steel-ipe200", "hexagonal-cut-concrete-forest-left"],
+    "curated": [
+      { "id": "window-fixed-150x150", "count": 5 },
+      { "id": "beam-steel-ipe200", "count": 3 },
+      { "id": "hexagonal-cut-concrete-forest-left", "count": 2 }
+    ],
+    "totalCount": 10
+  }
+}

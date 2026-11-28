@@ -45,8 +45,8 @@
       ],
       "expectedRows": 4,
       "expectedColumns": 4,
-      "expectedEditorRows": 1048576,
-      "expectedEditorColumns": 16384,
+      "expectedEditorRows": 53,
+      "expectedEditorColumns": 13,
       "vacancy": {
         "row": 2,
         "column": 1,
@@ -59,8 +59,8 @@
       "cells": [],
       "expectedRows": 1,
       "expectedColumns": 1,
-      "expectedEditorRows": 1048576,
-      "expectedEditorColumns": 16384,
+      "expectedEditorRows": 50,
+      "expectedEditorColumns": 11,
       "vacancy": {
         "row": 1,
         "column": 0,
@@ -86,8 +86,8 @@
       ],
       "expectedRows": 2,
       "expectedColumns": 2,
-      "expectedEditorRows": 1048576,
-      "expectedEditorColumns": 16384,
+      "expectedEditorRows": 51,
+      "expectedEditorColumns": 11,
       "formulaDraft": "=2+3",
       "vacancy": {
         "row": 2,

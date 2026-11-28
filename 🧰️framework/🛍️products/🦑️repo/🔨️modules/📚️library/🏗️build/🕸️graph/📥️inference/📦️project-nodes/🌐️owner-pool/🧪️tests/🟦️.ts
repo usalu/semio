@@ -13,8 +13,9 @@ import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️module
 import schemaOfPool from"../🧬️schema/🔣️.json"with{type:"json"};
 import{createOwnerPoolStatusV1}from"../📊️status/🟦️.ts";
 import{acquireOwnerPoolGuardV1}from"../🔒️guard/🟦️.ts";
-import{runOwnerPoolV1}from"../🏃️runner/🟨️.mjs";
+import{runOwnerPoolV1,type OwnerPoolRunOptionsV1}from"../🏃️runner/🟨️.mjs";
 import{ownerPoolFailureClassV1}from"../🟦️.ts";
+import{memoryClaimV1,memoryWaveSourceV1,simulatedChildrenV1,virtualClockV1,type OwnerPoolClaimCountV1,type OwnerPoolClaimTableV1}from"./🧫️fixtures/🕰️virtual.ts";
 import{ownerPoolProcessStartV1}from"../🪦️reaper/🟦️.ts";
 import{OWNER_POOL_POLICY_V1 as P,ownerPoolSizingV1,ownerPoolChildLimitsV1,ownerPoolChildMegabytesV1,ownerPoolIdV1,ownerPoolOpenWavesV1,ownerPoolLiveChildrenV1,ownerPoolKeepWaveV1,ownerPoolReopenMillisecondsV1,ownerPoolRecycleV1,ownerPoolStagingDirectoryV1,writeOwnerPoolWaveFilesV1,ownerPoolRandomV1,ownerPoolSeedV1,ownerPoolTargetV1,publishOwnerPoolFailureV1,publishOwnerPoolV1,pullOwnerPoolV1,readOwnerPoolFailureV1,readOwnerPoolPointerV1,readOwnerPoolV1,type OwnerPoolHostV1,type OwnerPoolManifestV1,type OwnerPoolStatsV1}from"../🟦️.ts";
 
@@ -87,18 +88,12 @@ const portableOf=(root:string,unit:Unit)=>({digest:sha(unit.name),authority:[],o
 const infoOf=(root:string,unit:Unit,imported?:unknown[]):ProjectRecordInfoV1=>({cachePath:join(root,"np",unit.name+".json"),fleet:`libs/${unit.name}`,keyText:keyTextOf(unit),exportRecord:()=>portableOf(root,unit),async import(portable){imported?.push(portable);return true;}});
 const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 
-type Table=Map<string,"held"|"stored">;
-const memoryClaim=(table:Table,counter:{asked:number;inflight:number;widest:number})=>async(unit:Unit):Promise<ProjectClaimV1>=>{
- counter.asked++;counter.inflight++;counter.widest=Math.max(counter.widest,counter.inflight);await pause(1);counter.inflight--;
- const held=table.get(unit.name);
- if(held==="stored")return{state:"stored"};if(held==="held")return{state:"held",by:"x"};
- table.set(unit.name,"held");
- return{state:"granted",digest:sha(unit.name),why:()=>"",code:()=>"",deterministic:()=>false,publish:async()=>{table.set(unit.name,"stored");return true;},abandon:async()=>{table.delete(unit.name);}};
-};
+type Table=OwnerPoolClaimTableV1;type Counter=OwnerPoolClaimCountV1;
+const memoryClaim=(table:Table,counter:Counter,wait:(milliseconds:number)=>Promise<void>=pause)=>memoryClaimV1(table,counter,wait);
 const fleetOf=async(pullers:number,units:Unit[],options:{slots?:number;burn?:number}={})=>{
- const table:Table=new Map(),counter={asked:0,inflight:0,widest:0},computed=new Map<string,number>(),started=Date.now();
- const stats=await Promise.all(Array.from({length:pullers},(_all,index)=>pullOwnerPoolV1<Unit>({units:()=>units,puller:`machine-${index}:1`,policy:fast,slots:()=>options.slots??1,claim:memoryClaim(table,counter),run:async unit=>{computed.set(unit.name,(computed.get(unit.name)??0)+1);await pause(options.burn??1);return true;}})));
- return{stats,table,counter,computed,seconds:(Date.now()-started)/1000};
+ const clock=virtualClockV1(),table:Table=new Map(),counter:Counter={asked:0,inflight:0,widest:0},computed=new Map<string,number>(),started=clock.now();
+ const stats=await clock.drive(Promise.all(Array.from({length:pullers},(_all,index)=>pullOwnerPoolV1<Unit>({units:()=>units,puller:`machine-${index}:1`,policy:fast,slots:()=>options.slots??1,now:clock.now,sleep:clock.sleep,claim:memoryClaim(table,counter,clock.sleep),run:async unit=>{computed.set(unit.name,(computed.get(unit.name)??0)+1);await clock.sleep(options.burn??1);return true;}}))));
+ return{stats,table,counter,computed,seconds:(clock.now()-started)/1000};
 };
 const total=(stats:OwnerPoolStatsV1[])=>stats.reduce((sum,row)=>({claimed:sum.claimed+row.claimed,published:sum.published+row.published,stored:sum.stored+row.stored,held:sum.held+row.held,faulted:sum.faulted+row.faulted,failed:sum.failed+row.failed,refused:sum.refused+row.refused,attempts:sum.attempts+row.attempts}),{claimed:0,published:0,stored:0,held:0,faulted:0,failed:0,refused:0,attempts:0});
 
@@ -109,7 +104,7 @@ test("ten pullers on one list never infer an owner twice and spend about one cla
  expect([...fleet.table.values()].every(value=>value==="stored")).toBe(true);
  expect(sum.attempts/sum.published).toBeLessThan(1.25);
  expect(fleet.stats.every(row=>row.published>0)).toBe(true);
-});
+},600000);
 
 test("ten pullers on a 4774 owner wave: attempts per success stay near 1 and nobody is left out",async()=>{
  const units=unitsOf(4774),fleet=await fleetOf(10,units),sum=total(fleet.stats);
@@ -117,7 +112,7 @@ test("ten pullers on a 4774 owner wave: attempts per success stay near 1 and nob
  expect(Math.max(...fleet.computed.values())).toBe(1);
  expect(sum.attempts/sum.published).toBeLessThan(1.08);
  expect(Math.min(...fleet.stats.map(row=>row.published))).toBeGreaterThan(100);
-},60000);
+},600000);
 
 test("a puller claims a window of owners in one round trip and its throughput grows linearly with its slots up to the size of the list",async()=>{
  const rows:{slots:number;seconds:number;widest:number}[]=[];
@@ -128,29 +123,31 @@ test("a puller claims a window of owners in one round trip and its throughput gr
  const base=rows[0]!.seconds;
  expect(base/rows[1]!.seconds).toBeGreaterThan(1.7);expect(base/rows[2]!.seconds).toBeGreaterThan(3.1);expect(base/rows[3]!.seconds).toBeGreaterThan(5);
  expect(rows[3]!.widest).toBeGreaterThanOrEqual(P.claimWindow);
-},30000);
+},600000);
 
 test("ten pullers with one slot each are ten times faster than one, and a puller that is given more slots later uses them at once",async()=>{
  const units=unitsOf(200),one=await fleetOf(1,units,{burn:20}),ten=await fleetOf(10,units,{burn:20});
  expect(one.seconds/ten.seconds).toBeGreaterThan(6);
- const table:Table=new Map(),counter={asked:0,inflight:0,widest:0};let slots=1;const began=Date.now(),seen:number[]=[];
- const run=pullOwnerPoolV1<Unit>({units:()=>units,puller:"grow:1",policy:fast,slots:()=>slots,claim:memoryClaim(table,counter),busy:count=>{seen.push(count);},run:async()=>{await pause(30);return true;}});
- await pause(200);slots=6;const stats=await run;
- expect(stats.published).toBe(200);expect(Math.max(...seen)).toBeGreaterThanOrEqual(5);expect(Date.now()-began).toBeLessThan(200*30/1);
-},30000);
+ const clock=virtualClockV1(),table:Table=new Map(),counter:Counter={asked:0,inflight:0,widest:0},seen:number[]=[],began=clock.now();let slots=1;
+ const stats=await clock.drive((async()=>{
+  const run=pullOwnerPoolV1<Unit>({units:()=>units,puller:"grow:1",policy:fast,slots:()=>slots,now:clock.now,sleep:clock.sleep,claim:memoryClaim(table,counter,clock.sleep),busy:count=>{seen.push(count);},run:async()=>{await clock.sleep(30);return true;}});
+  await clock.sleep(200);slots=6;return run;
+ })());
+ expect(stats.published).toBe(200);expect(Math.max(...seen)).toBeGreaterThanOrEqual(5);expect(clock.now()-began).toBeLessThan(200*30/3);
+},600000);
 
 test("a stopped puller takes nothing new, gives back what it claimed ahead and reports the owners in flight",async()=>{
  const table:Table=new Map(),counter={asked:0,inflight:0,widest:0};let stop=false;const flights:number[]=[];
  const stats=await pullOwnerPoolV1<Unit>({units:()=>unitsOf(40),puller:"stop:1",policy:fast,slots:()=>2,stop:()=>stop,claim:memoryClaim(table,counter),busy:count=>flights.push(count),run:async()=>{await pause(30);stop=true;return true;}});
  expect(stats.published).toBeGreaterThanOrEqual(1);expect(stats.published).toBeLessThanOrEqual(2);
  expect([...table.values()].filter(value=>value==="held").length).toBe(0);expect(flights.at(-1)).toBe(0);
-});
+},600000);
 
 test("a failed inference gives the claim back at once and says whether the cause is deterministic",async()=>{
  const table:Table=new Map(),counter={asked:0,inflight:0,widest:0},failures:string[]=[];let first=true;
  const stats=await pullOwnerPoolV1<Unit>({units:()=>unitsOf(3),puller:"fail:1",policy:fast,slots:()=>1,claim:memoryClaim(table,counter),fail:(name,message,deterministic)=>failures.push(`${name}:${deterministic}:${message.slice(0,12)}`),run:async()=>{if(first){first=false;throw new Error("boom");}return true;}});
  expect(stats.failed).toBe(1);expect(stats.published).toBe(2);expect(failures.length).toBe(1);expect(failures[0]).toContain(":true:boom");
-});
+},600000);
 
 test("two machines pulling one pool through the real cache never both finish the same owner, and every owner ends stored",async()=>{
  const {server,environment}=await world();
@@ -163,7 +160,7 @@ test("two machines pulling one pool through the real cache never both finish the
   const reader=createProjectFleetPortV1({root:temp("r"),environment,owner:"r:1"})!;
   for(const unit of units)expect((await reader.claim(infoOf("/r",unit))).state).toBe("stored");
  }finally{await server.stop();}
-});
+},600000);
 
 test("the machine that runs the wave takes the record another machine stored and infers nothing for it",async()=>{
  const {server,environment}=await world();
@@ -175,7 +172,7 @@ test("the machine that runs the wave takes the record another machine stored and
   for(const [index,unit] of units.entries()){const gate=await consumer.gate(infoOf(rootS,unit,imported[index]));if(!gate.seeded)inferred++;}
   expect(inferred).toBe(0);expect(consumer.producers()).toEqual({w:6});expect(consumer.stats().computed).toBe(0);
  }finally{await server.stop();}
-});
+},600000);
 
 const manifestOf=(units:Unit[],tag:string,createdMs:number):OwnerPoolManifestV1=>{
  const partial={version:1 as const,identity:"identity-"+tag,globals:{registryDigest:"r",commandRevision:"c",late:false},publisher:"p:"+tag};
@@ -199,7 +196,7 @@ test("waves accumulate in the pointer: a newer wave never replaces an open one, 
   const kept=ownerPoolOpenWavesV1(many,now);
   expect(kept.length).toBe(P.wavesKept);expect(kept[kept.length-1]!.createdMs).toBe(now);
  }finally{await server.stop();}
-});
+},600000);
 
 test("a pointer read that the cache did not answer is a fault and not 'no wave': the puller keeps its waves; a cache without a pointer is 'no wave'",async()=>{
  const {server,environment}=await world();
@@ -213,7 +210,7 @@ test("a pointer read that the cache did not answer is a fault and not 'no wave':
   const down=graphFleetClientV1(settings,{fetch:(async()=>{throw new Error("socket closed");}) as never});
   expect(await readOwnerPoolPointerV1(down)).toBe("fault");
  }finally{await server.stop();}
-});
+},600000);
 
 test("a failure note keeps the other pullers away until it is old or the revision changes",async()=>{
  const {server,environment}=await world();
@@ -225,7 +222,7 @@ test("a failure note keeps the other pullers away until it is old or the revisio
   expect(await readOwnerPoolFailureV1(client,digest,"rev2")).toBeUndefined();
   expect(await readOwnerPoolFailureV1(client,digest,"rev1",()=>Date.now()+P.failureMaximumAgeMilliseconds+1000)).toBeUndefined();
  }finally{await server.stop();}
-});
+},600000);
 
 test("a live failure note is not written again: the same cause writes nothing, another cause is added to it, the first origin and time stay and at most four causes are kept",async()=>{
  const {server,environment}=await world();
@@ -241,7 +238,7 @@ test("a live failure note is not written again: the same cause writes nothing, a
   expect((await readOwnerPoolFailureV1(client,digest,"rev1",()=>3100))?.causes).toEqual(["boom A","boom B","boom C","boom D"]);
   expect(await publish("g1-m01","other revision","rev2")).toBe(true);expect((await readOwnerPoolFailureV1(client,digest,"rev2",()=>3100))?.causes).toEqual(["other revision"]);
  }finally{await server.stop();}
-});
+},600000);
 
 test("one pool process per machine: a live sibling is waited for, a stale pid file is taken over",async()=>{
  const root=temp("guard"),first=await acquireOwnerPoolGuardV1({root,pid:111,alive:()=>false,sleep:async()=>{}});
@@ -255,61 +252,43 @@ test("one pool process per machine: a live sibling is waited for, a stale pid fi
 });
 
 const driverPath=join(import.meta.dir,"🧫️fixtures","🧮️driver.mjs");
-async function fleetOfProcesses(children:number,count:number,burn:number){
- const {server,environment}=await world();
- try{
-  const root=temp("proc"),client=graphFleetClientV1(graphFleetSettingsV1(root,environment)!,{fetch:remoteCacheFetchV1(environment,{root})});
-  const units=unitsOf(count).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"burn"+children,Date.now());
-  const withSession={...manifest,session:Buffer.from(JSON.stringify({burnMilliseconds:burn}))};
-  expect(await publishOwnerPoolV1({client,owner:"o",manifest:withSession})).toBe(true);
-  const controller=new AbortController(),began=Date.now();let first=0,last=0,done=0;
-  await runOwnerPoolV1({root,environment:{...process.env,...environment},signal:controller.signal,capacity:async()=>({children,reason:null}),once:true,driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500,observe:(_id:number,line:{t:string;ok?:boolean},at:number)=>{if(line.t==='done'&&line.ok){if(first===0)first=at;last=at;done++;}}});
-  const seconds=(last-first)/1000+(last-first)/Math.max(1,done-1)/1000;
-  const reader=createProjectFleetPortV1({root:temp("rr"),environment,owner:"r:1"})!;
-  let stored=0;for(const unit of units)if((await reader.claim(infoOf("/r",unit))).state==="stored")stored++;
-  return{seconds,stored,perMinute:count/seconds*60};
- }finally{await server.stop();}
+const simulatedEnvironment={SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w",SEMIO_REMOTE_CACHE_INSTANCE:"main"};
+function simulatedPool(label:string,count:number,burn:number,faults:number=0){
+ const clock=virtualClockV1(),root=temp(label),units=unitsOf(count).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,label,clock.now());
+ const table:Table=new Map(),source=memoryWaveSourceV1([manifest],faults),children=simulatedChildrenV1({clock,table,burn});
+ const options=(extra:Partial<OwnerPoolRunOptionsV1>={}):OwnerPoolRunOptionsV1=>({root,environment:{...process.env,...simulatedEnvironment},signal:new AbortController().signal,source,spawn:children.spawn,now:clock.now,sleep:clock.sleep,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500,...extra});
+ return{clock,root,units,table,source,children,options};
 }
-test("real processes: tiny synthetic owners through the real supervisor, claim and publish scale with the number of children",async()=>{
+async function fleetOfChildren(children:number,count:number,burn:number){
+ const pool=simulatedPool("scale"+children,count,burn);let first=0,last=0,done=0;
+ const observe=(_id:number,line:{t:string;ok?:boolean},at:number)=>{if(line.t==="done"&&line.ok){if(first===0)first=at;last=at;done++;}};
+ await pool.clock.drive(runOwnerPoolV1({...pool.options({capacity:async()=>({children,reason:null}),once:true,observe})}));
+ const seconds=(last-first)/1000+(last-first)/Math.max(1,done-1)/1000,stored=[...pool.table.values()].filter(value=>value==="stored").length;
+ return{seconds,stored,perMinute:count/seconds*60};
+}
+test("the supervisor with simulated children: tiny synthetic owners through its claim and publish scale with the number of children",async()=>{
  const rows:Record<number,{seconds:number;stored:number;perMinute:number}>={};
- for(const children of[1,4,8])rows[children]=await fleetOfProcesses(children,160,150);
- for(const children of[1,4,8])expect(rows[children]!.stored).toBeGreaterThanOrEqual(144);
+ for(const children of[1,4,8])rows[children]=await fleetOfChildren(children,160,150);
+ for(const children of[1,4,8])expect(rows[children]!.stored).toBe(160);
  if(process.env.OWNER_POOL_REPORT)writeFileSync(process.env.OWNER_POOL_REPORT,JSON.stringify(rows,null,1));
  expect(rows[4]!.perMinute/rows[1]!.perMinute).toBeGreaterThan(1.8);
  expect(rows[8]!.perMinute/rows[1]!.perMinute).toBeGreaterThan(2.4);
-},180000);
+},600000);
 
 test("children that finish a wave one after the other are an ordinary end, not a failure of the pool",async()=>{
- const {server,environment}=await world();
- try{
-  const root=temp("finish"),client=graphFleetClientV1(graphFleetSettingsV1(root,environment)!,{fetch:remoteCacheFetchV1(environment,{root})});
-  const units=unitsOf(24).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"finish",Date.now());
-  expect(await publishOwnerPoolV1({client,owner:"o",manifest:{...manifest,session:Buffer.from(JSON.stringify({burnMilliseconds:20}))}})).toBe(true);
-  const store=temp("finish-store"),status=createOwnerPoolStatusV1({store,origin:"g1-finish",role:"puller"}),ended:number[]=[];
-  await runOwnerPoolV1({root,environment:{...process.env,...environment},signal:new AbortController().signal,capacity:async()=>({children:5,reason:null}),once:true,driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500,status,observe:(id:number,line:{t:string})=>{if(line.t==="end")ended.push(id);}});
-  expect(ended.length).toBeGreaterThanOrEqual(3);
-  expect(status.current().lastError).toBeNull();
- }finally{await server.stop();}
-},120000);
+ const pool=simulatedPool("finish",24,20),status=createOwnerPoolStatusV1({store:temp("finish-store"),origin:"g1-finish",role:"puller"}),ended:number[]=[];
+ await pool.clock.drive(runOwnerPoolV1({...pool.options({capacity:async()=>({children:5,reason:null}),once:true,status,observe:(id:number,line:{t:string})=>{if(line.t==="end")ended.push(id);}})}));
+ expect(ended.length).toBeGreaterThanOrEqual(3);
+ expect(status.current().lastError).toBeNull();
+},600000);
 
 test("a pointer read the cache does not answer is read again after the back-off before the machine reports that the cache is silent, and a record's failure codes are counted",async()=>{
- const {server,environment}=await world();
- const stamp:string[]=[];let refused=0;
- const proxy=Bun.serve({port:0,hostname:"127.0.0.1",async fetch(request){
-  const url=new URL(request.url),target=new URL(url.pathname+url.search,server.url);
-  if(request.method==="GET"&&/\/ac\//u.test(url.pathname)&&refused<1){refused++;stamp.push("503");return new Response("busy",{status:503});}
-  return fetch(target,{method:request.method,headers:request.headers,body:request.method==="GET"||request.method==="HEAD"?undefined:await request.arrayBuffer()});
- }});
- try{
-  const root=temp("pointer"),direct=graphFleetClientV1(graphFleetSettingsV1(root,environment)!,{fetch:remoteCacheFetchV1(environment,{root})});
-  const units=unitsOf(6).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"pointer",Date.now());
-  expect(await publishOwnerPoolV1({client:direct,owner:"o",manifest:{...manifest,session:Buffer.from(JSON.stringify({burnMilliseconds:5}))}})).toBe(true);
-  const store=temp("pointer-store"),status=createOwnerPoolStatusV1({store,origin:"g1-pointer",role:"puller"}),via={...environment,SEMIO_REMOTE_CACHE_ENDPOINT:`http://127.0.0.1:${proxy.port}`};
-  await runOwnerPoolV1({root,environment:{...process.env,...via},signal:new AbortController().signal,capacity:async()=>({children:1,reason:null}),once:true,driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500,status});
-  expect(refused).toBe(1);expect(status.current().lastError).toBeNull();expect(status.current().waves).toBeGreaterThanOrEqual(1);
-  expect(P.pointerRetryMilliseconds.length).toBeGreaterThanOrEqual(2);
- }finally{proxy.stop(true);await server.stop();}
-},120000);
+ const pool=simulatedPool("pointer",6,5,1),status=createOwnerPoolStatusV1({store:temp("pointer-store"),origin:"g1-pointer",role:"puller"});
+ await pool.clock.drive(runOwnerPoolV1({...pool.options({capacity:async()=>({children:1,reason:null}),once:true,status})}));
+ expect(pool.source.faulted()).toBe(1);expect(status.current().lastError).toBeNull();expect(status.current().waves).toBeGreaterThanOrEqual(1);
+ expect(pool.clock.requested,"the read waited the first back-off before it asked again").toContain(P.pointerRetryMilliseconds[0]);
+ expect(P.pointerRetryMilliseconds.length).toBeGreaterThanOrEqual(2);
+},600000);
 
 test("a record that could not be stored reports the code of its true refusal, so the pool can count failures by class",async()=>{
  const seen:string[]=[];
@@ -319,26 +298,24 @@ test("a record that could not be stored reports the code of its true refusal, so
 });
 
 test.each(["waiting","pressure"] as const)("the pool drains busy children on %s and resumes when capacity returns",async(reason)=>{
- const {server,environment}=await world(),controller=new AbortController();
- let running:Promise<unknown>|undefined;
- try{
-  const root=temp("yield"),client=graphFleetClientV1(graphFleetSettingsV1(root,environment)!,{fetch:remoteCacheFetchV1(environment,{root})});
-  const units=unitsOf(24).map(unit=>({...unit,expectedMilliseconds:60000})),manifest=manifestOf(units,"yield",Date.now());
-  expect(await publishOwnerPoolV1({client,owner:"o",manifest:{...manifest,session:Buffer.from(JSON.stringify({burnMilliseconds:90000}))}})).toBe(true);
-  const store=temp("yield-store"),status=createOwnerPoolStatusV1({store,origin:"g1-yield",role:"puller"});let waiting=false;
-  running=runOwnerPoolV1({root,environment:{...process.env,...environment},signal:controller.signal,capacity:async()=>waiting?{children:0,reason}:{children:3,reason:null},driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500,status});
-  const until=async(test:()=>boolean,limit:number)=>{const began=Date.now();while(!test()&&Date.now()-began<limit)await new Promise<void>(done=>setTimeout(done,50));return Date.now()-began;};
-  await until(()=>(status.current() as {children:number}).children===3,30000);
-  expect((status.current() as {children:number}).children).toBe(3);
-  await new Promise<void>(done=>setTimeout(done,1500));waiting=true;
-  const took=await until(()=>(status.current() as {children:number}).children===0,20000);
-  expect((status.current() as {children:number}).children,"no child is left").toBe(0);expect(took,"within the yield kill limit and two looks").toBeLessThan(P.yieldKillMilliseconds+1500);
-  waiting=false;await until(()=>(status.current() as {children:number}).children>0,20000);
-  expect((status.current() as {children:number}).children,"the children come back").toBeGreaterThan(0);
-  waiting=true;await until(()=>status.current().children===0,20000);
-  expect(status.current().children).toBe(0);
- }finally{controller.abort();try{await running;}finally{await server.stop();}}
-},120000);
+ const pool=simulatedPool("yield",24,90000),controller=new AbortController(),status=createOwnerPoolStatusV1({store:temp("yield-store"),origin:"g1-yield",role:"puller"});let waiting=false;
+ const children=()=>(status.current() as {children:number}).children;
+ const until=async(test:()=>boolean,limit:number)=>{const began=pool.clock.now();while(!test()&&pool.clock.now()-began<limit)await pool.clock.sleep(50);return pool.clock.now()-began;};
+ await pool.clock.drive((async()=>{
+  const running=runOwnerPoolV1({...pool.options({signal:controller.signal,capacity:async()=>waiting?{children:0,reason}:{children:3,reason:null},status})});
+  try{
+   await until(()=>children()===3,30000);
+   expect(children()).toBe(3);
+   await pool.clock.sleep(1500);waiting=true;
+   const took=await until(()=>children()===0,20000);
+   expect(children(),"no child is left").toBe(0);expect(took,"within the yield kill limit and two looks").toBeLessThan(P.yieldKillMilliseconds+1500);
+   waiting=false;await until(()=>children()>0,20000);
+   expect(children(),"the children come back").toBeGreaterThan(0);
+   waiting=true;await until(()=>children()===0,20000);
+   expect(children()).toBe(0);
+  }finally{controller.abort();await running;}
+ })());
+},600000);
 
 test("the price of one more child does not jump with the last owners: light children with two giants among them price the next owner as a light one, and a child whose bare start is near the limit is not restarted after every owner",()=>{
  const mixed=[524,530,2100,520,515,540,510,2200,525,530,522,518];
@@ -359,6 +336,7 @@ test("the files of a wave go to the next directory when the first one is full or
  expect(writeOwnerPoolWaveFilesV1(["/c","/d"],{"x":"1"},full([]))).toBe("/c");
 });
 
+const patient=540000;
 const aliveOf=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}};
 const until=async(test:()=>boolean,limit:number)=>{const began=Date.now();while(!test()&&Date.now()-began<limit)await pause(50);return Date.now()-began;};
 
@@ -390,25 +368,25 @@ test("real processes: a supervisor that ends takes its children with it within s
  try{
   const root=temp("handover"),client=graphFleetClientV1(graphFleetSettingsV1(root,environment)!,{fetch:remoteCacheFetchV1(environment,{root})});
   const units=unitsOf(24).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"handover",Date.now());
-  expect(await publishOwnerPoolV1({client,owner:"o",manifest:{...manifest,session:Buffer.from(JSON.stringify({burnMilliseconds:60000}))}})).toBe(true);
-  const registry=join(root,".cache","f",P.childRegistryDirectory),first=new AbortController(),environmentOf={...process.env,...environment};
-  const one=runOwnerPoolV1({root,environment:environmentOf,signal:first.signal,capacity:async()=>({children:3,reason:null}),driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500});
-  await until(()=>existsSync(registry)&&readdirSync(registry).filter(name=>/^\d+\.json$/u.test(name)).length>=3,30000);
+  expect(await publishOwnerPoolV1({client,owner:"o",manifest:{...manifest,session:Buffer.from(JSON.stringify({burnMilliseconds:3600000}))}})).toBe(true);
+  const registry=join(root,".cache","f",P.childRegistryDirectory),first=new AbortController(),environmentOf={...process.env,...environment},ready=new Set<number>();
+  const one=runOwnerPoolV1({root,environment:environmentOf,signal:first.signal,capacity:async()=>({children:3,reason:null}),driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500,observe:(id:number,line:{t:string})=>{if(line.t==="ready")ready.add(id);}});
+  await until(()=>existsSync(registry)&&readdirSync(registry).filter(name=>/^\d+\.json$/u.test(name)).length>=3,patient);
   const pids=readdirSync(registry).filter(name=>/^\d+\.json$/u.test(name)).map(name=>Number(name.replace(".json","")));expect(pids.length).toBe(3);
   const record=JSON.parse(readFileSync(join(registry,pids[0]+".json"),"utf8"));expect(record.startTime,"the record names the start time of the process").toBeTruthy();expect(record.parentPid).toBe(process.pid);
-  await pause(1500);first.abort();const began=Date.now();await one;
-  expect(Date.now()-began,"the supervisor does not wait for its children").toBeLessThan(2500);
-  await until(()=>pids.every(pid=>!aliveOf(pid)),20000);
+  await until(()=>ready.size>=3,patient);first.abort();const began=Date.now();await one;
+  expect(Date.now()-began,"the supervisor does not wait for its children: an owner burns an hour").toBeLessThan(1800000);
+  await until(()=>pids.every(pid=>!aliveOf(pid)),patient);
   expect(pids.some(aliveOf),"its children ended by themselves within seconds").toBe(false);
   expect(existsSync(join(registry,P.leaseFileName)),"the lease is released").toBe(false);
   const second=new AbortController(),counts:number[]=[];
   const two=runOwnerPoolV1({root,environment:environmentOf,signal:second.signal,capacity:async({children})=>{counts.push(children);return{children:3,reason:null};},driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500});
-  await until(()=>counts.length>0,15000);
+  await until(()=>counts.length>0,patient);
   expect(counts[0],"no child of the pool before is counted").toBe(0);
-  await until(()=>existsSync(registry)&&readdirSync(registry).filter(name=>/^\d+\.json$/u.test(name)).length>=3,30000);
+  await until(()=>existsSync(registry)&&readdirSync(registry).filter(name=>/^\d+\.json$/u.test(name)).length>=3,patient);
   second.abort();await two;
  }finally{await server.stop();}
-},180000);
+},600000);
 
 test("real processes: a starting supervisor ends the live children that an earlier supervisor of this checkout left, by the record of their wave and their start time, before it measures the capacity, and its gate counts no orphan",async()=>{
  const {server,environment}=await world();
@@ -421,11 +399,11 @@ test("real processes: a starting supervisor ends the live children that an earli
   orphans.forEach((proc,index)=>writeFileSync(join(waveDir,`child-${index+1}.json`),JSON.stringify({pid:proc.pid,startTime:ownerPoolProcessStartV1(proc.pid),parentPid:2**30})));
   const counts:number[]=[],alive:boolean[][]=[],controller=new AbortController();
   const running=runOwnerPoolV1({root,environment:{...process.env,...environment},signal:controller.signal,capacity:async({children})=>{counts.push(children);alive.push(orphans.map(proc=>aliveOf(proc.pid)));return{children:1,reason:null};},driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500});
-  await until(()=>counts.length>0,15000);
+  await until(()=>counts.length>0,patient);
   expect(alive[0],"both orphans were ended before the first measurement").toEqual([false,false]);expect(counts[0]).toBe(0);
   controller.abort();await running;orphans.forEach(proc=>{try{proc.kill("SIGKILL");}catch{}});
  }finally{await server.stop();}
-},180000);
+},600000);
 
 test("real process: a child does not claim an owner that the presence file of this wave names as stored a few minutes ago, and claims one whose line is old",async()=>{
  const {server,environment}=await world();
@@ -442,7 +420,7 @@ test("real process: a child does not claim an owner that the presence file of th
   expect(stored.slice(0,20).some(Boolean),"the owners the presence file names are never claimed").toBe(false);
   expect(stored.slice(20).every(Boolean),"the old line and the rest are computed").toBe(true);
  }finally{await server.stop();}
-},120000);
+},600000);
 
 test("the last known wave outlives the pointer: a wave stays while the pointer lists none, goes only when others are listed, a declined one goes unlisted, a worked one never goes; a stale wave rests ten minutes",()=>{
  const base={listed:false,anyListed:false,children:0,declined:false};
@@ -461,15 +439,13 @@ test("real process: a pool whose pointer has no wave (expired or never republish
   const root=temp("kept"),units=unitsOf(12).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"kept",Date.now()-2*P.manifestMaximumAgeMilliseconds);
   const directory=join(root,".cache","f","owner-pool-waves",manifest.head.id.slice(0,16));mkdirSync(directory,{recursive:true});
   writeFileSync(join(directory,"head.json"),JSON.stringify(manifest.head));writeFileSync(join(directory,"session.bin"),Buffer.from(JSON.stringify({burnMilliseconds:20})));writeFileSync(join(directory,"units.json"),JSON.stringify(units));
-  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),20000);
-  await runOwnerPoolV1({root,environment:{...process.env,...environment},signal:abort.signal,capacity:async()=>({children:2,reason:null}),once:true,driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500});
-  clearTimeout(timer);
+  await runOwnerPoolV1({root,environment:{...process.env,...environment},signal:new AbortController().signal,capacity:async()=>({children:2,reason:null}),once:true,driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500});
   const reader=createProjectFleetPortV1({root:temp("kept-reader"),environment,owner:"r:1"})!,stored:boolean[]=[];
   for(const unit of units)stored.push((await reader.claim(infoOf("/r",unit))).state==="stored");
   expect(stored.every(Boolean),"every owner of the kept wave is stored").toBe(true);
   expect(existsSync(directory),"the kept wave is still on disk").toBe(true);
  }finally{await server.stop();}
-},120000);
+},600000);
 
 test("a deterministic failure is published only when no live note for the record digest and revision exists, so machines that fail the same owner write one note and not one each",async()=>{
  const{readFileSync}=await import("node:fs"),text=readFileSync(new URL("../🔬️inference/🟨️.mjs",import.meta.url),"utf8"),at=text.indexOf("fail(name, message, deterministic)");

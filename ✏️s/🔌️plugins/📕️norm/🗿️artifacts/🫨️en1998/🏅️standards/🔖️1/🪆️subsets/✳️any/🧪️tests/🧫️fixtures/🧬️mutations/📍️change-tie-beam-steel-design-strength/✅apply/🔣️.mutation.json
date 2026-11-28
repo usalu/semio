@@ -1,5 +1,5 @@
 {
   "mutation": "changeTieBeamSteelDesignStrength",
-  "id": "en1998-tie-beam-1",
-  "newSteelDesignStrength": 434800000.0
+  "id": "tb-1",
+  "newSteelDesignStrength": 543500000.0
 }

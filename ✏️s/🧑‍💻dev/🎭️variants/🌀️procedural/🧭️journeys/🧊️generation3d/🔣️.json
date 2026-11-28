@@ -1,0 +1,60 @@
+{
+  "$schema": "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧬️schema/🔣️.json",
+  "version": 1,
+  "app": "generation3d",
+  "variant": "generation3d",
+  "profile": "prototype",
+  "matrix": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json",
+  "catalogues": {
+    "ui": {
+      "kind": "ui-chrome"
+    },
+    "g3d-terms": {
+      "kind": "rust-terminology",
+      "file": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs"
+    },
+    "g3d-examples": {
+      "kind": "rust-examples",
+      "directory": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples"
+    }
+  },
+  "mount": {
+    "settleMs": 1000,
+    "introduction": {
+      "role": "button",
+      "id": "ui.introduction.skip",
+      "name": "ui:introduction.skip"
+    }
+  },
+  "shared": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏔️mount",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/♿️accessible",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell"
+  ],
+  "journeys": [
+    {
+      "id": "mount",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🏔️mount/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs"
+      ]
+    },
+    {
+      "id": "examples",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/📚️examples/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+        "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect"
+      ]
+    },
+    {
+      "id": "inspection",
+      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🔍️inspection/🟦️.ts",
+      "touches": [
+        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection"
+      ]
+    }
+  ]
+}

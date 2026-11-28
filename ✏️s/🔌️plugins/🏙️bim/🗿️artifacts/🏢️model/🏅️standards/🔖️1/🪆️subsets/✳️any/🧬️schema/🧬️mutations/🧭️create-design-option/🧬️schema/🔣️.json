@@ -14,10 +14,30 @@
       "const": "createDesignOption"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Design option id",
+          "de": "Entwurfsvarianten-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
     },
     "design_option": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/DesignOption"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/DesignOption",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Design option",
+          "de": "Entwurfsvariante"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

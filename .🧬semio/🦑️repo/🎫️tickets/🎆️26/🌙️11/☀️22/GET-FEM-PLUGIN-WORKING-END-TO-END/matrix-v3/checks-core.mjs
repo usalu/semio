@@ -438,6 +438,7 @@ export function coreChecks(a) {
       const rat = []; for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) { const d0 = dist(A0[i], A0[j]); if (d0 > 1e-6) rat.push(dist(A1[i], A1[j]) / d0); }
       const lo = Math.min(...rat), hi = Math.max(...rat), tol = 0.01;
       if (kind === "rotate") { geo = settled && M.length >= 2 && keysSame && cen < 0.03 && lo > 1 - tol && hi < 1 + tol; why = `moved ${M.length} nodes [${M}] centroidShift=${cen.toFixed(3)} distance ratios ${lo.toFixed(4)}..${hi.toFixed(4)} nodes ${Object.keys(p0).length}->${Object.keys(p1).length}`; }
+      else if (kind === "axis") { geo = settled && M.length >= 2 && keysSame && cen < 0.03 && (Math.abs(lo - 1) > 0.01 || Math.abs(hi - 1) > 0.01); why = `moved ${M.length} nodes [${M}] centroidShift=${cen.toFixed(3)} axis factors ${lo.toFixed(3)}..${hi.toFixed(3)}`; }
       else { geo = settled && M.length >= 2 && keysSame && cen < 0.03 && hi - lo < tol && Math.abs(lo - 1) > 0.01; why = `moved ${M.length} nodes [${M}] centroidShift=${cen.toFixed(3)} uniform factor ${lo.toFixed(3)}..${hi.toFixed(3)}`; }
     } else why = "tree gave no node coordinates";
     known || (geo = false);
@@ -447,9 +448,7 @@ export function coreChecks(a) {
   add("gumball.rotate-large", "utilities", "Select two nodes, drag rotate ring about 60 px", "Positions map exactly by a rotation, every entity stays in the model (counts unchanged), no analysis failure", { 2: [28], 3: [19] }, async x => {
     const r = await gumballGeometry(x, "Rotate", "bottom", 60, "rotate"); return { pass: r.pass && !/failed/i.test(await x.caption()), observed: `${r.observed} caption=${JSON.stringify(await x.caption())}` };
   }, { timeout: 700000, fresh: true });
-  add("gumball.scale-axis", "utilities", "Drag axis scale cube", "Selection scales", { 2: [29], 3: [20] }, async x => {
-    await gumballBase(x); return gumballDrag(x, "Scale Axes", "right", 40);
-  }, { timeout: 300000, fresh: true });
+  add("gumball.scale-axis", "utilities", "Select two nodes, drag axis scale cube", "Selection scales along the axis about its centroid (centroid kept, spacing changes), others fixed", { 2: [29], 3: [20] }, async x => gumballGeometry(x, "Scale Axes", "right", 40, "axis"), { timeout: 700000, fresh: true });
   add("gumball.scale-uniform", "utilities", "Select two nodes, drag uniform scale handle", "Selection scales uniformly about its centroid (direction and centroid kept, spacing changes), others fixed", { 2: [29], 3: [21] }, async x => gumballGeometry(x, "Uniform Scale", "right", 30, "scale"), { timeout: 700000, fresh: true });
   add("gumball.pointer-cancel", "utilities", "Pointer cancel during gumball drag", "Selection kept, no panic", { 2: [31], 3: [] }, async x => {
     await x.toSummary(); const r = await x.pickAt(a.nodeA); await x.util("Transform").catch(() => {});

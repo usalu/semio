@@ -65,11 +65,18 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Source (empty = none)",
+              "de": "Quelle (leer = keine)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "text",
         "role": "value",
         "label": {
           "en": "Source (empty = none)",
@@ -85,7 +92,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/ClassificationItem"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Entries",

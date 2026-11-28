@@ -49,13 +49,15 @@ async fn new_workbook_provides_an_editable_sheet_and_roundtrips_through_its_nati
     let vacancy = semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_vacancy_address(&snapshot, &sheet.name, 1, 0).unwrap();
     let command = XlsxStrictEditorCommand::SetCell { sheet_name: sheet.name.clone(), row: 1, column: 0, revision: vacancy.worksheet.revision, value: "=1+2".into() };
     let emitted = xlsx_set_cell_emit(&snapshot, &command, None).unwrap();
-    assert_eq!(emitted.artifact_mutations.len(), 1);
+    assert_eq!(emitted.artifact_mutations.len(), 2, "the inserted formula and its recalculated cache");
     let mut edited = snapshot;
-    let outcome = protocol::ColdMutation::diff(&emitted.artifact_mutations[0], &edited);
-    edited = protocol::apply_diff_cold(outcome.diff(), &edited).unwrap();
+    for mutation in &emitted.artifact_mutations {
+        let outcome = protocol::ColdMutation::diff(mutation, &edited);
+        edited = protocol::apply_diff_cold(outcome.diff(), &edited).unwrap();
+    }
     let bytes = XlsxStrictEditor::encode_natural_file(&edited).unwrap();
     let reopened = XlsxStrictEditor::decode_natural_file(&bytes).unwrap();
-    assert_eq!(reopened.project_workbook().unwrap().sheets[0].cells[0].value, XlsxCellValue::Formula { expr: "1+2".into(), cached: None });
+    assert_eq!(reopened.project_workbook().unwrap().sheets[0].cells[0].value, XlsxCellValue::Formula { expr: "1+2".into(), cached: Some(Box::new(XlsxCellValue::Number(3.0))) });
 }
 
 fn command_revision(command: &XlsxStrictEditorCommand) -> String {
@@ -115,6 +117,7 @@ fn paged_natural_open(input: &[u8]) -> Result<XlsxSnapshot, String> {
             Ok(())
         }).unwrap();
     }
+    assert!(decoder.terminal_is_empty(), "the refused decoder retires its parsed snapshot node by node");
     drop(decoder);
     scope.finish();
     outcome
@@ -122,7 +125,7 @@ fn paged_natural_open(input: &[u8]) -> Result<XlsxSnapshot, String> {
 
 #[test]
 fn paged_natural_route_refuses_a_transitional_workbook_with_the_strict_gate_of_the_whole_buffer_decoder() {
-    let input = include_bytes!("../../../../🧱️base/🧪️tests/🧫️fixtures/📏️large-grid/📦️package.xlsx");
+    let input = include_bytes!("../../../../🧱️base/🧪️tests/🧫️fixtures/💰️budget.xlsx");
     let expected = io::decode_xlsx(input).expect_err("openpyxl writes the transitional namespaces").to_string();
     let refusal = paged_natural_open(input).expect_err("the strict gate refuses the paged route too");
     assert!(refusal.contains(&expected), "{refusal} must carry {expected}");

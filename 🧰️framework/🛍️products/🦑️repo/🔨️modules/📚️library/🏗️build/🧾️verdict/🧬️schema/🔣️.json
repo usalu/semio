@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/verdict/schema.json",
+  "title": "Compact Command Verdict",
+  "description": "🧾️ The schema-validated verdict (at most 4 KB) that ends `repo test-file`, `repo run`, `repo cargo` and `repo typecheck`: pass/fail counts, the first failure per file with file:line, the failure class, the offload origin and the cache hits; full logs only by reference. / Das schemavalidierte Urteil (höchstens 4 KB), das `repo test-file`, `repo run`, `repo cargo` und `repo typecheck` beendet: Bestanden/Fehlgeschlagen-Zahlen, der erste Fehler je Datei mit Datei:Zeile, die Fehlerklasse, die Herkunft der Auslagerung und die Cache-Treffer; vollständige Logs nur als Verweis.",
+  "definitions": {
+    "Language": {"type": "string", "enum": ["en", "de"]},
+    "Limits": {"const": {"maximumBytes": 4096, "maximumFiles": 24, "maximumHosts": 8, "messageCharacters": 200, "shrunkMessageCharacters": 80, "pathCharacters": 240, "tailLines": 400}},
+    "Count": {"type": "integer", "minimum": 0},
+    "Class": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$"},
+    "Failure": {
+      "type": "object",
+      "required": ["message"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1, "maxLength": 240},
+        "line": {"type": "integer", "minimum": 1},
+        "column": {"type": "integer", "minimum": 1},
+        "message": {"type": "string", "maxLength": 200}
+      }
+    },
+    "FileRow": {
+      "type": "object",
+      "required": ["file", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string", "minLength": 1, "maxLength": 240},
+        "status": {"type": "string", "enum": ["passed", "failed", "skipped", "not-run"]},
+        "seconds": {"type": "number", "minimum": 0},
+        "pass": {"$ref": "#/definitions/Count"},
+        "fail": {"$ref": "#/definitions/Count"},
+        "first": {"$ref": "#/definitions/Failure"},
+        "class": {"$ref": "#/definitions/Class"},
+        "ranOn": {"type": "string", "minLength": 1, "maxLength": 64},
+        "reused": {"type": "boolean"}
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "required": ["version", "command", "status", "seconds", "counts", "files", "origin", "cache", "log"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "command": {"type": "string", "enum": ["test-file", "run", "cargo", "typecheck"]},
+        "status": {"type": "string", "enum": ["passed", "failed", "cancelled", "refused"]},
+        "seconds": {"type": "number", "minimum": 0},
+        "counts": {
+          "type": "object",
+          "required": ["passed", "failed", "skipped", "notRun"],
+          "additionalProperties": false,
+          "properties": {"passed": {"$ref": "#/definitions/Count"}, "failed": {"$ref": "#/definitions/Count"}, "skipped": {"$ref": "#/definitions/Count"}, "notRun": {"$ref": "#/definitions/Count"}}
+        },
+        "tests": {
+          "type": "object",
+          "required": ["passed", "failed"],
+          "additionalProperties": false,
+          "properties": {"passed": {"$ref": "#/definitions/Count"}, "failed": {"$ref": "#/definitions/Count"}}
+        },
+        "diagnostics": {"$ref": "#/definitions/Count"},
+        "failureClass": {"$ref": "#/definitions/Class"},
+        "files": {"type": "array", "maxItems": 24, "items": {"$ref": "#/definitions/FileRow"}},
+        "omitted": {
+          "type": "object",
+          "required": ["files"],
+          "additionalProperties": false,
+          "properties": {"files": {"$ref": "#/definitions/Count"}}
+        },
+        "origin": {
+          "type": "object",
+          "required": ["local", "offloaded", "hosts"],
+          "additionalProperties": false,
+          "properties": {
+            "local": {"$ref": "#/definitions/Count"},
+            "offloaded": {"$ref": "#/definitions/Count"},
+            "hosts": {"type": "array", "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 64}}
+          }
+        },
+        "cache": {
+          "type": "object",
+          "required": ["hits", "misses", "reused"],
+          "additionalProperties": false,
+          "properties": {"hits": {"$ref": "#/definitions/Count"}, "misses": {"$ref": "#/definitions/Count"}, "reused": {"$ref": "#/definitions/Count"}}
+        },
+        "log": {
+          "type": "object",
+          "required": ["reference", "bytes"],
+          "additionalProperties": false,
+          "properties": {"reference": {"type": "string", "maxLength": 240}, "bytes": {"$ref": "#/definitions/Count"}}
+        }
+      }
+    },
+    "Texts": {
+      "const": {
+        "head": {"en": "{status}: {command}, {files} files ({failed} failed), {seconds} s", "de": "{status}: {command}, {files} Dateien ({failed} fehlgeschlagen), {seconds} s"},
+        "tests": {"en": "{passed} tests passed, {failed} failed", "de": "{passed} Tests bestanden, {failed} fehlgeschlagen"},
+        "diagnostics": {"en": "{count} diagnostics", "de": "{count} Diagnosen"},
+        "failure": {"en": "FAIL {where}: {message}", "de": "FEHLER {where}: {message}"},
+        "class": {"en": "class {class}", "de": "Klasse {class}"},
+        "on": {"en": "on {host}", "de": "auf {host}"},
+        "reusedRow": {"en": "reused verdict", "de": "wiederverwendetes Urteil"},
+        "origin": {"en": "origin: {local} local, {offloaded} offloaded to {hosts}", "de": "Herkunft: {local} lokal, {offloaded} ausgelagert auf {hosts}"},
+        "cache": {"en": "cache: {hits} hits, {misses} misses, {reused} reused verdicts", "de": "Cache: {hits} Treffer, {misses} Fehlschläge, {reused} wiederverwendete Urteile"},
+        "omitted": {"en": "{files} more files omitted", "de": "{files} weitere Dateien ausgelassen"},
+        "log": {"en": "full log: {reference} ({bytes} bytes)", "de": "Volllog: {reference} ({bytes} Bytes)"},
+        "status.passed": {"en": "passed", "de": "bestanden"},
+        "status.failed": {"en": "failed", "de": "fehlgeschlagen"},
+        "status.cancelled": {"en": "cancelled", "de": "abgebrochen"},
+        "status.refused": {"en": "refused", "de": "abgelehnt"},
+        "none": {"en": "none", "de": "keine"}
+      }
+    }
+  }
+}

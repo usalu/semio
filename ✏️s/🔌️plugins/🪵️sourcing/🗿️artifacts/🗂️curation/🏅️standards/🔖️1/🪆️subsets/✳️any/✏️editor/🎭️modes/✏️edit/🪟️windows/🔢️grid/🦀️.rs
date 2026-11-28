@@ -12,7 +12,7 @@ use crate::ObjectKind;
 use semio_plugin::app::WindowKit;
 use semio_plugin::world3d_default_camera;
 use semio_plugin::world3d_scene;
-use semio_plugin::world3d_selection_json;
+use semio_plugin::world3d_selection_json_with_hovered_ids;
 use semio_plugin::scene_surface;
 use semio_plugin::WorldSunConfig;
 use crate::editor::sourcing::editor_vocabulary::{SOURCING_OBJECT_GRANULARITY, SOURCING_ROWS_DOMAIN};
@@ -80,6 +80,16 @@ fn push_kind_copies(instances: &mut Vec<semio_framework_value::DslValue>, kind: 
     }
 }
 
+/// 🖍️ Every instance id that stands for the hovered kind (one per copy and per box part), so a hover on the kind highlights all of its drawn instances.
+pub fn hovered_instance_ids(instances: &[semio_framework_value::DslValue], hovered_id: Option<&str>) -> Vec<String> {
+    let Some(kind) = hovered_id else { return Vec::new() };
+    instances
+        .iter()
+        .filter(|instance| instance.get("interactionId").and_then(semio_framework_value::DslValue::as_str) == Some(kind))
+        .filter_map(|instance| instance.get("id").and_then(semio_framework_value::DslValue::as_str).map(str::to_string))
+        .collect()
+}
+
 /// 🧊️ The grid scene: every curated row laid out as instances that stand for their kind in the `rows` interaction domain, so a pick, a marquee or a hover selects the kind and the selected kinds draw highlighted.
 pub fn render(document: &CurationSnapshot, cfg: &SourcingCurationConfig, window: &GridWindowConfig, selected_ids: &[String], hovered_id: Option<&str>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let rows = curated_grid_rows(document, cfg);
@@ -110,11 +120,12 @@ pub fn render(document: &CurationSnapshot, cfg: &SourcingCurationConfig, window:
             _ => push_kind_copies(&mut instances, &row.kind, row.count, anchor, scale, true, selected),
         }
     }
+    let hovered_ids = hovered_instance_ids(&instances, hovered_id);
     let mut scene = world3d_scene(
         world3d_default_camera(),
         semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(meshes)),
         semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(instances)),
-        world3d_selection_json("rectangle", selected_ids, hovered_id),
+        world3d_selection_json_with_hovered_ids("rectangle", selected_ids, hovered_id, &hovered_ids),
         &WorldSunConfig::default(),
     );
     scene.domain_id = Some(SOURCING_ROWS_DOMAIN.into());

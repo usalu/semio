@@ -149,7 +149,7 @@ async fn a_dispatched_pan_is_retained_by_its_window_and_rendered_back() {
     let mut app = viewer_app().await;
     let view = map_view(map::WINDOW_KIND_ID);
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(view.clone());
+    meta.view_state = Some(semio_plugin::artifact_app_laws::receive_view_fixture(view.clone(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock()));
     let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>("{\"surfaceId\":\"gis2d.view.composite\",\"camera\":{\"x\":12.0,\"y\":-4.5,\"zoom\":2.0}}", semio_framework_pack_json::JsonMemberPolicy::Reject).expect("args");
     semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, map::SET_CAMERA_ACTION_ID, Some(args.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the pan is admitted");
     semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the pan settles");

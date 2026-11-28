@@ -1,0 +1,24 @@
+import json,sys
+
+policy=json.load(open(sys.argv[1],encoding="utf8"))["definitions"]["Policy"]["const"]["laneUnits"]
+
+def fill(used,capacity):
+    return min(100,used*100//capacity) if capacity>0 else 0
+
+def plan(state):
+    percent=fill(state["usedBytes"],state["capacityBytes"])
+    builds=sorted(state["builds"],reverse=True)
+    if percent<policy["fillPercent"]:
+        return {"kind":"below","fillPercent":percent,"builds":len(builds),"superseded":[]}
+    if len(builds)<policy["referenceBuilds"]:
+        return {"kind":"no-evidence","fillPercent":percent,"builds":len(builds),"superseded":[]}
+    since=builds[policy["referenceBuilds"]-1]
+    def referenced(unit):
+        return unit["lastUsedMs"]>=since or state["nowMs"]-unit["lastUsedMs"]<policy["graceMilliseconds"]
+    replaced={(unit["crate"],unit["kind"]) for unit in state["units"] if referenced(unit)}
+    gone=[unit for unit in state["units"] if not referenced(unit) and (unit["crate"],unit["kind"]) in replaced]
+    gone.sort(key=lambda unit:(unit["lastUsedMs"],unit["path"]))
+    paths=[unit["path"] for unit in gone]
+    return {"kind":"plan" if paths else "clean","fillPercent":percent,"builds":len(builds),"superseded":paths}
+
+print(json.dumps([plan(state) for state in json.load(sys.stdin)]))

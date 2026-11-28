@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/progress-rate/schema.json",
+  "title": "Progress Rate and ETA",
+  "description": "📈️ Rate (items per second over a sliding window), ETA (from the plan or from measured history) and stalled detection for every progress event of the repo tooling, rendered as text and as MCP progress. / Rate (Elemente pro Sekunde über ein gleitendes Fenster), ETA (aus dem Plan oder aus gemessenem Verlauf) und Stillstandserkennung für jedes Fortschrittsereignis der repo-Werkzeuge, als Text und als MCP-Fortschritt.",
+  "definitions": {
+    "Language": {"type": "string", "enum": ["en", "de"]},
+    "Policy": {
+      "const": {"windowMs": 10000, "stalledMs": 30000, "minimumSpanMs": 500, "maximumEtaMs": 604800000, "historyKeep": 8, "historyKeys": 256},
+      "type": "object",
+      "required": ["windowMs", "stalledMs", "minimumSpanMs", "maximumEtaMs", "historyKeep", "historyKeys"],
+      "additionalProperties": false,
+      "properties": {
+        "windowMs": {"type": "integer", "minimum": 1000},
+        "stalledMs": {"type": "integer", "minimum": 1000},
+        "minimumSpanMs": {"type": "integer", "minimum": 1},
+        "maximumEtaMs": {"type": "integer", "minimum": 1000},
+        "historyKeep": {"type": "integer", "minimum": 1, "maximum": 64},
+        "historyKeys": {"type": "integer", "minimum": 1, "maximum": 4096}
+      }
+    },
+    "Estimate": {
+      "type": "object",
+      "required": ["done", "elapsedMs", "rate", "etaMs", "source", "stalled", "stalledForMs"],
+      "additionalProperties": false,
+      "properties": {
+        "done": {"type": "number", "minimum": 0},
+        "total": {"type": "number", "minimum": 0},
+        "elapsedMs": {"type": "number", "minimum": 0},
+        "rate": {"type": ["number", "null"], "minimum": 0},
+        "etaMs": {"type": ["number", "null"], "minimum": 0},
+        "source": {"type": "string", "enum": ["plan", "history", "none"]},
+        "stalled": {"type": "boolean"},
+        "stalledForMs": {"type": "number", "minimum": 0}
+      }
+    },
+    "HistoryRun": {
+      "type": "object",
+      "required": ["ms"],
+      "additionalProperties": false,
+      "properties": {"ms": {"type": "number", "minimum": 0}, "items": {"type": "number", "minimum": 0}}
+    },
+    "History": {
+      "type": "object",
+      "required": ["version", "keys"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "keys": {"type": "object", "additionalProperties": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/definitions/HistoryRun"}}}
+      }
+    },
+    "McpProgress": {
+      "type": "object",
+      "required": ["progress", "message"],
+      "additionalProperties": false,
+      "properties": {"progress": {"type": "number", "minimum": 0}, "total": {"type": "number", "minimum": 0}, "message": {"type": "string", "minLength": 1, "maxLength": 240}}
+    },
+    "Texts": {
+      "const": {
+        "count.total": {"en": "{done}/{total}", "de": "{done}/{total}"},
+        "count.open": {"en": "{done}", "de": "{done}"},
+        "percent": {"en": " ({percent} %)", "de": " ({percent} %)"},
+        "rate": {"en": ", {rate} {unit}/s", "de": ", {rate} {unit}/s"},
+        "eta": {"en": ", ETA {duration}", "de": ", ETA {duration}"},
+        "eta.unknown": {"en": ", ETA unknown", "de": ", ETA unbekannt"},
+        "stalled": {"en": " - stalled for {duration}", "de": " - steht seit {duration} still"},
+        "unit.default": {"en": "items", "de": "Elemente"},
+        "unit.seconds": {"en": "s", "de": "s"},
+        "unit.minutes": {"en": "min", "de": "min"},
+        "unit.hours": {"en": "h", "de": "Std."}
+      }
+    }
+  }
+}

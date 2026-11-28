@@ -25,6 +25,7 @@ import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { SHELL_KEYBINDINGS } from "@semio-tech/ui-react";
 import { decodeWorldProjectionTemplateId, worldProjectionSpecIconId } from "@semio-tech/infinite-world-r3f";
 import { TOOL_RUN_STEP_CHORD } from "@semio-tech/framework-tool-run-ts/actions";
+import { keyboardEventMatchesChord } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import {
   KEYBINDING_UNOWNED_LABEL,
   chordCarriesAcceleratorV1,
@@ -130,6 +131,17 @@ export function testWindowScope(): void {
       assert.ok(appOf(row.app).kinds.find((kind) => kind.id === target.windowId)?.actionIds.includes(row.actionId), `${row.id}: target declares the verb`);
     }
   }
+
+  const splitKinds = [{ id: "results", actionIds: ["setResultAnimation"] }, { id: "model", actionIds: ["addNode"] }];
+  const split = [{ id: "model-1", windowKindId: "model" }, { id: "results-a", windowKindId: "results" }, { id: "results-b", windowKindId: "results" }];
+  const spaceTarget = (focusedWindowId: string | null, hoveredWindowId: string | null) => resolveKeybindingTargetWindowV1({ kinds: splitKinds, mounted: split, focusedWindowId, hoveredWindowId, actionId: "setResultAnimation" });
+  assert.deepEqual(spaceTarget("model-1", "results-b"), { kind: "owner", windowId: "results-b" }, "🖱️ a chord whose verb the focused window lacks addresses the declaring window under the pointer, focused or not");
+  assert.deepEqual(spaceTarget("model-1", null), { kind: "owner", windowId: "results-a" }, "no hover: the first declaring window in layout order");
+  assert.deepEqual(spaceTarget("model-1", "model-1"), { kind: "owner", windowId: "results-a" }, "a hovered window that does not declare the verb is not its owner");
+  assert.deepEqual(spaceTarget("results-a", "results-b"), { kind: "focused", windowId: "results-a" }, "a focused window that declares the verb keeps it over the hover");
+  assert.equal(keyboardEventMatchesChord({ key: " ", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }, "space"), true, "⌨️ the Space key (event.key ' ') matches the chord 'space'");
+  assert.equal(keyboardEventMatchesChord({ key: " ", ctrlKey: false, metaKey: false, shiftKey: true, altKey: false }, "space"), false, "Shift+Space is another chord");
+  assert.equal(keyboardEventMatchesChord({ key: "s", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false }, "space"), false, "another key never matches");
 
   for (const row of fixture.unownedHint) {
     assert.equal(keybindingUnownedTextV1(row.locale, row.chord, row.label), row.text, `${row.locale}: hint`);

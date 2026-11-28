@@ -134,6 +134,18 @@
       "driftObstructionHeight": -1.5,
       "multiSpan": false,
       "assumedSk": -1000.75
+    },
+    {
+      "id": "R1-changed",
+      "roofType": "duopitch\u0000Dach",
+      "pitchDeg": 15.5,
+      "cE": 1.125,
+      "cT": 0.875,
+      "hasParapet": true,
+      "parapetHeight": 0.25,
+      "driftObstructionHeight": 1.5,
+      "multiSpan": true,
+      "assumedSk": 1000.75
     }
   ],
   "windFaces": [

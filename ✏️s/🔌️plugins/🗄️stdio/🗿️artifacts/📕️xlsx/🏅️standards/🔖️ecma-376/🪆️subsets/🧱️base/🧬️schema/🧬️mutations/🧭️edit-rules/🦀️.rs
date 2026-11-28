@@ -21,11 +21,11 @@ use semio_s_artifact_stdio_contract::editing::{edited_subtree, EditRules, Snapsh
 pub const EDIT_RULES: EditRules = EditRules { entities: &[], inserts: &[], removes: &[] };
 
 fn refusal(pointer: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.schema-invalid", pointer, message)
+    SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", pointer, message)
 }
 
 fn unsupported(pointer: &str, message: impl Into<String>) -> SnapshotEditError {
-    SnapshotEditError::new("snapshot-edit.unsupported-path", pointer, message)
+    SnapshotEditError::new("stdio.snapshot-edit.unsupported-path", pointer, message)
 }
 
 fn event_path(event: &SnapshotEditEvent) -> Option<&str> {
@@ -37,7 +37,7 @@ fn event_path(event: &SnapshotEditEvent) -> Option<&str> {
 
 fn node_at<'a>(root: &'a XmlNode, path: &[usize], pointer: &str) -> Result<&'a XmlNode, SnapshotEditError> {
     path.iter().try_fold(root, |node, index| match node {
-        XmlNode::Element { children, .. } => children.get(*index).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("child {index} is outside the {} children", children.len()))),
+        XmlNode::Element { children, .. } => children.get(*index).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("child {index} is outside the {} children", children.len()))),
         _ => Err(refusal(pointer, "the pointer descends through a node that is not an element")),
     })
 }
@@ -46,16 +46,16 @@ fn locate<'a>(tail: &'a [&'a str], pointer: &str) -> Result<(Vec<usize>, &'a [&'
     let mut node = Vec::new();
     let mut rest = tail;
     while rest.len() >= 3 && rest[0] == "children" {
-        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{}' is no child position", rest[1])))?);
+        node.push(rest[1].parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{}' is no child position", rest[1])))?);
         rest = &rest[2..];
     }
     Ok((node, rest))
 }
 
 fn child_position(segment: &str, length: usize, pointer: &str, insert: bool) -> Result<usize, SnapshotEditError> {
-    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no child position")))? };
+    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no child position")))? };
     if at > length || (!insert && at == length) {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} children")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} children")));
     }
     Ok(at)
 }
@@ -203,7 +203,7 @@ fn set_entry(at: &Located<'_>, physical: usize, patched: XmlNode) -> Result<Opti
 
 fn workbook_edit(at: &Located<'_>) -> Result<Option<Vec<XlsxMutation>>, SnapshotEditError> {
     let pointer = at.pointer;
-    let sheet_row = |segment: &str| -> Result<usize, SnapshotEditError> { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no child position"))) };
+    let sheet_row = |segment: &str| -> Result<usize, SnapshotEditError> { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no child position"))) };
     if let (Some(position), 1) = (at.list_row(), at.path.len()) {
         let sheets = node_at(at.root, &at.path, pointer)?;
         let XmlNode::Element { children, .. } = sheets else { return Err(refusal(pointer, "the addressed node is not an element")) };
@@ -243,9 +243,9 @@ fn workbook_edit(at: &Located<'_>) -> Result<Option<Vec<XlsxMutation>>, Snapshot
 /// 🔢️ The list position `segment` names in a list of `length` rows (`-` appends when `insert`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn opc_position(segment: &str, length: usize, pointer: &str, insert: bool) -> Result<usize, SnapshotEditError> {
-    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no list position")))? };
+    let at = if insert && segment == "-" { length } else { segment.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{segment}' is no list position")))? };
     if at > length || (!insert && at == length) {
-        return Err(SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} rows")));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {length} rows")));
     }
     Ok(at)
 }
@@ -345,8 +345,8 @@ fn resolved_special(event: &SnapshotEditEvent, snapshot: &XlsxSnapshot) -> Resul
         _ => {}
     }
     let ["xmlParts", row, "document", "root", tail @ ..] = segments.as_slice() else { return Ok(None) };
-    let part_row: usize = row.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("'{row}' is no part position")))?;
-    let part = snapshot.xml_parts.get(part_row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("there is no part {part_row}")))?;
+    let part_row: usize = row.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("'{row}' is no part position")))?;
+    let part = snapshot.xml_parts.get(part_row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("there is no part {part_row}")))?;
     let root = part.document.root.as_ref().ok_or_else(|| refusal(pointer, "the part has no root element"))?;
     let (path, rest) = locate(tail, pointer)?;
     let at = Located { event, pointer, snapshot, part_row, part_path: &part.path, root, path, rest };

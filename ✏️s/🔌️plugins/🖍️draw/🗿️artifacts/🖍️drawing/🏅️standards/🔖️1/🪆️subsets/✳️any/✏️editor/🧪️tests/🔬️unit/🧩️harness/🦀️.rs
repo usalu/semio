@@ -29,6 +29,9 @@ pub(super) async fn drive_drawing_load(app: &mut DrawingAppFixture, handle: semi
         app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("one Drawing maintenance turn");
         let poll = app.0.advance_artifact_envelope_load(handle, app.1.cx()).expect("Drawing load advancement");
         if matches!(poll, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Ready | semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Cancelled | semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault) {
+            if matches!(poll, semio_plugin::ArtifactEnvelopeDecodeOperationPoll::Fault) {
+                eprintln!("[TRACE] Drawing live envelope load faulted: {:?}", app.artifact_store_replacement_refusal(handle));
+            }
             return poll;
         }
         std::thread::yield_now();

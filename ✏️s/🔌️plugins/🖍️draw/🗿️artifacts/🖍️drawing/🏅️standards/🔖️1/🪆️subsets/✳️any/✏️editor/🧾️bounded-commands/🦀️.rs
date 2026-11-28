@@ -58,6 +58,14 @@ pub const DRAWING_IMAGE_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPubli
     semio_plugin::ArtifactToolPublicationContract { tool_id: "importImage", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Interaction] },
 ];
 
+pub const DRAWING_SVG_RAW_BYTES:usize=16_777_216+4096;
+
+pub const DRAWING_SVG_TOOL_IDS: &[&str] = &["importSvg"];
+
+pub const DRAWING_SVG_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "importSvg", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
+];
+
 pub const DRAWING_PATH_TOOL_IDS: &[&str] = &["editPath"];
 
 pub const DRAWING_PATH_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationContract] = &[

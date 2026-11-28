@@ -25,8 +25,15 @@ fn natural_file_route_profile_checks_refuse_decrypted_security_state() {
     snapshot.encryption = Some(PdfEncryption { algorithm: PdfEncryptionAlgorithm::Rc4_128, permissions: -1, user_password: password.into(), owner_password: None, encrypt_metadata: true });
     let encrypted = <Pdf17Editor as ArtifactEditor>::encode_natural_file(&snapshot).unwrap();
     assert_eq!(semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::encryption_present(&encrypted).unwrap(), fixture["encrypted"].as_bool().unwrap());
-    assert!(<Pdf17Editor as ArtifactEditor>::decode_natural_file(&encrypted).is_err());
+    let marker = fixture["secretRefusal"].as_str().unwrap();
+    let retry = |secret: &str| [b"%SEMIO-OPEN-SECRET-1\0".as_slice(), &(secret.len() as u16).to_be_bytes(), secret.as_bytes(), &encrypted].concat();
+    let refusal = <Pdf17Editor as ArtifactEditor>::decode_natural_file(&encrypted).unwrap_err();
+    assert!(refusal.to_string().contains(marker));
+    let refusal = <Pdf17Editor as ArtifactEditor>::decode_natural_file(&retry(fixture["wrongPassword"].as_str().unwrap())).unwrap_err();
+    assert!(refusal.to_string().contains(marker));
+    let decoded_retry = <Pdf17Editor as ArtifactEditor>::decode_natural_file(&retry(password)).unwrap();
     let decoded = io::import::decode_pdf_with_password(&encrypted, password).unwrap();
+    assert_eq!(decoded_retry, decoded);
     assert!(decoded.encryption.is_some());
     let checkers: [(&str, fn(&PdfSnapshot) -> Vec<semio_framework_diagnostic::Diagnostic>); 4] = [
         ("a", a::io::check_pdf_a_conformance),
@@ -190,6 +197,31 @@ async fn natural_source_route_opens_a_pdf_under_the_browser_turn_fuel() {
     let mut app = open_registered_pdf_through(input.to_vec(), 2, &mut scope, PdfIntake::NaturalSource, BROWSER_TURN_FUEL).await;
     assert_eq!(app.snapshot().expect("the paged PDF is ready").pages.len(), 2);
     laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("registered PDF editor closes");
+}
+
+/// 🔑️ Opens a protected PDF through the same paged input and admission grants used by the browser file chooser.
+#[semio_framework_async_macros::async_test]
+async fn natural_source_route_accepts_a_protected_pdf_with_the_correct_secret() {
+    use crate::standards::v1_7::subsets::base::{io, schema::snapshot::{PdfEncryption, PdfEncryptionAlgorithm}};
+    use semio_plugin::artifact_app_laws as laws;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🔒️natural-file-profile-encryption/🔣️.json")).unwrap();
+    let password = fixture["password"].as_str().unwrap();
+    let expected_pages = fixture["expectedPages"].as_u64().unwrap() as usize;
+    let input = fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
+    let mut clear = io::import::decode_pdf(input).unwrap();
+    clear.encryption = Some(PdfEncryption { algorithm: PdfEncryptionAlgorithm::Rc4_128, permissions: -1, user_password: password.into(), owner_password: None, encrypt_metadata: true });
+    let encrypted = <Pdf17Editor as ArtifactEditor>::encode_natural_file(&clear).unwrap();
+    let independent = semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_encrypted_page_text(&encrypted, password).unwrap();
+    let envelope = [b"%SEMIO-OPEN-SECRET-1\0".as_slice(), &(password.len() as u16).to_be_bytes(), password.as_bytes(), &encrypted].concat();
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let mut app = open_registered_pdf_through(envelope, expected_pages, &mut scope, PdfIntake::NaturalSource, BROWSER_TURN_FUEL).await;
+    let opened = app.snapshot().expect("protected PDF published");
+    assert_eq!(opened.encryption.as_ref().unwrap().algorithm, PdfEncryptionAlgorithm::Rc4_128);
+    for (index, expected) in independent.iter().enumerate() {
+        let actual = io::import::page_text(&opened, index).unwrap();
+        assert_eq!(actual.split_whitespace().collect::<Vec<_>>(), expected.split_whitespace().collect::<Vec<_>>());
+    }
+    laws::close_registered_fixture_app(&mut app, semio_s_artifact_stdio_contract::testing::mounted_policy(), scope.cx()).expect("registered PDF editor closes");
 }
 
 /// ⛽️ The fuel one shard turn grants in the browser (`DEFAULT_SHARD_BUDGET.fuel` of the actor shard runtime): fifty times the 1 MiB turn the first paged-natural regression ran under.
@@ -633,6 +665,33 @@ async fn media_in_of_a_small_pdf_then_edit_and_save_appends_to_the_opened_file()
     assert!(oracle::project_pdf_1_7(&first).unwrap().to_string().contains("Edited Title"));
     assert_appended(&first, &second, 16 * 1024);
     assert!(oracle::reference_page_operator_names(&second).unwrap()[1].iter().any(|operator| operator == "Tj"), "lopdf reads the inserted text on page two");
+}
+
+/// 📏️ Host turns the 6.3 MB thesis may need through `AppCommand::MediaIn` under the shard budget.
+const SHARD_LARGE_MEDIA_IN_TURN_LIMIT: usize = 8_192;
+
+/// 🎓️ LAW: the 6.3 MB, 65-page bachelor thesis the browser file chooser hands over through `AppCommand::MediaIn` (the real `PluginRuntime`, the shell's only open route) is admitted under the natural-file decode ceiling instead of the 8 MiB ordinary media ceiling, mounts all 65 pages, and a title edit plus inserted text Save appends to the opened file (exact byte prefix) that lopdf reads with every page.
+#[semio_framework_async_macros::async_test]
+async fn media_in_of_the_bachelor_thesis_opens_edits_and_saves_incrementally() {
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
+    let input = fixture_bytes!("../../../../../../🖼️assets/🎓️bachelor-thesis/🎓️bachelor-thesis.pdf");
+    assert!(input.len() > 6 << 20, "the thesis is the real 6.3 MB document");
+    let codec = <Pdf17Editor as ArtifactEditor>::natural_file_codec().expect("PDF editor declares paired natural IO");
+    let saved = std::cell::RefCell::new(None);
+    let open = shard_media_in_open(pdf17_shard_host, Some(input), SHARD_LARGE_MEDIA_IN_TURN_LIMIT, false, &[], pdf17_document_pages, async |app: &mut ShardApp, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope| {
+        assert_eq!(custody_file(app).as_deref(), Some(&input[..]), "MediaIn retains the original file bytes");
+        edit_instance_pdf(app, scope, 4_022, vec![title_edit("Edited Thesis"), insert_text_edit(1.0, "Hello")]).await;
+        *saved.borrow_mut() = Some(save_natural_bytes(app, scope, 4_022, &*codec.format_kind, &*codec.media_type, false).await);
+    }).await;
+    assert!(open.fault.is_none(), "the thesis MediaIn faulted: {:?}", open.fault);
+    assert!(open.completed, "the thesis MediaIn did not complete within {SHARD_LARGE_MEDIA_IN_TURN_LIMIT} turns: {}", shard_census(&open));
+    assert_eq!(open.document_pages, Some(65), "every thesis page is visible in the app: {}", shard_census(&open));
+    println!("thesis MediaIn: {} turns, peak work {}", open.log.len(), open.peak_work);
+    let saved = saved.into_inner().expect("the Save ran");
+    assert_appended(input, &saved, 256 * 1024);
+    assert_eq!(oracle::reference_page_count(&saved).unwrap(), 65, "lopdf reads every page of the saved thesis");
+    assert!(oracle::project_pdf_1_7(&saved).unwrap().to_string().contains("Edited Thesis"));
+    assert!(oracle::reference_page_operator_names(&saved).unwrap()[0].iter().any(|operator| operator == "Tj"), "lopdf reads the inserted text on page one");
 }
 
 /// 🗃️ Reads the document archive and loads it back into the same instance, as the browser's first persistence of an opened file does: `keepProgramDocument` reads the archive (`readAppDocumentArchive`), writes it to the local catalog and attaches the document, whose attachment lane loads the stored archive back into the instance (`loadAppDocumentArchive`).

@@ -1,9 +1,23 @@
 use super::*;
 use protocol::{OpBinary, OpText};
 
+/// 🧫️ Every committed `✅apply` mutation vector of the family, decoded through the bridge the repository test host reaches.
+fn vector_mutations() -> Vec<En1992Mutation> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🧪️tests/🧫️fixtures/🧬️mutations");
+    let mut leaves: Vec<_> = std::fs::read_dir(&root).expect("the committed mutation vectors").flatten().map(|entry| entry.path()).collect();
+    leaves.sort();
+    leaves
+        .into_iter()
+        .filter_map(|leaf| std::fs::read_to_string(leaf.join("✅apply").join("🔣️.mutation.json")).ok())
+        .map(|text| decode_en1992_mutation_json(&text).expect("a committed vector decodes"))
+        .collect()
+}
+
 #[semio_framework_async_macros::async_test]
 async fn op_text_binary_roundtrip_law() {
-    for mutation in demo_mutation_cases() {
+    let mutations = vector_mutations();
+    assert!(!mutations.is_empty(), "no mutation vector found");
+    for mutation in mutations {
         let printed = mutation.print_op();
         assert!(!printed.contains('\n'), "print_op must be one line, got {printed:?}");
         let parsed = <En1992Mutation as OpText>::parse_op(&printed).unwrap_or_else(|e| panic!("parse_op({printed:?}) failed: {e}"));

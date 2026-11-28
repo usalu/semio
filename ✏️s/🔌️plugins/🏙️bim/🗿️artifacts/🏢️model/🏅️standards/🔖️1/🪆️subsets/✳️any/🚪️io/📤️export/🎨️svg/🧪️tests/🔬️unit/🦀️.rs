@@ -204,8 +204,8 @@ fn a_plan_with_annotations_gets_an_annotation_layer_and_a_plan_without_gets_none
     let depth = found[at].depth;
     let inside: Vec<_> = found[at + 1..].iter().take_while(|tag| tag.depth > depth).collect();
     let count = |name: &str, kind: &str| inside.iter().filter(|tag| tag.name == name && tag.has_class(kind)).count();
-    assert_eq!((count("path", "dimension-line"), count("text", "dimension-text"), count("text", "tag-text"), count("text", "note-text")), (1, 1, 1, 0));
-    assert_eq!((count("path", "leader-line"), count("text", "leader-text")), (0, 0));
+    assert_eq!((count("path", "dimension-line"), count("text", "dimension-text"), count("text", "tag-text"), count("text", "note-text")), (7, 8, 4, 1));
+    assert_eq!((count("path", "leader-line"), count("text", "leader-text")), (1, 1));
     assert!(count("path", "dimension-extension") > 0 && count("path", "dimension-mark") > 0);
     assert!(inside.iter().all(|tag| tag.has_class("annotation")), "every primitive of the layer is drawn in the annotation line style");
     let outside = found.iter().enumerate().filter(|(index, tag)| (*index <= at || *index > at + inside.len()) && (tag.name == "path" || tag.name == "text"));

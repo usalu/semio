@@ -1,5 +1,5 @@
 {
   "mutation": "changeSeismicSlopeCohesion",
-  "id": "en1998-slope-1",
-  "newCohesion": 5000.0
+  "id": "sl-1",
+  "newCohesion": 6250.0
 }

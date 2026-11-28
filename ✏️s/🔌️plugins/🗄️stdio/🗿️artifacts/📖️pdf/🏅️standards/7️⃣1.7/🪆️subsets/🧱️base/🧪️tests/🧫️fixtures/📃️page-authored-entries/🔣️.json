@@ -1,0 +1,4 @@
+{
+  "transition": { "style": "Dissolve", "seconds": "1.25" },
+  "extra": { "key": "MyKey", "label": "Authored PDF extra", "decimal": "2.75" }
+}

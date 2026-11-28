@@ -428,7 +428,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 97] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 100] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -526,6 +526,9 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 97] = [
     ("artifact-store.replacement-stale-handle", "The document changed while it was being replaced. Try again.", "Das Dokument hat sich während des Ersetzens geändert. Versuche es erneut."),
     ("window-config.owner", "This window's settings belong to another window and were not loaded.", "Die Einstellungen dieses Fensters gehören zu einem anderen Fenster und wurden nicht geladen."),
     ("window-config.load-retirement", "This window's settings could not be replaced. The previous settings are unchanged.", "Die Einstellungen dieses Fensters ließen sich nicht ersetzen. Die bisherigen Einstellungen sind unverändert."),
+    ("interaction.domain-undeclared", "This window does not offer the selection domain \"{domain}\".", "Dieses Fenster bietet die Auswahldomäne \"{domain}\" nicht an."),
+    ("interaction.granularity-undeclared", "The selection domain does not offer the granularity \"{granularity}\".", "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an."),
+    ("interaction.mode-undeclared", "The selection domain does not offer the selection mode \"{mode}\".", "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."),
 ];
 
 /// 🪧️ The `(en, de)` notice of a framework-namespace refusal `code` ([`FRAMEWORK_FAULT_NOTICE_LABELS`]); `None` for any other code.

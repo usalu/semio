@@ -20,3 +20,15 @@ fn captured_window_mutation_uses_the_same_registered_factory(){
     let mut alias=None;construct(&mut caller,&mut decoder,&mut alias,OriginalConstructionDemand{items:1,copy_bytes:size,capacity_bytes:0,release_bytes:0,depth:1},||(issuer.clone(),RetainedCloneProgress{copied_items:1,copied_bytes:size,..Default::default()}));assert!(Arc::ptr_eq(alias.as_ref().unwrap().factory::<i32>().unwrap(),&factory));
     caller.cancel().cancel_now();retire(&mut caller,&mut decoder,issuer);retire(&mut caller,&mut decoder,alias.unwrap());let factory:Arc<dyn semio_framework_value::FactoryRetirement>=factory;retire(&mut caller,&mut decoder,semio_framework_value::FactoryAuthority::new(factory));while !decoder.terminal_is_empty(){caller.turn(stock(),|cx|cx.with_original_retirement(|cx|{let d=decoder.retirement_demands(32768)?;decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(stock());
 }
+
+#[test]
+fn a_shared_captured_issuer_alias_retires_cold_and_a_sole_one_keeps_its_ladder(){
+    let fixture:semio_framework_value::serde_json::Value=semio_framework_value::serde_json::from_str(include_str!("../fixture.json")).unwrap();
+    let factory:Arc<dyn store::ArtifactOwnedValueRetirementFactory<i32>>=Arc::new(semio_framework_value::OwnedValueRetirementFactory::<i32>::default());
+    let issuer=CapturedWindowMutationIssuer::capture(factory);let alias=issuer.clone();
+    assert_eq!(alias.retirement_cold_bytes().map(|bytes|bytes as u64),fixture["coldAliasQuote"].as_u64());
+    let(released,allocation)=semio_framework_trace::observe_heap_allocations_on_this_thread(||alias.retirement_cold_release().ok().expect("a shared alias retires cold"));
+    assert_eq!((released as u64,allocation.requested_bytes,allocation.released_bytes),(fixture["coldAliasQuote"].as_u64().unwrap(),0,0));
+    assert!(issuer.retirement_cold_bytes().is_none()&&fixture["coldSoleQuote"].is_null());
+    assert!(issuer.retirement_cold_release().err().is_some());
+}

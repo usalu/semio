@@ -5,7 +5,9 @@ use semio_framework::kernel::{Event, KernelPollOutput, TurnResult};
 use semio_framework_pack_json::JsonReadLimits;
 use semio_framework_value::ValueRefusalKind;
 use semio_plugin_host::GuestRelayNativeOrigin;
-use semio_plugin_host_poll::{EventJsonSource, GuestPollNoReceiverState, GuestPollSession, GuestPollSessionStatus, OriginalNativeDecodePolicy};
+use semio_plugin_host_poll::{GuestPollNoReceiverState, OriginalNativeDecodePolicy};
+use semio_plugin_host_poll_events::EventJsonSource;
+use semio_plugin_host_poll_session::{GuestPollSession, GuestPollSessionStatus};
 
 #[path = "⚠️actor-failure.rs"]
 mod actor_failure;

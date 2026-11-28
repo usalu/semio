@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/queue-view/schema.json",
+  "title": "Build Queue View",
+  "description": "📋️ The build queue as agents see it: per job when it starts and ends (measured progress first, then the median of earlier runs of the same job, then of its class, then a fallback), memory aware with backfill like the scheduler, identical requests merged into one job whatever their presentation flags. / Die Build-Warteschlange aus Sicht der Agenten: je Auftrag Start und Ende (gemessener Fortschritt zuerst, dann der Median früherer Läufe desselben Auftrags, dann seiner Klasse, dann ein Ersatzwert), speicherbewusst mit Backfill wie der Scheduler, gleiche Anfragen unabhängig von Darstellungsoptionen zu einem Auftrag verschmolzen.",
+  "definitions": {
+    "Language": {"type": "string", "enum": ["en", "de"]},
+    "Policy": {
+      "const": {
+        "fallbackMs": 60000,
+        "horizonMs": 86400000,
+        "backfill": true,
+        "historyKeep": 8,
+        "presentationFlags": ["--json", "--lang", "--language", "--agent", "--progress", "--no-color", "--quiet", "--verbose", "--file"],
+        "valueFlags": ["--lang", "--language", "--agent", "--file"]
+      }
+    },
+    "Source": {"type": "string", "enum": ["progress", "history", "class", "fallback"]},
+    "Job": {
+      "type": "object",
+      "required": ["key", "class", "agents", "watchers", "merged", "reserveMegabytes", "startsInMs", "endsInMs", "source", "stalled"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "class": {"type": "string", "minLength": 1},
+        "agents": {"type": "array", "items": {"type": "string"}},
+        "watchers": {"type": "integer", "minimum": 1},
+        "merged": {"type": "integer", "minimum": 0},
+        "reserveMegabytes": {"type": "number", "minimum": 0},
+        "position": {"type": "integer", "minimum": 1},
+        "startsInMs": {"type": ["integer", "null"], "minimum": 0},
+        "endsInMs": {"type": ["integer", "null"], "minimum": 0},
+        "source": {"$ref": "#/definitions/Source"},
+        "stalled": {"type": "boolean"},
+        "progress": {
+          "type": "object",
+          "required": ["done"],
+          "additionalProperties": false,
+          "properties": {"done": {"type": "number", "minimum": 0}, "total": {"type": "number", "minimum": 0}, "rate": {"type": ["number", "null"], "minimum": 0}}
+        }
+      }
+    },
+    "View": {
+      "type": "object",
+      "required": ["version", "atMs", "budgetMegabytes", "reservedMegabytes", "running", "queued", "drainsInMs", "merged"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "atMs": {"type": "integer", "minimum": 0},
+        "budgetMegabytes": {"type": "number", "minimum": 0},
+        "reservedMegabytes": {"type": "number", "minimum": 0},
+        "running": {"type": "array", "items": {"$ref": "#/definitions/Job"}},
+        "queued": {"type": "array", "items": {"$ref": "#/definitions/Job"}},
+        "drainsInMs": {"type": ["integer", "null"], "minimum": 0},
+        "merged": {"type": "integer", "minimum": 0}
+      }
+    },
+    "Admission": {
+      "type": "object",
+      "required": ["action", "key", "startsInMs", "endsInMs", "watchers"],
+      "additionalProperties": false,
+      "properties": {
+        "action": {"type": "string", "enum": ["attach", "enqueue"]},
+        "key": {"type": "string", "minLength": 1},
+        "position": {"type": "integer", "minimum": 1},
+        "running": {"type": "boolean"},
+        "startsInMs": {"type": ["integer", "null"], "minimum": 0},
+        "endsInMs": {"type": ["integer", "null"], "minimum": 0},
+        "watchers": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Texts": {
+      "const": {
+        "idle": {"en": "queue idle", "de": "Warteschlange leer"},
+        "head": {"en": "queue: {running} running, {queued} queued, {reserved}/{budget} MB reserved, drains in {drain}", "de": "Warteschlange: {running} laufen, {queued} warten, {reserved}/{budget} MB reserviert, leer in {drain}"},
+        "unknown": {"en": "unknown", "de": "unbekannt"},
+        "running": {"en": "running {key} ({class}, {agents}{merged}): {progress}ends in {ends} [{source}]", "de": "läuft {key} ({class}, {agents}{merged}): {progress}endet in {ends} [{source}]"},
+        "queued": {"en": "#{position} {key} ({class}, {agents}{merged}): starts in {starts}, ends in {ends} [{source}]", "de": "#{position} {key} ({class}, {agents}{merged}): startet in {starts}, endet in {ends} [{source}]"},
+        "merged": {"en": ", {count} identical requests merged", "de": ", {count} gleiche Anfragen verschmolzen"},
+        "stalled": {"en": "stalled, ", "de": "steht still, "},
+        "attach": {"en": "identical request already {where}: attaching as watcher #{watchers}, ends in {ends}", "de": "gleiche Anfrage {where}: als Beobachter #{watchers} angehängt, endet in {ends}"},
+        "enqueue": {"en": "queued as #{position}: starts in {starts}, ends in {ends}", "de": "eingereiht als #{position}: startet in {starts}, endet in {ends}"},
+        "where.running": {"en": "running", "de": "läuft"},
+        "where.queued": {"en": "queued as #{position}", "de": "eingereiht als #{position}"},
+        "source.progress": {"en": "progress", "de": "Fortschritt"},
+        "source.history": {"en": "history", "de": "Verlauf"},
+        "source.class": {"en": "class history", "de": "Klassenverlauf"},
+        "source.fallback": {"en": "default", "de": "Standardwert"}
+      }
+    }
+  }
+}

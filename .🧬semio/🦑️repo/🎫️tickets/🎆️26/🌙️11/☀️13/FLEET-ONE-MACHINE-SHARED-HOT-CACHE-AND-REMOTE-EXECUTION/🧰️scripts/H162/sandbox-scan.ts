@@ -1,0 +1,18 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import protocol from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json" with { type: "json" };
+import ledger from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/📒️ledger.json" with { type: "json" };
+import { compileLawV1, scanIsTestPathV1, scanLanguageV1, scanTestsV1 } from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+const root = "/Users/ueli/Documents/semio";
+const run = spawnSync("git", ["ls-files", "-z", "--", "*🧪️tests/*", "*_test.go", "*.test.*", "*.spec.*"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+const files = run.stdout.split("\0").filter(path => path !== "" && !path.startsWith(".🧬semio/🦑️repo/🎫️tickets/"));
+const law = compileLawV1(protocol as any), listing = files.filter(path => scanLanguageV1(law, path) !== undefined && scanIsTestPathV1(law, path));
+const result = scanTestsV1(law, listing, path => { try { return readFileSync(join(root, path), "utf8"); } catch { return undefined; } });
+const found = new Map<string, number>();
+for (const f of result.findings) if (f.severity === "error") found.set(`${f.file}\0${f.rule}`, (found.get(`${f.file}\0${f.rule}`) ?? 0) + 1);
+const debt = new Map(ledger.entries.map((e: any) => [`${e.file}\0${e.rule}`, e.count]));
+const fresh = [...found].filter(([k, c]) => debt.get(k) !== c).map(([k, c]) => ({ key: k.replace("\0", " "), count: c, ledger: debt.get(k) ?? null }));
+const stale = [...debt].filter(([k]) => !found.has(k)).map(([k, c]) => k.replace("\0", " ") + " x" + c);
+writeFileSync(process.argv[2]!, JSON.stringify({ scanned: result.scanned, fresh, stale }, null, 1));
+console.log(result.scanned, fresh.length, stale.length);

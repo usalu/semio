@@ -1,0 +1,241 @@
+{
+  "ownerKeys": [
+    {
+      "owner": "a27rcf7knax",
+      "key": "75115775af0a4b3f"
+    },
+    {
+      "owner": "9012fba6-59f9-4354-93c3-38ebe0fd10c2",
+      "key": "356a7cd6ce4ff586"
+    },
+    {
+      "owner": "agent:codex.1",
+      "key": "55369eb54c38e697"
+    },
+    {
+      "owner": "x",
+      "key": "2d711642b726b044"
+    }
+  ],
+  "leases": [
+    {
+      "name": "serving",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": true
+    },
+    {
+      "name": "starting",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "starting",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": true
+    },
+    {
+      "name": "release profile",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "release",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": true
+    },
+    {
+      "name": "unknown field",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000,
+        "url": "x"
+      },
+      "admitted": false
+    },
+    {
+      "name": "missing origin",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "catalog-low port",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 80,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "remote origin",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://192.168.1.2:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "unsafe owner",
+      "value": {
+        "version": 1,
+        "owner": "../etc",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "variant case",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "Generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "state unknown",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "stopped",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "float pid",
+      "value": {
+        "version": 1,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 1.5,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    },
+    {
+      "name": "version two",
+      "value": {
+        "version": 2,
+        "owner": "a27rcf7knax",
+        "variant": "generation3d",
+        "profile": "prototype",
+        "pid": 4242,
+        "port": 51234,
+        "origin": "http://127.0.0.1:51234",
+        "state": "serving",
+        "startedAtMs": 1764300000000
+      },
+      "admitted": false
+    }
+  ],
+  "isolation": {
+    "variant": "probe",
+    "components": [
+      {
+        "pluginId": "demo",
+        "directoryName": "🧩️demo",
+        "before": "export const version = \"v1\";\n",
+        "after": "export const version = \"v2\";\n"
+      },
+      {
+        "pluginId": "other",
+        "directoryName": "🧭️other",
+        "before": "export const version = \"o1\";\n"
+      }
+    ],
+    "rebuilt": "demo",
+    "stager": "a",
+    "expect": {
+      "a": {
+        "builtEvents": [
+          "demo"
+        ],
+        "fullReloads": 0,
+        "pageLoads": 1,
+        "served": "v2",
+        "unchangedRows": [
+          "other"
+        ]
+      },
+      "b": {
+        "builtEvents": [],
+        "fullReloads": 0,
+        "pageLoads": 1,
+        "served": "v1",
+        "receiptUnchanged": true
+      }
+    },
+    "boundMs": 20000
+  }
+}

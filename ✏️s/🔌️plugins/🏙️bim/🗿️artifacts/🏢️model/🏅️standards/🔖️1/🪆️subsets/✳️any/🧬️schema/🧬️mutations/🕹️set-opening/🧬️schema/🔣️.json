@@ -31,7 +31,7 @@
     "kind": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/OpeningKind",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Kind",
@@ -52,11 +52,21 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Sill override (m)",
+              "de": "Brüstung überschreiben (m)"
+            },
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Sill override (m)",
@@ -77,11 +87,21 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Width override (m)",
+              "de": "Breite überschreiben (m)"
+            },
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Width override (m)",
@@ -102,11 +122,21 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Height override (m)",
+              "de": "Höhe überschreiben (m)"
+            },
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Height override (m)",
@@ -166,11 +196,21 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "role": "value",
+            "label": {
+              "en": "Reveal depth (m, empty = centred)",
+              "de": "Laibungstiefe (m, leer = zentriert)"
+            },
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Reveal depth (m, empty = centred)",
@@ -191,18 +231,25 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "reference",
+            "ref": {
+              "kind": "material"
+            },
+            "role": "value",
+            "label": {
+              "en": "Reveal material (empty = wall layers)",
+              "de": "Laibungsmaterial (leer = Wandschichten)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "reference",
         "role": "value",
         "label": {
           "en": "Reveal material (empty = wall layers)",
           "de": "Laibungsmaterial (leer = Wandschichten)"
-        },
-        "ref": {
-          "kind": "material"
         },
         "group": "value",
         "order": 100

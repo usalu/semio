@@ -357,6 +357,11 @@ where
     }
 
     fn advance_decode(&mut self, cx: &mut semio_framework_job::StepContext<'_>) {
+        fn a2_note(what: &str, value: u64) {
+            static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if n < 4 || n % 20000 == 0 { eprintln!("[DEBUG] a2 decode {what} n={n} value={value}"); }
+        }
         match self.state {
             ArtifactEnvelopeDecodeState::Complete | ArtifactEnvelopeDecodeState::Cancelled | ArtifactEnvelopeDecodeState::Fault(_) => return,
             ArtifactEnvelopeDecodeState::Fields => {}
@@ -377,7 +382,7 @@ where
         };
         if let Some((field_id, token, terminal)) = self.pending_field {
             return match fields.with_owner(|owner| owner.accept_field_token(field_id, token, terminal, record, cx)) {
-                Ok(Ok(ArtifactEnvelopeFieldDecodeStep::Pending)) => (),
+                Ok(Ok(ArtifactEnvelopeFieldDecodeStep::Pending)) => { a2_note("field-token-pending", field_id as u64); }
                 Ok(Ok(ArtifactEnvelopeFieldDecodeStep::TokenComplete)) => {
                     self.pending_field = None;
                     ()
@@ -394,7 +399,7 @@ where
                     self.begin_release(ArtifactEnvelopeDecodeState::ReleaseFault(diagnostic));
                     ()
                 }
-                Err(ArtifactEnvelopeFieldDecoderRegistryFault::Contended) => (),
+                Err(ArtifactEnvelopeFieldDecoderRegistryFault::Contended) => { a2_note("field-contended", 0); }
                 Err(_) => {
                     self.begin_release(ArtifactEnvelopeDecodeState::ReleaseFault(Self::diagnostic("artifact-envelope.decode-field-lease-invalid")));
                     ()
@@ -402,7 +407,7 @@ where
             };
         }
         match record.step(cx) {
-            OwnedSchemaRecordStep::Pending => (),
+            OwnedSchemaRecordStep::Pending => { a2_note("record-pending", cx.retained_grant().maximum_capacity_bytes as u64); }
             OwnedSchemaRecordStep::FieldToken { field_id, token, terminal } => {
                 self.pending_field = Some((field_id, token, terminal));
                 ()

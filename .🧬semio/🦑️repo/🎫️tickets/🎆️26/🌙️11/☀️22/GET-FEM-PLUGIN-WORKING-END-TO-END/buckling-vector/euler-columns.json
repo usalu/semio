@@ -1,0 +1,10 @@
+{
+  "name": "euler-columns",
+  "description": "Euler column buckling load factors for a unit axial reference load; reference closed form pi^2 EI / (K L)^2, cross-checked by buckling-vector/euler_reference.py (stdlib bisection on the discretised pencil).",
+  "youngsModulus": 210000000000.0,
+  "toleranceRelative": 0.01,
+  "columns": [
+    {"name": "pinned-pinned", "length": 5.0, "inertia": 9.7301e-6, "elements": 8, "effectiveLengthFactor": 1.0, "fixedBeamDofs": [0, 16]},
+    {"name": "fixed-free", "length": 5.0, "inertia": 9.7301e-6, "elements": 8, "effectiveLengthFactor": 2.0, "fixedBeamDofs": [0, 1]}
+  ]
+}

@@ -34,7 +34,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Vertex"
       },
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Path",
@@ -47,79 +47,96 @@
     "width": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Width (m)",
           "de": "Breite (m)"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "landing_start": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Foot landing (m)",
           "de": "Antrittspodest (m)"
         },
         "group": "value",
-        "order": 31
+        "order": 31,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "landing_end": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Head landing (m)",
           "de": "Austrittspodest (m)"
         },
         "group": "value",
-        "order": 32
+        "order": 32,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "landing_turn": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Turn landing (m)",
           "de": "Wendepodest (m)"
         },
         "group": "value",
-        "order": 33
+        "order": 33,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "max_slope": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Slope limit (rise per run)",
           "de": "Neigungsgrenze (Höhe je Länge)"
         },
         "group": "value",
-        "order": 34
+        "order": 34,
+        "step": 0.01,
+        "precision": 3
       }
     },
     "thickness": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Thickness (m)",
           "de": "Dicke (m)"
         },
         "group": "value",
-        "order": 35
+        "order": 35,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "material": {
@@ -141,20 +158,23 @@
     "base_offset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Base offset (m)",
           "de": "Fußversatz (m)"
         },
         "group": "value",
-        "order": 37
+        "order": 37,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "top": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/TopConstraint",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Top constraint",

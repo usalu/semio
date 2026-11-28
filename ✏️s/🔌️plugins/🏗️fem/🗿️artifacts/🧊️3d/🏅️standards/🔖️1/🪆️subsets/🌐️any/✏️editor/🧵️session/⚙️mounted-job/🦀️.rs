@@ -154,6 +154,30 @@ pub(super) fn job_admit(job: u64, input: &mut Option<Vec<u8>>, restored: &mut Op
         }
         Ok((owner, recovery))
     })?;
-    semio_plugin::reactor::jobs::admit_original_job(input, restored, cx, move |input, restored| MountedJob { shell: owner, recovery, identity, completed: false, input: Some(input), restored })
+    let admitted = semio_plugin::reactor::jobs::admit_original_job(input, restored, cx, move |input, restored| MountedJob { shell: owner, recovery, identity, completed: false, input: Some(input), restored })?;
+    if admitted.is_some() { acknowledge_spawn(identity); }
+    Ok(admitted)
+}
+
+/// 🚫️ The host's refusal event of a spawn: the unacknowledged current of that job repeats it once per refusal and ends in the coded, visible refusal when the bound is spent.
+pub(super) fn spawn_refused(job: u64, _reason: &[u8]) {
+    MOUNTED.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        let Some(current) = registry.current.iter_mut().flatten().find(|current| current.identity.job == job) else { return };
+        let index = current.shell as usize;
+        if current.spawn.refuse() != semio_plugin::SpawnRefusal::Exhausted { return }
+        let shell = registry.shells[index].clone();
+        let Ok(owner) = shell.try_borrow() else { return };
+        if let Some(state) = owner.as_ref() { state.cancel.cancel_now(); }
+    });
+}
+
+/// 📮️ The host admitted the job of this identity: its spawn is no longer owed a repeat.
+fn acknowledge_spawn(identity: Identity) {
+    MOUNTED.with(|registry| {
+        if let Some(current) = registry.borrow_mut().current.iter_mut().flatten().find(|current| current.identity == identity) {
+            current.spawn.acknowledge();
+        }
+    });
 }
 //#endregion 💼️MountedSession

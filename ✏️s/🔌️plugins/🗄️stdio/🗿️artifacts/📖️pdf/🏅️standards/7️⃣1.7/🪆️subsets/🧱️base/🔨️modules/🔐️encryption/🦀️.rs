@@ -497,10 +497,14 @@ pub struct Decryptor {
     aes: bool,
     identity_strings: bool,
     identity_streams: bool,
+    encrypt_metadata: bool,
     revision: u32,
 }
 
 impl Decryptor {
+    /// 📏️ Reports the file key allocation retained by the authenticated cipher.
+    pub fn retained_key_bytes(&self) -> usize { self.file_key.capacity() }
+
     /// 🔑 Algorithm 1: the object key for `(num, gen)` (revisions ≤ 4); revision 6 uses the file
     /// key directly.
     fn object_key(&self, num: u32, gen: u16) -> Vec<u8> {
@@ -527,48 +531,48 @@ impl Decryptor {
         }
     }
 
-    fn encrypt_bytes(&self, data: &[u8], num: u32, gen: u16) -> Vec<u8> {
+    /// 🔒 Encrypts the encoded bytes of a string or stream with its object key.
+    pub fn encrypt_bytes(&self, data: &[u8], num: u32, gen: u16) -> PResult<Vec<u8>> {
         let key = self.object_key(num, gen);
         if self.aes {
-            let mut iv = [0u8; 16];
-            let seed = md5(&[key.as_slice(), &num.to_le_bytes(), &gen.to_le_bytes(), &(data.len() as u64).to_le_bytes()].concat());
-            iv.copy_from_slice(&seed);
-            aes_cbc_encrypt(&key, iv, data)
+            Ok(aes_cbc_encrypt(&key, random_bytes()?, data))
         } else {
-            rc4(&key, data)
+            Ok(rc4(&key, data))
         }
     }
 
-    /// 🔓 Decrypts every string and stream inside one indirect object.
+    /// 🔓 Decrypts strings and streams inside one indirect object.
     pub fn decrypt_object(&self, value: PdfObject, num: u32, gen: u16) -> PdfObject {
-        self.map_object(value, num, gen, true)
+        let transformed = self.map_object(value, false, &|data| Ok::<_, std::convert::Infallible>(self.decrypt_bytes(data, num, gen)));
+        match transformed { Ok(value) => value, Err(never) => match never {} }
     }
 
-    /// 🔒 Encrypts every string and stream inside one indirect object.
-    pub fn encrypt_object(&self, value: PdfObject, num: u32, gen: u16) -> PdfObject {
-        self.map_object(value, num, gen, false)
+    /// 🔒 Encrypts strings and streams inside one indirect object.
+    pub fn encrypt_object(&self, value: PdfObject, num: u32, gen: u16) -> PResult<PdfObject> {
+        self.map_object(value, true, &|data| self.encrypt_bytes(data, num, gen))
     }
 
-    fn map_object(&self, value: PdfObject, num: u32, gen: u16, decrypt: bool) -> PdfObject {
-        match value {
-            PdfObject::Text(text) if !self.identity_strings&&!decrypt => PdfObject::Str(self.encrypt_bytes(&crate::standards::v1_7::subsets::base::io::text_string::encode_text_string(&text),num,gen)),
-            PdfObject::Date(date) if !self.identity_strings&&!decrypt => PdfObject::Str(self.encrypt_bytes(crate::standards::v1_7::subsets::base::io::text::snapshot::date::print_pdf_date(&date).as_bytes(),num,gen)),
-            PdfObject::Str(bytes) if !self.identity_strings => PdfObject::Str(if decrypt { self.decrypt_bytes(&bytes, num, gen) } else { self.encrypt_bytes(&bytes, num, gen) }),
-            PdfObject::Array(items) => PdfObject::Array(items.into_iter().map(|item| self.map_object(item, num, gen, decrypt)).collect()),
-            PdfObject::Dict(entries) => PdfObject::Dict(entries.into_iter().map(|entry| PdfDictEntry { key: entry.key, value: self.map_object(entry.value, num, gen, decrypt) }).collect()),
+    fn map_object<E>(&self, value: PdfObject, encrypt: bool, transform: &impl Fn(&[u8]) -> Result<Vec<u8>, E>) -> Result<PdfObject, E> {
+        let map_entries = |entries: Vec<PdfDictEntry>| entries.into_iter().map(|entry| {
+            Ok(PdfDictEntry { key: entry.key, value: self.map_object(entry.value, encrypt, transform)? })
+        }).collect::<Result<Vec<_>, E>>();
+        Ok(match value {
+            PdfObject::Text(text) if !self.identity_strings && encrypt => PdfObject::Str(transform(&crate::standards::v1_7::subsets::base::io::text_string::encode_text_string(&text))?),
+            PdfObject::Date(date) if !self.identity_strings && encrypt => PdfObject::Str(transform(crate::standards::v1_7::subsets::base::io::text::snapshot::date::print_pdf_date(&date).as_bytes())?),
+            PdfObject::Str(bytes) if !self.identity_strings => PdfObject::Str(transform(&bytes)?),
+            PdfObject::Array(items) => PdfObject::Array(items.into_iter().map(|item| self.map_object(item, encrypt, transform)).collect::<Result<_, _>>()?),
+            PdfObject::Dict(entries) => PdfObject::Dict(map_entries(entries)?),
             PdfObject::Stream { dict, data, filters } => {
-                let identity = self.identity_streams || dict.iter().any(|entry| entry.key == "Type" && entry.value.as_name() == Some("XRef")) || dict.iter().any(|entry| entry.key == "Filter" && matches!(&entry.value, PdfObject::Name(name) if name == "Crypt")) || dict.iter().any(|entry| entry.key == "Filter" && matches!(&entry.value, PdfObject::Array(items) if items.first().and_then(PdfObject::as_name) == Some("Crypt")));
-                let data = if identity {
-                    data
-                } else if decrypt {
-                    crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&self.decrypt_bytes(&data.to_vec_owner(), num, gen))
-                } else {
-                    crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&self.encrypt_bytes(&data.to_vec_owner(), num, gen))
-                };
-                PdfObject::Stream { dict: dict.into_iter().map(|entry| PdfDictEntry { key: entry.key, value: self.map_object(entry.value, num, gen, decrypt) }).collect(), data, filters }
+                let kind = dict_name(&dict, "Type");
+                let explicit_crypt_filter = dict_get(&dict, "Filter").is_some_and(|filter| {
+                    filter.as_name() == Some("Crypt") || matches!(filter, PdfObject::Array(items) if items.first().and_then(PdfObject::as_name) == Some("Crypt"))
+                });
+                let identity = self.identity_streams || kind == Some("XRef") || (kind == Some("Metadata") && !self.encrypt_metadata) || explicit_crypt_filter;
+                let data = if identity { data } else { crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&transform(&data.to_vec_owner())?) };
+                PdfObject::Stream { dict: map_entries(dict)?, data, filters }
             }
             other => other,
-        }
+        })
     }
 }
 
@@ -580,8 +584,11 @@ pub fn open_standard_security(encrypt: &[PdfDictEntry], document_id: &[u8], pass
         return Err(PdfEngineError::Unsupported(format!("security handler /{} is not the standard handler", dict_name(encrypt, "Filter").unwrap_or("?"))));
     }
     let v = dict_i64(encrypt, "V").unwrap_or(0) as u32;
-    let r = dict_i64(encrypt, "R").unwrap_or(2) as u32;
-    let length_bits = dict_i64(encrypt, "Length").unwrap_or(40) as usize;
+    let revision = dict_i64(encrypt, "R").unwrap_or(2);
+    if !(2..=6).contains(&revision) { return Err(PdfEngineError::Unsupported("unknown standard security revision".into())); }
+    let r = revision as u32;
+    let length_bits = usize::try_from(dict_i64(encrypt, "Length").unwrap_or(40))
+        .map_err(|_| PdfEngineError::Malformed("negative encryption key length".into()))?;
     let permissions = dict_i64(encrypt, "P").unwrap_or(-1) as i32;
     let owner_entry = dict_get(encrypt, "O").and_then(PdfObject::as_str_bytes).unwrap_or(&[]).to_vec();
     let user_entry = dict_get(encrypt, "U").and_then(PdfObject::as_str_bytes).unwrap_or(&[]).to_vec();
@@ -592,12 +599,17 @@ pub fn open_standard_security(encrypt: &[PdfDictEntry], document_id: &[u8], pass
         let filter_name = if stmf != "Identity" { stmf.clone() } else { strf.clone() };
         let cf = dict_get(encrypt, "CF").and_then(|cf| cf.dict_get(&filter_name));
         let cfm = cf.and_then(|cf| cf.dict_get("CFM")).and_then(PdfObject::as_name).unwrap_or("None").to_string();
-        let cf_length = cf.and_then(|cf| cf.dict_get("Length")).and_then(PdfObject::as_i64).map(|length| if length <= 40 { length as usize * 8 } else { length as usize });
+        let cf_length = cf.and_then(|cf| cf.dict_get("Length")).and_then(PdfObject::as_i64)
+            .map(usize::try_from).transpose().map_err(|_| PdfEngineError::Malformed("negative crypt filter key length".into()))?
+            .map(|length| if length <= 40 { length * 8 } else { length });
         (stmf, strf, cfm.starts_with("AESV"), cf_length)
     } else {
         ("StdCF".into(), "StdCF".into(), false, None)
     };
     let key_bits = crypt_length.unwrap_or(length_bits);
+    if r < 5 && (!(40..=128).contains(&key_bits) || key_bits % 8 != 0 || crypt_aes && key_bits != 128) {
+        return Err(PdfEngineError::Malformed("invalid standard security key length".into()));
+    }
     let algorithm = match (r, crypt_aes, key_bits) {
         (6, _, _) | (5, _, _) => PdfEncryptionAlgorithm::Aes256,
         (_, true, _) => PdfEncryptionAlgorithm::Aes128,
@@ -614,6 +626,9 @@ pub fn open_standard_security(encrypt: &[PdfDictEntry], document_id: &[u8], pass
         let user_key_salt = &user_entry[40..48];
         let ue = dict_get(encrypt, "UE").and_then(PdfObject::as_str_bytes).unwrap_or(&[]).to_vec();
         let oe = dict_get(encrypt, "OE").and_then(PdfObject::as_str_bytes).unwrap_or(&[]).to_vec();
+        if ue.len() != 32 || oe.len() != 32 {
+            return Err(PdfEngineError::Malformed("invalid AES-256 wrapped file key length".into()));
+        }
         let truncated: Vec<u8> = password_bytes.iter().copied().take(127).collect();
         let hash = |salt: &[u8], user_data: &[u8]| -> Vec<u8> {
             if r == 5 {
@@ -627,7 +642,7 @@ pub fn open_standard_security(encrypt: &[PdfDictEntry], document_id: &[u8], pass
         };
         if hash(user_validation_salt, &[]) == user_hash {
             let intermediate = hash(user_key_salt, &[]);
-            aes_cbc_no_pad(&intermediate, [0u8; 16], &ue[..ue.len().min(32)], false)
+            aes_cbc_no_pad(&intermediate, [0u8; 16], &ue, false)
         } else {
             let owner_hash = &owner_entry[..32];
             let owner_validation_salt = &owner_entry[32..40];
@@ -636,7 +651,7 @@ pub fn open_standard_security(encrypt: &[PdfDictEntry], document_id: &[u8], pass
                 return Err(PdfEngineError::Unsupported("encrypted document: the password does not open it".into()));
             }
             let intermediate = hash(owner_key_salt, &user_entry[..48]);
-            aes_cbc_no_pad(&intermediate, [0u8; 16], &oe[..oe.len().min(32)], false)
+            aes_cbc_no_pad(&intermediate, [0u8; 16], &oe, false)
         }
     } else {
         let key_length = key_bits / 8;
@@ -672,15 +687,19 @@ pub fn open_standard_security(encrypt: &[PdfDictEntry], document_id: &[u8], pass
             candidate
         }
     };
-    let decryptor = Decryptor { file_key, aes: matches!(algorithm, PdfEncryptionAlgorithm::Aes128 | PdfEncryptionAlgorithm::Aes256), identity_strings: v >= 4 && string_filter == "Identity", identity_streams: v >= 4 && stream_filter == "Identity", revision: r };
+    let decryptor = Decryptor { file_key, aes: matches!(algorithm, PdfEncryptionAlgorithm::Aes128 | PdfEncryptionAlgorithm::Aes256), identity_strings: v >= 4 && string_filter == "Identity", identity_streams: v >= 4 && stream_filter == "Identity", encrypt_metadata: v < 4 || encrypt_metadata, revision: r };
     Ok((decryptor, PdfEncryption { algorithm, permissions, user_password: password.to_string(), owner_password: None, encrypt_metadata }))
 }
 
-/// 🔐 Builds the `/Encrypt` dictionary and cipher for writing a document with `parameters`.
-/// `document_id` is the first element of the trailer `/ID`; `seed` makes the salts and file key
-/// deterministic for a given document (the writer derives it from content, never from a clock).
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn seal_standard_security(parameters: &PdfEncryption, document_id: &[u8], seed: &[u8]) -> (Decryptor, Vec<PdfDictEntry>) {
+/// 🎲️ Reads fresh bytes from the platform's cryptographic random source.
+fn random_bytes<const N: usize>() -> PResult<[u8; N]> {
+    let mut bytes = [0; N];
+    semio_os_identity::fill_entropy(&mut bytes).map_err(|error| PdfEngineError::Unsupported(error.to_string()))?;
+    Ok(bytes)
+}
+
+/// 🔐 Builds the encryption dictionary and cipher for the trailer's first document identifier.
+pub fn seal_standard_security(parameters: &PdfEncryption, document_id: &[u8]) -> PResult<(Decryptor, Vec<PdfDictEntry>)> {
     let user_password = parameters.user_password.as_bytes();
     let owner_password = parameters.owner_password.as_deref().map_or(user_password, str::as_bytes);
     let permissions = (parameters.permissions as u32 | 0xFFFF_F0C0) as i32;
@@ -704,11 +723,11 @@ pub fn seal_standard_security(parameters: &PdfEncryption, document_id: &[u8], se
                     tail.push(PdfDictEntry::new("EncryptMetadata", PdfObject::Bool(false)));
                 }
             }
-            (Decryptor { file_key, aes, identity_strings: false, identity_streams: false, revision: r }, tail)
+            (Decryptor { file_key, aes, identity_strings: false, identity_streams: false, encrypt_metadata: !aes || parameters.encrypt_metadata, revision: r }, tail)
         }
         PdfEncryptionAlgorithm::Aes256 => {
-            let file_key = sha256(&[b"semio.pdf.file-key".as_slice(), seed, document_id].concat());
-            let salts = sha512(&[b"semio.pdf.salts".as_slice(), seed, document_id].concat());
+            let file_key = random_bytes::<32>()?.to_vec();
+            let salts = random_bytes::<36>()?;
             let truncated_user: Vec<u8> = user_password.iter().copied().take(127).collect();
             let truncated_owner: Vec<u8> = owner_password.iter().copied().take(127).collect();
             let user_validation_salt = &salts[0..8];
@@ -749,14 +768,16 @@ pub fn seal_standard_security(parameters: &PdfEncryption, document_id: &[u8], se
             if !parameters.encrypt_metadata {
                 tail.push(PdfDictEntry::new("EncryptMetadata", PdfObject::Bool(false)));
             }
-            (Decryptor { file_key, aes: true, identity_strings: false, identity_streams: false, revision: 6 }, tail)
+            (Decryptor { file_key, aes: true, identity_strings: false, identity_streams: false, encrypt_metadata: parameters.encrypt_metadata, revision: 6 }, tail)
         }
     };
     entries.extend(tail);
-    (decryptor, entries)
+    Ok((decryptor, entries))
 }
 //#endregion 🔖️StandardSecurityHandler
 
 //#region 🧪️Tests
-
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
 //#endregion 🧪️Tests

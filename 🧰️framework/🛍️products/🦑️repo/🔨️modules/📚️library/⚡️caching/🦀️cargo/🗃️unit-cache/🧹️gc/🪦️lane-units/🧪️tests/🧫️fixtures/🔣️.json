@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "below the fill threshold nothing is planned however many variants exist",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 59,
+        "builds": [
+          342000000,
+          324000000,
+          306000000,
+          288000000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 342000000
+          },
+          {
+            "path": "b",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 36000000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "below",
+        "fillPercent": 59,
+        "builds": 4,
+        "superseded": []
+      }
+    },
+    {
+      "name": "a volume of unknown size counts as empty",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 0,
+        "usedBytes": 10,
+        "builds": [
+          342000000,
+          324000000,
+          306000000,
+          288000000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 342000000
+          },
+          {
+            "path": "b",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 36000000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "below",
+        "fillPercent": 0,
+        "builds": 4,
+        "superseded": []
+      }
+    },
+    {
+      "name": "fewer recorded builds than the reference count give no evidence",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 70,
+        "builds": [
+          342000000,
+          324000000,
+          306000000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 342000000
+          },
+          {
+            "path": "b",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 36000000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "no-evidence",
+        "fillPercent": 70,
+        "builds": 3,
+        "superseded": []
+      }
+    },
+    {
+      "name": "a single variant is never superseded",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 70,
+        "builds": [
+          342000000,
+          324000000,
+          306000000,
+          288000000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 342000000
+          },
+          {
+            "path": "o",
+            "crate": "old",
+            "kind": "lib-old",
+            "lastUsedMs": 3600000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "clean",
+        "fillPercent": 70,
+        "builds": 4,
+        "superseded": []
+      }
+    },
+    {
+      "name": "unreferenced variants replaced by a referenced one go, oldest first; orphans of other kinds and crates stay",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 100,
+        "builds": [
+          288000000,
+          342000000,
+          324000000,
+          306000000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 342000000
+          },
+          {
+            "path": "b",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 180000000
+          },
+          {
+            "path": "c",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 72000000
+          },
+          {
+            "path": "d",
+            "crate": "x",
+            "kind": "test-lib-x",
+            "lastUsedMs": 36000000
+          },
+          {
+            "path": "e",
+            "crate": "serde",
+            "kind": "build-script-build-script-build",
+            "lastUsedMs": 18000000
+          },
+          {
+            "path": "f",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 295200000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "plan",
+        "fillPercent": 100,
+        "builds": 4,
+        "superseded": [
+          "c",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "a unit used within the grace of now is referenced although the reference build started after it",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 80,
+        "builds": [
+          359964000,
+          359928000,
+          359892000,
+          359856000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 359964000
+          },
+          {
+            "path": "g",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 359640000
+          },
+          {
+            "path": "h",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 356400000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "plan",
+        "fillPercent": 80,
+        "builds": 4,
+        "superseded": [
+          "h"
+        ]
+      }
+    },
+    {
+      "name": "the units of a build that started exactly at the reference are referenced",
+      "state": {
+        "nowMs": 360000000,
+        "capacityBytes": 100,
+        "usedBytes": 60,
+        "builds": [
+          324000000,
+          356400000,
+          342000000,
+          331200000
+        ],
+        "units": [
+          {
+            "path": "a",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 324000000
+          },
+          {
+            "path": "b",
+            "crate": "serde",
+            "kind": "lib-serde",
+            "lastUsedMs": 323964000
+          },
+          {
+            "path": "p",
+            "crate": "semio",
+            "kind": "lib-semio",
+            "lastUsedMs": 108000000
+          },
+          {
+            "path": "q",
+            "crate": "semio",
+            "kind": "lib-semio",
+            "lastUsedMs": 111600000
+          }
+        ]
+      },
+      "expected": {
+        "kind": "plan",
+        "fillPercent": 60,
+        "builds": 4,
+        "superseded": [
+          "b"
+        ]
+      }
+    }
+  ]
+}

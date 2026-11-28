@@ -6,7 +6,7 @@ extern crate semio_os_kernel as store;
 
 #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, by_value_projection)]
 #[cfg_attr(test, serde(rename_all = "camelCase", default))]
 #[artifact(extension = "generation2dtransient")]
 #[artifact(id = "procedural.generation2dtransient")]

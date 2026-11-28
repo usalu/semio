@@ -34,6 +34,8 @@ export type UiInterpreterContext = {
   /** 🪪️ The DOM id of the row this subtree renders inside — a tree row or a table row. A node key is unique only among its
    * siblings, so a row's inline controls and cells are addressed under their row ({@link uiNodeDomId}). */
   readonly domScope?: string;
+  /** 🪟️ The window path of the tree row that contains this subtree, so a table inside it files its requests under the path its guest seated them on. */
+  readonly windowPath?: string;
 };
 //#endregion UiInterpreterContext
 

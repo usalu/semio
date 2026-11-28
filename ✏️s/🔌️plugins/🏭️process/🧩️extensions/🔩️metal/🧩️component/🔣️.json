@@ -4,7 +4,16 @@
   "role": "extension",
   "manifest": {
     "pluginId": "process-extension-metal",
-    "label": "Process Metal Machines",
+    "label": {
+      "native": {
+        "en": "Process Metal Machines",
+        "de": "Prozess Metallmaschinen"
+      },
+      "reuse": {
+        "en": "Process Metal Machines",
+        "de": "Prozess Metallmaschinen"
+      }
+    },
     "version": "0.1.0",
     "apps": [],
     "examples": [],

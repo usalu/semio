@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "id": "stage-grant-record",
+ "lane": "agent",
+ "title": "Generated grant record codec with round-trip law",
+ "bases": {
+  ".gitignore": "31d3bc705f9f91396c9c8925c01ede7f9f6f331416fc69e29d68c4a8557fb5f6",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json": "079b393b835a86d6fa65865a5dd6d5830ff690d43ebe0e2a3d30b00db18766ab",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts": "26075827add31259a5f7acea0433161408424f8f2663b924af5134fbcc88b01b",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts": "32a1b16daa57a19076e623dfe81dea1e41ca9c4eac150fbe7ae0c5879298dd29",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts": "b4f170a3e7ccfdb783d7abe4db8dac47cedb5cd6a72c9c833f10eb4ced497e2e",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts": "bfc505a2eeac45d2c1611aa657b37b40c9c5eac747bf80c3452f6147d9707e82",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🟦️.ts": "2abc5f63a7c4e81d35202f4be9dcda7b2b3a24f0c269cc65ac69e7cb00b92b2a",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json": "f3d790ccb807934aa9b8c8741281b6b896139bed7a8d63497a96d7e4e6a972ca",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts": "c543c9bda47c73c8064e1dfdbe00b42bac486eab09c0e2ef4973bbfa853cf992",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️grant-record/🟦️.ts": "6e0f3242f42f47ee880ec738c483313589903fd5fd355565055dfbb3f5dc3cce",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎚️elastic-reservation/🟦️.ts": "b3f3b2bebc1acef94da5cef7a690d77b63fe692c68f23d61ce0e220496b827d1",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚪️gate/🟦️.ts": "2130d25b2e0b7f89511ec92d8c628087af720a8c1f5840a0c3aa2c656b80eb46",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔼️upgrade/👥️agents/🟦️.ts": "28e5aa9f0615cdc080999cc5ed341ec14dbd9181e79c5b060e056ceb5949b573",
+  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧾️blockers/🟦️.ts": "755e3bbd8037bba16b4c96846967242fb69d0f2ec5590286176791b751a2e9e1"
+ },
+ "deletes": []
+}

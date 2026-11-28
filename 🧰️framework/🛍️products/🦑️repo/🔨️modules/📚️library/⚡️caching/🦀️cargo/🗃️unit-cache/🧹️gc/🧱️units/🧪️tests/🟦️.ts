@@ -1,13 +1,15 @@
 import {expect,test} from "bun:test";
+import {spawn} from "node:child_process";
+import {homedir} from "node:os";
 import Ajv from "ajv";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {join,relative,resolve,sep} from "node:path";
+import {dirname,join,relative,resolve,sep} from "node:path";
 import {acquireResourceLease} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {collectGarbageSingleFlightV1,reclaimUnitStorageV1,unitBudgetBytesV1} from "../../🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 import componentSchema from "../🧬️schema/🔣️.json";
-import {UNIT_POLICY_V1 as policy,collectUnitsV1,leaseDirectoryOfStoreV1,measureUnitsV1,planUnitsV1,profileLeasePortV1,profileLeaseResourceV1,unitProfilesV1,unitTextV1,unitsCoveredV1,planUnitsByImageV1,type UnitImagesV1,type BuildUnitV1,type ProfileLeasePortV1} from "../🟦️.ts";
+import {UNIT_POLICY_V1 as policy,collectUnitsV1,leaseDirectoryOfStoreV1,measureUnitsV1,planUnitsV1,profileLeasePortV1,profileLeaseResourceV1,profileLivePortV1,unitProfilesV1,unitTextV1,unitsCoveredV1,planUnitsByImageV1,type UnitImagesV1,type BuildUnitV1,type ProfileLeasePortV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const checkout=resolve(import.meta.dir).split(sep+"🧰️framework")[0]!;
@@ -245,7 +247,7 @@ test("every measured unit is grouped under its profile on any path separator, an
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("a lane with a live holder loses no unit however old, idle, over budget or unlocked, and an idle lane beside it still does (the vanished proc-macro2 build script unit)",async()=>{
+test("a lane with a live holder loses no unit however old, idle, over budget or unlocked, and an idle lane beside it still does: a running cargo prepares the directories of every planned unit when it starts and writes their fingerprints hours later",async()=>{
  const root=mkdtempSync(join(realpathSync(tmpdir()),"units-live-")),store=join(root,"m"),free={leases:async()=>({release:()=>undefined}),lock:()=>"unsupported" as const};
  try{
   const mine="u/l/p488470/prototype",other="u/l/p111111/prototype",stale=["a","b","c"].flatMap(hash=>["proc-macro2","serde"].map(crate=>unit(store,mine,crate,hash,65536,40))),spare=unit(store,other,"proc-macro2","a",65536,40);
@@ -260,3 +262,27 @@ test("a lane with a live holder loses no unit however old, idle, over budget or 
   const flipping=unit(store,mine,"quote","x",65536,40),late=await collectUnitsV1(store,{dryRun:false,...options,live:()=>true});expect(late.removed).toHaveLength(0);expect(existsSync(flipping)).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+const cargoOf=():string|undefined=>{const base=join(homedir(),".rustup","toolchains");try{const name=readdirSync(base).filter(entry=>entry.startsWith("nightly-20")).sort().at(-1);const path=name&&join(base,name,"bin","cargo");return path&&existsSync(path)?path:undefined;}catch{return undefined;}};
+
+test.skipIf(!["darwin","linux"].includes(process.platform)||cargoOf()===undefined)("a real cargo build in a live lane survives a pressure collection that runs the whole time: every unit of the lane is held for as long as the build lives, so no directory cargo prepared up front vanishes before its fingerprint is written",async()=>{
+ const {root,store}=privateWorkspace("units-cargo-"),lane=join(store,"u","l","p123456"),cargo=cargoOf()!;
+ try{
+  const crates=["alpha","beta","gamma"];
+  for(const name of crates){
+   mkdirSync(join(root,name,"src"),{recursive:true});
+   writeFileSync(join(root,name,"Cargo.toml"),`[package]\nname="${name}"\nversion="0.1.0"\nedition="2021"\nbuild="build.rs"\n[workspace]\n${name==="alpha"?"":`[dependencies]\n${crates[crates.indexOf(name)-1]}={path="../${crates[crates.indexOf(name)-1]}"}\n`}[profile.prototype]\ninherits="dev"\n`);
+   writeFileSync(join(root,name,"build.rs"),"fn main(){std::thread::sleep(std::time::Duration::from_millis(1500));}");writeFileSync(join(root,name,"src","lib.rs"),"pub fn f()->u8{1}");
+  }
+  mkdirSync(join(lane,"v"),{recursive:true});writeFileSync(join(lane,"v",process.pid+"-abc123"),JSON.stringify({...ownProcessIdentityV1()}));
+  const env={...process.env,PATH:dirname(cargo)+":"+(process.env.PATH??""),CARGO_UNSTABLE_BUILD_DIR_NEW_LAYOUT:"true",CARGO_UNSTABLE_MTIME_ON_USE:"true",CARGO_TARGET_DIR:join(lane,"t"),CARGO_BUILD_BUILD_DIR:lane};
+  const child=spawn(cargo,["build","--profile","prototype","--offline"],{cwd:join(root,"gamma"),env,stdio:["ignore","ignore","pipe"]});let stderr="";child.stderr.on("data",chunk=>{stderr+=String(chunk);});
+  const finished=new Promise<number|null>(done=>child.on("close",done));let ended=false;void finished.then(()=>{ended=true;});
+  const live=profileLivePortV1(store),future=Date.now()+72*hour;let removedWhileBuilding=0,passes=0;
+  while(!ended){const result=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**12,budgetBytes:0,nowMs:future,live,leases:async()=>({release:()=>undefined})});removedWhileBuilding+=result.removed.length;passes++;await Bun.sleep(40);}
+  expect(await finished,stderr.slice(-800)).toBe(0);expect(removedWhileBuilding).toBe(0);expect(passes).toBeGreaterThan(3);
+  const built=readdirSync(join(lane,"prototype","build")).length;expect(built).toBeGreaterThanOrEqual(crates.length);
+  rmSync(join(lane,"v"),{recursive:true});
+  const after=await collectUnitsV1(store,{dryRun:false,needBytes:()=>10**12,budgetBytes:0,nowMs:future,live:profileLivePortV1(store),leases:async()=>({release:()=>undefined})});expect(after.removed.length,"the units go once no build lives in the lane").toBeGreaterThan(0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);

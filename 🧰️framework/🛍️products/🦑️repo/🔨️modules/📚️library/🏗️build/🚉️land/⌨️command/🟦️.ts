@@ -10,7 +10,7 @@ import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "..
 /** 🎛️ What the command touches besides the checkout: the working directory, the notices and the ports of the run; tests replace them. */
 export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:LandFlowPortsV1;policy?:LandPolicyV1}>;
 
-const modes=new Set(["checkout","delete","check","apply","rollback","status"]);
+const modes=new Set(["checkout","delete","check","verify","apply","rollback","status"]);
 
 /** 🖨️ Renders a result: the verdict of every gate with the lines of a failed one, then the total. */
 export function renderLandResultV1(result:LandResultV1,language:LandLanguageV1):string{
@@ -25,7 +25,7 @@ export function renderLandResultV1(result:LandResultV1,language:LandLanguageV1):
  return lines.join("\n");
 }
 
-/** ▶️ Runs `repo land checkout|delete <dir> <path>...`, `repo land [check|apply] <dir>`, `repo land rollback <id>` and `repo land status` with `[--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--lane] [--title] [--wave]`. Exit code: 0 landed, checked or rolled back; 1 a gate failed; 2 refused (stale base, locks, usage, cancelled); 3 queued for the next slot. Ctrl-C and SIGTERM cancel everything before the apply; the apply is never interrupted. */
+/** ▶️ Runs `repo land checkout|delete <dir> <path>...`, `repo land [check|apply] <dir>`, `repo land verify <path>...` (the gates over files that are already live, nothing applied), `repo land rollback <id>` and `repo land status` with `[--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--lane] [--title] [--wave]`. Exit code: 0 landed, checked or rolled back; 1 a gate failed; 2 refused (stale base, locks, usage, cancelled); 3 queued for the next slot. Ctrl-C and SIGTERM cancel everything before the apply; the apply is never interrupted. */
 export async function runLandCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:LandCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as LandLanguageV1,notice=ports.notice??writeDiagnosticLineV1,controller=new AbortController(),abort=():void=>controller.abort();
  try{
@@ -49,11 +49,11 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
    else write([text("status.slot",{state:text(state.open?"state.open":"state.closed"),next:state.next}),...(held.length?held.map(row=>text("status.held",row)):[text("status.free")])].join("\n"));
    return 0;
   }
-  const directory=keyword==="rollback"?undefined:resolve(cwd,rest[0]??"");
+  const verify=keyword==="verify",directory=keyword==="rollback"?undefined:verify?cwd:resolve(cwd,rest[0]??"");
   if(rest.length<1||(directory!==undefined&&!(existsSync(directory)&&statSync(directory).isDirectory())))throw directory===undefined?refuseLandV1("usage","usage"):refuseLandV1("missing","stage.missing",{directory:rest[0]??""});
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   let result:LandResultV1;
-  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"?"check":"land",directory,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:controller.signal,...ports.run},policy);}
+  try{result=await landRunV1(root,{mode:keyword==="rollback"?"rollback":keyword==="check"||verify?"check":"land",directory,paths:verify?rest:undefined,id:keyword==="rollback"?rest[0]:undefined,options,language:shown,environment},{notice,signal:controller.signal,...ports.run},policy);}
   finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   const problems=landResultProblemsV1(result);
   if(problems.length)throw refuseLandV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});

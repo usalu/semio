@@ -100,6 +100,133 @@ fn sample() -> PdfSnapshot {
 }
 
 #[test]
+fn clipboard_copy_cut_and_paste_preserve_other_page_objects() {
+    let mut doc = sample();
+    let original = objects(&doc).into_iter().find(|object| object.kind == ObjectKind::Text).unwrap();
+    let ids = [original.id.clone()];
+    let fragment = clipboard::copy(&doc, &ids, "pdf").unwrap();
+    assert_eq!(fragment.dsl_text, "Hello");
+    for change in clipboard::cut(&doc, &ids).unwrap() {
+        apply_pdf_mutation(&mut doc, &change);
+    }
+    assert!(!objects(&doc).iter().any(|object| object.text == "Hello"));
+    let placement = semio_plugin::kernel::PastePlacement { position: Some([30.0, 80.0, 0.0]), ..Default::default() };
+    for change in clipboard::paste(&doc, &fragment, &placement).unwrap() {
+        apply_pdf_mutation(&mut doc, &change);
+    }
+    let restored = objects(&doc);
+    let text = restored.iter().find(|object| object.text == "Hello").unwrap();
+    assert_eq!((text.x, text.y, text.font_size, text.fill), (30.0, 80.0, original.font_size, original.fill));
+    assert!(restored.iter().any(|object| object.kind == ObjectKind::Vector));
+    assert!(restored.iter().any(|object| object.kind == ObjectKind::Image));
+}
+
+#[test]
+fn clipboard_keeps_positioned_text_and_its_kerning_under_existing_page_state() {
+    use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf};
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::project_pdf_1_7;
+    let mut doc = sample();
+    let content = &mut doc.pages[0].content;
+    let mut ops: Vec<_> = content.iter().cloned().collect();
+    let show = ops.iter().position(|op| matches!(op, PdfOp::ShowText { .. })).unwrap();
+    ops[show] = PdfOp::ShowTextArray { items: vec![
+        PdfTextArrayItem::Adjust { amount: -100.0 },
+        PdfTextArrayItem::Text { text: "Hel".into() },
+        PdfTextArrayItem::Adjust { amount: -900.0 },
+        PdfTextArrayItem::Text { text: "lo".into() },
+    ] };
+    ops.extend([
+        PdfOp::Transform { matrix: [2.0, 0.0, 0.0, 2.0, 8.0, 20.0] },
+        PdfOp::BeginText,
+        PdfOp::SetHorizontalScale { scale: 75.0 },
+        PdfOp::SetTextRise { rise: 5.0 },
+        PdfOp::EndText,
+    ]);
+    *content = ops.into();
+
+    let source = objects(&doc).into_iter().find(|object| object.kind == ObjectKind::Text).unwrap();
+    let fragment = clipboard::copy(&doc, &[source.id], "pdf").unwrap();
+    let placement = semio_plugin::kernel::PastePlacement { position: Some([32.0, 81.0, 0.0]), ..Default::default() };
+    for _ in 0..3 {
+        for change in clipboard::paste(&doc, &fragment, &placement).unwrap() {
+            apply_pdf_mutation(&mut doc, &change);
+        }
+    }
+    let placed: Vec<_> = objects(&doc).into_iter().filter(|object| object.kind == ObjectKind::Text).collect();
+    assert_eq!(placed.len(), 4);
+    assert_eq!(placed[0].text_transform, source.text_transform);
+    for object in &placed[1..] {
+        assert_eq!((object.x, object.y), (32.0, 81.0));
+        assert!((object.width - source.width).abs() < 1e-8);
+        assert_eq!(object.text, "Hello");
+    }
+    assert_eq!(doc.pages[0].content.iter().filter(|op| matches!(op, PdfOp::Save)).count(), 5);
+
+    let bytes = encode_pdf(&doc).unwrap();
+    let projected: Value = serde_json::from_str(&project_pdf_1_7(&bytes).unwrap().to_string()).unwrap();
+    let operators = projected["pages"][0]["contentOperators"].as_array().unwrap();
+    assert_eq!(operators.iter().filter(|operator| operator.as_str() == Some("TJ")).count(), 4);
+    let reopened = objects(&decode_pdf(&bytes).unwrap());
+    let text: Vec<_> = reopened.iter().filter(|object| object.kind == ObjectKind::Text).collect();
+    assert_eq!(text.len(), placed.len());
+    for (saved, expected) in text.iter().zip(&placed) {
+        assert_eq!(saved.text, expected.text);
+        for (actual, expected) in [(saved.x, expected.x), (saved.y, expected.y), (saved.width, expected.width)] {
+            assert!((actual - expected).abs() < 1e-4);
+        }
+    }
+}
+
+#[test]
+fn inserted_text_uses_page_coordinates_after_an_imported_transform_and_clip() {
+    use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf};
+    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_page_operator_names;
+    let mut doc = sample();
+    doc.pages[0].content.extend([
+        PdfOp::Transform { matrix: [2.0, 0.0, 0.0, 2.0, 310.0, 140.0] },
+        PdfOp::Rectangle { x: 0.0, y: 0.0, width: 10.0, height: 10.0 },
+        PdfOp::Clip,
+        PdfOp::EndPath,
+        PdfOp::BeginText,
+        PdfOp::SetTextRise { rise: 5.0 },
+        PdfOp::SetHorizontalScale { scale: 75.0 },
+        PdfOp::SetTextRenderingMode { mode: 3 },
+        PdfOp::EndText,
+    ]);
+    let original = objects(&doc);
+    let edits = [("First", 32.0, 81.0), ("Second", 44.0, 92.0)];
+    for (text, x, y) in edits {
+        let payload = json!({ "page": 1, "x": x, "y": y, "height": 12, "text": text });
+        for mutation in apply_payload(&doc, "insert-text", &payload.to_string()).unwrap() {
+            apply_pdf_mutation(&mut doc, &mutation);
+        }
+    }
+    let bytes = encode_pdf(&doc).unwrap();
+    let operators = reference_page_operator_names(&bytes).unwrap();
+    assert_eq!(operators[0].iter().filter(|name| name.as_str() == "q").count(), 4);
+    assert_eq!(operators[0].iter().filter(|name| name.as_str() == "Q").count(), 4);
+    let reopened = objects(&decode_pdf(&bytes).unwrap());
+    assert_eq!(reopened.len(), original.len() + edits.len());
+    for ((text, x, y), object) in edits.into_iter().zip(&reopened[original.len()..]) {
+        assert_eq!((object.text.as_str(), object.x, object.y), (text, x, y));
+        assert!(object.clip_paths.is_empty() && object.clip_quads.is_empty());
+        assert_eq!(object.text_placement.as_ref().unwrap().render_mode, 0);
+    }
+}
+
+#[test]
+fn the_canvas_outlines_every_selected_object_and_paper() {
+    let doc = sample();
+    let mut ids = objects(&doc).into_iter().map(|object| object.id).collect::<Vec<_>>();
+    ids.push("p0:paper".into());
+    let paint = canvas_paint(&doc, ids.iter().map(String::as_str), Locale::En);
+    for id in ids {
+        let outline = format!("{id}.selection");
+        assert_eq!(paint.layers.iter().filter(|layer| layer["id"].as_str() == Some(outline.as_str())).count(), 1);
+    }
+}
+
+#[test]
 fn page_lists_text_vector_and_image() {
     let snapshot = sample();
     let found = objects(&snapshot);
@@ -217,6 +344,11 @@ fn document_info_pages_and_annotations_are_editable() {
     apply(&mut snapshot, edit_from_action("set-info", Some(&args(vec![("text", semio_framework_value::DslValue::String("Title".into())), ("extra", semio_framework_value::DslValue::String("Author".into())), ("object", semio_framework_value::DslValue::String("Subject".into()))]))).unwrap());
     assert_eq!(snapshot.info.title.as_deref(), Some("Title"));
     assert_eq!(snapshot.info.author.as_deref(), Some("Author"));
+    assert_eq!(snapshot.info.subject.as_deref(), Some("Subject"));
+    let clear_author = args(vec![("extra", semio_framework_value::DslValue::String(String::new()))]);
+    apply(&mut snapshot, edit_from_action("set-info", Some(&clear_author)).unwrap());
+    assert_eq!(snapshot.info.title.as_deref(), Some("Title"));
+    assert!(snapshot.info.author.is_none());
     assert_eq!(snapshot.info.subject.as_deref(), Some("Subject"));
     apply(&mut snapshot, edit_from_action("insert-page", Some(&args(vec![("page", semio_framework_value::DslValue::float(2.0)), ("width", semio_framework_value::DslValue::float(100.0)), ("height", semio_framework_value::DslValue::float(120.0))]))).unwrap());
     assert_eq!(snapshot.pages.len(), 2);
@@ -382,7 +514,8 @@ fn conformance_form_identity_and_font_program_publish() {
     apply(&mut snapshot, edit_from_action("set-document-id", Some(&args(vec![("text", semio_framework_value::DslValue::String("abc".into())), ("extra", semio_framework_value::DslValue::String("def".into()))]))).unwrap());
     assert_eq!(snapshot.document_id.as_ref().expect("id"), &[b"abc".to_vec(), b"def".to_vec()]);
     apply(&mut snapshot, edit_from_action("set-font-reference", Some(&args(vec![("object", semio_framework_value::DslValue::String("F1".into())), ("text", semio_framework_value::DslValue::String("truetype".into())), ("extra", semio_framework_value::DslValue::String("0001".into()))]))).unwrap());
-    let PdfFontKind::TrueType { program, .. } = &snapshot.fonts[0].kind else { panic!("truetype font") };
+    let PdfFontKind::TrueType { program, descriptor, base_font, .. } = &snapshot.fonts[0].kind else { panic!("truetype font") };
+    assert_eq!(descriptor.as_ref().map(|value| &value.font_name), Some(base_font));
     let Some(PdfFontProgram::TrueType { reference }) = program else { panic!("program") };
     assert_eq!(reference.artifact_id,"0001");
 }
@@ -423,6 +556,11 @@ fn masks_forms_transitions_and_dictionary_entries_publish() {
     let transition = snapshot.pages[0].transition.as_ref().expect("transition");
     assert!(matches!(&transition[0].value, PdfObject::Name(name) if name == "Wipe"));
     assert_eq!(snapshot.pages[0].duration, Some(2.0));
+    assert!(matches!(&transition[1].value, PdfObject::Name(name) if name == "None"));
+    apply(&mut snapshot, edit_from_action("set-page-transition", Some(&args(vec![("page", semio_framework_value::DslValue::float(1.0)), ("text", semio_framework_value::DslValue::String("Fly".into())), ("extra", semio_framework_value::DslValue::String("90".into())), ("x", semio_framework_value::DslValue::float(0.0))]))).unwrap());
+    let angled = snapshot.pages[0].transition.as_ref().expect("transition");
+    assert!(matches!(&angled[1].value, PdfObject::Int(90)));
+    assert!(edit_from_action("set-page-transition", Some(&args(vec![("page", semio_framework_value::DslValue::float(1.0)), ("text", semio_framework_value::DslValue::String("Fly".into())), ("extra", semio_framework_value::DslValue::String("45".into())), ("x", semio_framework_value::DslValue::float(0.0))]))).and_then(|edit| apply_payload(&snapshot, &edit.action, &edit.payload)).is_err());
     apply(&mut snapshot, edit_from_action("set-catalog-entry", Some(&args(vec![("object", semio_framework_value::DslValue::String("Marker".into())), ("text", semio_framework_value::DslValue::String("Yes".into()))]))).unwrap());
     assert!(matches!(&snapshot.catalog_extra[0].value, PdfObject::Name(name) if name == "Yes"));
     apply(&mut snapshot, edit_from_action("set-trailer-entry", Some(&args(vec![("object", semio_framework_value::DslValue::String("Foo".into())), ("text", semio_framework_value::DslValue::String("Kept".into()))]))).unwrap());
@@ -453,6 +591,31 @@ fn appearances_glyphs_objects_and_mesh_bytes_publish() {
     let PdfShadingKind::Mesh { reference, decode, .. } = &snapshot.shadings[0].kind else { panic!("mesh") };
     assert_eq!(reference.artifact_id, "fixture:mesh:replacement");
     assert_eq!(decode, &vec![0.0, 10.0, 0.0, 10.0]);
+}
+
+#[test]
+fn the_object_domain_enumerates_every_paper_and_object_so_select_all_has_targets() {
+    let snapshot = sample();
+    let definition = crate::editor::pdf17::create_pdf17_editor();
+    let domain = definition.interactions.iter().find(|item| item.id == OBJECT_DOMAIN).expect("object domain");
+    assert!(matches!(domain.hierarchy, semio_plugin::HierarchyProvider::Topology));
+    let topology = object_topology(&snapshot);
+    let nodes = &topology.domains.get(OBJECT_DOMAIN).expect("topology").ordered;
+    let expected: Vec<String> = (0..snapshot.pages.len()).map(|page| format!("p{page}:paper")).chain(objects(&snapshot).into_iter().map(|object| object.id)).collect();
+    assert!(expected.iter().all(|id| nodes.iter().any(|node| &node.id == id)), "{nodes:?}");
+    assert_eq!(nodes.len(), expected.len());
+    assert!(nodes.iter().all(|node| node.granularity == "object"));
+    let object = objects(&snapshot).into_iter().next().expect("object");
+    assert_eq!(nodes.iter().find(|node| node.id == object.id).and_then(|node| node.parent.clone()), Some(format!("p{}:paper", object.page)));
+}
+
+#[test]
+fn a_restyle_of_the_wrong_object_kind_names_the_object_not_an_unknown_action() {
+    let snapshot = sample();
+    let vector = objects(&snapshot).into_iter().find(|object| object.kind == ObjectKind::Vector).expect("vector");
+    let edit = edit_from_action("set-font-size", Some(&args(vec![("page", semio_framework_value::DslValue::float(1.0)), ("object", semio_framework_value::DslValue::String(vector.id.clone())), ("size", semio_framework_value::DslValue::float(12.0))]))).expect("edit");
+    let message = format!("{:?}", apply_payload(&snapshot, &edit.action, &edit.payload).expect_err("a vector has no font size"));
+    assert!(message.contains(&format!("pdf object '{}' does not support 'set-font-size'", vector.id)) && !message.contains("unknown pdf page action"), "{message}");
 }
 
 #[test]
@@ -1924,12 +2087,16 @@ fn a_german_session_shows_inspector_numbers_with_a_comma_in_a_text_field() {
 #[test]
 fn fault_notices_cover_every_raised_code_in_both_languages() {
     let notices = pdf_fault_notices();
-    assert_eq!(notices.len(), PdfFault::ALL.len());
+    let declared = notices.iter().map(|(code, _)| *code).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(declared.len(), notices.len());
+    assert!(declared.contains("stdio.snapshot-edit.unsupported-path"));
     for kind in PdfFault::ALL {
-        let (_, label) = notices.iter().find(|(code, _)| *code == kind.code()).unwrap_or_else(|| panic!("no notice for {}", kind.code()));
+        assert!(declared.contains(kind.code()), "no notice for {}", kind.code());
+    }
+    for (code, label) in notices {
         let (en, de) = (label.resolve(semio_ui_locale::Terminology::Native, Locale::En), label.resolve(semio_ui_locale::Terminology::Native, Locale::De));
-        assert!(!en.trim().is_empty() && !de.trim().is_empty() && en != de, "{}", kind.code());
-        assert_eq!(en.matches('{').count(), de.matches('{').count(), "{} placeholders", kind.code());
+        assert!(!en.trim().is_empty() && !de.trim().is_empty() && en != de, "{code}");
+        assert_eq!(en.matches('{').count(), de.matches('{').count(), "{code} placeholders");
     }
     for code in SaveCause::CODES { assert!(PdfFault::ALL.iter().any(|kind| kind.code() == code), "a declined Save carries {code}, which has no notice"); }
     assert_eq!(SaveCause::CODES.iter().collect::<std::collections::BTreeSet<_>>().len(), SaveCause::CODES.len());
@@ -2057,4 +2224,18 @@ fn omitted_arguments_are_refused_instead_of_clearing() {
     let direction = edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("direction")), ("text", text("R2L"))]))).expect("text-only key without x");
     assert!(apply_payload(&snapshot, &direction.action, &direction.payload).is_ok());
     assert!(edit_from_action("set-viewer-preferences", Some(&args(vec![("object", text("fitWindow"))]))).is_err());
+}
+
+/// 🪪 LAW: the two document-id inputs each carry the other id, and the page label prefix input carries the governing label style, so committing one input never drops its sibling.
+#[test]
+fn document_inputs_carry_their_sibling_values() {
+    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfPageLabelRange, PdfPageLabelStyle};
+    let mut snapshot = sample();
+    snapshot.document_id = Some([b"first".to_vec(), b"second".to_vec()]);
+    snapshot.page_labels = vec![PdfPageLabelRange { start_index: 0, style: Some(PdfPageLabelStyle::RomanLower), prefix: Some("P-".into()), start: 1 }];
+    let fields = inspector::page_fields(&snapshot, 0);
+    let field = |id: &str| fields.iter().find(|field| field.id == id).unwrap_or_else(|| panic!("field {id}"));
+    assert_eq!((field("pdf-doc-id-permanent").value.as_str(), field("pdf-doc-id-permanent").text.as_deref()), ("first", Some("second")));
+    assert_eq!((field("pdf-doc-id-changing").value.as_str(), field("pdf-doc-id-changing").text.as_deref()), ("second", Some("first")));
+    assert_eq!((field("pdf-page-label-prefix").value.as_str(), field("pdf-page-label-prefix").text.as_deref()), ("P-", Some("romanLower")));
 }

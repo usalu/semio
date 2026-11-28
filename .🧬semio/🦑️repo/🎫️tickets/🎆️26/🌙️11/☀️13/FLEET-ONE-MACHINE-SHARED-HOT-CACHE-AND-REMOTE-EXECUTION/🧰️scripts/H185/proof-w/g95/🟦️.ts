@@ -1,0 +1,538 @@
+import {randomUUID} from "node:crypto";
+import {decodeProtobufV1,REAPI_V1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
+import type {RemoteExecutionContentV1} from "../g90/🟦️.ts";
+import {placementAnyCandidateV1,placementWidthV1,placementChargeMegabytesV1,placementHasHeadroomV1,placementIdleCountV1,placementIdleElsewhereV1,placementKeyV1,planDispatchV1,RemoteExecutionLoadTableV1,type PlacementOperationV1,type PlacementWorkerV1} from "../g91/🟦️.ts";
+import type {RemoteExecutionLoadReportV1,RemoteExecutionWorkerStateV1} from "../g83/🟦️.ts";
+import {remoteExecutionWorkerWhyV1} from "../g82/🟦️.ts";
+import {REMOTE_EXECUTION_ADMISSION_POLICY_V1} from "../g83/🟦️.ts";
+import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
+import {OFFLOAD_REFUSAL_PREFIX_V1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🩺️failure/🟦️.ts";
+import {OFFLOAD_POLICY_V1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
+import type {SchedulerJournalRowV1} from "../g93/🟦️.ts";
+import type {CounterGroupsV1,CounterLedgerV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📈️counter-ledger/🟦️.ts";
+import {OperationInputLeasesV1} from "../g94/🟦️.ts";
+import {RefusalCooldownsV1,type RefusalCooldownPolicyV1} from "../g96/🟦️.ts";
+
+const withoutWhyV1=(state:RemoteExecutionWorkerStateV1):Omit<RemoteExecutionWorkerStateV1,"why">=>{const {why:_why,...rest}=state;return rest;};
+import {readRemoteExecutionPolicyV1,remoteExecutionControlV1,remoteExecutionPeakMegabytesV1,remoteExecutionDigestV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformKeyV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionDigestV1,type RemoteExecutionRefusalV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionLinkedFinalV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1,type RemoteExecutionWorkerRegistrationV1} from "../g103/🟦️.ts";
+
+/** 🎞️ The stages an operation passes through, in the protocol's own words. */
+export type RemoteExecutionStageV1="CACHE_CHECK"|"QUEUED"|"EXECUTING"|"COMPLETED";
+
+/** 🧾️ What a finished operation carries: the status, the serialized ActionResult when there is one, and whether it came from the action cache. */
+export type RemoteExecutionOutcomeV1=Readonly<{status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;cached:boolean;worker:string}>;
+
+/** 📸️ An immutable view of one operation. */
+export type RemoteExecutionSnapshotV1=Readonly<{name:string;instance:string;action:RemoteExecutionDigestV1;stage:RemoteExecutionStageV1;outcome?:RemoteExecutionOutcomeV1}>;
+
+/** 📣️ Something worth logging. */
+export type RemoteExecutionSchedulerEventV1=Readonly<{stage:"submitted"|"cached"|"assigned"|"completed"|"retried"|"worker-joined"|"worker-left"|"worker-lost"|"worker-replaced"|"unmatched"|"refused"|"declined"|"restored";detail:string}>;
+
+/** ⚙️ Bounds of the scheduler; all durations are seconds. */
+export type RemoteExecutionSchedulerOptionsV1=Readonly<{content:RemoteExecutionContentV1;unmatchedSeconds:number;lingerSeconds:number;leaseSeconds:number;maximumAttempts:number;defaultActionSeconds:number;maximumActionSeconds:number;maximumQueued:number;heartbeatSeconds:number;pollSeconds:number;loadExpireSeconds:number;refusalCooldownSeconds:number;refusalMaximumSeconds?:number;refusalRevalidateSeconds?:number;refusalFactor?:number;replicaWaitSeconds?:number;refusalScopes?:RefusalCooldownPolicyV1["scopes"];keepAliveSeconds?:number;cancelGraceSeconds?:number;stuckSeconds?:number;chargeRampSeconds?:number;resumeGraceSeconds?:number;inputLeaseRenewSeconds?:number;restore?:readonly SchedulerJournalRowV1[];ledger?:CounterLedgerV1;onChange?:()=>void;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none";sweepMilliseconds?:number;now?:()=>number;onEvent?:(event:RemoteExecutionSchedulerEventV1)=>void}>;
+
+type Operation={
+ id:string;instance:string;action:RemoteExecutionDigestV1;key:string;platform:RemoteExecutionPropertyV1[];timeoutSeconds:number;stage:RemoteExecutionStageV1;version:number;createdAt:number;queuedAt:number;
+ attempt:number;failures:number;tried:Set<string>;requester?:string;peakMegabytes?:number;submittedBy?:string;offload:boolean;worker?:string;startedAt?:number;outcome?:RemoteExecutionOutcomeV1;subscribers:Set<()=>void>;holds?:Map<string,Readonly<{untilMs:number;count:number}>>;cancelRequested:boolean;adopted?:true;cancelRequestedAt?:number;lingerTimer?:ReturnType<typeof setTimeout>;restored?:true;restoredWorker?:Readonly<{name:string;origin:string}>;
+};
+
+type Worker={
+ id:string;registration:RemoteExecutionWorkerRegistrationV1;lastSeen:number;running:Set<string>;usage:Map<string,number>;cancel:Set<string>;announced:Set<string>;waiter?:(answer:RemoteExecutionPollAnswerV1)=>void;draining:boolean;refused:number;
+};
+
+/** ⏳️ How long the answer "another machine is idle" holds for the machine that was told: its next units are queued instead of declined while the headroom that was promised may have been taken by someone else in between (the queue limit of the requester still bounds the wait). */
+const RESERVATION_SECONDS=20;
+const OK:RemoteExecutionTaskStatusV1={code:0,message:""},DECLINED:RemoteExecutionTaskStatusV1={code:8,message:"No other machine has headroom: run the action locally"},FAILED_BACK=(why:string):RemoteExecutionTaskStatusV1=>({code:14,message:`${why}; run the action locally`}),MISSING=(...digests:RemoteExecutionDigestV1[]):RemoteExecutionTaskStatusV1=>({code:9,message:`Missing blob ${digests[0]!.hash}/${digests[0]!.size}${digests.length>1?` and ${digests.length-1} more`:""}`,missing:digests});
+
+/** 🗓️ The scheduler: deduplicates identical actions, answers from the action cache, queues actions, hands each to the least loaded compatible long-polling worker that has headroom (see `⚖️placement`), tracks leases and heartbeats, reschedules lost work once on another worker and then fails it back to the requester (a worker that no longer holds an action, left, was lost or misses its heartbeats), repeats every waiting operation to its clients as a keep-alive, cancels abandoned work (a cancellation the worker does not acknowledge in time frees the operation, a client that joins an operation under cancellation revokes it), ends operations on an operator's word, keeps the live load table of the fleet and counters. Pure logic over a content store; transports are separate. */
+export class RemoteExecutionSchedulerV1{
+ private readonly operations=new Map<string,Operation>();
+ private readonly byKey=new Map<string,Operation>();
+ private readonly queue:Operation[]=[];
+ private readonly workers=new Map<string,Worker>();
+ private readonly reserved=new Map<string,number>();
+ private readonly counters={queued:0,executing:0,completed:0,cached:0,failed:0,cancelled:0,retried:0,deduplicated:0,refused:0,offloadRejected:0,cancelledQueued:0,cancelledExecuting:0,workersReused:0,sweepStalls:0,restored:0,resumed:0};
+ private readonly pendingRestore=new Set<Operation>();
+ private readonly inputs:OperationInputLeasesV1;
+ private renewing=false;
+ private closed=false;
+ private holdUntil=0;
+ private readonly waits:number[]=[];
+ private lastTick=0;
+ readonly load:RemoteExecutionLoadTableV1;
+ private readonly clock:()=>number;
+ private timer?:ReturnType<typeof setInterval>;
+ readonly startedAt:string;
+
+ readonly options:RemoteExecutionSchedulerOptionsV1;private readonly cooldowns:RefusalCooldownsV1;private readonly keepAliveMilliseconds:number;private readonly cancelGraceMilliseconds:number;private readonly stuckMilliseconds:number;private readonly chargeRampMilliseconds:number;private readonly resumeGraceMilliseconds:number; constructor(options:RemoteExecutionSchedulerOptionsV1){this.options=options;
+  const server=readRemoteExecutionPolicyV1().server;this.keepAliveMilliseconds=(options.keepAliveSeconds??server.keepAliveSeconds)*1000;this.cancelGraceMilliseconds=(options.cancelGraceSeconds??server.cancelGraceSeconds)*1000;this.stuckMilliseconds=(options.stuckSeconds??server.stuckSeconds)*1000;this.chargeRampMilliseconds=(options.chargeRampSeconds??server.chargeRampSeconds)*1000;this.resumeGraceMilliseconds=(options.resumeGraceSeconds??server.resumeGraceSeconds)*1000;
+  this.clock=options.now??Date.now;this.cooldowns=new RefusalCooldownsV1({baseSeconds:options.refusalCooldownSeconds,maximumSeconds:options.refusalMaximumSeconds??server.refusalMaximumSeconds,factor:options.refusalFactor??server.refusalFactor,replicaWaitSeconds:options.replicaWaitSeconds??server.replicaWaitSeconds,revalidateSeconds:options.refusalRevalidateSeconds??server.refusalRevalidateSeconds,scopes:options.refusalScopes??server.refusalScopes as RefusalCooldownPolicyV1["scopes"]},this.clock);this.startedAt=new Date(this.clock()).toISOString();this.load=new RemoteExecutionLoadTableV1(options.loadExpireSeconds*1000,this.clock);this.inputs=new OperationInputLeasesV1(options.content,(options.inputLeaseRenewSeconds??server.inputLeaseRenewSeconds)*1000,this.clock);
+  const every=options.sweepMilliseconds??1000;
+  this.lastTick=this.clock();
+  options.ledger?.bind(()=>this.persistent());
+  if(every>0){this.timer=setInterval(()=>{this.tick(every);},every);this.timer.unref();}
+  if(options.restore!==undefined)this.restore(options.restore);
+ }
+
+ /** 🫀️ One beat of the sweep timer: when the timer came back much later than its interval, this process was stalled (the machine is starved), the heartbeats of the workers wait unread in the socket queue and their last-seen marks are stale through no fault of theirs, so that beat judges no worker and only counts the stall; the next beat judges on fresh marks. */
+ tick(every:number):void{const now=this.clock(),stalled=now-this.lastTick>every*5;this.lastTick=now;if(stalled)this.counters.sweepStalls++;this.sweep(stalled);}
+
+ private emit(stage:RemoteExecutionSchedulerEventV1["stage"],detail:string):void{this.options.onEvent?.({stage,detail});}
+ private touch(operation:Operation):void{operation.version++;for(const wake of operation.subscribers)wake();this.options.onChange?.();}
+ private snapshot(operation:Operation):RemoteExecutionSnapshotV1{return Object.freeze({name:`operations/${operation.id}`,instance:operation.instance,action:operation.action,stage:operation.stage,...(operation.outcome?{outcome:operation.outcome}:{})});}
+ private label(operation:Operation):string{return `${operation.action.hash.slice(0,12)}/${operation.action.size}`;}
+
+ private finish(operation:Operation,outcome:RemoteExecutionOutcomeV1):void{
+  if(operation.stage==="COMPLETED")return;
+  operation.stage="COMPLETED";operation.outcome=outcome;this.inputs.release(operation.id);
+  const index=this.queue.indexOf(operation);if(index>=0)this.queue.splice(index,1);
+  if(operation.worker){this.workers.get(operation.worker)?.running.delete(`${operation.id}.${operation.attempt}`);}
+  if(operation.lingerTimer)clearTimeout(operation.lingerTimer);
+  this.pendingRestore.delete(operation);
+  this.byKey.delete(operation.key);
+  if(outcome.cached)this.counters.cached++;
+  else if(outcome.status.code===0)this.counters.completed++;
+  else if(outcome.status.code===1)this.counters.cancelled++;
+  else this.counters.failed++;
+  this.emit("completed",`${this.label(operation)} code ${outcome.status.code}${outcome.cached?" cached":""}`);
+  this.touch(operation);
+  setTimeout(()=>{this.operations.delete(operation.id);},60000).unref();
+  this.dispatch();
+ }
+
+ private async prepare(operation:Operation,skipCache:boolean):Promise<void>{
+  try{
+   const bytes=await this.options.content.read(operation.instance,operation.action);
+   if(!bytes)return this.finish(operation,{status:MISSING(operation.action),actionResult:null,cached:false,worker:""});
+   const action=decodeProtobufV1(REAPI_V1.action,bytes);
+   let platform:{name:string;value:string}[]=action.platform?.properties??[];
+   if(platform.length===0&&action.command_digest){
+    const commandDigest=remoteExecutionDigestV1(action.command_digest.hash,action.command_digest.size_bytes),command=await this.options.content.read(operation.instance,commandDigest);
+    if(!command)return this.finish(operation,{status:MISSING(commandDigest),actionResult:null,cached:false,worker:""});
+    platform=decodeProtobufV1(REAPI_V1.command,command).platform?.properties??[];
+   }
+   operation.platform=platform.map(row=>({name:row.name,value:row.value}));operation.key=`${operation.instance}|${operation.action.hash}`;
+   const requester=remoteExecutionControlV1(operation.platform,"semio-origin");
+   if(operation.submittedBy!==undefined&&requester!==undefined&&requester!==operation.submittedBy)return this.finish(operation,{status:{code:7,message:"The origin property differs from the authenticated submitter"},actionResult:null,cached:false,worker:""});
+   if(requester!==undefined)operation.requester=requester;
+   else if(operation.submittedBy!==undefined&&remoteExecutionControlV1(operation.platform,"semio-offload")!==undefined)operation.requester=operation.submittedBy;
+   operation.offload=remoteExecutionControlV1(operation.platform,"semio-offload")==="if-idle";operation.peakMegabytes=remoteExecutionPeakMegabytesV1(operation.platform);
+   const seconds=action.timeout?Math.ceil(Number(action.timeout.seconds)+Number(action.timeout.nanos)/1e9):0;
+   operation.timeoutSeconds=seconds>0?Math.min(seconds,this.options.maximumActionSeconds):Math.min(this.options.defaultActionSeconds,this.options.maximumActionSeconds);
+   if(!skipCache){
+    const cached=await this.options.content.readActionResult(operation.instance,operation.action.hash).catch(()=>undefined);
+    if(cached){
+     try{decodeProtobufV1(REAPI_V1.actionResult,cached);this.emit("cached",this.label(operation));return this.finish(operation,{status:OK,actionResult:cached,cached:true,worker:""});}catch{}
+    }
+   }
+   if(operation.stage!=="CACHE_CHECK")return;
+   if(operation.offload&&!placementIdleElsewhereV1(this.view(operation),this.views(),this.load,this.clock())&&!((this.reserved.get(operation.requester??"")??0)>this.clock())){this.counters.offloadRejected++;const standing=placementIdleCountV1(this.view(operation),this.views(),this.load,this.clock());this.emit("declined",`${this.label(operation)}: ${standing.workers} workers, ${standing.compatible} compatible, ${standing.headroom} with headroom, requester ${operation.requester??"unknown"}`);return this.finish(operation,{status:DECLINED,actionResult:null,cached:false,worker:""});}
+   if(operation.requester!==undefined&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))return this.finish(operation,{status:FAILED_BACK("No other machine can take the action"),actionResult:null,cached:false,worker:""});
+   if(operation.requester!==undefined)this.load.count(operation.requester,"offloadedOut");
+   const absent=await this.inputs.hold(operation.id,operation.instance,operation.action,bytes);
+   if(operation.stage!=="CACHE_CHECK"){this.inputs.release(operation.id);return;}
+   if(absent.length>0){this.emit("refused",`${this.label(operation)}: ${absent.length} input blobs missing`);return this.finish(operation,{status:MISSING(...absent),actionResult:null,cached:false,worker:""});}
+   if(this.queue.length>=this.options.maximumQueued)return this.finish(operation,{status:{code:8,message:"Execution queue is full"},actionResult:null,cached:false,worker:""});
+   operation.stage="QUEUED";operation.queuedAt=this.clock();this.queue.push(operation);this.counters.queued++;this.touch(operation);this.dispatch();
+  }catch(error){
+   this.finish(operation,{status:{code:14,message:`Preparing the action failed: ${error instanceof Error?error.message:String(error)}`},actionResult:null,cached:false,worker:""});
+  }
+ }
+
+ private attach(operation:Operation,wake:()=>void):void{
+  operation.subscribers.add(wake);
+  if(operation.lingerTimer){clearTimeout(operation.lingerTimer);delete operation.lingerTimer;}
+  if(operation.cancelRequested&&operation.stage==="EXECUTING"){
+   operation.cancelRequested=false;delete operation.cancelRequestedAt;
+   if(operation.worker)this.workers.get(operation.worker)?.cancel.delete(`${operation.id}.${operation.attempt}`);
+  }
+ }
+
+ private detach(operation:Operation,wake:()=>void):void{
+  operation.subscribers.delete(wake);
+  if(operation.subscribers.size>0||operation.stage==="COMPLETED"||this.closed)return;
+  operation.lingerTimer=setTimeout(()=>{this.cancel(operation);},this.options.lingerSeconds*1000);
+  operation.lingerTimer.unref();
+ }
+
+ private cancel(operation:Operation):void{
+  if(operation.stage==="COMPLETED"||operation.subscribers.size>0)return;
+  if(operation.stage==="EXECUTING")this.counters.cancelledExecuting++;else this.counters.cancelledQueued++;
+  if(operation.stage==="EXECUTING"&&operation.worker){
+   const worker=this.workers.get(operation.worker);
+   if(worker){operation.cancelRequested=true;worker.cancel.add(`${operation.id}.${operation.attempt}`);operation.cancelRequestedAt=this.clock();worker.waiter?.({version:1,task:null,cancel:[...worker.cancel],known:true});delete worker.waiter;return;}
+  }
+  this.finish(operation,{status:{code:1,message:"Cancelled: no client waits for the result"},actionResult:null,cached:false,worker:operation.worker??""});
+ }
+
+ private async *watch(operation:Operation,signal:AbortSignal):AsyncGenerator<RemoteExecutionSnapshotV1>{
+  let wake:()=>void=()=>{},seen=-1,beat=false;
+  const changed=():void=>{wake();},aborted=():void=>{wake();};
+  this.attach(operation,changed);
+  signal.addEventListener("abort",aborted,{once:true});
+  try{
+   for(;;){
+    if(operation.version!==seen||beat){seen=operation.version;beat=false;const shown=this.snapshot(operation);yield shown;if(shown.stage==="COMPLETED")return;}
+    if(signal.aborted||this.closed)return;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    await new Promise<void>(resolve=>{wake=resolve;timer=setTimeout(()=>{beat=true;resolve();},this.keepAliveMilliseconds);if(operation.version!==seen||signal.aborted)resolve();});
+    clearTimeout(timer);
+   }
+  }finally{signal.removeEventListener("abort",aborted);this.detach(operation,changed);}
+ }
+
+ /** 🚀️ Submits an action (or joins the identical one already in flight) and streams its operation snapshots until it completes or the caller goes away. */
+ execute(request:Readonly<{instance:string;action:RemoteExecutionDigestV1;skipCacheLookup:boolean;submittedBy?:string}>,signal:AbortSignal):AsyncGenerator<RemoteExecutionSnapshotV1>{
+  const key=`${request.instance}|${request.action.hash}`,existing=this.byKey.get(key);
+  if(existing&&existing.stage!=="COMPLETED"){this.counters.deduplicated++;return this.watch(existing,signal);}
+  const operation:Operation={id:randomUUID(),instance:request.instance,action:request.action,key,platform:[],timeoutSeconds:this.options.defaultActionSeconds,stage:"CACHE_CHECK",version:0,createdAt:this.clock(),queuedAt:this.clock(),attempt:1,failures:0,tried:new Set(),offload:false,subscribers:new Set(),cancelRequested:false,...(request.submittedBy===undefined?{}:{submittedBy:request.submittedBy})};
+  this.operations.set(operation.id,operation);this.byKey.set(key,operation);this.emit("submitted",this.label(operation));
+  const watching=this.watch(operation,signal);
+  void this.prepare(operation,request.skipCacheLookup);
+  return watching;
+ }
+
+ /** 🔁️ Re-attaches to a known operation (`WaitExecution`). */
+ wait(name:string,signal:AbortSignal):AsyncGenerator<RemoteExecutionSnapshotV1>|undefined{
+  const operation=this.operations.get(name.replace(/^operations\//u,""));
+  return operation?this.watch(operation,signal):undefined;
+ }
+
+ /** 📓️ The operations that are not finished, as the journal keeps them (see `📓️journal`): queued ones and executing ones with the machine that runs them. An operation still being prepared (cache check) is not kept: its requester submits it again. */
+ journal():readonly SchedulerJournalRowV1[]{
+  const rows:SchedulerJournalRowV1[]=[];
+  for(const operation of this.operations.values()){
+   if(operation.stage!=="QUEUED"&&operation.stage!=="EXECUTING")continue;
+   const worker=operation.worker===undefined?operation.restoredWorker:(()=>{const found=this.workers.get(operation.worker!);return found===undefined?undefined:{name:found.registration.name,origin:found.registration.origin};})();
+   rows.push({id:operation.id,instance:operation.instance,action:operation.action,platform:operation.platform,timeoutSeconds:operation.timeoutSeconds,stage:operation.stage,attempt:operation.attempt,failures:operation.failures,offload:operation.offload,...operation.requester===undefined?{}:{requester:operation.requester},...operation.submittedBy===undefined?{}:{submittedBy:operation.submittedBy},...operation.peakMegabytes===undefined?{}:{peakMegabytes:operation.peakMegabytes},...operation.stage==="EXECUTING"&&operation.startedAt!==undefined?{runningMilliseconds:Math.max(0,this.clock()-operation.startedAt)}:{},...worker===undefined?{}:{worker}});
+  }
+  return rows;
+ }
+
+ /** ♻️ Takes the operation table of the process this scheduler replaces: every row is known again under its own name (a requester that re-attaches by name, or submits the same action again, joins it), an executing one waits for its worker (the worker registers again with the task it kept running; nothing is placed meanwhile, for at most `resumeGraceSeconds`, and an action whose worker never returns is queued then), a queued one waits for its requester (it is cancelled after the linger time when nobody comes back). */
+ restore(rows:readonly SchedulerJournalRowV1[]):number{
+  const now=this.clock();let count=0;
+  for(const row of rows){
+   const key=`${row.instance}|${row.action.hash}`;
+   if(this.byKey.has(key)||this.operations.has(row.id))continue;
+   const operation:Operation={id:row.id,instance:row.instance,action:row.action,key,platform:row.platform.map(property=>({name:property.name,value:property.value})),timeoutSeconds:row.timeoutSeconds,stage:row.stage,version:0,createdAt:now,queuedAt:now,attempt:row.attempt,failures:row.failures,tried:new Set(),offload:row.offload,subscribers:new Set(),cancelRequested:false,...row.requester===undefined?{}:{requester:row.requester},...row.submittedBy===undefined?{}:{submittedBy:row.submittedBy},...row.peakMegabytes===undefined?{}:{peakMegabytes:row.peakMegabytes}};
+   if(row.stage==="EXECUTING"){operation.restored=true;operation.startedAt=now-(row.runningMilliseconds??0);if(row.worker!==undefined)operation.restoredWorker=row.worker;this.pendingRestore.add(operation);}
+   else this.queue.push(operation);
+   this.operations.set(operation.id,operation);this.byKey.set(key,operation);
+   operation.lingerTimer=setTimeout(()=>{this.cancel(operation);},(this.options.lingerSeconds*1000)+this.resumeGraceMilliseconds);operation.lingerTimer.unref();
+   this.counters.restored++;count++;
+  }
+  if(this.pendingRestore.size>0)this.holdUntil=now+this.resumeGraceMilliseconds;
+  if(count>0)this.emit("restored",`${count} operation${count===1?"":"s"} from the journal, ${this.pendingRestore.size} waiting for their workers`);
+  return count;
+ }
+
+ /** 👷️ Registers a worker. */
+ register(registration:RemoteExecutionWorkerRegistrationV1):RemoteExecutionWorkerRegisteredV1{
+  const known=[...this.workers.values()].find(worker=>worker.registration.name===registration.name&&worker.registration.origin===registration.origin);
+  if(known){known.registration=registration;known.lastSeen=this.clock();this.counters.workersReused++;this.dispatch();return this.registered(known.id);}
+  for(const older of [...this.workers.values()])if(older.registration.origin===registration.origin&&older.registration.name!==registration.name&&registration.startedMs!==undefined&&(older.registration.startedMs===undefined||older.registration.startedMs<registration.startedMs))this.drop(older,"worker-replaced");
+  const id=randomUUID();
+  this.workers.set(id,{id,registration,lastSeen:this.clock(),running:new Set(),usage:new Map(),cancel:new Set(),announced:new Set(),draining:false,refused:0});
+  for(const row of registration.resumed??[]){
+   const dot=row.task.lastIndexOf("."),oldId=row.task.slice(0,dot),attempt=Number(row.task.slice(dot+1)),key=`${row.instance}|${row.action.hash}`,existing=this.byKey.get(key);
+   const restored=this.operations.get(oldId);
+   if(restored?.restored===true&&restored.stage==="EXECUTING"){delete restored.restored;delete restored.restoredWorker;this.pendingRestore.delete(restored);restored.worker=id;restored.attempt=attempt;this.workers.get(id)!.running.add(row.task);this.counters.resumed++;this.emit("assigned",`${this.label(restored)} resumed on ${registration.name}`);this.touch(restored);continue;}
+   if(existing?.stage==="EXECUTING"||this.operations.has(oldId))continue;
+   if(existing){
+    const index=this.queue.indexOf(existing);if(index>=0)this.queue.splice(index,1);
+    this.operations.delete(existing.id);existing.id=oldId;existing.attempt=attempt;existing.stage="EXECUTING";existing.worker=id;existing.startedAt=this.clock();if(existing.platform.length===0)existing.adopted=true;
+    this.operations.set(oldId,existing);this.workers.get(id)!.running.add(row.task);this.touch(existing);
+    this.emit("assigned",`${this.label(existing)} adopted from ${registration.name}`);continue;
+   }
+   const operation:Operation={id:oldId,instance:row.instance,action:row.action,key,platform:[],timeoutSeconds:this.options.defaultActionSeconds,stage:"EXECUTING",version:0,createdAt:this.clock(),queuedAt:this.clock(),attempt,failures:0,tried:new Set(),offload:false,subscribers:new Set(),cancelRequested:false,adopted:true,worker:id,startedAt:this.clock()};
+   this.operations.set(oldId,operation);this.byKey.set(key,operation);this.workers.get(id)!.running.add(row.task);
+   operation.lingerTimer=setTimeout(()=>{this.cancel(operation);},this.options.lingerSeconds*1000);operation.lingerTimer.unref();
+   this.emit("submitted",`${this.label(operation)} adopted from ${registration.name}`);
+  }
+  this.emit("worker-joined",`${registration.name} ${registration.platform} x${registration.concurrency} ${registration.confinement==="full"?registration.sandbox:"unconfined"}`);
+  this.dispatch();
+  return this.registered(id);
+ }
+
+ /** 🪪️ The answer to a registration: a machine that registers again under the same name and origin (its heartbeat or its poll was told "unknown", or two of its loops raced) keeps its one entry and its id instead of leaving an orphan entry that nothing heartbeats and the lease then reports as lost. */
+ private registered(id:string):RemoteExecutionWorkerRegisteredV1{
+  return {version:1,id,heartbeatSeconds:this.options.heartbeatSeconds,pollSeconds:this.options.pollSeconds,leaseSeconds:this.options.leaseSeconds,cache:this.options.cache,language:this.options.language};
+ }
+
+ /** 👋️ Removes a worker; whatever it still runs is requeued. */
+ deregister(workerId:string):void{
+  const worker=this.workers.get(workerId);
+  if(!worker)return;
+  this.drop(worker,"worker-left");
+ }
+
+ private drop(worker:Worker,stage:"worker-left"|"worker-lost"|"worker-replaced"):void{
+  this.workers.delete(worker.id);this.cooldowns.forget(placementKeyV1(this.workerView(worker)));
+  worker.waiter?.({version:1,task:null,cancel:[],known:false});delete worker.waiter;
+  this.emit(stage,worker.registration.name);
+  for(const id of worker.running){
+   const operation=this.operations.get(id.split(".")[0]!);
+   if(operation&&operation.stage==="EXECUTING"&&`${operation.id}.${operation.attempt}`===id){operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,`Worker ${worker.registration.name} ${stage==="worker-replaced"?"was replaced by a restart":"left"}`,stage==="worker-lost");}
+  }
+  this.dispatch();
+ }
+
+ private workerView(worker:Worker):PlacementWorkerV1{
+  return {id:worker.id,name:worker.registration.name,origin:worker.registration.origin,properties:worker.registration.properties,concurrency:worker.registration.concurrency,running:worker.running.size,waiting:worker.waiter!==undefined,draining:worker.draining,...this.cooled(worker),committedMegabytes:this.committedMegabytes(worker)};
+ }
+ /** 🧊️ The refusal cool-downs of a worker as the placement reads them: the end of the worker-wide ones and the memory-class ones. */
+ private cooled(worker:Worker):Pick<PlacementWorkerV1,"refusedUntilMs"|"cooldowns">{
+  const rows=this.cooldowns.active(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}));
+  return {refusedUntilMs:Math.max(0,...rows.filter(row=>row.scope==="worker").map(row=>row.untilMs)),cooldowns:rows.filter(row=>row.scope==="class").map(row=>({untilMs:row.untilMs,peakMegabytes:row.peakMegabytes}))};
+ }
+ private views():readonly PlacementWorkerV1[]{return [...this.workers.values()].map(worker=>this.workerView(worker));}
+ private view(operation:Operation,held:boolean=true):PlacementOperationV1{
+  const now=this.clock(),holding=held?[...operation.holds??[]].filter(([,hold])=>now<hold.untilMs).map(([key])=>key):[];
+  return {id:operation.id,platform:operation.platform,tried:new Set([...operation.requester===undefined?[]:operation.tried,...holding]),requester:operation.requester,peakMegabytes:operation.peakMegabytes??0};
+ }
+ /** 🧊️ Keeps a request off a worker that refused it because of the request itself (its replica was behind, its copy of the file differed) for the replica wait, and for good when that worker refuses it a second time. */
+ private hold(operation:Operation,key:string):void{
+  const holds=operation.holds??=new Map(),count=(holds.get(key)?.count??0)+1;
+  if(count>=2){operation.tried.add(key);holds.delete(key);return;}
+  holds.set(key,{untilMs:this.clock()+this.cooldowns.policy.replicaWaitSeconds*1000,count});
+ }
+ /** 💾️ What the actions this scheduler placed on a worker still cost beyond the free memory its machine reports (`placementChargeMegabytesV1`: each running action once, never twice). */
+ private committedMegabytes(worker:Worker):number{
+  const reportAtMs=this.load.get(worker.registration.origin)?.receivedAtMs;let sum=0;
+  for(const task of worker.running){
+   const operation=this.operations.get(task.slice(0,task.lastIndexOf(".")));
+   sum+=placementChargeMegabytesV1({declaredMegabytes:operation?.peakMegabytes??0,measuredMegabytes:worker.usage.get(task),startedAtMs:operation?.startedAt??0},reportAtMs,this.chargeRampMilliseconds);
+  }
+  return sum;
+ }
+
+ private requeue(operation:Operation,reason:string,failure:boolean):void{
+  const name=operation.worker??"";
+  if(operation.worker)this.workers.get(operation.worker)?.running.delete(`${operation.id}.${operation.attempt}`);
+  if(operation.adopted===true)return this.finish(operation,{status:FAILED_BACK(reason),actionResult:null,cached:false,worker:name});
+  if(operation.cancelRequested)return this.finish(operation,{status:{code:1,message:"Cancelled"},actionResult:null,cached:false,worker:name});
+  if(failure&&++operation.failures>=this.options.maximumAttempts)return this.finish(operation,{status:FAILED_BACK(`${reason}; gave up after ${operation.failures} attempt${operation.failures===1?"":"s"}`),actionResult:null,cached:false,worker:name});
+  if(operation.requester!==undefined&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))return this.finish(operation,{status:FAILED_BACK(`${reason} and no other machine can take the action`),actionResult:null,cached:false,worker:name});
+  operation.attempt++;operation.stage="QUEUED";delete operation.worker;delete operation.startedAt;operation.queuedAt=this.clock();this.queue.unshift(operation);this.counters.retried++;
+  this.emit("retried",`${this.label(operation)}: ${reason}`);this.touch(operation);
+ }
+
+ private dispatch():void{
+  if(this.pendingRestore.size>0&&this.clock()<this.holdUntil)return;
+  const plan=planDispatchV1(this.queue.filter(operation=>operation.lingerTimer===undefined).map(operation=>this.view(operation)),this.views(),this.load,this.clock());
+  for(const step of plan){
+   const operation=this.operations.get(step.operation),worker=this.workers.get(step.worker);
+   if(!operation||!worker||!worker.waiter)continue;
+   this.queue.splice(this.queue.indexOf(operation),1);
+   const task:RemoteExecutionTaskV1={id:`${operation.id}.${operation.attempt}`,instance:operation.instance,action:operation.action,timeoutSeconds:operation.timeoutSeconds,attempt:operation.attempt,...operation.peakMegabytes?{peakMegabytes:operation.peakMegabytes}:{}};
+   const waited=this.clock()-operation.queuedAt;this.waits.push(waited);if(this.waits.length>512)this.waits.shift();
+   operation.stage="EXECUTING";operation.worker=worker.id;operation.startedAt=this.clock();this.counters.executing++;worker.running.add(task.id);this.load.count(worker.registration.origin,"offloadedIn");
+   this.emit("assigned",`${this.label(operation)} -> ${worker.registration.name}`);
+   this.touch(operation);
+   const answer=worker.waiter;delete worker.waiter;answer({version:1,task,cancel:[...worker.cancel],known:true});
+  }
+ }
+
+ /** 📥️ A worker's long poll: answers with a task as soon as one matches, with the tasks to cancel, or with nothing after `waitMilliseconds`. */
+ poll(workerId:string,waitMilliseconds:number,signal:AbortSignal):Promise<RemoteExecutionPollAnswerV1>{
+  const worker=this.workers.get(workerId);
+  if(!worker)return Promise.resolve({version:1,task:null,cancel:[],known:false});
+  worker.lastSeen=this.clock();
+  const fresh=[...worker.cancel].filter(id=>!worker.announced.has(id));
+  if(fresh.length>0){for(const id of fresh)worker.announced.add(id);return Promise.resolve({version:1,task:null,cancel:[...worker.cancel],known:true});}
+  worker.waiter?.({version:1,task:null,cancel:[],known:true});
+  return new Promise(resolve=>{
+   let timer:ReturnType<typeof setTimeout>|undefined;
+   const settle=(answer:RemoteExecutionPollAnswerV1):void=>{if(timer)clearTimeout(timer);signal.removeEventListener("abort",onAbort);if(worker.waiter===settle)delete worker.waiter;resolve(answer);},
+    onAbort=():void=>{settle({version:1,task:null,cancel:[],known:this.workers.has(workerId)});};
+   worker.waiter=settle;timer=setTimeout(()=>{worker.lastSeen=this.clock();settle({version:1,task:null,cancel:[...worker.cancel],known:this.workers.has(workerId)});},waitMilliseconds);
+   signal.addEventListener("abort",onAbort,{once:true});
+   this.dispatch();
+  });
+ }
+
+ /** 💓️ Marks a worker alive and tells it which of its tasks to abandon. */
+ heartbeat(workerId:string,running:readonly string[],usage?:readonly Readonly<{task:string;megabytes:number}>[]):RemoteExecutionHeartbeatAnswerV1{
+  const worker=this.workers.get(workerId);
+  if(!worker)return {version:1,known:false,cancel:[]};
+  worker.lastSeen=this.clock();worker.usage=new Map((usage??[]).filter(row=>running.includes(row.task)).map(row=>[row.task,row.megabytes]));
+  for(const id of [...worker.running])if(!running.includes(id)){
+   const operation=this.operations.get(id.split(".")[0]!);
+   if(!operation||operation.stage!=="EXECUTING"||`${operation.id}.${operation.attempt}`!==id){worker.running.delete(id);continue;}
+   if(this.clock()-(operation.startedAt??0)>this.options.leaseSeconds*1000){operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,"Worker no longer runs the task",true);}
+  }
+  const answer={version:1 as const,known:true,cancel:[...worker.cancel].filter(id=>running.includes(id))};
+  for(const id of [...worker.cancel])if(!running.includes(id)){worker.cancel.delete(id);worker.announced.delete(id);}
+  return answer;
+ }
+
+ /** 🏁️ Takes a worker's report of a task. */
+ report(workerId:string,taskId:string,result:RemoteExecutionTaskResultV1):boolean{
+  const worker=this.workers.get(workerId),operation=this.operations.get(taskId.split(".")[0]!);
+  if(worker){worker.lastSeen=this.clock();worker.running.delete(taskId);worker.cancel.delete(taskId);worker.announced.delete(taskId);}
+  if(!operation||operation.stage!=="EXECUTING"||`${operation.id}.${operation.attempt}`!==taskId||operation.worker!==workerId)return false;
+  if(worker&&result.outcome==="completed")this.cooldowns.succeed(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}));
+  const bytes=result.actionResult===null?null:new Uint8Array(Buffer.from(result.actionResult,"base64")),name=worker?.registration.name??"";
+  if(result.outcome==="refused"){
+   const cause=result.refusal??"load",key=worker===undefined?undefined:placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}),cooled=key===undefined?undefined:this.cooldowns.refuse(key,cause,operation.peakMegabytes??0);
+   if(worker){worker.refused++;this.load.count(worker.registration.origin,"refused");if(cooled?.scope==="worker")this.load.refuse(worker.registration.origin);}
+   this.counters.refused++;this.emit("refused",`${this.label(operation)} by ${name}: ${result.refusal??"headroom"}${cooled===undefined?"":`, cool-down ${Math.round((cooled.untilMs-this.clock())/1000)}s (${cooled.scope}, ${cooled.streak} in a row)`}`);
+   if(worker&&key!==undefined&&cooled===undefined){
+    this.hold(operation,key);
+    if(!operation.platform.some(row=>row.name===OFFLOAD_POLICY_V1.property.pin)&&placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))this.requeue(operation,`Worker ${name} refused the action (${cause}), asking again in ${this.cooldowns.policy.replicaWaitSeconds}s`,false);
+    else if(operation.offload){this.counters.offloadRejected++;this.finish(operation,{status:DECLINED,actionResult:null,cached:false,worker:name});}
+    else this.requeue(operation,`Worker ${name} refused the action`,false);
+    return true;
+   }
+   if(operation.offload){
+    if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));
+    if(placementIdleElsewhereV1(this.view(operation),this.views(),this.load,this.clock()))this.requeue(operation,`Worker ${name} refused the action, another machine has headroom`,false);
+    else{this.counters.offloadRejected++;this.finish(operation,{status:DECLINED,actionResult:null,cached:false,worker:name});}
+   }
+   else this.requeue(operation,`Worker ${name} refused the action`,false);
+   return true;
+  }
+  if(result.outcome==="cancelled"){if(operation.cancelRequested)this.finish(operation,{status:{code:1,message:"Cancelled"},actionResult:null,cached:false,worker:name});else{if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,"Worker abandoned the task",false);}return true;}
+  if(result.outcome==="failed"){
+   const policy=result.status.code===9&&operation.requester!==undefined&&result.status.message.startsWith(OFFLOAD_REFUSAL_PREFIX_V1);
+   if(([10,14].includes(result.status.code)||policy)&&operation.failures+1<this.options.maximumAttempts){if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,result.status.message,true);}
+   else this.finish(operation,{status:result.status,actionResult:null,cached:false,worker:name});
+   return true;
+  }
+  if(bytes===null){this.finish(operation,{status:{code:13,message:"Worker reported success without a result"},actionResult:null,cached:false,worker:name});return true;}
+  let cacheable=false;
+  try{cacheable=decodeProtobufV1(REAPI_V1.actionResult,bytes).exit_code===0;}catch{this.finish(operation,{status:{code:13,message:"Worker returned a malformed result"},actionResult:null,cached:false,worker:name});return true;}
+  const finish=():void=>{this.finish(operation,{status:OK,actionResult:bytes,cached:false,worker:name});};
+  if(cacheable)void this.options.content.writeActionResult(operation.instance,operation.action.hash,bytes).catch(()=>{}).finally(finish);else finish();
+  return true;
+ }
+
+ /** 🧹️ Applies timeouts: dead workers, tasks beyond their deadline, actions no worker can ever run. */
+ sweep(grace=false):void{
+  const now=this.clock(),lease=this.options.leaseSeconds*1000;
+  for(const worker of grace?[]:[...this.workers.values()])if(!worker.waiter&&now-worker.lastSeen>lease||worker.waiter&&now-worker.lastSeen>lease*3)this.drop(worker,"worker-lost");
+  if(this.pendingRestore.size>0&&now>=this.holdUntil)for(const operation of [...this.pendingRestore]){this.pendingRestore.delete(operation);delete operation.restored;delete operation.restoredWorker;this.requeue(operation,"Its worker did not return after the scheduler restarted",false);}
+  for(const operation of this.operations.values()){
+   if(operation.stage==="EXECUTING"&&operation.startedAt!==undefined&&now-operation.startedAt>(operation.timeoutSeconds*1000+lease)){
+    const worker=operation.worker?this.workers.get(operation.worker):undefined;worker?.cancel.add(`${operation.id}.${operation.attempt}`);
+    if(operation.failures+1>=this.options.maximumAttempts)this.finish(operation,{status:{code:4,message:`Action exceeded its timeout of ${operation.timeoutSeconds}s`},actionResult:null,cached:false,worker:worker?.registration.name??""});
+    else{if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,`Action exceeded its deadline on ${worker?.registration.name??"its worker"}`,true);}
+   }
+   if(operation.stage==="EXECUTING"&&operation.startedAt!==undefined){
+    const worker=operation.worker?this.workers.get(operation.worker):undefined,task=`${operation.id}.${operation.attempt}`;
+    if(operation.cancelRequested&&operation.cancelRequestedAt!==undefined&&now-operation.cancelRequestedAt>this.cancelGraceMilliseconds){worker?.running.delete(task);this.finish(operation,{status:{code:1,message:"Cancelled: the worker did not acknowledge in time"},actionResult:null,cached:false,worker:worker?.registration.name??""});continue;}
+    if((worker===undefined||!worker.running.has(task))&&now-operation.startedAt>lease&&!grace&&operation.restored!==true){if(worker)operation.tried.add(placementKeyV1(this.workerView(worker)));this.requeue(operation,"The worker of the action no longer holds it",true);continue;}
+   }
+   if(operation.stage==="QUEUED"&&now-operation.queuedAt>this.options.unmatchedSeconds*1000&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load)){
+    this.emit("unmatched",`${this.label(operation)}: ${remoteExecutionPlatformKeyV1(remoteExecutionMatchPropertiesV1(operation.platform))}`);
+    this.finish(operation,{status:{code:9,message:`No worker offers the platform ${remoteExecutionPlatformKeyV1(remoteExecutionMatchPropertiesV1(operation.platform))||"(any)"}; ${this.workers.size} worker(s) are registered`},actionResult:null,cached:false,worker:""});
+   }
+  }
+  this.renewInputs(now);
+  this.dispatch();
+ }
+
+ /** 🔐️ Renews the lease on the inputs of the operation whose lease is oldest (one at a time, so renewals never stampede the store); a queued operation whose blobs the store lost although they were leased is answered with all of them, so its requester sends them again at once instead of waiting for the worker to fail. */
+ private renewInputs(now:number):void{
+  if(this.renewing)return;
+  const id=this.inputs.due(now)[0];if(id===undefined)return;
+  const operation=this.operations.get(id);
+  if(operation===undefined||operation.stage==="COMPLETED"){this.inputs.release(id);return;}
+  this.renewing=true;
+  void this.inputs.renew(id).then(absent=>{if(absent.length>0&&operation.stage==="QUEUED"){this.emit("refused",`${this.label(operation)}: ${absent.length} input blobs lost while queued`);this.finish(operation,{status:MISSING(...absent),actionResult:null,cached:false,worker:""});}}).catch(()=>undefined).finally(()=>{this.renewing=false;});
+ }
+
+ /** 🛑️ Ends operations on an operator's word and tells their waiting clients to run the action locally (status `CANCELLED`, so no retry): one operation by its id or by at least 8 characters of its id or action digest, or `all-stuck`, every unfinished operation older than `stuckSeconds` (counted from its start, or from its queueing). A worker that still runs one is told to stop it. Answers what was ended. */
+ abort(target:string):readonly Readonly<{id:string;action:string;stage:"QUEUED"|"EXECUTING";worker:string|null;elapsedSeconds:number}>[]{
+  const now=this.clock(),named=target.length>=8?target:"",ended:{id:string;action:string;stage:"QUEUED"|"EXECUTING";worker:string|null;elapsedSeconds:number}[]=[];
+  for(const operation of [...this.operations.values()]){
+   if(operation.stage==="COMPLETED")continue;
+   const age=now-(operation.startedAt??operation.queuedAt);
+   if(target==="all-stuck"?age<=this.stuckMilliseconds:!(operation.id===target||(named!==""&&(operation.id.startsWith(named)||operation.action.hash.startsWith(named)))))continue;
+   const worker=operation.worker?this.workers.get(operation.worker):undefined,task=`${operation.id}.${operation.attempt}`;
+   ended.push({id:operation.id,action:operation.action.hash.slice(0,12),stage:operation.stage as "QUEUED"|"EXECUTING",worker:worker?.registration.origin??null,elapsedSeconds:Math.max(0,Math.round(age/1000))});
+   if(worker&&operation.stage==="EXECUTING")worker.cancel.add(task);
+   this.finish(operation,{status:{code:1,message:"Cancelled by an operator; run the action locally"},actionResult:null,cached:false,worker:worker?.registration.name??""});
+   worker?.waiter?.({version:1,task:null,cancel:[...worker.cancel],known:true});if(worker)delete worker.waiter;
+  }
+  return ended;
+ }
+
+ /** 🧮️ The counts of this run that the ledger keeps over restarts (see `📈️counter-ledger`): the monotonic scheduler counters (`submitted` and `assigned` are the counts `queued` and `executing` of `status()` before they are replaced by the gauges) and, per machine, `offload.<origin>` with its offloaded in, offloaded out and refused counts. */
+ private persistent():CounterGroupsV1{
+  const {queued:submitted,executing:assigned,...rest}=this.counters;
+  return {scheduler:{...rest,submitted,assigned},...this.load.counts()};
+ }
+
+ /** 📈️ The cumulative counts: the ledger of earlier runs plus this run, or this run alone without a ledger. */
+ cumulative():CounterGroupsV1{return this.options.ledger?.total()??this.persistent();}
+
+ /** 📊️ A secret-free view of the scheduler for `GET /status`. */
+ status():Readonly<{counters:Record<string,number>;workers:readonly Record<string,unknown>[];platforms:readonly {key:string;queued:number;workers:number}[];queued:number;running:number}>{
+  const now=this.clock(),totals=this.cumulative(),platforms=new Map<string,{key:string;queued:number;workers:number}>();
+  const row=(key:string)=>{let found=platforms.get(key);if(!found){found={key,queued:0,workers:0};platforms.set(key,found);}return found;};
+  for(const operation of this.queue)row(remoteExecutionPlatformKeyV1(remoteExecutionMatchPropertiesV1(operation.platform))).queued++;
+  const workers=[...this.workers.values()].map(worker=>{
+   for(const key of new Set([...platforms.keys()].filter(key=>remoteExecutionPlatformMatchesV1(key===""?[]:key.split(";").map(part=>({name:part.slice(0,part.indexOf("=")),value:part.slice(part.indexOf("=")+1)})),worker.registration.properties))))row(key).workers++;
+   const entry=this.load.get(worker.registration.origin);
+   return {id:worker.id,name:worker.registration.name,host:worker.registration.host,platform:worker.registration.platform,properties:worker.registration.properties,concurrency:worker.registration.concurrency,running:worker.running.size,sandbox:worker.registration.sandbox,lastSeenSeconds:Math.max(0,Math.round((now-worker.lastSeen)/1000)),draining:worker.draining,origin:worker.registration.origin,confinement:worker.registration.confinement,network:worker.registration.network,headroom:placementHasHeadroomV1(this.workerView(worker),entry,now),offloadedIn:totals[`offload.${worker.registration.origin}`]?.offloadedIn??entry?.offloadedIn??0,refused:worker.refused};
+  });
+  let running=0;for(const worker of this.workers.values())running+=worker.running.size;
+  return {counters:{...this.counters,...this.waitStats(),queued:this.queue.length,executing:running},workers,platforms:[...platforms.values()],queued:this.queue.length,running};
+ }
+
+ /** 📏️ How long the actions that were placed waited in the queue: the last 512 assignments, as the number of samples and the median, the 90th percentile and the maximum in milliseconds (the measure the queue limit of the requesters is sized from). */
+ private waitStats():Readonly<{queueWaitSamples:number;queueWaitP50Milliseconds:number;queueWaitP90Milliseconds:number;queueWaitMaxMilliseconds:number}>{
+  const sorted=[...this.waits].sort((left,right)=>left-right),at=(share:number):number=>sorted.length===0?0:sorted[Math.min(sorted.length-1,Math.floor(sorted.length*share))]!;
+  return {queueWaitSamples:sorted.length,queueWaitP50Milliseconds:at(0.5),queueWaitP90Milliseconds:at(0.9),queueWaitMaxMilliseconds:sorted.at(-1)??0};
+ }
+
+ /** 🔢️ How the workers stand for a unit of `requester` (of `peakMegabytes` when it is sized: workers without the free memory for it are not candidates and their slots count whole multiples of the peak) right now, by the very counting the submission check uses, for the action format of this version: what the build door asks before it admits cargo without a grant. */
+ idleFor(requester:string,peakMegabytes:number=0,link?:RemoteExecutionLinkedFinalV1):ReturnType<typeof placementIdleCountV1>{
+  const property=OFFLOAD_POLICY_V1.property;
+  const platform:RemoteExecutionPropertyV1[]=[{name:property.format,value:property.formatValue}];
+  if(link)platform.push({name:property.targetPrefix+link.target,value:"1"},{name:property.linker,value:link.linker});
+  const standing=placementIdleCountV1({id:"idle-probe",platform,tried:new Set<string>(),requester,peakMegabytes},this.views(),this.load,this.clock());
+  if(standing.candidates>0)this.reserved.set(requester,this.clock()+RESERVATION_SECONDS*1000);
+  return standing;
+ }
+
+ /** 📩️ Takes the load report of a machine into the live table and gives the queue a chance to use the new headroom. */
+ acceptLoad(report:RemoteExecutionLoadReportV1):void{
+  this.load.accept(report);
+  for(const worker of this.workers.values())if(worker.registration.origin===report.origin)this.cooldowns.revalidate(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}),{admitted:report.headroom&&report.worker.state!=="refusing",freeMegabytes:report.freeMegabytes});
+  this.dispatch();
+ }
+
+ /** 🪑️ Whether the scheduler can give a worker an action now, by the very test the placement uses: `idle` (it waits, a slot is free, not draining), `claimable` (idle and no cool-down or headroom check stops an action of the default size), its free slots and the active refusal cool-downs by cause. */
+ private claim(worker:Worker,entry:ReturnType<RemoteExecutionLoadTableV1["get"]>,now:number){
+  const view=this.workerView(worker),slots=Math.max(0,worker.registration.concurrency-worker.running.size),idle=worker.waiter!==undefined&&!worker.draining&&slots>0;
+  return {idle,claimable:idle&&placementHasHeadroomV1(view,entry,now),slots,width:placementWidthV1(view,entry,BUILD_HOST_CAPACITY_POLICY_V1.kinds.test.megabytes,REMOTE_EXECUTION_ADMISSION_POLICY_V1.loadPerCoreCeilingPermille),cooldowns:this.cooldowns.active(placementKeyV1(view)).map(row=>({cause:row.cause,scope:row.scope,secondsLeft:Math.max(0,Math.ceil((row.untilMs-now)/1000)),streak:row.streak,peakMegabytes:row.peakMegabytes}))};
+ }
+
+ /** 🔢️ The refusals answered per cause (of one worker, else of all), the rows of `refusals` in the fleet load; an empty list when none came. */
+ private refusalRows(worker?:string):readonly Readonly<{cause:RemoteExecutionRefusalV1;count:number}>[]{return Object.entries(this.cooldowns.counts(worker)).map(([cause,count])=>({cause:cause as RemoteExecutionRefusalV1,count})).sort((left,right)=>left.cause<right.cause?-1:1);}
+
+ /** 🌍️ The live table of the fleet (`FleetLoad` of the schema): one row per machine that reported within the expiry, and the actions the scheduler holds. */
+ fleetLoad():Readonly<Record<string,unknown>>{
+  const now=this.clock(),totals=this.cumulative(),workers=new Map([...this.workers.values()].map(worker=>[worker.registration.origin,worker]));
+  const machines=this.load.all().map(entry=>{
+   const report=entry.report,worker=workers.get(report.origin),state=worker===undefined?{...report.worker,state:"absent" as const,running:0,why:report.worker.state==="absent"&&report.worker.why!==undefined?report.worker.why:remoteExecutionWorkerWhyV1("not-registered")}:{...(report.worker.state==="refusing"?report.worker:withoutWhyV1(report.worker)),running:worker.running.size,concurrency:worker.registration.concurrency,sandbox:worker.registration.sandbox,confinement:worker.registration.confinement,network:worker.registration.network,state:report.worker.state==="refusing"||this.cooldowns.blocking(placementKeyV1({origin:worker.registration.origin,name:worker.registration.name}),0).length>0?"refusing" as const:worker.running.size>0?"busy" as const:"idle" as const};
+   const claim=worker===undefined?undefined:this.claim(worker,entry,now),cooling=claim?.cooldowns??[];
+   return {origin:report.origin,platform:report.platform,capacity:report.capacity,running:report.running,queued:report.queued,pressure:report.pressure,freeMegabytes:report.freeMegabytes,load:report.load,headroom:report.headroom,ageSeconds:Math.max(0,Math.round((now-entry.receivedAtMs)/1000)),worker:claim!==undefined&&claim.idle&&!claim.claimable&&cooling.length>0?{...state,why:remoteExecutionWorkerWhyV1("cooling-down",cooling.map(row=>`${row.cause} ${row.secondsLeft}s, ${row.streak} in a row, ${row.scope}`).join("; "))}:state,...claim===undefined?{}:{claim},offloadedIn:totals[`offload.${report.origin}`]?.offloadedIn??entry.offloadedIn,offloadedOut:totals[`offload.${report.origin}`]?.offloadedOut??entry.offloadedOut,refused:totals[`offload.${report.origin}`]?.refused??entry.refused,counters:report.counters,refusals:this.refusalRows(placementKeyV1({origin:report.origin,name:worker?.registration.name??report.origin}))};
+  });
+  const owner=(id:string|undefined)=>id===undefined?null:this.workers.get(id)?.registration.origin??null;
+  const tasks=[...this.operations.values()].filter(operation=>operation.stage==="QUEUED"||operation.stage==="EXECUTING").map(operation=>({id:operation.id,action:operation.action.hash.slice(0,12),stage:operation.stage as "QUEUED"|"EXECUTING",worker:owner(operation.worker),requester:operation.requester??null,elapsedSeconds:Math.max(0,Math.round((now-(operation.startedAt??operation.queuedAt))/1000))}));
+  const view=this.status();
+  return {version:1,service:"semio-remote-execution",wallMs:now,expireSeconds:this.options.loadExpireSeconds,machines,refusals:this.refusalRows(),tasks,queued:view.queued,executing:view.running,counters:view.counters};
+ }
+
+ /** 🛑️ Stops timers, releases every waiting worker and ends every open operation stream (its client re-attaches by name to the scheduler that takes over), so nothing of this scheduler keeps a shutdown waiting. */
+ close():void{
+  if(this.timer)clearInterval(this.timer);
+  this.closed=true;
+  for(const operation of this.operations.values()){if(operation.lingerTimer)clearTimeout(operation.lingerTimer);for(const wake of operation.subscribers)wake();}
+  for(const worker of this.workers.values()){worker.waiter?.({version:1,task:null,cancel:[],known:false});delete worker.waiter;}
+ }
+}

@@ -37,8 +37,9 @@ fn advance(job: &mut dyn OwnedSerializerJob, caller: &mut OriginalJobFixtureCall
 fn corpus()->serde_json::Value{serde_json::from_str(fixture_text!("../../📦️owned/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
 fn handoffs()->serde_json::Value{serde_json::from_str(fixture_text!("../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📤️serialization/📦️owned/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
 fn terminal_grant(row:&serde_json::Value)->RetainedCloneGrant{let g=&row["grant"];RetainedCloneGrant{maximum_items:g["items"].as_u64().unwrap()as usize,maximum_copy_bytes:g["copy"].as_u64().unwrap()as usize,maximum_capacity_bytes:g["capacity"].as_u64().unwrap()as usize,maximum_release_bytes:g["release"].as_u64().unwrap()as usize,maximum_depth:g["depth"].as_u64().unwrap()as usize}}
-fn target(format:&str)->ArtifactDialect{let(kind,standard)=match format{"png"=>("s.stdio.png","1.2"),"svg"=>("s.stdio.svg","1.1"),_=>("s.stdio.pdf","1.4")};ArtifactDialect{artifact_kind:kind.into(),standard:standard.into(),subset:"*".into()}}
-fn document()->DrawingSnapshot{let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let source=rows.as_array().unwrap().iter().find(|row|row["name"]=="rectangle").unwrap();let mut doc:DrawingSnapshot=serde_json::from_value(source["document"].clone()).unwrap();doc.artboard=Some(semio_s_artifact_draw_drawing_model::DrawingArtboard{width:2.0,height:1.0});doc}
+fn target(format:&str)->ArtifactDialect{let(kind,standard)=match format{"png"=>("s.stdio.png","1.2"),"svg"=>("s.stdio.svg","1.1"),"dxf"=>("s.stdio.dxf","r12"),"dwg"=>("s.stdio.dwg","ac1018"),"txt"=>("s.stdio.txt","utf-8"),"json"=>("s.stdio.json","rfc8259"),_=>("s.stdio.pdf","1.4")};ArtifactDialect{artifact_kind:kind.into(),standard:standard.into(),subset:"*".into()}}
+fn document()->DrawingSnapshot{document_named("rectangle")}
+fn document_named(name:&str)->DrawingSnapshot{let rows:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();let source=rows.as_array().unwrap().iter().find(|row|row["name"]==name).unwrap();let mut doc:DrawingSnapshot=serde_json::from_value(source["document"].clone()).unwrap();doc.artboard=Some(semio_s_artifact_draw_drawing_model::DrawingArtboard{width:2.0,height:1.0});doc}
 type Store = store::ArtifactStore<DrawingSnapshot, semio_s_artifact_draw_drawing_mutations::DrawingMutation>;
 
 fn retirement_grant(demand: semio_framework_value::RetirementDemand) -> RetainedCloneGrant {
@@ -256,3 +257,32 @@ fn drawing_compressed_png_original_funding() {
 
 #[path="🎟️font/🦀️.rs"]
 mod original_font_block;
+
+/// 📐️ The CAD, text and JSON routes run through the same owned job as PNG, SVG and PDF and emit bytes an independent reader recognises.
+#[semio_framework_async_macros::async_test]
+async fn drawing_owned_cad_text_and_json_routes_emit_independently_readable_bytes(){
+ io_register(semio_s_artifact_draw_drawing::io().entries).unwrap();
+ for (format,source) in [("dxf","rectangle"),("dwg","rectangle"),("txt","rectangle"),("txt","text stays explicit"),("json","rectangle")]{
+  let mut issuer=store::ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>("drawing.drawing","captured-native-cad-export",document_named(source),None,&::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer),protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();
+  issuer.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().expect("funded bounded document owners"));
+  let generation=issuer.generation();let revision=issuer.content_revision_now();let read=issuer.snapshot_read().unwrap();
+  let request=OwnedSerializerRequest{source:read.into_erased(),route:(semio_s_artifact_draw_drawing_model::DRAWING_DIALECT.into(),target(format)),generation,revision,options:DslValue::Null,children:None};
+  let demand=io_owned_serialization_demand(&request).expect("serializer demand");
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_capacity_bytes:demand.capacity_bytes,maximum_depth:demand.depth,..Default::default()};
+  let admission=match io_begin_owned_serialization(request,grant){Ok(admission)=>admission,Err(refusal)=>panic!("{format} route refused: {}",refusal.error)};
+  let mut job=admission.job;let mut caller=serializer_caller(31,generation);let mut completed=false;
+  for _ in 0..1_000_000{match advance(&mut *job,&mut caller,4096){OwnedSerializerStep::Pending=>{},OwnedSerializerStep::Complete=>{completed=true;break;},other=>panic!("{format} serializer failed: {other:?} {}",job.fault().map_or("",|fault|fault.message.as_str()))}}
+  assert!(completed,"{format} export must complete");
+  let handoff=job.take_output(RetainedCloneGrant{maximum_items:1,maximum_depth:1,..Default::default()}).unwrap().unwrap();
+  let bytes=(0..handoff.output.page_count()).flat_map(|index|handoff.output.page(index).unwrap().iter().copied()).collect::<Vec<_>>();
+  assert!(!bytes.is_empty(),"{format} output");
+  match (format,source){
+   ("dxf",_)=>{let text=String::from_utf8_lossy(&bytes);for marker in ["SECTION","ENTITIES","ENDSEC","EOF"]{assert!(text.contains(marker),"DXF lacks {marker}");}},
+   ("dwg",_)=>assert!(bytes.starts_with(b"AC10"),"DWG version magic: {:?}",&bytes[..bytes.len().min(8)]),
+   ("txt","rectangle")=>assert_eq!(bytes,b"\n"),
+   ("txt",_)=>assert_eq!(std::str::from_utf8(&bytes).unwrap(),"Grüße 😀\n"),
+   _=>{let parsed:serde_json::Value=serde_json::from_slice(&bytes).expect("an independent JSON reader parses the export");assert_eq!(parsed["schema"],serde_json::json!(semio_s_artifact_draw_drawing_model::DRAWING_DOCUMENT_SCHEMA));assert_eq!(parsed["layers"].as_array().unwrap().len(),document_named(source).layers.len());}
+  }
+  close_job(job,&mut issuer,&mut caller);caller.retire_exact();close_owned(handoff.output);
+ }
+}

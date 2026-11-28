@@ -273,3 +273,6 @@ mod modal_buckling;
 
 #[path = "../⏱️settle/🦀️.rs"]
 mod settle;
+
+#[path = "../⏱️eigen-budget/🦀️.rs"]
+mod eigen_budget;

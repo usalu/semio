@@ -436,6 +436,7 @@
           "release": [
             "semio-hub-cad-component",
             "semio-hub-demonstrator-component",
+            "semio-hub-energy-component",
             "semio-hub-fem-component",
             "semio-hub-flow-component",
             "semio-hub-gis-component",
@@ -463,7 +464,7 @@
         "settings": {
           "prototype-native": {
             "optLevel": "0",
-            "debug": 1,
+            "debug": 0,
             "codegenUnits": 256,
             "incremental": true,
             "lto": "off"

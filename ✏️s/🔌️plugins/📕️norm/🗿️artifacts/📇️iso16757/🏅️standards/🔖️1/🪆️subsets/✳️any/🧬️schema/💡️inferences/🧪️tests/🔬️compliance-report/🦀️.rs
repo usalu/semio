@@ -392,7 +392,8 @@ async fn applying_applicable_fail_remedies_reduces_failures() {
         assert!(check.remedies.iter().any(|r| r.applicable), "fail {} lacks applicable remedy", check.id);
     }
 
-    if let Some(gid) = doc.geometry.objects.keys().next().cloned() {
+    let first_object = doc.geometry.objects.keys().next().cloned();
+    if let Some(gid) = first_object {
         let mut tree = semio_framework_value::ToValue::to_value(&doc);
         for axis in 0..3usize {
             let path = format!("geometry.objects.{gid}.spaces[id=installation].bounds.max[{axis}]");
@@ -431,7 +432,7 @@ async fn applying_applicable_fail_remedies_reduces_failures() {
         }
     }
     doc.catalogue.product_indexes.retain(|i| i.id != "index-cv50-dup");
-    doc.catalogue.compositions.clear();
+    doc.catalogue.compositions.cold_clear();
 
     let after = evaluate(&doc);
     assert!(after.failing().count() < fails.len(), "expected fewer fails after applying remedies (before {}, after {})", fails.len(), after.failing().count());

@@ -198,6 +198,11 @@ impl<P: Send + Sync + 'static, M: Mutation<P> + Send + 'static> ErasedSnapshotRe
 
 impl<P, M: Mutation<P>> EditReplayResult<P, M> {
     pub fn retirement_started(&self)->bool{self.residual.as_ref().is_some_and(EditReplay::retirement_started)}
+    /// 🎟️ The original erased child selected by the finished replay's next retirement turn.
+    pub fn selected_retirement_ticket(&mut self) -> Option<&mut (dyn ErasedSnapshotRetirement + 'static)> {
+        if !self.outputs_empty() { return None; }
+        self.residual.as_mut()?.raw_retirement.as_mut().map(Box::as_mut)
+    }
     fn outputs_empty(&self) -> bool {
         let s = &*self.original;
         s.conflict_target.capacity()==0&&s.order.capacity() == 0 && s.supersessions.terminal_is_empty() && s.drafts.terminal_is_empty() && s.state.is_none()

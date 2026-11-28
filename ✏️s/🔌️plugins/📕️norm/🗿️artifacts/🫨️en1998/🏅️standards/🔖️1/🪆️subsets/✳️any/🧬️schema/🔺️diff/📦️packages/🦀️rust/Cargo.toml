@@ -16,6 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1998-diff-rows-loads = { workspace = true }
+semio-s-artifact-norm-en1998-diff-rows-buildings = { workspace = true }
+semio-s-artifact-norm-en1998-diff-rows-bridges = { workspace = true }
+semio-s-artifact-norm-en1998-diff-rows-geotechnical = { workspace = true }
+semio-s-artifact-norm-en1998-diff-rows-assets = { workspace = true }
 serde = { workspace = true, optional = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
@@ -35,9 +40,14 @@ semio-s-artifact-norm-en1998-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-en1998-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-en1998-diff-rows-loads/test-support", "semio-s-artifact-norm-en1998-diff-rows-buildings/test-support", "semio-s-artifact-norm-en1998-diff-rows-bridges/test-support", "semio-s-artifact-norm-en1998-diff-rows-geotechnical/test-support", "semio-s-artifact-norm-en1998-diff-rows-assets/test-support", "semio-s-artifact-norm-en1998-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 
 [dev-dependencies]
+semio-s-artifact-norm-en1998-diff-rows-loads = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1998-diff-rows-buildings = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1998-diff-rows-bridges = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1998-diff-rows-geotechnical = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1998-diff-rows-assets = { workspace = true, features = ["test-support"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 serde = { workspace = true }
 serde_json = { workspace = true }

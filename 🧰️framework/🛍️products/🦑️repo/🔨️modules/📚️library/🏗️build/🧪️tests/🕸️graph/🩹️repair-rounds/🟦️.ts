@@ -70,7 +70,7 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,inspect:(owner:{name:string},targets:string[],inputs:string[])=>Promise<unknown>)=>{counts.closes++;for(const name of names)await inspect({name},[],[]);return admitted();},
   buildGraphMembershipV1:async(_root:string,_files:unknown,_invocation:unknown,_volatile:unknown,vanished?:(path:string)=>void)=>{const failing=scenario.membershipFailures?.(++counts.memberships,tree);if(failing&&vanished&&failing.length>0)for(const path of failing)vanished(path.replace("/owned/",""));else if(failing)throw Object.assign(new Error("Build membership changed during discovery: "+failing.join(", ")),{code:"BUILD_MEMBERSHIP_CHANGED",paths:failing});return scenario.digestAt?.(counts.discovered)??"membership";},buildGraphMembersV1:(files:string[])=>files,workspaceBuildFilesV1:async()=>[],inventoryDirectoriesV1:new WeakMap(),
   readFile:async()=>{throw Object.assign(Error("absent"),{code:"ENOENT"});},
-  createStringSharingV1,memoryReleaseV1:{between:()=>undefined},createPassReuseV1:scenario.passReuse??(()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},boundary:()=>{}})),discoverBuildGraphV1:async()=>{counts.discovered++;for(const name of names)observation.observedFs.readFileSync(name+"/src");if(scenario.sharedInferenceRead)observation.observedFs.readFileSync("tooling/shared.ts");scenario.onDiscover?.(counts.discovered,tree);if(scenario.pinned){scenario.pinned.before?.();observation.retainObservedRowsV1(scenario.pinned.rows);if(scenario.pinned.fail)throw Error("failed inference kept its original observations");}return{version:1,projects:Object.fromEntries(names.map(name=>[name,{root:name}])),dependencies:[]};},
+  createStringSharingV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined},createPassReuseV1:scenario.passReuse??(()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},boundary:()=>{}})),discoverBuildGraphV1:async()=>{counts.discovered++;for(const name of names)observation.observedFs.readFileSync(name+"/src");if(scenario.sharedInferenceRead)observation.observedFs.readFileSync("tooling/shared.ts");scenario.onDiscover?.(counts.discovered,tree);if(scenario.pinned){scenario.pinned.before?.();observation.retainObservedRowsV1(scenario.pinned.rows);if(scenario.pinned.fail)throw Error("failed inference kept its original observations");}return{version:1,projects:Object.fromEntries(names.map(name=>[name,{root:name}])),dependencies:[]};},
   buildGraphSourceFactsHoldV1:async(rows:readonly Row[],_invocation?:unknown,onStale?:(row:Row)=>void)=>{counts.holds++;const stale=rows.filter(row=>row.fact.version!==undefined&&(tree.get(row.path)??0)!==row.fact.version);for(const row of stale)onStale?.(row);return stale.length===0&&await originalObservation.observationsHold(rows.filter(row=>row.fact.sha256!==undefined),64,new Set(),new Set(),undefined,onStale===undefined?undefined:(row:originalObservation.SourceObservationV1)=>{const mapped=asRow(row);if(mapped!==undefined)onStale(mapped);});},
   mkdir:async()=>{},writeFile:async(_path:string,text:string)=>{writes.push(text);},sealVerdictV1,reportSealV1,sliceReadStepV1:(_id:string,run:()=>unknown)=>run(),rename:async()=>{},rm:async()=>{},createHash:()=>({update:()=>({digest:()=>"digest"})}),randomUUID:()=>"nonce",
   graphSnapshotPolicyV1:{maximumSnapshotBytes:1<<30},portableInputs:async(_root:string,value:unknown)=>value,readBuildGraphV1:(value:unknown)=>value,
@@ -279,6 +279,16 @@ test("a directory that vanishes inside one owner follows in place: only that own
  expect(retry).toMatchObject({version:1,round:1,first:["owner-3/canvas/corners"],paths:1,dirtyCount:0,streak:1,memo:0,discovery:3});
  expect(retry.text.en).not.toBe(retry.text.de);
  expect(inventoryLines(state)).toMatchObject([{round:2,memo:3,discovery:3}]);
+ expect(state.seal().mode).toBe("quiet");
+});
+
+test("a dependency package deleted mid-read (a withheld source that lost its cause in transport) follows in place: only that owner is observed again, the read goes on and seals",async()=>{
+ const lost=(path:string)=>Object.assign(new Error("ENOENT: no such file or directory, lstat '"+path+"' (imported by owner-3/project.json)"),{code:"BUILD_SOURCE_UNPARSEABLE",source:"/owned/owner-3/project.json",vanishedPath:path});
+ const state=world(6,{discoveryFailure:(owner,call)=>owner==="owner-3"&&call===1?lost("/owned/owner-3/probe-a/packages/rust/Cargo.toml"):undefined});
+ expect(await state.run()).toBeDefined();
+ expect(state.names.map(name=>state.observed[name])).toEqual([1,1,1,2,1,1]);
+ const [retry,...more]=retryLines(state);expect(more).toEqual([]);
+ expect(retry).toMatchObject({version:1,round:1,first:["owner-3/probe-a/packages/rust/Cargo.toml"],paths:1});
  expect(state.seal().mode).toBe("quiet");
 });
 

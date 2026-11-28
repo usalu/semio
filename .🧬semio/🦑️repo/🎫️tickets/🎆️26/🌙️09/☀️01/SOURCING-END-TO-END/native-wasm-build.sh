@@ -1,6 +1,6 @@
 #!/bin/sh
 # 🦀️ Builds the sourcing closure components (wasm32-wasip2, prototype configuration) through the admitted entry `repo cargo`, one cargo at a time; the capacity gate grants the jobs, the unit-cache wrapper stays active; each final is exported out of its reclaimable lane into 🗑️generated/native-wasm.
-# With NATIVE=1 it runs plain cargo instead (effective prototype profile from ./native-profile.toml, CARGO_TARGET_DIR=/Users/ueli/t/src-wasm, -j 4, no rustc wrapper).
+# With NATIVE=1 it runs plain cargo instead (effective prototype profile from ./native-profile.toml, CARGO_TARGET_DIR=/Users/ueli/t/src-wasm, -j 4, no rustc wrapper, front end bound by the admission module's plain-cargo config).
 # Usage: [NATIVE=1] [ONLY="pkg ..."] [ONLY_HUB=1] native-wasm-build.sh   (run from anywhere)
 # @see ./🧩️native-activation-2026-11.md
 # @see ./native-cargo.sh
@@ -18,7 +18,7 @@ for m in ${ONLY_HUB:+"🌎️hub/Cargo.toml:semio-hub-sourcing-component"} \
   if [ -n "${NATIVE:-}" ]; then
     mkdir -p "$here/🗑️generated/native-wasm"; tgt=/Users/ueli/t/src-wasm
     (cd "$root" && env -u RUSTC_WRAPPER CARGO_TARGET_DIR=$tgt CARGO_BUILD_BUILD_DIR=$tgt/b CARGO_BUILD_RUSTC=rustc CARGO_BUILD_RUSTC_WRAPPER= CARGO_INCREMENTAL=0 SEMIO_BUILD_MODE=prototype \
-      cargo build -j 4 --config "$here/native-profile.toml" --profile prototype --manifest-path "$manifest" -p "$pkg" --lib --target wasm32-wasip2) > "$here/🗑️generated/native-wasm-$pkg.log" 2>&1 || { tail -30 "$here/🗑️generated/native-wasm-$pkg.log" >&2; exit 1; }
+      cargo build -j 4 --config "$here/native-profile.toml" --config "$root/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧵️plain-cargo/⚙️.toml" --profile prototype --manifest-path "$manifest" -p "$pkg" --lib --target wasm32-wasip2) > "$here/🗑️generated/native-wasm-$pkg.log" 2>&1 || { tail -30 "$here/🗑️generated/native-wasm-$pkg.log" >&2; exit 1; }
   else
     OUT="$here/🗑️generated/native-wasm" "$here/native-cargo.sh" "$pkg" . build --manifest-path "$manifest" -p "$pkg" --lib --target wasm32-wasip2
   fi

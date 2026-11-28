@@ -61,6 +61,9 @@ fn host_lifetime_refusal(message:&'static str)->semio_framework_value::ValueErro
 /// 🧾️ Ends the previous fixture call's turn the way the host does when it drops a turn's context: the open original receiving scope is settled against a semantic receipt equal to its accepted physical spend, so the next call opens a fresh scope that owes nothing.
 pub fn fixture_end_turn(cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>{cx.settle_receiving_scope()}
 
+/// 🎫️ Issues the Source its successor stock for the next host event like the actor succession does: identity, clock, deadline and every live claim stay while the stock is funded again, so a run spanning many events draws on one fresh stock per event and not on one lifetime stock.
+pub fn fixture_succeed_event_stock(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{semio_framework_job::testkit::succeed_event_stock(cx,grant)}
+
 /// 🔁️ Renews one fixture turn like the host issues it: fuel and grant are restored per turn, but an armed [`arm_host_lifetime`] first refuses the turn once the lifetime stock is spent or the lifetime wall clock has run out.
 pub fn fixture_renew_turn(cx:&mut semio_framework_job::StepContext<'_>,fuel:u64,grant:RetainedCloneGrant)->Result<(),semio_framework_value::ValueError>{
     fixture_end_turn(cx)?;
@@ -98,6 +101,14 @@ pub fn ensure_fixture_cancellation_issuer<P:PluginApp>(app:&mut P,cx:&mut semio_
         birth.construction.close_step(cx)?;
     }
     Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original fixture birth admission exceeded its authored retirement bound").into())
+}
+
+/// 🏠️ Starts the next host Interactive turn on the caller's one long-lived context: the turn fuel, the turn grant ceiling and the payload page grant are renewed exactly as the host does before every guest turn, so a loop that polls a bounded operation (`advance_typed_operation_publication`, a reserved mount, a lifecycle poll) never starves on what the previous poll spent.
+pub fn fixture_next_host_turn(cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>{
+    let grant=cx.original_turn_ceiling().0;
+    fixture_renew_turn(cx,OriginalFixtureCaller::turn_fuel(),grant)?;
+    semio_framework_job::testkit::renew_payload_page_grant(cx);
+    Ok(())
 }
 
 /// 🎟️ Drives the actual borrowed action endpoint and pays remaining original fixture sources under its authored close loan.
@@ -623,46 +634,30 @@ pub fn assert_viewer_genesis_children_declared<V: semio_plugin_decl_surface::Art
     genesis_children_declared::<V::Snapshot, V::Members>(V::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births"), |snapshot, slot, child_id| V::genesis_child_pack(snapshot, slot, child_id).map(|value| value.is_some()))
 }
 
-    /// 📨️ Projects authored external unit and data variants before their fixture action enters the original source.
-
-    fn original_fixture_command_arguments(command:&impl semio_framework_value::ToValue)->Result<Option<semio_framework_value::DslValue>,semio_framework_value::ValueError>{
-
-        match semio_framework_value::ToValue::to_value(command){semio_framework_value::DslValue::String(_)=>Ok(None),semio_framework_value::DslValue::Object(mut rows)if rows.len()==1=>Ok(Some(rows.pop().unwrap().1)),_=>Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"typed fixture command requires its authored external variant"))}
-
-    }
-
-
-
-    #[cfg(test)]
-
-    #[test]
-
-    fn original_fixture_command_projection_matches_the_closed_unit_and_data_cases(){
-
-        #[derive(semio_framework_value_derive::ToValue)]
-
-        enum Command{Noop,Set{value:u64}}
-
-        let law:serde_json::Value=serde_json::from_str(include_str!("../../🎟️caller/🧪️tests/🧫️fixtures/📨️command.json")).unwrap();
-
-        for row in law["cases"].as_array().unwrap(){let command=match row["variant"].as_str().unwrap(){"Noop"=>Command::Noop,"Set"=>Command::Set{value:row["value"].as_u64().unwrap()},_=>panic!("closed fixture command variant")};let actual=original_fixture_command_arguments(&command).unwrap();if row["variant"]=="Noop"{assert!(actual.is_none());assert!(row["expectedArgs"].is_null());}else{assert_eq!(actual,Some(semio_framework_value::DslValue::object([("value".to_owned(),semio_framework_value::ToValue::to_value(&row["expectedArgs"]["value"].as_u64().unwrap()))])));}}
-
-    }
-
-
-
-    /// 🎟️ Projects a cold typed fixture input into the actual retained action ingress under its persistent original caller.
-
+    /// 🎟️ Admits one typed fixture command through the actual typed ingress (`drive_typed`) under its persistent original caller, renewing every turn like the host, and pays the admission source's close before answering the mounted operation's receipt.
     pub async fn dispatch_original_fixture_command<A,M>(app:&mut VcsArtifactApp<A,M>,command:&A::Command,meta:&ActionMeta,mounted_policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>
-
-    where A:ArtifactApp,A::Command:semio_framework_value::ToValue,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static{
-
-        let action=A::command_id(command).await;
-
-        let args=original_fixture_command_arguments(command)?;
-
-        dispatch_fixture_action(app,action,args,meta,identity,cx,mounted_policy.maintenance).await
-
+    where A:ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static{
+        semio_framework_job::testkit::issue_initiating_event(cx,OriginalFixtureCaller::event_stock())?;
+        let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
+        ensure_fixture_cancellation_issuer(app,cx)?;
+        let wire=protocol::OpBinary::encode_op(command).map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"fixture typed command has no exact wire"))?;
+        let mut owned=Some(Box::new(<A::Command as protocol::OpBinary>::decode_op(&wire).map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"fixture typed command wire does not decode"))?));
+        let mut source=semio_plugin_instance_app::OriginalTypedCommand::<A>::default();
+        let mut metadata=Some(meta.clone());
+        let mut admitted=None;
+        for _ in 0..OriginalFixtureCaller::maximum_turns(){
+            fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
+            semio_framework_job::testkit::renew_payload_page_grant(cx);
+            cx.with_retained_loan(mounted_policy.preparation,|same|{admitted=semio_framework_async::poll::resolve_ready(app.drive_typed(&mut source,&mut owned,&mut metadata,identity,same))?;Ok(())})?;
+            if admitted.is_some(){break}
+            if let Err(failure)=app.maintenance_step(cx,mounted_policy.maintenance){return Err(failure.into())}
+        }
+        let stalled=admitted.is_none().then(||format!("original typed fixture dispatch exceeded its authored turn bound: fuel {}, deadline exceeded {}, cancelled {}, {}",cx.fuel_remaining(),cx.deadline_exceeded(),cx.is_cancelled(),app.typed_operation_diagnostic()));
+        for _ in 0..OriginalFixtureCaller::maximum_turns(){
+            if !source.pending(){break}
+            cx.with_retained_loan(mounted_policy.close,|same|same.with_original_retirement(|same|source.close_step(same)))?;
+        }
+        admitted.ok_or_else(||semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,stalled.expect("pending typed fixture dispatch recorded its original turn")).into())
     }
 
     /// 🧳️ A fixture job retains one original consuming decoder on one finite original work fixture and closes it, with its Source, when it drops.

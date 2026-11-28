@@ -30,7 +30,8 @@ test("the hub registration fixture agrees with the editor and viewer app ids the
   expect(source).toContain(".native_editor::<");
   expect(source).toContain(".native_viewer::<");
   expect(source).not.toMatch(/\.(editor|viewer)::</);
-  expect(source.match(/OriginalVcsApp</g)).toHaveLength(2);
+  const apps = ["✏️process-editor", "👁️process-viewer"].map((app) => readFileSync(resolve(hub, "🗃️apps", app, "🦀️.rs"), "utf8"));
+  for (const app of apps) expect(app.match(/OriginalVcsApp</g)).toHaveLength(1);
   expect(fixture.apps.map((app) => app.role)).toEqual(["editor", "viewer"]);
   for (const app of fixture.apps) expect(app.originalFactory).toBe(true);
   for (const app of fixture.apps) expect(app.id).toMatch(/^s\.process\.process3d@1\/\*#(editor|viewer)$/);

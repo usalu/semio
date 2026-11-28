@@ -19,13 +19,13 @@ pub const EDIT_RULES: EditRules = EditRules {
 /// instance keeps its position and the gesture undoes row by row. A new id another instance already holds is refused.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn renamed_instance(event: &SnapshotEditEvent, pointer: &str, snapshot: &Ifc2x3Snapshot, row: usize) -> Result<Vec<Ifc2x3Mutation>, SnapshotEditError> {
-    let current = snapshot.document.instances.get(row).ok_or_else(|| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("there is no instance {row}")))?;
-    let renamed = Part21Instance::from_value(edited_subtree(&current.to_value(), &format!("/document/instances/{row}"), event)?).map_err(|error| SnapshotEditError::new("snapshot-edit.schema-invalid", pointer, error.to_string()))?;
+    let current = snapshot.document.instances.get(row).ok_or_else(|| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("there is no instance {row}")))?;
+    let renamed = Part21Instance::from_value(edited_subtree(&current.to_value(), &format!("/document/instances/{row}"), event)?).map_err(|error| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", pointer, error.to_string()))?;
     if renamed.id == current.id {
         return Ok(Vec::new());
     }
     if snapshot.document.instances.iter().any(|existing| existing.id == renamed.id) {
-        return Err(SnapshotEditError::new("snapshot-edit.schema-invalid", pointer, format!("instance #{} already exists", renamed.id)));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", pointer, format!("instance #{} already exists", renamed.id)));
     }
     Ok(vec![
         Ifc2x3Mutation::UpsertInstance(upsert_instance::UpsertInstance { instance: renamed, index: Some(row) }),
@@ -38,7 +38,7 @@ pub fn special(event: &SnapshotEditEvent, snapshot: &Ifc2x3Snapshot) -> Result<O
     let SnapshotEditEvent::SetValue { path, .. } = event else { return Ok(None) };
     let segments: Vec<&str> = path.split('/').skip(1).collect();
     let ["document", "instances", row, rest @ ..] = segments.as_slice() else { return Ok(None) };
-    let row: usize = row.parse().map_err(|_| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", path, format!("'{row}' is no instance position")))?;
+    let row: usize = row.parse().map_err(|_| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", path, format!("'{row}' is no instance position")))?;
     match rest {
         ["id"] | [] => {
             let rows = renamed_instance(event, path, snapshot, row)?;

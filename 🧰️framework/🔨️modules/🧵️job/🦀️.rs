@@ -38,6 +38,9 @@ pub mod reconcile;
 #[path="🔀️supersede/🦀️.rs"]
 mod supersede;
 pub use supersede::{begin_supersede,supersede_epoch};
+#[path="📮️spawn-ack/🦀️.rs"]
+mod spawn_ack;
+pub use spawn_ack::{SpawnAck,SpawnRefusal,SPAWN_REFUSAL_LIMIT,SPAWN_REFUSED_CODE,notify_spawn_refused,register_spawn_refusal_observer};
 
 #[cfg(feature="testkit")]
 #[path="🧪️testing/🛑️cancel-probe/🦀️.rs"]

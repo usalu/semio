@@ -30,7 +30,10 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for RemoveTestProfile wh
         crate::remove_test_profile::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::remove_test_profile::inverse::inverse(self, base)
+        Ok(match crate::remove_test_profile::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
     }
 }
 

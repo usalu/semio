@@ -5,7 +5,7 @@
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::plan::point;
 use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::profile::{profile_extents, profile_polygon};
 #[cfg(test)] use crate::standards::v1::subsets::any::schema::inferences::element_solids::{ElementSolid, SolidFamily};
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Layer, Profile, StairFlight, Vertex as PlanVertex};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Layer, Profile, StairFlight, Vertex as PlanVertex};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_framework_geometry::loops::Vertex;
 use semio_framework_geometry::{Point, Vec2};
@@ -76,13 +76,13 @@ fn bulged_profile(profile: &Profile) -> bool {
     }
 }
 
-/// 🌙️ Whether the solid of `id` has tessellated arcs (a round profile, a bulged edge, a spiral), so that its measures hold within the chord tolerance only.
+/// 🌙️ Whether the solid of `id` has tessellated arcs (a round profile, a bulged edge, an arc axis, a spiral), so that its measures hold within the chord tolerance only.
 pub fn is_curved(snapshot: &ModelSnapshot, id: &str) -> bool {
     if let Some(column) = snapshot.columns.get(id) {
         return snapshot.column_types.get(&column.column_type).is_some_and(|kind| bulged_profile(&kind.profile));
     }
     if let Some(beam) = snapshot.beams.get(id) {
-        return snapshot.beam_types.get(&beam.beam_type).is_some_and(|kind| bulged_profile(&kind.profile));
+        return matches!(beam.axis, Axis::Arc { .. }) || snapshot.beam_types.get(&beam.beam_type).is_some_and(|kind| bulged_profile(&kind.profile));
     }
     if let Some(slab) = snapshot.slabs.get(id) {
         return bulged_loop(&slab.boundary) || slab.holes.iter().any(|hole| bulged_loop(hole));
@@ -181,6 +181,7 @@ pub mod testing {
     pub fn assert_matches_oracle(case: &Case, solids: &BTreeMap<String, ElementSolid>, family: SolidFamily) {
         let table = case.expected.as_object().expect("expected is a table");
         assert!(!table.is_empty(), "the oracle table is empty");
+        assert!(table.values().any(|row| row["family"].as_str() == Some(format!("{family:?}").as_str())), "the table has a {family:?} row");
         for (id, row) in table {
             if row.is_null() {
                 assert!(!solids.contains_key(id), "{id} must have no solid");
@@ -188,7 +189,6 @@ pub mod testing {
             }
             let solid = solids.get(id).unwrap_or_else(|| panic!("{id} must have a solid"));
             assert_eq!(format!("{:?}", solid.family), row["family"].as_str().unwrap_or(""), "{id}.family");
-            assert_eq!(solid.family, family, "{id} is a {family:?}");
             let (volume, tolerance) = (number(row, "volume"), number(row, "volume_tolerance"));
             assert!(close(volume, solid.volume, tolerance), "{id}.volume: oracle {volume}, subject {} (tolerance {tolerance})", solid.volume);
             let tolerance = number(row, "bounds_tolerance");

@@ -1,5 +1,5 @@
 use crate::*;
-use semio_s_artifact_norm_iso16757_model::Cardinality;
+use semio_s_artifact_norm_iso16757_model::{Cardinality, DimensionSignature};
 use semio_s_artifact_norm_iso16757_model::part_2;
 use semio_s_artifact_norm_iso16757_model::part_5;
 

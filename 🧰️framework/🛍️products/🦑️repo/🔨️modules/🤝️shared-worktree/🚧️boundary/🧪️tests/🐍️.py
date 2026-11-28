@@ -45,6 +45,13 @@ def git_shared(path):
     if rest[0]=="objects": return not name.startswith("tmp_") and "/".join(rest)!="objects/info/alternates"
     return True
 
+LOCAL_NAMES={name.replace("\ufe0f","") for name in ("\U0001F5D1\ufe0fgenerated",)}
+LOCAL_ROOTS=(".cache/f",)
+
+def local_only(path):
+    if any(path==root or path.startswith(root+"/") for root in LOCAL_ROOTS): return True
+    return any(unicodedata.normalize("NFC",part).replace("\ufe0f","") in LOCAL_NAMES for part in path.split("/"))
+
 def fold(name):
     name=unicodedata.normalize("NFC",name)
     return unicodedata.normalize("NFC","".join(FOLD.get(ord(char),char.lower() if "A"<=char<="Z" else char) for char in name))
@@ -95,6 +102,9 @@ def main():
     for row in FIXTURE["git"]:
         checked+=1;got=git_shared(row["path"])
         if got!=row["shared"]: failures.append("git %r: fixture %r, oracle %r"%(row["path"],row["shared"],got))
+    for row in FIXTURE["localOnly"]:
+        checked+=1;got=local_only(row["path"])
+        if got!=row["localOnly"]: failures.append("local-only %r: fixture %s, oracle %s"%(row["path"],row["localOnly"],got))
     for row in FIXTURE["folds"]:
         checked+=1;got=fold(row["a"])==fold(row["b"])
         if got!=row["same"]: failures.append("fold %r %r: fixture %s, oracle %s"%(row["a"],row["b"],row["same"],got))

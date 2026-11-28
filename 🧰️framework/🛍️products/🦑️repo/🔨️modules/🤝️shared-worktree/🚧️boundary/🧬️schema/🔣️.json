@@ -208,6 +208,7 @@
     "git",
     "ignore",
     "links",
+    "localOnly",
     "mutableHash",
     "paths",
     "version"
@@ -256,6 +257,12 @@
      "type": "array",
      "items": {
       "$ref": "#/definitions/FoldCase"
+     }
+    },
+    "localOnly": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/LocalOnlyCase"
      }
     }
    }
@@ -343,6 +350,51 @@
     },
     "shared": {
      "type": "boolean"
+    }
+   }
+  },
+  "LocalOnlyCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "localOnly",
+    "note"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "localOnly": {
+     "type": "boolean"
+    },
+    "note": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "LocalOnlyPolicy": {
+   "description": "Paths that never leave the machine whatever the root .gitignore says: a path is local-only when one of its components equals a name below `names` after NFC and after every U+FE0F (emoji variation selector) is dropped, or when it starts with a path of `rooted`. Only the worker named `owner` may delete below such a path, under its own policy; every other deleter is refused and logged. The replica neither publishes nor applies nor deletes there.",
+   "const": {
+    "version": 1,
+    "names": [
+     "🗑️generated"
+    ],
+    "rooted": [
+     ".cache/f"
+    ],
+    "owner": "local-output-worker",
+    "texts": {
+     "refused": {
+      "en": "Refused: {actor} may not delete the local-only path {path}; only the {owner} clears local outputs, and only by its policy.",
+      "de": "Abgelehnt: {actor} darf den nur lokalen Pfad {path} nicht löschen; nur der {owner} räumt lokale Ausgaben auf, und nur nach seiner Richtlinie."
+     },
+     "unshared": {
+      "en": "Not shared: {path} is local-only and stays on this machine.",
+      "de": "Nicht geteilt: {path} ist nur lokal und bleibt auf dieser Maschine."
+     }
     }
    }
   }

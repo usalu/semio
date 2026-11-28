@@ -31,13 +31,13 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
   let (_,parser)=JsonSourceCursor::<_,DslValue>::new(source,JsonMemberPolicy::Reject,limits)?.into_grammar();
   Ok(Some((Self{source,ledger:control.ledger_identity(),recipient:control.retirement_recipient_identity(),phase:Phase::Parse,closing:false,faulted:false,parser:ManuallyDrop::new(Some(parser)),admission:ManuallyDrop::new(None),parsed:ManuallyDrop::new(None),source_owner:ManuallyDrop::new(None),receiver:ManuallyDrop::new(None),error:ManuallyDrop::new(None),action:Default::default(),local_authority:ManuallyDrop::new(Some(semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority::new(NativeLocalProducer::new()))),retirement:Default::default()},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
  }
- pub fn source(&self)->&'source str{self.source}
+  pub fn source(&self)->&'source str{self.source}
  pub fn ready(&self)->bool{!self.closing&&!self.faulted&&matches!(self.phase,Phase::Ready)}
  pub fn demands(&self,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
   if self.closing{return self.close_demands(body)}if self.faulted{return Err(invalid("faulted native JSON input requires cleanup"))}
   let d=match self.phase{
    Phase::Parse=>add(self.parser.as_ref().ok_or_else(||invalid("native JSON parser absent"))?.normal_step_demands(self.source).map_err(|error|ValueError::literal(error.kind(),"native JSON grammar demand refused"))?,size_of::<Option<DslValue>>()+size_of::<Option<RetainedCloneSourceAdmission<DslValue,DslValue>>>())?,
-   Phase::Source=>{let a=self.admission.as_ref().ok_or_else(||invalid("native JSON admission absent"))?;if a.phase()=="projectionStart"{a.owned_projection_demand()?}else if a.phase()=="ready"{header::<Option<RetainedCloneSource<DslValue>>>()}else{a.next_demand()?}},
+   Phase::Source=>{let a=self.admission.as_ref().ok_or_else(||invalid("native JSON admission absent"))?;if a.phase()=="projectionStart"{a.owned_projection_demand()?}else{a.next_demand()?}},
    Phase::Shell=>header::<Option<NativeReceivingOriginal<DslValue,T>>>(),
    Phase::Receive=>self.receiver.as_ref().ok_or_else(||invalid("native JSON receiver absent"))?.demands(body,maximum_work_units)?,
    Phase::Ready=>self.receiver.as_ref().ok_or_else(||invalid("native JSON receiver absent"))?.take_demand()?,
@@ -108,7 +108,7 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   if !self.closing{return Err(invalid("native JSON input cleanup not started"))}
   if !self.retirement.is_empty(){return self.retirement.next_owner_demands::<DslValue>(false,&None,body)}
-  if let Some(a)=self.admission.as_ref(){return a.next_return_demand()}
+  if let Some(a)=self.admission.as_ref(){return if a.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else if a.phase()!="ready"&&a.projection_result()==Some(true){Ok(a.discard_projection_demand())}else{a.next_return_demand()}}
   if let Some(r)=self.receiver.as_ref(){return if r.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else if r.is_closing(){r.close_demands(body)}else{r.begin_close_demand()}}
   if let Some(s)=self.source_owner.as_ref(){return if s.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{s.next_close_demand(body)}}
   macro_rules! owner{($field:ident,$ty:ty)=>{if self.$field.is_some(){return self.retirement.next_owner_demands::<$ty>(true,&None,body)}};}
@@ -118,7 +118,7 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
  pub fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{
   if !self.closing{return Err(invalid("native JSON input cleanup not started"))}
   if !self.retirement.is_empty(){return self.retirement.next_owner_work::<DslValue>(false,&None,body)}
-  if let Some(a)=self.admission.as_ref(){return a.return_work_demand()}
+  if let Some(a)=self.admission.as_ref(){return if a.terminal_is_empty(){Ok(1)}else if a.phase()!="ready"&&a.projection_result()==Some(true){Ok(1)}else{a.return_work_demand()}}
   if let Some(r)=self.receiver.as_ref(){return if r.terminal_is_empty(){Ok(1)}else if r.is_closing(){r.close_work_demand(body)}else{r.begin_close_work_demand()}}
   if let Some(s)=self.source_owner.as_ref(){return if s.terminal_is_empty(){Ok(1)}else{s.next_close_work_demand(body)}}
   macro_rules! owner{($field:ident,$ty:ty)=>{if self.$field.is_some(){return self.retirement.next_owner_work::<$ty>(true,&None,body)}};}
@@ -135,7 +135,8 @@ impl<'source,T:NativeReceive<DslValue>+Sync> JsonNativeInputCursor<'source,T>{
    let d=self.close_demands(body)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}
    if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}
    if !self.retirement.is_empty(){return X::resume(self.retirement.step_granted(body,effect))}
-   if let Some(a)=self.admission.as_mut(){if a.phase()=="ready"{let turn=a.take_output(&mut self.source_owner,effect);return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}let mut returned=None;let turn=a.return_inputs(&mut returned,effect);if let Some((parsed,()))=returned{*self.parsed=Some(parsed)}if a.terminal_is_empty(){self.admission.take();}return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}
+   if self.admission.as_ref().is_some_and(|a|a.terminal_is_empty()){self.admission.take();X::pay(effect,1)?;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
+   if let Some(a)=self.admission.as_mut(){if a.phase()=="ready"{let turn=a.take_output(&mut self.source_owner,effect);return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}if a.projection_result()==Some(true){let turn=a.discard_projection(effect);return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}let mut returned=None;let turn=a.return_inputs(&mut returned,effect);if let Some((parsed,()))=returned{*self.parsed=Some(parsed)}if a.terminal_is_empty(){self.admission.take();}return turn.result.map(|step|RetainedCloneStep::Progress(step.progress())).map_err(Into::into)}
    if let Some(receiver)=self.receiver.as_mut(){
     if receiver.terminal_is_empty(){self.receiver.take();X::pay(effect,1)?;return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
     return match close_native_receiver(receiver,body,effect){RetainedWorkPoll::Pending{work}=>Err(X::Pending(work)),RetainedWorkPoll::Complete(turn)=>turn.result.map_err(Into::into)};

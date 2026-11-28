@@ -14,10 +14,30 @@
       "const": "createWorkset"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Workset id",
+          "de": "Bearbeitungsbereich-Id"
+        },
+        "group": "identity",
+        "order": 10
+      }
     },
     "workset": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Workset"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Workset",
+      "x-semio-ui": {
+        "widget": "hidden",
+        "role": "value",
+        "label": {
+          "en": "Workset",
+          "de": "Bearbeitungsbereich"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

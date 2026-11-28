@@ -11,7 +11,21 @@ pub fn install_original_interaction_owners(store:&mut InteractionStore,recipient
     let(mut owners,progress)=match result{Ok(received)=>received,Err(error)=>panic!("original interaction catalog refused: {}",error.error)};
     recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));
     while !owners.constructor_is_complete(){
-        let(result,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owners.admit_constructor(recipient.remaining_grant()));let progress=result.unwrap_or_else(|(error,_)|panic!("original interaction catalog ticket refused: {error}"));recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));assert_ne!(progress,Default::default());
+        let(result,physical)=semio_framework_value::testing::fx(recipient.remaining_grant(),|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||owners.admit_constructor(effect)));let progress=result.unwrap_or_else(|(error,_)|panic!("original interaction catalog ticket refused: {error}"));recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));assert_ne!(progress,Default::default());
     }
     store.install_document_store_owners_exact(owners).unwrap_or_else(|(error,_)|panic!("original interaction catalog installation refused: {error}"));
+}
+
+/// 🧾️ Drives one retained close turn inside one actual original effect over the recipient's remaining grant and records its exact physical receipt.
+#[doc(hidden)]
+pub fn original_close_turn(recipient:&mut Wallet,close:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll)->semio_framework_value::RetainedCloneStep{
+    let(poll,physical)=semio_framework_value::testing::fx(recipient.remaining_grant(),|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||close(effect)));
+    let step=match semio_framework_value::testing::settled(poll).result{Ok(step)=>step,Err(error)=>panic!("original retirement turn refused: {error:?}")};
+    let progress=step.progress();recipient.record_progress(progress).unwrap();assert_eq!((physical.requested_bytes,physical.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));step
+}
+
+/// 🔗️ Admits one cold shared original root for a law that observes no allocation of its own.
+#[doc(hidden)]
+pub fn admit_shared_root<T:Send+Sync+'static>(value:T)->semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<T>{
+    semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage::from_cold(value)
 }

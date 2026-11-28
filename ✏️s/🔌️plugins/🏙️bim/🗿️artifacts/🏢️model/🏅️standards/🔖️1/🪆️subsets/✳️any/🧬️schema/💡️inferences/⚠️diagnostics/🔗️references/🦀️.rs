@@ -216,7 +216,9 @@ impl ReferenceView {
         let ids = snapshot.sites.keys().chain(snapshot.buildings.keys()).chain(snapshot.storeys.keys()).chain(snapshot.grids.keys()).chain(snapshot.walls.keys()).chain(snapshot.curtain_walls.keys()).chain(snapshot.columns.keys()).chain(snapshot.beams.keys()).chain(snapshot.slabs.keys()).chain(snapshot.ceilings.keys());
         ids.chain(snapshot.roofs.keys()).chain(snapshot.openings.keys()).chain(snapshot.stairs.keys()).chain(snapshot.railings.keys()).chain(snapshot.ramps.keys()).chain(snapshot.spaces.keys()).chain(snapshot.wall_sweeps.keys()).chain(snapshot.components.keys()).chain(snapshot.mep_elements.keys()).for_each(|id| *counts.entry(id.clone()).or_insert(0) += 1);
         snapshot.curtain_panel_overrides.keys().for_each(|id| *counts.entry(id.clone()).or_insert(0) += 1);
-        snapshot.dimensions.keys().chain(snapshot.tags.keys()).chain(snapshot.text_notes.keys()).chain(snapshot.leaders.keys()).chain(snapshot.annotation_styles.keys()).chain(snapshot.sheets.keys()).chain(snapshot.viewports.keys()).chain(snapshot.sheet_revisions.keys()).chain(snapshot.zones.keys()).chain(snapshot.area_schemes.keys()).chain(snapshot.views.keys()).for_each(|id| *counts.entry(id.clone()).or_insert(0) += 1);
+        snapshot.dimensions.keys().chain(snapshot.tags.keys()).chain(snapshot.text_notes.keys()).chain(snapshot.leaders.keys()).chain(snapshot.annotation_styles.keys()).chain(snapshot.sheets.keys()).chain(snapshot.viewports.keys()).chain(snapshot.sheet_revisions.keys()).chain(snapshot.zones.keys()).chain(snapshot.views.keys()).for_each(|id| *counts.entry(id.clone()).or_insert(0) += 1);
+        let attached: BTreeSet<&String> = snapshot.properties.keys().chain(snapshot.classifications.keys()).collect();
+        snapshot.area_schemes.keys().filter(|id| counts.contains_key(*id) || attached.contains(id)).cloned().collect::<Vec<String>>().into_iter().for_each(|id| *counts.entry(id).or_insert(0) += 1);
         Self {
             sites: snapshot.sites.keys().cloned().collect(),
             sheets: snapshot.sheets.keys().cloned().collect(),

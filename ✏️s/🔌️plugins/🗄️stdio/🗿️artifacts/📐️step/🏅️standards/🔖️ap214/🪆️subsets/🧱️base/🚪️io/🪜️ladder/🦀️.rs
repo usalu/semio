@@ -475,8 +475,8 @@ pub fn edit_restore_rows(event: &SnapshotEditEvent, snapshot: &StepSnapshot) -> 
     };
     let segments: Vec<&str> = pointer.split('/').skip(1).collect();
     let ["entities", position, rest @ ..] = segments.as_slice() else { return Ok(None) };
-    let refusal = |message: String| SnapshotEditError::new("snapshot-edit.schema-invalid", pointer, message);
-    let bounds = |at: usize| SnapshotEditError::new("snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {} entities", snapshot.entities.len()));
+    let refusal = |message: String| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", pointer, message);
+    let bounds = |at: usize| SnapshotEditError::new("stdio.snapshot-edit.index-out-of-bounds", pointer, format!("position {at} is outside the {} entities", snapshot.entities.len()));
     let row = |insert: bool| -> Result<usize, SnapshotEditError> {
         let at = if insert && *position == "-" { snapshot.entities.len() } else { position.parse().map_err(|_| refusal(format!("'{position}' is no entity position")))? };
         if at > snapshot.entities.len() || (!insert && at == snapshot.entities.len()) {
@@ -513,7 +513,7 @@ pub fn product_identity_edit(event: &SnapshotEditEvent, snapshot: &StepSnapshot)
     if path != PRODUCT_POINTER && !path.starts_with("/product/") {
         return Ok(None);
     }
-    let refusal = |message: &str| SnapshotEditError::new("snapshot-edit.schema-invalid", path, message.to_string());
+    let refusal = |message: &str| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message.to_string());
     if let SnapshotEditEvent::RemoveValue { .. } = event {
         return if path == PRODUCT_POINTER { Ok(Some(None)) } else { Err(refusal("only the whole product identity chain can be removed")) };
     }
@@ -544,7 +544,7 @@ pub fn shape_representation_edit(event: &SnapshotEditEvent, snapshot: &StepSnaps
     };
     let segments: Vec<&str> = path.split('/').skip(1).collect();
     let ["shapeRepresentations", id, rest @ ..] = segments.as_slice() else { return Ok(None) };
-    let refusal = |message: String| SnapshotEditError::new("snapshot-edit.schema-invalid", path, message);
+    let refusal = |message: String| SnapshotEditError::new("stdio.snapshot-edit.schema-invalid", path, message);
     let id: u64 = id.parse().map_err(|_| refusal(format!("'{id}' is no entity id")))?;
     if let (SnapshotEditEvent::RemoveValue { .. }, []) = (event, rest) {
         return Ok(Some(ShapeRepresentationEdit::Remove { id }));
@@ -559,7 +559,7 @@ pub fn shape_representation_edit(event: &SnapshotEditEvent, snapshot: &StepSnaps
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn transform_restore_rows(event: &SnapshotEditEvent, snapshot: &StepSnapshot) -> Result<Option<Vec<EntityRestore>>, SnapshotEditError> {
     let Some(transform) = semio_s_artifact_stdio_contract::editing::Transform::from_event(event) else { return Ok(None) };
-    let transform = transform.map_err(|fault| SnapshotEditError::new("snapshot-edit.transform-invalid", semio_s_artifact_stdio_contract::editing::TRANSFORM_PATH, fault.message.to_string()))?;
+    let transform = transform.map_err(|fault| SnapshotEditError::new("stdio.snapshot-edit.transform-invalid", semio_s_artifact_stdio_contract::editing::TRANSFORM_PATH, fault.message.to_string()))?;
     let mut rows = Vec::new();
     for entity in &snapshot.entities {
         let moves = match entity.name.as_str() { "CARTESIAN_POINT" => true, "DIRECTION" => false, _ => continue };
@@ -575,7 +575,7 @@ pub fn transform_restore_rows(event: &SnapshotEditEvent, snapshot: &StepSnapshot
         rows.push(EntityRestore { id: entity.id, entity: Some(next), index: None });
     }
     if rows.is_empty() {
-        return Err(SnapshotEditError::new("snapshot-edit.transform-empty", semio_s_artifact_stdio_contract::editing::TRANSFORM_PATH, "the document holds no CARTESIAN_POINT or DIRECTION entity to transform"));
+        return Err(SnapshotEditError::new("stdio.snapshot-edit.transform-empty", semio_s_artifact_stdio_contract::editing::TRANSFORM_PATH, "the document holds no CARTESIAN_POINT or DIRECTION entity to transform"));
     }
     Ok(Some(rows))
 }

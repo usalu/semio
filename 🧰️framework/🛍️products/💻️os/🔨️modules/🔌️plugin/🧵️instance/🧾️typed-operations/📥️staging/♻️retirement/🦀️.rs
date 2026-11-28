@@ -58,6 +58,19 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             .get_mut(operation_id)
             .ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.typed-operation-retirement-authority"), "typed operation owner changed during one bounded retirement unit"))?;
         let step = operation.retirement_step(cx)?;
+        if let PluginLifecycleStep::Progress(mut progress) = step {
+            if progress.copied_items != 0 && self.tools.tool_operations.get(operation_id).is_some_and(|owner| owner.terminal_is_empty()) {
+                let frame = self.tools.tool_operations.get(operation_id).unwrap().original_frame_release_demands();
+                if plugin_grant_funds(frame, grant) {
+                    let original = self.tools.tool_operations.remove(operation_id).unwrap();
+                    self.tools.operation_progress_retired |= original.progress.is_some();
+                    drop(original);
+                    progress.copied_bytes = progress.copied_bytes.saturating_add(frame.copy_bytes);
+                    progress.released_bytes = progress.released_bytes.saturating_add(frame.release_bytes);
+                }
+            }
+            return Ok(PluginLifecycleStep::Progress(progress));
+        }
         let PluginLifecycleStep::Complete(progress) = step else { return Ok(step) };
         if !self.tools.tool_operations.get(operation_id).is_some_and(|owner|owner.terminal_is_empty()) {
             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.typed-operation-terminal"), "typed operation reported Complete without exact terminal emptiness").into());
@@ -76,18 +89,22 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🧾️ One publication window batches direct units while the turn grant funds and each call progresses, and ends with the granted run whose original receipt carries the window's direct progress; every unit is funded from what the same turn authority has left, so the receipt never exceeds it.
     pub(super) fn retire_typed_operation_run(&mut self,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let started_us=cx.now_us();
+        let authority=original_plugin_turn_grant(self.mounted_policy.close, cx.retained_grant());
         let mut direct=RetainedCloneProgress::default();
         for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {
             if !self.tools.tool_operations.get(operation_id).is_some_and(|operation| operation.stage == MountedTypedCommandFullOperationStage::Retiring) {
                 return Ok(());
             }
             if self.tools.tool_operations.get(operation_id).is_some_and(|operation|operation.granted_retirement_ready()&&operation.granted_retirement_pending()){
-                self.retire_granted_typed_operation_run(operation_id, cx, started_us, direct)?;
-                return Ok(());
+                let made=self.retire_granted_typed_operation_run(operation_id, cx, started_us, authority, direct)?;
+                if !made {
+                    return Ok(());
+                }
+                continue;
             }
             let window = match self.tools.tool_operations.get(operation_id).and_then(|owner| owner.original_retirement_receipt) {
                 Some((receipt_grant, receipt)) => remaining_plugin_turn_grant(receipt_grant, receipt),
-                None => remaining_plugin_turn_grant(semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.close, cx.retained_grant()), direct),
+                None => remaining_plugin_turn_grant(authority, direct),
             };
             let grant = semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(window, cx.retained_grant());
             let demand = self.tools.typed_operation_retirement_demands(&*self.child_composition, operation_id, &*self.stores, grant.maximum_copy_bytes)?;
@@ -105,7 +122,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         None => direct = direct.checked_add(progress)?,
                     }
                     if progress == RetainedCloneProgress::default() {
-                                                return Ok(());
+                        return Ok(());
                     }
                 }
             }
@@ -122,9 +139,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         operation_id: u64,
         cx: &mut semio_framework_job::StepContext<'_>,
         started_us: Option<u64>,
+        fresh: RetainedCloneGrant,
         direct: RetainedCloneProgress,
     ) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-        let fresh = original_plugin_turn_grant(self.mounted_policy.close, cx.retained_grant());
         let owner = self.tools.tool_operations.get_mut(operation_id).expect("the selected retiring operation is mounted");
         let (grant, mut spent) = owner.original_retirement_receipt.take().unwrap_or((fresh, direct));
         let before = spent;

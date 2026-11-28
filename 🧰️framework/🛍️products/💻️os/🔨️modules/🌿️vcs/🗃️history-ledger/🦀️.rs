@@ -1074,7 +1074,7 @@ mod original_row_admission_laws {
    if row["copy"].as_u64()<row["requiredCopy"].as_u64(){grant.maximum_copy_bytes=demand.copy_bytes-1}
    if row["capacity"].as_u64()<row["requiredCapacity"].as_u64(){grant.maximum_capacity_bytes=demand.capacity_bytes-1}
    let(turn,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||ledger.admit_owned_row(&mut donor,grant));
-   let progress=turn.result.unwrap();assert!(progress.fits(grant));let admitted=row["admitted"].as_bool().unwrap();assert_eq!(donor.is_none(),admitted);assert_eq!(turn.work,u64::from(admitted));
+   let progress=turn.result.unwrap();assert!(progress.fits(grant));let admitted=row["admitted"].as_bool().unwrap();assert_eq!(donor.is_none(),admitted);assert_eq!(turn.work,u128::from(admitted));
    assert_eq!(serde_json::to_value(ledger.iter().copied().collect::<Vec<_>>()).unwrap(),if admitted{serde_json::json!([42])}else{serde_json::json!([])});
    assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,0));
    if !admitted{assert_eq!(progress,RetainedCloneProgress::default());assert_eq!(donor,Some(42));}

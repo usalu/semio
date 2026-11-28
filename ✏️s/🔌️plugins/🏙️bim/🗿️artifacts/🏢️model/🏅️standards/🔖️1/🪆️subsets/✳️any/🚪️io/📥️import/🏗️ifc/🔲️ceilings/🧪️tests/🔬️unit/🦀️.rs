@@ -105,7 +105,7 @@ fn a_second_round_trip_changes_nothing() {
 fn a_covering_that_is_not_a_ceiling_is_reported_not_imported() {
     let (bytes, _) = export_ifc2x3(&with_ceilings()).expect("the model exports");
     let text = String::from_utf8(bytes).expect("a text file");
-    let edited: Vec<String> = text.lines().map(|line| if line.contains("=IFCCOVERING(") { line.replace(".CEILING.", ".FLOORING.") } else { line.to_string() }).collect();
+    let edited: Vec<String> = text.lines().map(|line| if line.contains("IFCCOVERING(") { line.replace(".CEILING.", ".FLOORING.") } else { line.to_string() }).collect();
     let (back, notes) = import_ifc2x3(edited.join("\n").as_bytes()).expect("the file imports");
     assert!(back.ceilings.is_empty());
     assert!(notes.iter().any(|note| note.contains("IFCCOVERING: 3 not imported")), "{notes:?}");
@@ -115,7 +115,7 @@ fn a_covering_that_is_not_a_ceiling_is_reported_not_imported() {
 fn an_untyped_ceiling_gets_a_single_layer_type_as_thick_as_its_sweep() {
     let (bytes, _) = export_ifc2x3(&with_ceilings()).expect("the model exports");
     let text = String::from_utf8(bytes).expect("a text file");
-    let edited: Vec<&str> = text.lines().filter(|line| !line.contains("=IFCRELDEFINESBYTYPE(")).collect();
+    let edited: Vec<&str> = text.lines().filter(|line| !line.contains("IFCRELDEFINESBYTYPE(")).collect();
     let (back, _) = import_ifc2x3(edited.join("\n").as_bytes()).expect("the file imports");
     for (id, thickness) in [("ce-tile", 0.02), ("ce-board", 0.0625)] {
         let kind = &back.ceiling_types[&back.ceilings[id].ceiling_type];

@@ -200,6 +200,16 @@ fn history_keys_bind_undo_and_both_redo_chords() {
     assert_eq!(bound("redo"), ["mod+shift+z", "mod+y"]);
 }
 
+/// 🚀️ LAW: the bare `space` chord fires playback at once. The host opens a staged form instead of firing for an action with any user-facing argument, so every `setResultAnimation` argument is hidden; a visible one would make Space open a form and never toggle playback. The panel controls and the agent lane still pass the fields by name.
+#[test]
+fn the_space_chord_fires_playback_without_a_staged_form_2d() {
+    let definition = create_fem2d_app();
+    assert!(definition.keybindings.iter().any(|binding| binding.keys == "space" && binding.action.action == "setResultAnimation"), "space is bound to the playback toggle");
+    let window = definition.window_kinds.iter().find(|window| window.id == semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results::WINDOW_KIND_ID).expect("results window declared");
+    let action = semio_framework::window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setResultAnimation").expect("the results window declares setResultAnimation");
+    assert!(!action.args.is_empty() && action.args.iter().all(|arg| arg.presentation == Some(semio_framework::ArgPresentation::Hidden)), "every argument is hidden: {:?}", action.args.iter().map(|arg| (&arg.id, &arg.presentation)).collect::<Vec<_>>());
+}
+
 /// 🛣️ LAW: a route's declared lanes cover exactly what its own handler emits — the framework
 /// refuses a completion whose emitted lane is absent from the contract.
 #[semio_framework_async_macros::async_test]

@@ -177,6 +177,26 @@ export function appModeGroupText(locale: string): string {
   return frozenLabelText(APP_MODE_GROUP_LABEL, locale);
 }
 
+/** 🎛️ Accessible name template of the navbar active-mode chip: the mode label follows this word. */
+const ACTIVE_MODE_CHIP_LABEL: FrozenLabel = { en: "Active mode", de: "Aktiver Modus" };
+export type ActiveModeChip = { readonly id: string; readonly iconId: string; readonly text: string; readonly ariaLabel: string };
+
+/** 🎛️ The active mode the navbar names when no mode switcher does (an app declaring fewer than two modes): the generic, app-independent place where every declared mode label (View/Ansicht, Curation/Kuratierung, …) becomes visible. `null` when a switcher already shows the modes or the app declares none.
+ * @see {@link appModeGroupText} */
+export function activeModeChip(
+  app: { readonly modes: readonly { readonly id: string; readonly iconId: string; readonly label: unknown }[] },
+  activeModeId: string,
+  overlay: PluginAppLabelsOverlay,
+  terminology: string,
+  locale: string,
+): ActiveModeChip | null {
+  if (app.modes.length !== 1) return null;
+  const mode = app.modes.find((entry) => entry.id === activeModeId) ?? app.modes[0];
+  const text = resolveAppLabel(overlay, "mode", mode.id, resolveManifestLabel(mode.label, terminology, locale));
+  if (text === "") return null;
+  return { id: mode.id, iconId: mode.iconId, text, ariaLabel: `${frozenLabelText(ACTIVE_MODE_CHIP_LABEL, locale)}: ${text}` };
+}
+
 const OPEN_ARTIFACT_WITH_LABEL: FrozenLabel = { en: "Open with…", de: "Öffnen mit…" };
 export function openArtifactWithText(locale: string): string {
   return frozenLabelText(OPEN_ARTIFACT_WITH_LABEL, locale);
@@ -320,6 +340,13 @@ export function resolveAppLabel(overlay: PluginAppLabelsOverlay, kind: "windowKi
   return map[id] ?? fallback;
 }
 
+/** 📝️ The declared description of an action (`semantics.description`) in the active terminology and language, or `undefined` when it declares none: the single text the palette row, the Actions rail row and every control bound to the action show as description.
+ * @see {@link resolveManifestLabel} */
+export function actionDescriptionText(action: { readonly semantics?: { readonly description?: unknown } }, terminology: string, locale: string): string | undefined {
+  const text = action.semantics?.description === undefined ? "" : resolveManifestLabel(action.semantics.description, terminology, locale);
+  return text === "" ? undefined : text;
+}
+
 /** 🗣️ Resolves one action-arg's label + (for `select` controls) its options' labels from the overlay's `actionArgLabels` map, keyed `"{scopeId}.{argId}"` / `"{scopeId}.{argId}.option.{value}"`. `scopeId` is an action id for staged/palette forms, a dialog id for dialog args, or a command id for command args. `ActionArgDef.label`/`ActionArgOption.label` are manifest `LocalizedLabel` fields, resolved for `terminology`/`locale` before the overlay's (always-empty, see the `AppLabelsOverlay` deletion note) fallback lookup even applies. */
 export type ResolvedActionArgDef = Omit<ActionArgDef, "label" | "schema" | "description"> & {
   readonly label: string;
@@ -327,7 +354,7 @@ export type ResolvedActionArgDef = Omit<ActionArgDef, "label" | "schema" | "desc
   readonly schema: Exclude<ActionArgDef["schema"], { kind: "string" }> | (Omit<Extract<ActionArgDef["schema"], { kind: "string" }>, "options"> & { readonly options: { value: string; label: string }[] });
 };
 
-export type ResolvedActionDefinition = Omit<ActionDefinition, "label" | "args"> & { readonly label: string; readonly args: ResolvedActionArgDef[] };
+export type ResolvedActionDefinition = Omit<ActionDefinition, "label" | "args"> & { readonly label: string; readonly description?: string; readonly args: ResolvedActionArgDef[] };
 export type ResolvedToolDefinition = Omit<ToolDefinition, "label"> & { readonly label: string };
 
 /** 🎚️ A free-text string argument carries no choice list at all: the manifest wire form declares

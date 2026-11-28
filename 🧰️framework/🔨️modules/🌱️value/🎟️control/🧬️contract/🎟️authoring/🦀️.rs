@@ -31,6 +31,8 @@ pub fn invocation_extent(grant:RetainedCloneGrant,maximum_work:u64)->Result<(Ret
  let widened=RetainedCloneGrant{maximum_items:grant.maximum_items.max(1),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_add(handoff.copy_bytes),maximum_depth:grant.maximum_depth.max(handoff.depth),..grant};
  Ok((widened,maximum_work.saturating_add(ORIGINAL_INVOCATION_WORK)))
 }
+/// ⛽️ The ceiling a nested receiver may quote inside a scope widened by [`invocation_extent`]: the scope reserves `ceiling + ORIGINAL_INVOCATION_WORK` and the nested quote at most `ceiling` more, so both fit the turn's fuel together; `turn` bounds the work of one turn.
+pub fn nested_work_ceiling(fuel:u64,turn:u64)->u64{(fuel.saturating_sub(ORIGINAL_INVOCATION_WORK)/2).min(turn)}
 /// 🧵️ Runs the operation as the receive callback of one real original producer invocation on an effect opened with [`invocation_extent`], then transfers and clears its recorded reply, so `effect.invocation()` is present for every nested reply-shaped owner. With `narrow` the operation sees exactly that grant and work; without it the whole widened extent, which also funds the metadata nested owners forward under the invocation. A child that spent past its extent leaves the handoff unfunded; the handoff unit is still recorded on the receipt, so the Work commit reports the whole overshoot and no work goes unpaid.
 pub fn invoke_original<R>(effect:&mut RetainedAllocationEffect<'_>,narrow:Option<(RetainedCloneGrant,u64)>,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->Result<R,ValueError>{
  let mut operation=Some(operation);let mut output=None;let mut failure=None;

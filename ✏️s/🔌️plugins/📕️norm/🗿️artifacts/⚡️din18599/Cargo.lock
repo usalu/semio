@@ -8348,6 +8348,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-os-store-one-item",
  "semio-os-store-test-support",
+ "semio-plugin",
  "semio-s-artifact-norm-contract",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",

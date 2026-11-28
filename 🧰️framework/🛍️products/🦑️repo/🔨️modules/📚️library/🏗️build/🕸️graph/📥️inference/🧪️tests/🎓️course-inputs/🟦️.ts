@@ -36,17 +36,17 @@ const declaredInputs=(inputs:readonly unknown[]):Set<string>=>{
 
 const esbuildReads=async(entries:readonly string[],specifiers?:readonly string[]):Promise<Set<string>>=>{
  const present=entries.filter(entry=>inInventory.has(entry)),sliced=specifiers&&present.length?{contents:specifiers.map(specifier=>`import ${JSON.stringify(specifier)};`).join("\n"),resolveDir:dirname(join(workspace,present[0]!)),sourcefile:"router-command.ts"}:undefined;
- const result=await require("esbuild").build({...(sliced?{stdin:sliced}:{entryPoints:present.map(entry=>join(workspace,entry))}),absWorkingDir:workspace,bundle:true,write:false,platform:"node",format:"esm",metafile:true,logLevel:"silent",outdir:join(tmpdir(),"course-inputs-law"),loader:{".json":"json"},define:{"import.meta.vitest":"undefined"},plugins:[{name:"workspace-only",setup(build:any){build.onLoad({filter:/json[\\/][^\\/]+\.ts$/},(args:any)=>({contents:readFileSync(args.path,"utf8"),loader:"ts"}));build.onResolve({filter:/^[^./]/},(args:any)=>/^(?:@semio-tech|@teaching)\//u.test(args.path)?undefined:{path:args.path,external:true});}}]});
+ const result=await require("esbuild").build({...(sliced?{stdin:sliced}:{entryPoints:present.map(entry=>join(workspace,entry))}),absWorkingDir:workspace,bundle:true,write:false,platform:"node",format:"esm",metafile:true,logLevel:"silent",outdir:join(tmpdir(),"course-inputs-law"),loader:{".json":"json",...Object.fromEntries([".png",".jpg",".jpeg",".webp",".gif",".svg",".avif"].map(extension=>[extension,"empty"]))},define:{"import.meta.vitest":"undefined"},plugins:[{name:"workspace-only",setup(build:any){build.onLoad({filter:/json[\\/][^\\/]+\.ts$/},(args:any)=>({contents:readFileSync(args.path,"utf8"),loader:"ts"}));build.onResolve({filter:/^[^./]/},(args:any)=>/^(?:@semio-tech|@teaching)\//u.test(args.path)?undefined:{path:args.path,external:true});}}]});
  return new Set([...Object.keys(result.metafile.inputs).map(path=>posix(relative(workspace,resolve(workspace,path)))).filter(path=>!path.startsWith("..")&&!path.split("/").includes("node_modules")),...(sliced?present:[])]);
 };
-const vitestEntries=(config:string)=>{const text=readFileSync(join(workspace,config),"utf8"),block=/include:\s*\[(.*?)\]/su.exec(text)?.[1]??"";return[config,...[...block.matchAll(/"([^"]+)"/gu)].map(match=>posix(normalize(join(fixture.site,match[1]!))))];};
+const vitestEntries=(config:string,slice?:readonly string[])=>{const text=readFileSync(join(workspace,config),"utf8"),block=/include:\s*\[(.*?)\]/su.exec(text)?.[1]??"",names=[...block.matchAll(/"([^"]+)"/gu)].map(match=>match[1]!),unknown=(slice??[]).filter(name=>!names.includes(name));if(unknown.length)throw Error(`Slice names no include entry: ${unknown.join(", ")}`);return[config,...(slice??names).map(name=>posix(normalize(join(fixture.site,name))))];};
 const nearestTsconfig=(path:string)=>{let directory=dirname(path);while(directory&&directory!=="."){const candidate=`${directory}/tsconfig.json`;if(inInventory.has(candidate))return candidate;directory=dirname(directory);}return inInventory.has("tsconfig.json")?"tsconfig.json":undefined;};
 const workspaceManifests=()=>{const root=join(workspace,fixture.workspaces),base=dirname(root),members=JSON.parse(readFileSync(root,"utf8")).workspaces as string[];return[fixture.workspaces,posix(join(dirname(fixture.workspaces),"bun.lock")),...members.map(member=>posix(relative(workspace,join(base,member,"package.json")))).filter(path=>inInventory.has(path))];};
-const tscReads=(config:string):Set<string>=>{
+const tscReads=(config:string,slice?:readonly string[]):Set<string>=>{
  const ts=require("typescript") as typeof import("typescript"),path=join(workspace,config),read=ts.readConfigFile(path,ts.sys.readFile),parsed=ts.parseJsonConfigFileContent(read.config,ts.sys,dirname(path),undefined,path);
  const options={...parsed.options,noEmit:true,incremental:false,tsBuildInfoFile:undefined},host=ts.createCompilerHost(options),parse=host.getSourceFile.bind(host),installed=(file:string)=>(host.realpath?.(file)??file).split(/[\\/]/u).includes("node_modules");
  host.getSourceFile=(file,language,...rest)=>installed(file)?ts.createSourceFile(file,"",language):parse(file,language,...rest);
- const program=ts.createProgram({rootNames:parsed.fileNames,options,host});
+ const roots=slice===undefined?parsed.fileNames:parsed.fileNames.filter(file=>{const path=posix(relative(workspace,realpathSync(file)));return slice.some(entry=>entry.endsWith("/")?path.startsWith(entry):path===entry);}),program=ts.createProgram({rootNames:roots,options,host});
  return new Set([config,...program.getSourceFiles().map(file=>posix(relative(workspace,realpathSync(file.fileName)))).filter(file=>!file.startsWith("..")&&!file.split("/").includes("node_modules")&&!file.startsWith(".cache/"))]);
 };
 const rustReads=async(spec:{package:string;pattern:string})=>{
@@ -59,12 +59,12 @@ const rustReads=async(spec:{package:string;pattern:string})=>{
 const readsOf=async(spec:{reads:readonly any[]}):Promise<Set<string>>=>{
  const reads=new Set<string>();
  for(const read of spec.reads){
-  if(read.kind==="vitest"){for(const path of await esbuildReads(vitestEntries(sub(read.config))))reads.add(path);}
+  if(read.kind==="vitest"){for(const path of await esbuildReads(vitestEntries(sub(read.config),read.slice)))reads.add(path);}
   else if(read.kind==="imports"){for(const path of await esbuildReads(read.entries.map(sub),read.specifiers))reads.add(path);}
   else if(read.kind==="workspace-manifests"){for(const path of workspaceManifests())reads.add(path);}
   else if(read.kind==="nearest-tsconfig"){for(const file of [...reads]){const path=/\.[cm]?[jt]sx?$/u.test(file)?nearestTsconfig(file):undefined;if(path)reads.add(path);}}
   else if(read.kind==="files"){for(const path of read.paths.map(sub)){if(inInventory.has(path))reads.add(path);}}
-  else if(read.kind==="tsconfig"){for(const path of tscReads(sub(read.path)))reads.add(path);}
+  else if(read.kind==="tsconfig"){for(const path of tscReads(sub(read.path),read.slice?.map(sub)))reads.add(path);}
   else if(read.kind==="rust"){for(const path of await rustReads(read))reads.add(path);}
  }
  return new Set([...reads].filter(path=>(inInventory.has(path)||existsSync(join(workspace,path)))&&!presentation.has(path)&&!scheduling.some(prefix=>path.startsWith(prefix))));

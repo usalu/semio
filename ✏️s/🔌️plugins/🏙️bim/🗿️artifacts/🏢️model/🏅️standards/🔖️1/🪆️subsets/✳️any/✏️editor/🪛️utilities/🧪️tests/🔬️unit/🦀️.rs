@@ -21,7 +21,9 @@ async fn every_utility_is_unique_and_armed_in_at_least_one_window() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_windows_accept_their_tools_and_the_schedule_none() {
-    assert_eq!(for_window(plan::WINDOW_KIND_ID).len(), UTILITIES.len(), "the plan accepts every tool");
+    let sheet_only = UTILITIES.iter().filter(|row| row.windows == &[sheet::WINDOW_KIND_ID][..]).count();
+    assert!(sheet_only > 0 && for_window(sheet::WINDOW_KIND_ID).len() > sheet_only, "the sheet has its own tools beside the shared ones");
+    assert_eq!(for_window(plan::WINDOW_KIND_ID).len(), UTILITIES.len() - sheet_only, "the plan accepts every tool but the ones of the sheet");
     assert_eq!(for_window(section::WINDOW_KIND_ID).len(), 1, "the section accepts the select tool and its storey height handle");
     assert!(for_window(world::WINDOW_KIND_ID).iter().any(|utility| utility.as_str() == "wall"));
     assert!(for_window("bim-edit-schedule").is_empty());
@@ -30,12 +32,15 @@ async fn the_windows_accept_their_tools_and_the_schedule_none() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn every_utility_has_an_english_and_a_german_label_and_the_hotkeys_are_a_letter_or_shift_and_a_letter() {
+async fn every_utility_has_an_english_and_a_german_label_and_the_hotkeys_are_a_letter_or_shift_or_alt_and_a_letter() {
     for row in UTILITIES {
         let (english, german) = ((row.label)(&BimLabels::NATIVE_EN), (row.label)(&BimLabels::NATIVE_DE));
         assert!(!english.as_str().is_empty() && !german.as_str().is_empty(), "{}", row.id);
         assert_eq!(row.keys.is_some(), row.arm.is_some(), "{}: a hotkey and its arming command come together", row.id);
-        assert!(row.keys.is_none_or(|keys| keys.strip_prefix("shift+").unwrap_or(keys).len() == 1 && keys.strip_prefix("shift+").unwrap_or(keys).chars().all(|ch| ch.is_ascii_lowercase())), "{}", row.id);
+        assert!(row.keys.is_none_or(|keys| {
+            let letter = keys.strip_prefix("shift+").or_else(|| keys.strip_prefix("alt+")).unwrap_or(keys);
+            letter.len() == 1 && letter.chars().all(|ch| ch.is_ascii_lowercase())
+        }), "{}", row.id);
     }
     let move_rotate_slab_walls_and_split = ["move", "rotate", "slab-walls", "split-wall"].map(|id| UTILITIES.iter().find(|row| row.id == id).and_then(|row| row.keys));
     assert_eq!(move_rotate_slab_walls_and_split, [Some("e"), Some("q"), Some("shift+s"), Some("shift+w")], "the tools the audit found without a key have one");

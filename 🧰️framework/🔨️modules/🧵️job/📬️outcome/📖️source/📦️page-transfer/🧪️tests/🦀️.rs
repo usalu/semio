@@ -28,3 +28,19 @@ fn original_page_transfer_keeps_exact_backing_ledger_and_independent_json_under_
   for _ in 0..law["maximumTurns"].as_u64().unwrap(){if payload.terminal_is_empty(){break}let d=payload.retirement_demands().unwrap();let work=payload.retirement_work().unwrap();bank.close(d,work,|effect|payload.close_step(effect));}assert!(payload.terminal_is_empty());drop(payload);drop(builder);let(ledger,mut bank)=bank.into_ledger();bank.close_ledger(&mut Some(ledger));drop(bank);
  }
 }
+
+/// 🤝️ LAW: a shared operation ledger is released exactly once, by its last holder under that holder's own receipt; a holder that is not last releases nothing and names the handoff, so the caller that was charged for the ledger can reconcile its close against the holder that frees it.
+#[test]
+fn a_shared_operation_ledger_hands_its_release_to_the_last_holder_and_names_the_handoff(){
+ let mut bank=PayloadCase::new(OperationId(7603),Generation(4));let mut builder=bank.initialize(JobPayloadStream::Preview);
+ let payload=bank.finish(&mut builder);let(ledger,mut bank)=bank.into_ledger();
+ let mut first=Some(bank.alias(&ledger));let mut last=Some(ledger);
+ let handoff=payload_pages_and_ledger::shared_ledger_handoff_bytes;
+ let before=handoff();let(_,heap)=observe(||bank.close_ledger(&mut first));
+ assert_eq!(heap.released_bytes,0,"a holder that is not last releases nothing");
+ let owed=handoff()-before;assert!(owed>0,"the handoff names the release the last holder owes");
+ let before=handoff();let(_,heap)=observe(||bank.close_ledger(&mut last));
+ assert_eq!(heap.released_bytes,owed,"the last holder releases the ledger under its own receipt");
+ assert_eq!(handoff(),before,"the last holder hands nothing off");
+ drop(payload);
+}

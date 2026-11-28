@@ -3,7 +3,7 @@ use semio_os_kernel as protocol;
 use semio_plugin_reactor_app::{PluginApp, PluginAppDelegate};
 use semio_plugin_instance_app::VcsArtifactApp;
 use semio_plugin_plugin_program::AppInstance;
-use semio_plugin_tests_05::plugin_runtime_plugin_builder_contract_support_1::{contract_app_raw, TestApp};
+use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::{contract_app_raw, TestApp};
 use semio_plugin_testing_laws::artifact_app_laws;
 use std::sync::atomic::{AtomicUsize, Ordering};
 

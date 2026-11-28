@@ -518,7 +518,21 @@ export function worldInstancePickBlocked(activeUtility: string | undefined): boo
 /** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), paint mode or a live engagement session claim it for a marquee or tool gesture instead; `transform` leaves it to orbit because its gumball handles take their own presses first. */
 export function world3dLeftPressOrbits(press: { readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly engagementSessionActive?: boolean }): boolean {
   if (press.shiftKey || press.ctrlKey || press.metaKey || state.paintMode || state.engagementSessionActive) return false;
-  return !(state.activeUtility === "select" || state.activeUtility === "fill" || state.activeUtility === "worldRelocate" || worldInstancePickBlocked(state.activeUtility ?? undefined));
+  return !(world3dSelectionUtility(state.activeUtility) || state.activeUtility === "fill" || state.activeUtility === "worldRelocate" || worldInstancePickBlocked(state.activeUtility ?? undefined));
+}
+
+/** 🔲️ The utility ids that own the left button as a selection drag: `select` and `selectMarquee` draw a rectangle, `selectLasso` a free polygon.
+ * @see ../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx */
+export const WORLD3D_SELECTION_UTILITY_METHODS = { select: "rectangle", selectMarquee: "rectangle", selectLasso: "lasso" } as const;
+
+/** 🔲️ Whether `activeUtility` is one of the selection drag utilities. */
+export function world3dSelectionUtility(activeUtility: string | null | undefined): activeUtility is keyof typeof WORLD3D_SELECTION_UTILITY_METHODS {
+  return activeUtility != null && Object.hasOwn(WORLD3D_SELECTION_UTILITY_METHODS, activeUtility);
+}
+
+/** 🪢️ The marquee method a drag uses: the armed selection utility decides, otherwise the method the guest last recorded, otherwise a rectangle. */
+export function world3dMarqueeMethod(activeUtility: string | null | undefined, recorded: "rectangle" | "lasso" | undefined): "rectangle" | "lasso" {
+  return world3dSelectionUtility(activeUtility) ? WORLD3D_SELECTION_UTILITY_METHODS[activeUtility] : recorded ?? "rectangle";
 }
 
 /** 🔲️ Whether a finished marquee owes a selection commit: its merged set differs from the current selection, so a subtractive or invertive marquee that empties the selection commits too, while a marquee that changes nothing stays silent. */

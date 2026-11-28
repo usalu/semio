@@ -189,6 +189,7 @@ impl ArtifactEditor for DrawingPlayApp {
         registry.register(DrawingBoundedCommandJobFactory::new(&controller))?;
         registry.register(DrawingPathCommandJobFactory::new(&controller))?;
         registry.register(DrawingImageCommandJobFactory::new(&controller))?;
+        registry.register(DrawingSvgCommandJobFactory::new(&controller))?;
         registry.register(DrawingExportCommandJobFactory::new(&controller))
     }
 
@@ -197,6 +198,7 @@ impl ArtifactEditor for DrawingPlayApp {
         let tool_id = original.tool_id.as_str();
         if DRAWING_EXPORT_TOOL_IDS.contains(&tool_id) {return export_job::build(request, output, cx);}
         if DRAWING_IMAGE_TOOL_IDS.contains(&tool_id) {return image_job::build(request, output, cx);}
+        if DRAWING_SVG_TOOL_IDS.contains(&tool_id) {return svg_job::build(request, output, cx);}
         if DRAWING_PATH_TOOL_IDS.contains(&tool_id) {return path_job::build(request, output, cx);}
         if DRAWING_BOUNDED_TOOL_IDS.contains(&tool_id) {return drawing_bounded_tool_job(request, output, cx);}
         if DRAWING_GESTURE_TOOL_IDS.contains(&tool_id) {return drawing_gesture_tool_job(request, output, cx);}

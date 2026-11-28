@@ -96,7 +96,7 @@ impl ToolCancellationIssuer{
   if !pending.existing_document&&pending.document.is_none(){let Some((token,paid))=canonical.app_scope.admit_child(grant)?else{return Ok(None)};pending.document=Some(token);progress=paid;}
   else if keyed&&!pending.existing_document&&pending.document_claim.is_none(){let Some((claim,paid))=PublicationClaim::admit(grant)?else{return Ok(None)};pending.document_claim=Some(claim);progress=paid;}
   else if pending.token.is_none(){
-   let admitted=if let Some(document)=pending.document.as_ref(){document.admit_child(grant)?}else{let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};let document=state.keyed_documents.get(u64::from(key.document.0)).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"pending keyed document original authority disappeared"))?;if document.token.is_cancelled_now(){return Ok(None)}document.token.admit_child(grant)?};
+   let admitted=if let Some(document)=pending.document.as_ref(){document.admit_child(grant)?}else{let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.existing_document=false;return Ok(None)};if document.token.is_cancelled_now(){return Ok(None)}document.token.admit_child(grant)?};
    let Some((token,paid))=admitted else{return Ok(None)};pending.token=Some(token);progress=paid;
   }else if pending.claim.is_none(){let Some((claim,paid))=PublicationClaim::admit(grant)?else{return Ok(None)};pending.claim=Some(claim);progress=paid;}
   else if pending.handle.is_none(){if grant.maximum_copy_bytes<size_of::<ToolCancellationHandle>(){return Ok(None)}let Some((handle,paid))=canonical.admit_alias(grant)?else{return Ok(None)};pending.handle=Some(handle);progress=paid;}
@@ -152,10 +152,8 @@ impl ToolCancellationIssuer{
 
  /// 🪢️ Live cleanup waits while the lease's original source or another registry handle retains custody.
  pub fn live_cleanup_awaits_custody(&self) -> bool {
-  let value=self.has_cleanup_work() && (self.pending.is_some() || self.renew_swapped
-   || self.pending_close.is_none() && self.issued.as_ref().is_some_and(|handle| !Self::owns_cleanup_registry(handle)));
-  if value{eprintln!("[DEBUG] custody: pending_close={} active={} pending={} swapped={} issued_strong={:?}",self.pending_close.is_some(),self.active_operation_count(),self.pending.is_some(),self.renew_swapped,self.issued.as_ref().map(|h|(Arc::strong_count(&h.state),Arc::weak_count(&h.state))))}
-  value
+  self.has_cleanup_work() && (self.pending.is_some() || self.renew_swapped
+   || self.pending_close.is_none() && self.issued.as_ref().is_some_and(|handle| !Self::owns_cleanup_registry(handle)))
  }
 
  fn owns_cleanup_registry(handle: &ToolCancellationHandle) -> bool {

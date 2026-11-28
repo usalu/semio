@@ -272,7 +272,7 @@ impl PluginRuntimeRegistry {
     /// catalogs — the same two descriptor channels `commit_artifact_declarations` publishes for the declaration tree, each
     /// preflighted then committed, exact duplicates tolerated, a conflicting descriptor fatal. The snapshot-edit route
     /// resolves an editor's document schema there; unpublished, every stdio editor edit was refused
-    /// `snapshot-edit.schema-unregistered`.
+    /// `stdio.snapshot-edit.schema-unregistered`.
     pub fn publish_declared_catalogs(&self) -> Result<(), PluginAssemblyError> {
         let documents_error = |error: ::semio_framework_schema_registry::SchemaExportRegistryError| PluginAssemblyError::new("plugin-assembly.declaration-schema-documents", error.to_string());
         Self::publish_framework_schema_documents().map_err(documents_error)?;

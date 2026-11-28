@@ -10,6 +10,7 @@ async fn definition_declares_this_windows_body_key() {
 
 #[semio_framework_async_macros::async_test]
 async fn render_produces_a_surface_for_the_default_document() {
+    let _arena = semio_s_plugin_norm_app_surface::law_ui_arena();
     assert!(render(&En1990Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), Locale::En).is_ok());
     let mut failing = En1990Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     failing.members[0].rd_str = 1.0;

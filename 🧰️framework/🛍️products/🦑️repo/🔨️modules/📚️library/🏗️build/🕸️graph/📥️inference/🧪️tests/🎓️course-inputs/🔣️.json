@@ -7,8 +7,7 @@
       "reads": [
         {
           "kind": "vitest",
-          "config": "{site}/🧪️tests/🎚️config/🟦️.ts"
-        },
+          "config": "{site}/🧪️tests/🎚️config/🟦️.ts", "slice": ["🧪️tests/🧪️deploy/🟦️.ts", "🧪️tests/🏷️release-tags/🟦️.ts", "🧪️tests/🎚️mode/🟦️.ts"]},
         {
           "kind": "workspace-manifests"
         },
@@ -46,8 +45,7 @@
             "🧰️framework/🛍️products/🐾️pets/🧬️schema/🔣️.json",
             "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🎮️registry/🔣️.json",
             "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧬️schema/🔣️.json",
-            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧬️schema/🔣️.json"
-          ]
+            "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧬️schema/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/❄️cooling/❓️quiz/🔣️.json"]
         },
         {
           "kind": "rust",
@@ -61,7 +59,8 @@
       "reads": [
         {
           "kind": "tsconfig",
-          "path": "{project}/tsconfig.json"
+          "path": "{project}/tsconfig.json",
+          "slice": ["{project}/📜️script.ts", "🎓️teaching/🏛️architecture/📚️course/🚀️deploy/", "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🧪️deploy/"]
         }
       ]
     },
@@ -84,7 +83,8 @@
       "reads": [
         {
           "kind": "tsconfig",
-          "path": "{project}/tsconfig.site.json"
+          "path": "{project}/tsconfig.site.json",
+          "slice": ["{site}/🏗️builder/🌐️vite/🟦️.ts"]
         }
       ]
     }

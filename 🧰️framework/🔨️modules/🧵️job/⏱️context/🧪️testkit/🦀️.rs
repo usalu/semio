@@ -32,6 +32,8 @@
         Ok(())
     }
 
+    /// 🎫️ Funds the bound original return source with its successor stock through the context's own budget loan, as the host does at the next native event; live claims keep their holds.
+    pub fn succeed_event_stock(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{let fuel=cx.issued_ceiling.1;cx.return_budget.as_mut().filter(|budget|budget.get().is_bound()).ok_or_else(||ValueError::invariant("event stock requires a bound original return source"))?.get_mut().succeed(grant,fuel)}
     pub fn renew_turn(cx:&mut StepContext<'_>,fuel:u64,grant:RetainedCloneGrant)->Result<(),ValueError>{
         let current=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
         if let Some(budget)=cx.return_budget.as_mut().filter(|budget|budget.get().is_bound()){budget.get_mut().renew_turn()?}

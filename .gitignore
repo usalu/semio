@@ -687,3 +687,7 @@ compile_commands.json
 
 /rustc-ice-*.txt
 *.long-type-*.txt
+# Sealed unit-cache launcher snapshot written at the checkout root (belongs under `.cache`; build state, never source).
+/units/
+# Leftover purity test checkouts inside a ticket (nested empty git repositories).
+/.🧬semio/🦑️repo/🎫️tickets/**/🧪️purity-*/

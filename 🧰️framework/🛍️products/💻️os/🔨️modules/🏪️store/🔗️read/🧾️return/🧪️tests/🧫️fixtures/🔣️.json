@@ -21,6 +21,13 @@
     }
   ],
   "parallelShares": 2,
+  "coldErased": {
+    "source": "kälte",
+    "expectedQuote": 0,
+    "expectedHeap": [0, 0],
+    "refusals": ["sole-registry"],
+    "returnedCount": 1
+  },
   "erasedReturn": {
     "source": "älice",
     "grant": {

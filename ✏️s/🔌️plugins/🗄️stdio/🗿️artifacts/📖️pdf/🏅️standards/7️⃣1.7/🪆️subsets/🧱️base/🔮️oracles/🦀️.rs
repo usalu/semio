@@ -901,6 +901,14 @@ pub fn reference_page_fonts(input: &[u8]) -> Result<Vec<Vec<(String, String, Opt
 /// 📄️ Counts pages through the independent native PDF reader.
 pub fn reference_page_count(input:&[u8])->Result<usize,String> {Ok(lopdf::Document::load_mem(input).map_err(|error|error.to_string())?.get_pages().len())}
 
+/// 🔓️ Authenticates `password` and extracts every page's text through the independent native PDF reader's own decryption.
+pub fn reference_encrypted_page_text(input: &[u8], password: &str) -> Result<Vec<String>, String> {
+    let document = lopdf::Document::load_mem_with_options(input, lopdf::LoadOptions::with_password(password))
+        .map_err(|error| error.to_string())?;
+    if !document.was_encrypted() { return Err("the encrypted PDF could not be authenticated".into()); }
+    document.get_pages().keys().map(|number| document.extract_text(&[*number]).map_err(|error| error.to_string())).collect()
+}
+
 /// 🌈️ Reads retained ICC stream bodies through the independent native PDF reader.
 pub fn reference_profile_streams(input:&[u8])->Result<Vec<Vec<u8>>,String> {
     let document=lopdf::Document::load_mem(input).map_err(|error|error.to_string())?;

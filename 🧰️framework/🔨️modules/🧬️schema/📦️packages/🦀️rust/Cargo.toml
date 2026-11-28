@@ -11,6 +11,10 @@ build = false
 role = "framework"
 id = "schema"
 
+[package.metadata.semio.preparation]
+script = "📜️script.ts"
+command = ["generate"]
+
 [lints]
 workspace = true
 [lib]

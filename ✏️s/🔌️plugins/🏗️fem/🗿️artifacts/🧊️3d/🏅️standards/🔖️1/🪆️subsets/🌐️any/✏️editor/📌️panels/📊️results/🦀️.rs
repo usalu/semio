@@ -105,7 +105,7 @@ fn slider_row(id: &str, label: &str, value: f64, minimum: f64, maximum: f64, ste
 
 fn number_row(id: &str, label: &str, value: f64, step: f64, action: &str, field: &str, window_id: &str) -> UiAssemblyResult<BuiltNode> {
     let control = ui::input(InputKind::Number).value(ui_text(format_number(value))?).step(step).commit(ui_text("blur")?);
-    let control = bind(control.try_id(format!("{id}.control")).map_err(|_| error("ui.input.id"))?, Trigger::Change, action, control_args(field, None, window_id)?)?;
+    let control = bind(control.try_id(format!("{id}.control")).map_err(|_| error("ui.input.id"))?, Trigger::Commit, action, control_args(field, None, window_id)?)?;
     row(id, label, control.try_build().map_err(|_| error("ui.input"))?)
 }
 

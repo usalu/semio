@@ -206,6 +206,75 @@
     "evicts": false,
     "withinReserve": false
    }
+  },
+  {
+   "name": "live mac 2026-11-28: 228 GiB volume, 14 GiB free, 175 GB of caches, declared 96 GiB rust budget cannot be met",
+   "totalBytes": 208642506752,
+   "source": "default",
+   "hostTotalBytes": 244813135872,
+   "hostFreeBytes": 15032385536,
+   "uses": [
+    {
+     "id": "rust",
+     "usedBytes": 46127948759,
+     "envelopeBytes": 59055800320,
+     "evictableBytes": null
+    },
+    {
+     "id": "products",
+     "usedBytes": 1728724336,
+     "envelopeBytes": 15032385536,
+     "evictableBytes": null
+    },
+    {
+     "id": "tools",
+     "usedBytes": 2931315179,
+     "envelopeBytes": 8589934592,
+     "evictableBytes": null
+    },
+    {
+     "id": "dependencies",
+     "usedBytes": 13808319856,
+     "envelopeBytes": 38654705664,
+     "evictableBytes": null
+    },
+    {
+     "id": "graph",
+     "usedBytes": 5282809774,
+     "envelopeBytes": 10737418240,
+     "evictableBytes": null
+    },
+    {
+     "id": "diagnostics",
+     "usedBytes": 106496,
+     "envelopeBytes": 2147483648,
+     "evictableBytes": null
+    },
+    {
+     "id": "nx",
+     "usedBytes": 560988160,
+     "envelopeBytes": 1610612736,
+     "evictableBytes": null
+    },
+    {
+     "id": "leases",
+     "usedBytes": 5966397,
+     "envelopeBytes": 67108864,
+     "evictableBytes": null
+    },
+    {
+     "id": "loose",
+     "usedBytes": 646971392,
+     "envelopeBytes": null,
+     "evictableBytes": 646971392
+    }
+   ],
+   "expect": {
+    "pressure": true,
+    "derived": true,
+    "evicts": true,
+    "withinReserve": true
+   }
   }
  ]
 }

@@ -1,5 +1,7 @@
 //! 📋️ Original vector and deque owners keep bounded logical items and independently paid backing headers.
 use super::*;
+/// ❄️ The most elements a cold quote walks: a collection of drop-owning elements is cold only while the walk stays this short, so a quote never costs more than a bounded constant.
+pub const COLD_ELEMENT_SCAN:usize=16;
 
 #[doc(hidden)]
 pub struct Collection<T:RetireOwned>{original:ManuallyDrop<Vec<T>>,pending:ManuallyDrop<Option<T>>}
@@ -19,7 +21,7 @@ impl<T:RetireOwned> Collection<T>{
 }
 
 impl<T:RetireOwned> Drop for Collection<T>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"owned collection retired before terminal-empty");if empty{unsafe{ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.pending)}}}}
-impl<T:RetireOwned> RetireOwned for Vec<T>{type RetirementCursor=Collection<T>;fn retirement_cold_bytes(&self)->Option<usize>{(!std::mem::needs_drop::<T>()&&(T::retirement_element_copy_bytes()!=0||size_of::<T>()==0)).then(||self.capacity()*size_of::<T>())}fn retirement_seed(self)->Self::RetirementCursor{Collection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{self.iter().all(RetireOwned::retirement_ready)}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
+impl<T:RetireOwned> RetireOwned for Vec<T>{type RetirementCursor=Collection<T>;fn retirement_cold_bytes(&self)->Option<usize>{let backing=self.capacity().checked_mul(size_of::<T>())?;if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then_some(backing)}if self.len()>COLD_ELEMENT_SCAN{return None}self.iter().try_fold(backing,|sum,element|sum.checked_add(element.retirement_cold_bytes()?))}fn retirement_cold_release(self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}let mut sum=self.capacity().saturating_mul(size_of::<T>());for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}fn retirement_seed(self)->Self::RetirementCursor{Collection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{self.iter().all(RetireOwned::retirement_ready)}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
 #[doc(hidden)]
 pub struct DequeCollection<T:RetireOwned>{original:ManuallyDrop<std::collections::VecDeque<T>>,pending:ManuallyDrop<Option<T>>}
 impl<T:RetireOwned> RetirementCursor for DequeCollection<T>{
@@ -38,7 +40,7 @@ impl<T:RetireOwned> DequeCollection<T>{
 }
 
 impl<T:RetireOwned> Drop for DequeCollection<T>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"owned collection retired before terminal-empty");if empty{unsafe{ManuallyDrop::drop(&mut self.original);ManuallyDrop::drop(&mut self.pending)}}}}
-impl<T:RetireOwned> RetireOwned for std::collections::VecDeque<T>{type RetirementCursor=DequeCollection<T>;fn retirement_seed(self)->Self::RetirementCursor{DequeCollection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{self.iter().all(RetireOwned::retirement_ready)}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
+impl<T:RetireOwned> RetireOwned for std::collections::VecDeque<T>{type RetirementCursor=DequeCollection<T>;fn retirement_cold_bytes(&self)->Option<usize>{let backing=self.capacity().checked_mul(size_of::<T>())?;if !std::mem::needs_drop::<T>(){return (T::retirement_element_copy_bytes()!=0||size_of::<T>()==0).then_some(backing)}if self.len()>COLD_ELEMENT_SCAN{return None}self.iter().try_fold(backing,|sum,element|sum.checked_add(element.retirement_cold_bytes()?))}fn retirement_cold_release(self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};if !std::mem::needs_drop::<T>(){drop(self);return Ok(quote)}let mut sum=self.capacity().saturating_mul(size_of::<T>());for element in self{sum=sum.saturating_add(match element.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers every element")})}Ok(sum)}fn retirement_seed(self)->Self::RetirementCursor{DequeCollection{original:ManuallyDrop::new(self),pending:ManuallyDrop::new(None)}}fn retirement_ready(&self)->bool{self.iter().all(RetireOwned::retirement_ready)}fn controlled_retirement_supported()->bool{support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&RetirementSupport<'_>)->bool{path.supports::<T>()}}
 
 
 

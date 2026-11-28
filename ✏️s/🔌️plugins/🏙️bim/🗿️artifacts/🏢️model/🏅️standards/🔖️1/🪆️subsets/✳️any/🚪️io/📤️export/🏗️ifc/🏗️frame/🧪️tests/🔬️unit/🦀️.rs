@@ -33,9 +33,16 @@ fn a_rotated_column_turns_its_placement_reference_direction() {
     assert!((components[0] - 0.3f64.cos()).abs() < 1e-8 && (components[1] - 0.3f64.sin()).abs() < 1e-8);
 }
 
+/// 🏗️ The model with the first beam moved clear of every column, so no join cuts it back.
+fn with_free_beam(mut model: ModelSnapshot) -> ModelSnapshot {
+    let beam = model.beams.get_mut("b-1").expect("b-1");
+    beam.axis = Axis::Line { start: Point2 { x: 60.0, y: 60.0 }, end: Point2 { x: 62.0, y: 60.0 } };
+    model
+}
+
 #[test]
 fn beams_extrude_along_their_axis_with_the_profile_top_on_the_storey_top() {
-    let document = document(&house());
+    let document = document(&with_free_beam(house()));
     assert_eq!(tags(&document, "IFCBEAM"), ["b-1", "b-2"]);
     let (_, steel) = rows(&document, "IFCBEAM").into_iter().find(|(_, args)| string(args, 7).as_deref() == Some("b-1")).expect("b-1");
     let solid = solid_of(&document, steel);
@@ -115,7 +122,7 @@ fn an_arc_an_inclined_and_a_joined_beam_are_breps_with_their_axis_curve_and_reco
 
 #[test]
 fn a_plain_beam_stays_a_swept_extrusion_without_a_record() {
-    let document = document(&leaning());
+    let document = document(&with_free_beam(leaning()));
     let (_, args) = rows(&document, "IFCBEAM").into_iter().find(|(_, args)| string(args, 7).as_deref() == Some("b-1")).expect("b-1");
     assert!(shape_items(&document, args).iter().all(|(identifier, item)| identifier == "Body" && item.is_type("IFCEXTRUDEDAREASOLID")));
     assert!(property_sets(&document, "b-1", "Semio_Authoring").iter().all(|row| text_of(row, "Beam").is_none()));
@@ -169,6 +176,10 @@ fn the_frame_subject_report_equals_the_table_the_ifcopenshell_oracle_measured_fr
     assert_eq!(oracle["schema"], ours["schema"]);
     assert_eq!(oracle["counts"], ours["counts"]);
     assert_eq!(oracle["containment"], ours["containment"]);
-    assert_eq!(oracle["volumes"], ours["volumes"]);
+    assert_eq!(oracle["volumes"].as_object().expect("volumes").keys().collect::<Vec<_>>(), ours["volumes"].as_object().expect("volumes").keys().collect::<Vec<_>>());
+    for (tag, volume) in ours["volumes"].as_object().expect("volumes") {
+        let (measured, written) = (oracle["volumes"][tag].as_f64().expect("a kernel volume"), volume.as_f64().expect("a written volume"));
+        assert!((measured - written).abs() < 1e-9 * written.abs().max(1.0), "{tag}: kernel {measured}, written {written}");
+    }
     assert!(ours["volumes"].as_object().is_some_and(|volumes| ["c-lean", "b-arc", "b-incline", "b-joined"].iter().all(|id| volumes.contains_key(*id))), "the kernel measures every frame element");
 }

@@ -646,6 +646,19 @@ impl semio_framework_value::ArtifactOwnedValueRetirementFactory<DocumentMutation
 
 mod quick {
 use super::*;
+semio_os_store_one_item_batch::paged_one_item::concrete_mutation_apply_preparation_factory!(DocumentPreparationFactory,Document,DocumentMutation);
+/// 🏭️ The non-generic concrete factory yields exactly the preparation outcome of the generic factory for the same aggregate.
+#[test]
+fn concrete_factory_prepares_exactly_like_the_generic_factory() {
+    let policy = fixture();
+    let base = plain_document_json(&policy["base"]);
+    let generic = mutation_apply_preparation_factory::<Document, DocumentMutation>();
+    let concrete: Arc<dyn ArtifactStoreOneItemPreparationFactory<Document, DocumentMutation>> = Arc::new(DocumentPreparationFactory::default());
+    let build = || (document_from_plain(base.clone()), DocumentMutation::SetText { index: 1, text: "changed".into() });
+    let Outcome::Completed { post: expected_post, inverse: expected_inverse, turns: expected_turns, .. } = prepare_with(&generic, &build, grant(1 << 16, WIDE), None) else { panic!("generic run must complete") };
+    let Outcome::Completed { post, inverse, turns, .. } = prepare_with(&concrete, &build, grant(1 << 16, WIDE), None) else { panic!("concrete run must complete") };
+    assert_eq!((post, inverse, turns), (expected_post, expected_inverse, expected_turns));
+}
 /// 🔁️ Every pending original reply (decision, preflight, inverse) is recovered exactly once and yields the same typed outcome.
 #[test]
 fn mutation_apply_recovers_pending_original_replies_exactly_once() {

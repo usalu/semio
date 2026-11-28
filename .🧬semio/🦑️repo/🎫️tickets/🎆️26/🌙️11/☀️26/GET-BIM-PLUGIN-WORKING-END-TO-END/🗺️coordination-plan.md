@@ -78,3 +78,10 @@ Host: macOS, 10 cores, 16 GB RAM, 74 GB free disk; at most two concurrent cargo 
 - 11-27 15:05 ✅ cas-reserve (`cas-reserve.md`): cache-host reserve bounded to 12 % of volume (was max(8 %,72 GiB)); live CAS cap 1→55 GiB; oracle + 1282 vectors.
 - 11-27 17:10 ✅ jobserver (`jobserver.md`): retirement never throws (typed en/de warning), robust fifo unlink, build exit status preserved.
 - 11-27 17:10 🔴 model test45–49 ended: progress kept between runs, but clang temp ENOSPC; shards u/w, cargo, sealed report 0 available (ifree 0) with 28 GB container free and 24 GB host free — dd probe fails → shard-writes agent (`shard-writes.md`). Also jobserver EFAULT still printed by run 49 (started before fix).
+- 11-27 17:30 ✅ shard-writes (`shard-writes.md`): sparse images clamp available to host free − unbacked declared size; shrunk w/cargo/sealed 30→16 GiB keeping content; pre-build write probe + typed refusal; upload worker cwd fix. Model loop run 50+.
+- 11-28 03:40 🟢 model test50: FIRST executed tests (513 result lines, exit 101) — log lost: 🗑️generated deleted again mid-run (also run 51; suspect shared-worktree replica sweep). Run 52 logs to ticket root + summary `model-test-results.md`.
+
+## 11-28 07:40 Run 52: tests executed, 131 real failures
+- Run 52 (3 h 48 min, 787 units compiled): 494 test binaries ok, 20 failed, 131 failing tests (`model-test52-failures.md`). No infrastructure failure. First full signal on bim code.
+- Fix round 1: five Sonnet agents by area (`fix-io.md`, `fix-panels.md`, `fix-commands.md`, `fix-inferences.md`, `fix-exports.md`), brief `🧯️fix-round-brief.md`. Agents do not build: one build slot, owned by the coordinator (`model-test-cycle.sh` → `model-test-latest.md`).
+- Build slot now: `@semio-tech/stdio-bim-plugin:test` (`hub-stdio1.log`).

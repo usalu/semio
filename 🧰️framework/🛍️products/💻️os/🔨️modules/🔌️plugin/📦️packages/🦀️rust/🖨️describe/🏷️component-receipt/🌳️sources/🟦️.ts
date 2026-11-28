@@ -1,0 +1,3 @@
+/** 🌳️ Public component source list entry: explicit re-exports of the source module that owns each member. */
+export { COMPONENT_SOURCES_FILE, COMPONENT_SOURCES_SCHEMA_ID, componentSourceVerdictNoticeV1, componentSourceVerdictTextV1, componentSourceVerdictV1, componentSourcesV1, encodeComponentSourcesV1, liveSourceSha256V1, parseComponentSourcesV1, readComponentSourceVerdictV1 } from "../../../../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+export type { ComponentSourceChangeV1, ComponentSourceRowV1, ComponentSourceVerdictV1, ComponentSourcesV1 } from "../../../../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";

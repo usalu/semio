@@ -50,14 +50,15 @@ pub(super) fn edit_object(snapshot: &PdfSnapshot, action: &str, object_id: &str,
         "resize" => resize_object(&mut content, &object, x, y, width, height)?,
         "set-fill" if matches!(object.kind, ObjectKind::Text | ObjectKind::Vector) => set_fill(&mut content, &object, red, green, blue),
         "set-stroke" if object.kind == ObjectKind::Vector => set_stroke(&mut content, &object, red, green, blue, width),
-        other => return Err(fault(format!("unknown pdf page action '{other}'"))),
+        other => return Err(fault(format!("pdf object '{object_id}' does not support '{other}'"))),
     }
     Ok(vec![PdfMutation::SetPageContent(SetPageContent { index: object.page, content: pdf_content(content) })])
 }
 
 pub(super) fn insert_object(snapshot: &PdfSnapshot, action: &str, page_index: usize, x: f64, y: f64, width: f64, height: f64, red: f64, green: f64, blue: f64, text: &str) -> Result<Vec<PdfMutation>, Fault> {
     let page = page_of(snapshot, page_index)?;
-    let mut content: Vec<PdfOp> = page.content.iter().cloned().collect();
+    let mut content = isolated_page_content(page)?;
+    content.push(PdfOp::Save);
     let mut extra = Vec::new();
     match action {
         "insert-text" => {
@@ -95,20 +96,22 @@ pub(super) fn insert_object(snapshot: &PdfSnapshot, action: &str, page_index: us
             let id = format!("Im{}", snapshot.images.len() + 1);
             let image = PdfImage::rgb8(&id, 8, 8, vec![180; 8 * 8 * 3]);
             extra.push(PdfMutation::SetImage(SetImage { image, index: None }));
-            content.extend([PdfOp::Save, PdfOp::Transform { matrix: [width.max(1.0), 0.0, 0.0, height.max(1.0), x, y] }, PdfOp::PaintXObject { name: id }, PdfOp::Restore]);
+            content.extend([PdfOp::Transform { matrix: [width.max(1.0), 0.0, 0.0, height.max(1.0), x, y] }, PdfOp::PaintXObject { name: id }]);
         }
         other => return Err(fault(format!("unknown pdf page action '{other}'"))),
     }
+    content.push(PdfOp::Restore);
     extra.push(PdfMutation::SetPageContent(SetPageContent { index: page_index, content: pdf_content(content) }));
     Ok(extra)
 }
 
 pub(super) fn edit_annotation(snapshot: &PdfSnapshot, page_index: usize, object_id: &str, text: &str, x: f64, y: f64, width: f64, height: f64) -> Result<Vec<PdfMutation>, Fault> {
     let (index, mut annotation) = annotation_at(snapshot, page_index, object_id)?;
-    annotation.contents = Some(text.to_string());
-    if width > 0.0 && height > 0.0 {
-        annotation.rect = [x, y, x + width, y + height];
+    if ![x, y, width, height].iter().all(|value| value.is_finite()) || width <= 0.0 || height <= 0.0 {
+        return Err(fault("an annotation needs a positive rectangle"));
     }
+    annotation.contents = Some(text.to_string());
+    annotation.rect = [x, y, x + width, y + height];
     Ok(vec![PdfMutation::SetAnnotation(SetAnnotation { index: page_index, at: index, annotation })])
 }
 

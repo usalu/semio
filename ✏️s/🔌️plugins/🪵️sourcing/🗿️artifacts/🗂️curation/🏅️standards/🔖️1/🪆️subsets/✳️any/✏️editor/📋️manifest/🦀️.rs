@@ -1,7 +1,7 @@
 //! 📋️ Manifest: the hidden operation and view action builders and `create_sourcing_curation_app`.
 
 use super::*;
-use crate::editor::sourcing::editor_vocabulary::{DEMO_STOCK_EXAMPLE_ID, EMPTY_EXAMPLE_ID, SOURCING_OBJECT_GRANULARITY, SOURCING_ROWS_DOMAIN, sourcing_curation_io};
+use crate::editor::sourcing::editor_vocabulary::{DEMO_STOCK_EXAMPLE_ID, EMPTY_EXAMPLE_ID, SOURCING_OBJECT_GRANULARITY, SOURCING_ROWS_DOMAIN, STOCK_FROM_CATALOGUE_DESCRIPTION, sourcing_curation_io};
 
 //#region 🔖️Manifest
 /// 🙈️ An internal document operation kept out of the command palette — the curation/DnD arms that mutate
@@ -93,7 +93,8 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
             .window_kind_interactions(grid::SOURCING_CURATION_WINDOW_GRID, vec![InteractionRef::new("rows")])
             .window_kind_interactions(preview::SOURCING_CURATION_WINDOW_PREVIEW, vec![InteractionRef::new("rows")])
             .utility(semio_plugin::UtilityDefinition::new(crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT, LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer"))
-            .window_kind_utilities(grid::SOURCING_CURATION_WINDOW_GRID, vec![crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT.into()])
+            .utility(semio_plugin::UtilityDefinition::new(crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT_LASSO, LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso"))
+            .window_kind_utilities(grid::SOURCING_CURATION_WINDOW_GRID, vec![crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT.into(), crate::editor::sourcing::editor_vocabulary::SOURCING_UTILITY_SELECT_LASSO.into()])
             .action_with(ActionDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), ActionKind::Mutation, "panel-left"))
             .action_destructive("setActiveExample")
             .mutation("stockFromCatalogue", LocalizedLabel::native("Stock From Catalogue", "Bestand aus Katalog"))
@@ -158,7 +159,7 @@ pub fn create_sourcing_curation_app() -> AppDefinition {
                 )],
             )
             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole curation with one of the bundled example stocks or the empty curation, by example id.", "Ersetzt die gesamte Kuratierung durch einen der mitgelieferten Beispielbestände oder die leere Kuratierung, anhand der Beispiel-Id."))
-            .action_describe("stockFromCatalogue", LocalizedLabel::native("Adds every object kind the installed sourcing modules (such as beams, slabs and windows) offer to the stock, keeping the existing stock and curated counts.", "Fügt dem Bestand alle Objektarten hinzu, die die installierten Beschaffungsmodule (etwa Träger, Decken und Fenster) anbieten; vorhandener Bestand und kuratierte Anzahlen bleiben erhalten."))
+            .action_describe("stockFromCatalogue", LocalizedLabel::native(STOCK_FROM_CATALOGUE_DESCRIPTION.0, STOCK_FROM_CATALOGUE_DESCRIPTION.1))
             .action_describe("loadDocumentJson", LocalizedLabel::native("Loads the whole curation, outside history, from one decoded from the given JSON document; oversized or schema-mismatched JSON is refused.", "Lädt die gesamte Kuratierung außerhalb des Verlaufs aus dem angegebenen JSON-Dokument; zu großes oder schemafremdes JSON wird abgelehnt."))
             .action_describe("curationAdd", LocalizedLabel::native("Adds one more of the given stock object to the curated selection, at most up to its available quantity.", "Nimmt ein weiteres Exemplar des angegebenen Bestandsobjekts in die Kuratierung auf, höchstens bis zur verfügbaren Menge."))
             .action_describe("curationSetCount", LocalizedLabel::native("Sets how many of one stock object are curated, by a relative delta or an absolute value clamped to its availability; zero removes it from the curation.", "Legt fest, wie viele Exemplare eines Bestandsobjekts kuratiert sind, per relativer Änderung oder absolutem Wert bis zur Verfügbarkeit; null entfernt es aus der Kuratierung."))

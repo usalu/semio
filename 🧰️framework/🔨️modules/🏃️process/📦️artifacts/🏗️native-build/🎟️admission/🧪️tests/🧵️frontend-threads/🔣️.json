@@ -481,6 +481,88 @@
     "-Z",
     "no-parallel-backend"
    ]
+  },
+  {
+   "id": "energy-model-snapshot-serial",
+   "args": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_snapshot",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=0"
+   ],
+   "tokens": 8,
+   "note": "the Energy model crate peaked at 8 to 10 GiB wide, so it compiles with one front-end thread and no parallel back end whatever it was admitted",
+   "expected": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_snapshot",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=1",
+    "-Z",
+    "no-parallel-backend"
+   ]
+  },
+  {
+   "id": "energy-model-mutations-serial",
+   "args": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_mutations",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=0"
+   ],
+   "tokens": 8,
+   "note": "the Energy model crate peaked at 8 to 10 GiB wide, so it compiles with one front-end thread and no parallel back end whatever it was admitted",
+   "expected": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_mutations",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=1",
+    "-Z",
+    "no-parallel-backend"
+   ]
+  },
+  {
+   "id": "energy-model-initialization-serial",
+   "args": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_initialization",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=0"
+   ],
+   "tokens": 8,
+   "note": "the Energy model crate peaked at 8 to 10 GiB wide, so it compiles with one front-end thread and no parallel back end whatever it was admitted",
+   "expected": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_initialization",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=1",
+    "-Z",
+    "no-parallel-backend"
+   ]
+  },
+  {
+   "id": "energy-model-sibling-stays-wide",
+   "args": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_session",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=0"
+   ],
+   "tokens": 8,
+   "note": "a sibling that is not carved keeps the admitted parallelism",
+   "expected": [
+    "--crate-name",
+    "semio_s_artifact_energy_model_session",
+    "--target=wasm32-wasip2",
+    "--crate-type=lib",
+    "-Zthreads=8"
+   ]
   }
  ]
 }

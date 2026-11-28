@@ -164,11 +164,12 @@ export function describeShardMessageError(shardIndex: number, event: unknown): s
 
 /** 👷️ One readable line out of a `worker-fault` payload — phase, actor, module URL and location, in
  * that order, so a boot log names WHERE inside the worker it died rather than only THAT it did. */
-export function formatShardWorkerFault(shardIndex: number, fault: { readonly source: string; readonly phase: string; readonly actorId: string | null; readonly moduleUrl: string | null; readonly message: string; readonly filename?: string; readonly lineno?: number }): string {
+export function formatShardWorkerFault(shardIndex: number, fault: { readonly source: string; readonly phase: string; readonly actorId: string | null; readonly moduleUrl: string | null; readonly message: string; readonly filename?: string; readonly lineno?: number; readonly fault?: { readonly code: string } }): string {
   const where = fault.filename ? ` at ${fault.filename}:${fault.lineno ?? "?"}` : "";
   const actor = fault.actorId ? ` actor=${fault.actorId}` : "";
   const module = fault.moduleUrl ? ` module=${fault.moduleUrl}` : "";
-  return `shard ${shardIndex} worker fault [${fault.source}/${fault.phase}]${actor}${module}: ${fault.message}${where}`;
+  const typed = fault.fault ? ` {${fault.fault.code}}` : "";
+  return `shard ${shardIndex} worker fault [${fault.source}/${fault.phase}]${typed}${actor}${module}: ${fault.message}${where}`;
 }
 
 /** 🧪️ The one capability every shard worker needs before it can host anything: jco's glue for the

@@ -174,6 +174,36 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
         }
         Data::Union(_) => unreachable!(),
     };
+    let cold = match &input.data {
+        Data::Struct(data) => {
+            let fields = data.fields.iter().enumerate().map(|(index,_)| field_access(&data.fields,index));
+            quote! { Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_bytes(&self.#fields)?)))* }
+        }
+        Data::Enum(data) if data.variants.is_empty() => quote! { match *self {} },
+        Data::Enum(data) => {
+            let arms = data.variants.iter().map(|variant| {
+                let (pattern, values) = destructure_fields(name,&variant.fields,Some(&variant.ident));
+                quote! { #pattern => Some(0usize) #(.and_then(|sum| sum.checked_add(#value_crate::retirement::RetireOwned::retirement_cold_bytes(#values)?)))* }
+            });
+            quote! { match self { #(#arms),* } }
+        }
+        Data::Union(_) => unreachable!(),
+    };
+    let release = match &input.data {
+        Data::Struct(data) => {
+            let (pattern, values) = destructure_fields(name,&data.fields,None);
+            quote! { let #pattern = self; #(sum = sum.saturating_add(match #value_crate::retirement::RetireOwned::retirement_cold_release(#values) { Ok(bytes) => bytes, Err(_) => unreachable!("a cold quote covers every field") });)* }
+        }
+        Data::Enum(data) if data.variants.is_empty() => quote! { match self {} },
+        Data::Enum(data) => {
+            let arms = data.variants.iter().map(|variant| {
+                let (pattern, values) = destructure_fields(name,&variant.fields,Some(&variant.ident));
+                quote! { #pattern => { #(sum = sum.saturating_add(match #value_crate::retirement::RetireOwned::retirement_cold_release(#values) { Ok(bytes) => bytes, Err(_) => unreachable!("a cold quote covers every field") });)* } }
+            });
+            quote! { match self { #(#arms),* } }
+        }
+        Data::Union(_) => unreachable!(),
+    };
     let original_fields=original_record_fields(input,&value_crate,&generics)?;
     let shared_methods=original_allocation_retirement(input,&value_crate,&generics,true)?;
     let boxed_methods=original_allocation_retirement(input,&value_crate,&generics,false)?;
@@ -185,6 +215,9 @@ pub fn expand_retire_owned(input: &DeriveInput) -> syn::Result<TokenStream> {
             type RetirementCursor=#cursor_type;
             fn retirement_seed(self)->Self::RetirementCursor{#body}
             fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(::std::mem::size_of::<Self::RetirementCursor>())}
+            fn retirement_cold_bytes(&self)->Option<usize>{ if !self.retirement_ready(){return None} #cold }
+            #[allow(unreachable_code, unused_mut)]
+            fn retirement_cold_release(self)->Result<usize,Self>{ if self.retirement_cold_bytes().is_none(){return Err(self)} let mut sum=0usize; #release Ok(sum) }
             #shared_methods
             #boxed_methods
             fn controlled_retirement_supported() -> bool { #value_crate::retirement::support::controlled_retirement_supported::<Self>() }

@@ -135,12 +135,15 @@ async fn drive_production_envelope(app: &mut super::context::Process3dApp, handl
     let fuel = OriginalFixtureCaller::turn_fuel();
     let grant = app.1.cx().retained_grant();
     let mut poll = Pending;
-    for _ in 0..OriginalFixtureCaller::maximum_turns() {
+    for turn_index in 0..OriginalFixtureCaller::maximum_window_restore_turns() {
+        if std::env::var_os("A2_STOCK").is_some() { semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), grant).expect("a2 stock"); }
         fixture_renew_turn(app.1.cx(), fuel, grant).expect("Process3d production caller renewal");
         PluginApp::advance_typed_operation_publication(&mut app.0, &mut identity, app.1.cx()).await.expect("Process3d production publication turn");
-        PluginApp::maintenance_step(&mut app.0, app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).expect("one Process3d production maintenance turn");
+        PluginApp::maintenance_step(&mut app.0, app.1.cx(), match std::env::var("A2_LOAN").as_deref() { Ok("full") => grant, Ok("cap") => semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance, _ => semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance }).expect("one Process3d production maintenance turn");
+        if std::env::var_os("A2_RECEIPTS").is_some() { semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut Vec::new()).expect("a2 receipts"); }
         poll = app.0.advance_artifact_envelope_load(handle, app.1.cx()).expect("Process3d production load advancement");
         if matches!(poll, Ready | Cancelled | Fault) {
+            eprintln!("[DEBUG] a2 terminal after {turn_index} turns");
             return poll;
         }
         semio_framework_async::yield_once().await;

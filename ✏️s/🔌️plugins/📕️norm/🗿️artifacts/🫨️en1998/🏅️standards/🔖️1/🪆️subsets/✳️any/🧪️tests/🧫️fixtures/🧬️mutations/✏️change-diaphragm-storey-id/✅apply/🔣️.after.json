@@ -377,7 +377,7 @@
     {
       "id": "dia-1",
       "buildingId": "bldg-office",
-      "storeyId": "x",
+      "storeyId": "s2",
       "material": "concrete",
       "thicknessM": 0.2,
       "spanM": 0.0,

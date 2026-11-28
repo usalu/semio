@@ -29,7 +29,7 @@ use std::{marker::PhantomData, mem::{size_of, ManuallyDrop}, sync::Arc};
 
 #[path = "🧬️mutation-apply/🦀️.rs"]
 mod mutation_apply;
-pub use mutation_apply::{mutation_apply_preparation_factory, MutationApplyEdit};
+pub use mutation_apply::{mutation_apply_preparation_factory, MutationApplyEdit, concrete};
 #[path = "❄️cold-apply/🦀️.rs"]
 mod cold_apply;
 pub use cold_apply::{bounded_cold_mutation_apply_preparation_factory, cold_mutation_apply_preparation_factory, ColdHeapQuote, ColdMutationApplyFactory, ColdPreparationBounds, RetainedColdMutationApplyFactory};

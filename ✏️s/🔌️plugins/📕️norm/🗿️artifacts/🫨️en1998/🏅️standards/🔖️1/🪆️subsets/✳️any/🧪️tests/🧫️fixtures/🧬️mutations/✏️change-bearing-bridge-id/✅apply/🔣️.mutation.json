@@ -1,5 +1,5 @@
 {
   "mutation": "changeBearingBridgeId",
   "id": "bear-1",
-  "newBridgeId": "x"
+  "newBridgeId": "br-1-2"
 }

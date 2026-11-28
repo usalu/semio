@@ -69,7 +69,6 @@
         "type": "string"
       },
       "x-semio-ui": {
-        "widget": "list",
         "role": "value",
         "label": {
           "en": "Phase names",

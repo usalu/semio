@@ -1,0 +1,12 @@
+import {readAdmissionMemoV1,ownersOfAdmissionMemoV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🟦️.ts";
+import {openOwnerVouchV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🪪️owner-vouch/🟦️.ts";
+import {mkdtempSync} from "node:fs";import {tmpdir} from "node:os";import {join} from "node:path";
+const mb=()=>{Bun.gc(true);return Math.round(process.memoryUsage().heapUsed/1048576);};
+const memo=await readAdmissionMemoV1(process.argv[2]!,process.argv[3]!,()=>true)!;const entries:any[]=[];for await(const e of ownersOfAdmissionMemoV1(memo!))entries.push(e);entries.sort((a,b)=>b.rows.length-a.rows.length);
+const root=process.cwd(),file=join(mkdtempSync(join(tmpdir(),"vh-")),"l.json"),feed={excluder:()=>()=>false,cursor:async()=>({epoch:"e",seq:1}),since:async()=>({exact:true,cursor:{epoch:"e",seq:2},rows:[]})} as any;
+const first=await openOwnerVouchV1({feed,root,file,key:"k",insensitive:true});first.record("x");first.flush();
+const vouch=await openOwnerVouchV1({feed,root,file,key:"k",insensitive:true});
+const rows=entries[0].rows;const base=mb();const t=performance.now();
+let clean:any=await vouch.cleanFor("x",rows);const held=mb();
+console.log(JSON.stringify({refs:rows.length,pathRows:rows.filter((r:any)=>r.path.startsWith(root)).length,ms:Math.round(performance.now()-t),baseMB:base,heldPredicateMB:held,bytesPerRef:Math.round((held-base)*1048576/rows.length)}));
+clean=undefined;console.log("afterRelease",mb());process.exit(0);

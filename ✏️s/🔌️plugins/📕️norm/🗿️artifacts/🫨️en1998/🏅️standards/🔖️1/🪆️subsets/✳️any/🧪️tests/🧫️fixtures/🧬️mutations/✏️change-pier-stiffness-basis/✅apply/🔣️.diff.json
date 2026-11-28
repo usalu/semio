@@ -87,7 +87,8 @@
           "coverM": null,
           "concreteFckMpa": null,
           "steelFykMpa": null,
-          "axialLoadN": null
+          "axialLoadN": null,
+          "stiffnessBasis": "computed"
         }
       }
     ]

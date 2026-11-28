@@ -68,7 +68,7 @@ pub use spawned_job_ledger::*;
 
 #[path = "📄️fixed-replay-seed/🦀️.rs"]
 mod fixed_replay_seed;
-pub use fixed_replay_seed::{FixedReplaySeed, JOB_REPLAY_ABI_BYTES, JOB_REPLAY_KIND_PAGE_CAPACITY, JOB_REPLAY_REFUSAL_SLOT_CAPACITY, JOB_REPLAY_SEED_PAGES, JOB_REPLAY_SEED_PAGE_BYTES, JOB_REPLAY_SEED_SLOT_CAPACITY, MountedReplaySeed, ReplaySeedCloseReason, ReplaySeedPhase, ReplaySpawnRefusal, try_replay_abi_buffer};
+pub use fixed_replay_seed::{FixedReplaySeed, JOB_REPLAY_ABI_BYTES, JOB_REPLAY_KIND_PAGE_CAPACITY, JOB_REPLAY_REFUSAL_SLOT_CAPACITY, JOB_REPLAY_TOOL_SLOT_RESERVE, ReplaySeedAdmission, replay_seed_admission, JOB_REPLAY_SEED_PAGES, JOB_REPLAY_SEED_PAGE_BYTES, JOB_REPLAY_SEED_SLOT_CAPACITY, MountedReplaySeed, ReplaySeedCloseReason, ReplaySeedPhase, ReplaySpawnRefusal, try_replay_abi_buffer};
 #[cfg(any(test, feature = "testkit"))]
 pub use fixed_replay_seed::replay_test_authority;
 use fixed_replay_seed::ReplaySpawnRefusalPhase;

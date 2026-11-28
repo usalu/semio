@@ -14,3 +14,5 @@ pub mod editor_unit_tests {
 }
 #[path = "../../🧬️app/🦀️.rs"]
 mod app_tests;
+#[path = "../../../👥️presence/🧪️tests/🔬️unit/🦀️.rs"]
+mod presence_tests;

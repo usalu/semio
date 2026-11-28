@@ -533,10 +533,27 @@ impl<'a> TreeWindows<'a> {
         self.items.get()
     }
 
+    /// 🔑️ Builds the fixed chrome of the windowed container `id` (its sections and controls) inside that container's own window scope, so a section it hosts is addressed by the same path the host derives for content nested in that container (`🗣️Interpreter/🧱️node-tree` renders item content under the item's own window path).
+    pub fn within<T>(&self, id: &str, build: impl FnOnce() -> UiAssemblyResult<T>) -> UiAssemblyResult<T> {
+        self.path.borrow_mut().push(id.to_owned());
+        let result = build();
+        self.path.borrow_mut().pop();
+        result
+    }
+
+    /// 🧮️ The reconciliation items one finished fixed subtree costs.
+    pub fn chrome_items(chrome: &BuiltNode) -> UiAssemblyResult<usize> {
+        semio_ui_runtime::surface_subtree_items(chrome).map_err(|_| ui_assembly_error("tree-window.row-chrome"))
+    }
+
     /// 🧮️ Prices an indexed row's fixed subtree before granting its nested windows. The outer row charges the completed subtree.
     pub fn with_row_chrome<T>(&self, chrome: &BuiltNode, build: impl FnOnce() -> UiAssemblyResult<T>) -> UiAssemblyResult<T> {
+        self.with_row_reserve(Self::chrome_items(chrome)?, build)
+    }
+
+    /// 🧮️ Keeps back exactly `cost` items — the row's own fixed subtree, priced with [`Self::chrome_items`] — from the windows nested inside the current row, instead of the coarse quarter reserve of [`TREE_WINDOW_ROW_OWN_ITEMS`]; a chain of single-child rows (an XML element tree) then loses only its real chrome per level and stays reachable at depth.
+    pub fn with_row_reserve<T>(&self, cost: usize, build: impl FnOnce() -> UiAssemblyResult<T>) -> UiAssemblyResult<T> {
         let budget = self.row_items.get().ok_or_else(|| ui_assembly_error("tree-window.row-scope"))?;
-        let cost = semio_ui_runtime::surface_subtree_items(chrome).map_err(|_| ui_assembly_error("tree-window.row-chrome"))?;
         let prior = self.items.replace(budget.checked_sub(cost).ok_or_else(|| ui_assembly_error("ui.fixed-capacity"))?);
         let result = build();
         self.items.set(prior);
@@ -621,6 +638,30 @@ impl<'a> TreeWindows<'a> {
     /// 🧾️ Charges records owned by a fixed content child without spending another window’s seats.
     pub fn try_debit_unreserved(&self, records: usize) -> bool {
         if records > self.nodes_remaining().saturating_sub(self.reserved.get()) { return false; }
+        self.debit(records);
+        true
+    }
+
+    /// 🧾️ [`Self::try_debit_unreserved`] for the fixed chrome of the row `row_id`: when the unreserved ledger cannot pay, the records come out of the reservations of the windows requested INSIDE the window that holds this row (this row's own descendants and its siblings' subtrees). A row that leads to a requested window must be built for that window to be reachable, and a sibling's chrome must not starve behind a deeper window's viewport-sized reservation; the deeper window then materialises a shorter run instead.
+    pub fn try_debit_row_chrome(&self, row_id: &str, records: usize) -> bool {
+        if self.try_debit_unreserved(records) {
+            return true;
+        }
+        let path = self.path_of(row_id);
+        let scope = path.rfind(TREE_WINDOW_PATH_SEPARATOR).map_or(String::new(), |at| path[..at + TREE_WINDOW_PATH_SEPARATOR.len()].to_owned());
+        let inside = |node_key: &str| node_key.starts_with(&scope);
+        let shortfall = records - self.nodes_remaining().saturating_sub(self.reserved.get()).min(records);
+        let held: usize = self.requests.iter().filter(|(request, _)| inside(&request.node_key)).map(|(_, reservation)| reservation.get()).sum();
+        if shortfall > held || records > self.nodes_remaining() {
+            return false;
+        }
+        let mut owed = shortfall;
+        for (_, reservation) in self.requests.iter().filter(|(request, _)| inside(&request.node_key)) {
+            let take = owed.min(reservation.get());
+            reservation.set(reservation.get() - take);
+            self.reserved.set(self.reserved.get() - take);
+            owed -= take;
+        }
         self.debit(records);
         true
     }
@@ -721,6 +762,19 @@ pub fn take_arena_unbuilt_rows() -> usize {
 /// a window that stops there stamps its full extent like any other short run. Rows are built with the
 /// ledger's `nested` flag raised, so a row that is itself a windowed container does not charge its own
 /// node twice, and its subtree's item price replaces what its nested windows charged.
+/// ♻️ Returns one built row that the window could not place through its typed retirement, so its arena values are never dropped unretired.
+pub fn retire_unplaced(node: BuiltNode) {
+    let mut owner = semio_ui_contract::BuiltTreeRetirement::new(node);
+    for _ in 0..2_000_000 {
+        match owner.close_step(1, 65_536) {
+            Ok(step) if step.complete && owner.terminal_is_empty() => return,
+            Ok(step) if !step.progressed => std::thread::yield_now(),
+            Ok(_) => {}
+            Err(_) => return,
+        }
+    }
+}
+
 pub(crate) fn tree_window_indexed_rows<B: HasChildren>(mut builder: B, windows: &TreeWindows<'_>, id: &str, slice: &TreeSlice, mut row: impl FnMut(usize) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<B> {
     for (built, index) in (slice.offset..slice.offset + slice.len).enumerate() {
         let (nodes, items) = (windows.nodes.get(), windows.items.get());
@@ -753,13 +807,15 @@ pub(crate) fn tree_window_indexed_rows<B: HasChildren>(mut builder: B, windows: 
         };
         let cost = semio_ui_runtime::surface_subtree_items(&node).map_err(|_| ui_assembly_error("ui.tree-window.subtree-census"))?;
         if cost > items {
+            retire_unplaced(node);
             unbuilt();
             break;
         }
         windows.items.set(items - cost);
         builder = match builder.try_child(node) {
             Ok(builder) => builder,
-            Err((builder, _)) => {
+            Err((builder, refused)) => {
+                retire_unplaced(refused);
                 unbuilt();
                 return Ok(builder);
             }

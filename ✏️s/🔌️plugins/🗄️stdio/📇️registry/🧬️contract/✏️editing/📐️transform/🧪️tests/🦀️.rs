@@ -49,7 +49,7 @@ fn the_identity_transform_changes_nothing() {
 #[test]
 fn malformed_transforms_are_refused_with_a_stable_code() {
     ["[]", r#"{"translate":[1,2]}"#, r#"{"scale":[1,0,1]}"#, r#"{"rotate":"x"}"#, r#"{"translate":[1,2,"a"]}"#].iter().for_each(|source| {
-        assert_eq!(Transform::from_value(&json(source)).unwrap_err().code.0, "snapshot-edit.transform-invalid", "{source}");
+        assert_eq!(Transform::from_value(&json(source)).unwrap_err().code.0, "stdio.snapshot-edit.transform-invalid", "{source}");
     });
 }
 

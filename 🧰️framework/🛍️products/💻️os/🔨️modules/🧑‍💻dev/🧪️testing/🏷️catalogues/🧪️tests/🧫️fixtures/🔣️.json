@@ -1,0 +1,94 @@
+{
+  "description": "🏷️ The journeys that read their labels from product catalogues, the labels they expected when they still spelled them (the migration must be label-for-label identical), and one rename per catalogue kind that every journey must follow.",
+  "journeys": [
+    {
+      "file": "🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🧊️generation3d/🔣️.json",
+      "cataloguesAt": "catalogues",
+      "references": "labels",
+      "forbidden": [
+        "locales"
+      ],
+      "expected": {
+        "g3d-terms:value_field": {
+          "en": "Value",
+          "de": "Wert"
+        },
+        "ui:ui.common.cancel": {
+          "en": "Cancel",
+          "de": "Abbrechen"
+        },
+        "g3d-examples:examples[sphere-cut-with-torus].label": {
+          "en": "Sphere Cut With Torus",
+          "de": "Kugel mit Torus geschnitten"
+        }
+      }
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🧪️tests/🧫️fixtures/🚶️shell-interaction/🔣️.json",
+      "catalogues": {
+        "ui": {
+          "kind": "ui-chrome"
+        }
+      },
+      "references": "steps[].labelKeys",
+      "forbidden": [
+        "labels"
+      ],
+      "expected": {
+        "ui:ui.settings.tab.appearance": {
+          "en": "Appearance",
+          "de": "Design"
+        },
+        "ui:ui.settings.tab.layout": {
+          "en": "Layout",
+          "de": "Layout"
+        },
+        "ui:ui.settings.tab.driver": {
+          "en": "Driver",
+          "de": "Treiber"
+        },
+        "ui:ui.settings.tab.language": {
+          "en": "Language",
+          "de": "Sprache"
+        },
+        "ui:ui.settings.tab.terminology": {
+          "en": "Terminology",
+          "de": "Terminologie"
+        },
+        "ui:ui.mutation.policy.setting.label": {
+          "en": "Merge policy",
+          "de": "Merge-Richtlinie"
+        }
+      }
+    }
+  ],
+  "oracle": {
+    "terminology": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+    "examples": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples"
+  },
+  "renames": [
+    {
+      "kind": "rust-terminology",
+      "file": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
+      "reference": "g3d-terms:value_field",
+      "catalogue": "g3d-terms",
+      "from": "value_field: native_en \"Value\", native_de \"Wert\"",
+      "to": "value_field: native_en \"Amount\", native_de \"Betrag\"",
+      "expected": {
+        "en": "Amount",
+        "de": "Betrag"
+      }
+    },
+    {
+      "kind": "rust-examples",
+      "reference": "g3d-examples:examples[sphere-cut-with-torus].label",
+      "catalogue": "g3d-examples",
+      "from": "LocalizedLabel::native(\"Sphere Cut With Torus\", \"Kugel mit Torus geschnitten\")",
+      "to": "LocalizedLabel::native(\"Sphere Minus Torus\", \"Kugel ohne Torus\")",
+      "expected": {
+        "en": "Sphere Minus Torus",
+        "de": "Kugel ohne Torus"
+      }
+    }
+  ]
+}

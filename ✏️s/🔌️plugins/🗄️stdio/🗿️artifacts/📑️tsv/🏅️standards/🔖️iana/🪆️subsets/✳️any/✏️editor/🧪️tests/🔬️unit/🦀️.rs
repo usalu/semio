@@ -243,5 +243,5 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_cell() {
     assert_eq!(state.records[0].len(), 3);
     let dropped = emit(SnapshotEditEvent::RemoveValue { path: "/records/0".into() }).expect("a row removal resolves");
     assert!(matches!(dropped.artifact_mutations.as_slice(), [TsvMutation::RemoveRow(_)]));
-    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }

@@ -32,7 +32,7 @@ test.skipIf(process.platform==="win32")("physical adopted tools uses one absolut
   writeFileSync(file,JSON.stringify({stage:"tools",pid,startedMs,exitFile,log,launch,watchdog}));
   await wait(()=>existsSync(join(root,"producer-ready")));
   const soft=3600,stage={name:"tools",kind:"repo" as const,arguments:["tools","setup","all"],timeoutMilliseconds:soft,inputs:[],bootstrapInput:false};
-  const tree={...T,stallMilliseconds:30000,stallStopMilliseconds:30000,semanticsSources:[]};
+  const tree={...T,stallMilliseconds:30000,stallStopMilliseconds:30000,progressCeilingMultiplier:5,semanticsSources:[]};
   const containment={...C,fastSampleMilliseconds:250,slowSampleMilliseconds:250,fastWindowMilliseconds:30000};
   const watch=(signal:AbortSignal)=>runReadyStageV1({root,environment:env,stage,tree,containment,speed:1,signal,jobs:1,onLine:()=>undefined});
   const first=new AbortController(),handoff=setTimeout(()=>first.abort(),Math.max(0,startedMs+4*soft+320-Date.now()));

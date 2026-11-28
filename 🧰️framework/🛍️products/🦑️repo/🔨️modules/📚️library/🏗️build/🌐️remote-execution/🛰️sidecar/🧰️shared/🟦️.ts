@@ -21,12 +21,19 @@ export function createActivityWakeV1(work:SidecarWorkV1|undefined,options:Readon
  };
 }
 
-/** ⏱️ Notices when the event loop of a service did not come back for a long time: `tick` is called every `intervalMilliseconds` by a timer; when the time since the last tick exceeds the interval by more than `thresholdMilliseconds` the service was stalled (a synchronous job, a starved file table, a stopped process) and `report` says for how long and how many files were open. With `profile` (see `createStallProfilerV1`) it also says what the loop was busy in; a lateness of `attributeMilliseconds` or more, below the stall threshold, is reported that way too, at most once per `attributeEveryMilliseconds`. */
-export function createLoopLagWatchV1(input:Readonly<{intervalMilliseconds:number;thresholdMilliseconds:number;now?:()=>number;openFiles?:()=>number|undefined;profile?:()=>()=>string;attributeMilliseconds?:number;attributeEveryMilliseconds?:number;report:(line:string)=>void}>):Readonly<{tick():void}>{
- const now=input.now??Date.now,attributeAt=input.attributeMilliseconds??input.thresholdMilliseconds,every=input.attributeEveryMilliseconds??5000;let last=now(),reported=-Infinity;
+/** ⏱️ Notices when the event loop of a service did not come back for a long time: `tick` is called every `intervalMilliseconds` by a timer; when the time since the last tick exceeds the interval by more than `thresholdMilliseconds` the service was stalled (a synchronous job, a starved file table, a stopped process) and `report` says for how long and how many files were open. With `profile` (see `createStallProfilerV1`) it also says what the loop was busy in; a lateness of `attributeMilliseconds` or more, below the stall threshold, is reported that way too, at most once per `attributeEveryMilliseconds`. With `summaryMilliseconds` it also says once per that period the worst lateness and how many ticks were later than `summaryLateMilliseconds` (100 ms), so a quiet loop is proven and not merely unreported. */
+export function createLoopLagWatchV1(input:Readonly<{intervalMilliseconds:number;thresholdMilliseconds:number;now?:()=>number;openFiles?:()=>number|undefined;profile?:()=>()=>string;attributeMilliseconds?:number;attributeEveryMilliseconds?:number;summaryMilliseconds?:number;summaryLateMilliseconds?:number;report:(line:string)=>void}>):Readonly<{tick():void}>{
+ const now=input.now??Date.now,attributeAt=input.attributeMilliseconds??input.thresholdMilliseconds,every=input.attributeEveryMilliseconds??5000,late=input.summaryLateMilliseconds??100;let last=now(),reported=-Infinity,summaryAt=last,worst=0,lateTicks=0,ticks=0;
  return Object.freeze({tick():void{
   const at=now(),lag=at-last-input.intervalMilliseconds;last=at;
   const describe=input.profile?.();
+  if(input.summaryMilliseconds!==undefined){
+   ticks++;worst=Math.max(worst,Math.max(0,lag));if(lag>late)lateTicks++;
+   if(at-summaryAt>=input.summaryMilliseconds){
+    input.report(`event loop over the last ${Math.round((at-summaryAt)/1000)} s: worst lateness ${Math.round(worst)} ms, ${lateTicks} of ${ticks} ticks later than ${late} ms / Ereignisschleife in den letzten ${Math.round((at-summaryAt)/1000)} s: größte Verspätung ${Math.round(worst)} ms, ${lateTicks} von ${ticks} Takten später als ${late} ms`);
+    summaryAt=at;worst=0;lateTicks=0;ticks=0;
+   }
+  }
   if(lag>input.thresholdMilliseconds){
    const files=input.openFiles?.(),busy=describe?.();
    input.report(`event loop stalled for ${Math.round(lag)} ms${files===undefined?"":`, ${files} files open`}${busy?`, busy in ${busy}`:""} / Ereignisschleife stand ${Math.round(lag)} ms still${files===undefined?"":`, ${files} Dateien offen`}${busy?`, beschäftigt in ${busy}`:""}`);reported=at;

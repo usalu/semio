@@ -249,3 +249,89 @@ async fn cancel_keeps_drafts_and_a_remote_edit_replays_again() {
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
 }
+
+/// 🔁️ Drives `turns` driver turns (all until idle when `None`) and answers whether the replay finished in them and whether a full body refresh followed that edge.
+async fn drive_replay_turns(app: &mut ToyApp, what: &str, turns: Option<usize>, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> (bool, bool) {
+    let (mut finished, mut refreshed, mut spent) = (false, false, 0usize);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while std::time::Instant::now() < deadline {
+        let idle = !app.time_travel.has_pending_work() && !app.time_travel.is_ui_dirty();
+        if turns.map_or(idle, |turns| spent >= turns || idle && app.time_travel.session().stage != TimeTravelStage::Replaying) {
+            return (finished, refreshed);
+        }
+        let before = app.time_travel.session().stage;
+        app.advance_typed_operation_publication(identity, cx).await.unwrap_or_else(|fault| panic!("{what}: driver turn faulted: {fault:?}"));
+        collect_original_history_command_receipt(app);
+        spent += 1;
+        finished |= before == TimeTravelStage::Replaying && app.time_travel.session().stage == TimeTravelStage::Reviewing;
+        while let Some(progress) = app.take_typed_operation_ui_progress() {
+            refreshed |= finished && matches!(progress.ui_scope, UiDirtyScope::Full);
+        }
+    }
+    panic!("{what} never settled; stage {:?}", app.time_travel.session().stage);
+}
+
+/// ⚖️ LAW: a replay cancelled after any number of turns, any number of times, and then replayed again never faults and projects the
+/// edited preview exactly like an uninterrupted replay — its finished head refreshes every body, since the cancel dropped the draft preview
+/// the window showed, so the head swap alone moves no shown document.
+#[semio_framework_async_macros::async_test]
+async fn a_replay_cancelled_at_every_step_and_run_again_projects_the_edit_like_an_uninterrupted_one() {
+    let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original external fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+    let (mounted_policy,maximum_identity_bytes)=original_time_travel_fixture_caller();
+    let mut observer=|_|true;
+    let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(maximum_identity_bytes,&mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).unwrap();
+    let fixture = fixture();
+    let steps = [serde_json::json!({ "begin": 1 }), serde_json::json!({ "input": { "path": "/value", "value": "b" } }), serde_json::json!({ "accept": null })];
+    let mut baseline = seeded_app(&fixture, mounted_policy, &mut identity).await;
+    for step in &steps {
+        run_step(&mut baseline, &fixture, step, mounted_policy, &mut identity, cx).await;
+    }
+    let (finished, refreshed) = drive_replay_turns(&mut baseline, "the uninterrupted replay", None, mounted_policy, &mut identity, cx).await;
+    assert!(finished && refreshed, "an uninterrupted replay refreshes every body when it finishes");
+    let expected = render_body(&mut baseline, cx).await;
+    assert!(expected.contains("label=b"), "the uninterrupted replay shows the edit");
+    verb(&mut baseline, &fixture, "historyEditExit", Vec::new(), mounted_policy, &mut identity, cx).await;
+    pump_until(&mut baseline, "retirement settles", |app| !app.time_travel.has_pending_work(), mounted_policy, &mut identity, cx).await;
+    close(&mut baseline, cx);
+    let mut cancelled = 0usize;
+    for turns in 0..256usize {
+        let mut app = seeded_app(&fixture, mounted_policy, &mut identity).await;
+        for step in &steps {
+            run_step(&mut app, &fixture, step, mounted_policy, &mut identity, cx).await;
+        }
+        let (finished, _) = drive_replay_turns(&mut app, "the turns before the cancel", Some(turns), mounted_policy, &mut identity, cx).await;
+        if finished {
+            verb(&mut app, &fixture, "historyEditExit", Vec::new(), mounted_policy, &mut identity, cx).await;
+            pump_until(&mut app, "retirement settles", |app| !app.time_travel.has_pending_work(), mounted_policy, &mut identity, cx).await;
+            close(&mut app, cx);
+            assert!(cancelled > 0, "no cancel of the scan took effect");
+            return;
+        }
+        let mut early = false;
+        for cycle in 0..2usize {
+            let result = verb(&mut app, &fixture, "historyEditCancelReplay", Vec::new(), mounted_policy, &mut identity, cx).await;
+            assert_eq!(rejected(&result), None, "the cancel after {turns} turns (cycle {cycle}) was refused");
+            cancelled += 1;
+            drive_replay_turns(&mut app, "the cancelled replay retires", None, mounted_policy, &mut identity, cx).await;
+            assert_eq!(app.time_travel.session().stage, TimeTravelStage::Reviewing, "the cancel after {turns} turns reviews");
+            let rerun = verb(&mut app, &fixture, "historyEditRerun", Vec::new(), mounted_policy, &mut identity, cx).await;
+            assert_eq!(rejected(&rerun), None, "Replay again after the cancel at {turns} turns (cycle {cycle}) was refused");
+            if cycle == 0 {
+                drive_replay_turns(&mut app, "the turns before the second cancel", Some(turns % 3), mounted_policy, &mut identity, cx).await;
+                if app.time_travel.session().stage != TimeTravelStage::Replaying { early = true; break }
+            }
+        }
+        let (_, refreshed) = drive_replay_turns(&mut app, "the resumed replay", None, mounted_policy, &mut identity, cx).await;
+        assert!(app.time_travel.session().report.is_some(), "the resumed replay after {turns} turns left no report");
+        assert!(early || refreshed, "the resumed replay after {turns} turns refreshed no body when its head arrived");
+        assert_eq!(render_body(&mut app, cx).await, expected, "the resumed replay after {turns} turns projects another document");
+        assert_eq!(app.time_travel.status().and_then(|status| status.review), Some(semio_framework::kernel::HistoryTimeTravelReview::Ready));
+        verb(&mut app, &fixture, "historyEditExit", Vec::new(), mounted_policy, &mut identity, cx).await;
+        pump_until(&mut app, "retirement settles", |app| !app.time_travel.has_pending_work(), mounted_policy, &mut identity, cx).await;
+        close(&mut app, cx);
+    }
+    panic!("the replay never finished within 256 turns");
+
+    }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
+}

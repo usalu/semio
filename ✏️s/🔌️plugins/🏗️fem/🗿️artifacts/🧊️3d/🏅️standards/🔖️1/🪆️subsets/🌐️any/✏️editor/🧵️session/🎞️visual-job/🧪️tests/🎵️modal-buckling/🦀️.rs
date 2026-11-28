@@ -155,3 +155,27 @@ fn a_load_without_compression_ends_in_a_shapeless_result_not_a_fault() {
     assert_eq!(peak_of(&shape_of(&solved)), 0.0, "no shape");
 }
 
+
+/// 📐️ LAW: the mounted buckling child lands on the Euler load of the language-agnostic vector `🧫️fixtures/📐️euler-columns` (closed form `π²EI/(KL)²`, cross-checked by the stdlib bisection script beside it) for an eight element pinned-pinned and fixed-free column, on a pencil whose order exceeds the nine subspace columns, within the vector's tolerance.
+#[test]
+fn the_mounted_buckling_factors_match_the_euler_column_vector() {
+    let vector: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📐️euler-columns/🔣️.json")).expect("euler vector");
+    let young = vector["youngsModulus"].as_f64().unwrap();
+    let tolerance = vector["toleranceRelative"].as_f64().unwrap();
+    for column in vector["columns"].as_array().unwrap() {
+        let name = column["name"].as_str().unwrap();
+        let (length, inertia, elements) = (column["length"].as_f64().unwrap(), column["inertia"].as_f64().unwrap(), column["elements"].as_u64().unwrap() as usize);
+        let head = format!("n{elements}");
+        let supports = match name {
+            "pinned-pinned" => vec![fixed("base", "n0", &[FemDof::Tx, FemDof::Ty, FemDof::Tz, FemDof::Rz]), fixed("head", &head, &[FemDof::Tx, FemDof::Ty])],
+            _ => vec![fixed("base", "n0", &ALL)],
+        };
+        let doc = line([0.0, 0.0, 1.0], length, elements, (0.004416, inertia, inertia, 2.2646e-5), supports, tip_load(&head, FemDof::Tz, -1.0));
+        let euler = std::f64::consts::PI.powi(2) * young * inertia / (column["effectiveLengthFactor"].as_f64().unwrap() * length).powi(2);
+        let solved = solve_mounted(&doc, Fem3dResultRequest { buckling: Some(0), ..Default::default() }, 60_000_000);
+        assert!(solved.failure.is_none() && solved.ready, "{name} settles: {:?}", solved.failure);
+        let found = eigenvalue_of(&solved);
+        eprintln!("[DEBUG] {name}: factor {found} closed form {euler} ratio {} turns {}", found / euler, solved.turns);
+        assert!((found - euler).abs() / euler < tolerance, "{name}: factor {found} against the closed form {euler}");
+    }
+}

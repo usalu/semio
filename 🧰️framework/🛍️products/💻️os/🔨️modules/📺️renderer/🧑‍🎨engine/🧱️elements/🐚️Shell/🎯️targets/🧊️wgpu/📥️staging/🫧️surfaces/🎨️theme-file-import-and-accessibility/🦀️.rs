@@ -13,8 +13,23 @@ pub struct OpenedFile {
     pub contents: String,
 }
 
+/// 🚧️ Why a picker answered no file although a person chose one: the `shell.documentTransfer.<notice>` code and the file named in it, never a silent cancel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileOpenRefusal {
+    pub notice: &'static str,
+    pub file: String,
+}
+
+/// 📤️ What one picker round trip answered: the files, or the refusal that explains why there are none; both empty is a person's cancel.
+#[derive(Default)]
+pub struct FileOpenAnswer {
+    pub opened: Vec<OpenedFile>,
+    pub refusal: Option<FileOpenRefusal>,
+}
+
 /// 📥️ The files one picker answered, with the verb their chunks go to.
 pub struct PickedImport {
+    pub refusal: Option<FileOpenRefusal>,
     pub controller_id: String,
     pub import_action: String,
     pub args: Option<semio_framework::DslValue>,

@@ -112,7 +112,7 @@
         "id": "iso-1",
         "patch": {
           "bridgeId": null,
-          "buildingId": "-2",
+          "buildingId": "bldg-office-2",
           "strengthN": null,
           "stiffnessNPerM": null,
           "yieldDisplacementM": null,

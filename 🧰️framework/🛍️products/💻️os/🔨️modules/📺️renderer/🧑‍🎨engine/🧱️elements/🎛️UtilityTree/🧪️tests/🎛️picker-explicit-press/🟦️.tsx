@@ -23,7 +23,7 @@ import Ajv from "ajv";
 import paletteFixture from "../🧫️fixtures/📐️bounded-palette/🔣️.json";
 import { UiI18nProvider, createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import { createMemoryStoragePort } from "@semio-tech/framework";
-import { SelectionUtilityOptions } from "../../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx";
+import { SelectionUtilityOptions, selectionMethodUtilityId, utilityNodeTreeIds } from "../../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx";
 import { within } from "@testing-library/react";
 
 const WINDOW_ID = "fem2d-window-1";
@@ -83,6 +83,29 @@ describe("🎛️ Bounded utility palette", () => {
       });
     }
   }
+});
+
+describe("🔲️ Selection method utility ids", () => {
+  it("arms the rectangle utility the window declared and the lasso utility otherwise", () => {
+    expect(selectionMethodUtilityId("lasso", ["select", "selectLasso"])).toBe("selectLasso");
+    expect(selectionMethodUtilityId("rectangle", ["selectLasso", "select"])).toBe("select");
+    expect(selectionMethodUtilityId("rectangle", ["selectLasso", "selectMarquee"])).toBe("selectMarquee");
+    expect(selectionMethodUtilityId("rectangle", undefined)).toBe("selectMarquee");
+  });
+
+  it("collects every utility id of a tree, groups and leaves alike", () => {
+    const leaf = (id: string): UtilityNode => ({ id, kind: "toggle", iconId: "mouse-pointer", text: id, order: 0, pressed: false, onChange: () => undefined } as UtilityNode);
+    const tree = [leaf("select"), { id: "group:Select", kind: "collection", text: "Select", order: 1, children: [leaf("selectLasso")] } as UtilityNode];
+    expect(utilityNodeTreeIds(tree)).toEqual(["select", "group:Select", "selectLasso"]);
+  });
+
+  it("toggles from the select utility to the lasso and back to select in a window that declares only those", () => {
+    const dispatched: ActionDescriptor[] = [];
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const view = render(createElement(ShellScopeProvider, { scope, children: createElement(UiI18nProvider, { instance: scope.i18n }, createElement(SelectionUtilityOptions, { activeUtilityId: "selectLasso", windowId: WINDOW_ID, generation: 3, declaredUtilityIds: ["select", "selectLasso"], onAction: action => dispatched.push(action) })) }));
+    fireEvent.click(within(view.container).getAllByRole("radio")[0]!);
+    expect(dispatched).toEqual([{ controllerId: "window", action: "setActiveUtility", args: { windowId: WINDOW_ID, utilityId: "select", expectedGeneration: 3 } }]);
+  });
 });
 
 /** 🌳️ Two collections; the pressed leaf lives under `pick`. `pickDirect` deliberately does not start with

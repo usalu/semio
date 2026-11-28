@@ -252,7 +252,7 @@ test("two runners on one machine never overlap: one lease, every stage runs once
 
 test("the lease: exclusive, renewed by its holder, taken over only when stale or its process is gone, released by its owner only",()=>{
  const directory=temp("lease3");let clock=1000;
- const make=(owner:string,alive=(_pid:number)=>true)=>createReadyLeaseV1({directory,owner,pid:owner==="a"?111:222,now:()=>clock,alive});
+ const make=(owner:string,alive=(_pid:number)=>true)=>createReadyLeaseV1({directory,owner,pid:owner==="a"?111:222,now:()=>clock,alive,startOf:()=>null});
  const a=make("a"),b=make("b");
  expect(a.acquire()).toBe("own");expect(b.acquire()).toBe("other");expect(a.acquire()).toBe("own");expect(b.peek()).toBe("other");expect(a.peek()).toBe("own");
  b.release();expect(a.peek()).toBe("own");

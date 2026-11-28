@@ -13,6 +13,12 @@ use {semio_plugin::ArtifactView,semio_plugin::ArtifactViewer,semio_plugin::Confi
 // traits/builders/adapters, not this pre-existing type).
 use semio_plugin::app::InteractionView;
 use semio_framework_2d_compute::EngineHandles;
+use semio_plugin::{GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, MergeMode, SelectionMethod, SelectionMode, SelectionSpec};
+use semio_ui_locale::LocalizedLabel;
+use semio_s_artifact_sourcing_curation_domain::standards::v1::subsets::any::schema::domain::{self, SOURCING_OBJECT_GRANULARITY, SOURCING_ROWS_DOMAIN};
+
+/// 🆔️ The `source_app` a viewer copy stamps on its clipboard fragment.
+pub const SOURCING_VIEWER_CONTROLLER_ID: &str = "sourcing-curation-viewer";
 
 //#region 🔖️Command
 /// 👁️ The viewer declares no actions (no utilities, no mutations), so its typed command channel has
@@ -104,9 +110,39 @@ impl ArtifactViewer for SourcingViewer {
         view_state: &semio_plugin::ViewModel,
     ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
-            pool::BODY_KEY => pool::render(doc.snapshot, view_state.locale).map(semio_plugin::built_to_component_tree),
+            pool::BODY_KEY => pool::render(doc.snapshot, &[], view_state.locale).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(format!("Unknown body: {body_key}"))),
         }
+    }
+
+    /// 🕹️ Paints the framework interaction selection of the `rows` domain, so a picked pool row reads selected in the viewer exactly as in the editor.
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        _cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        match body_key {
+            pool::BODY_KEY => pool::render(doc.snapshot, &interaction.selection(SOURCING_ROWS_DOMAIN).ids, view_state.locale).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into),
+            _ => semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(format!("Unknown body: {body_key}"))).map(Some).map_err(Into::into),
+        }
+    }
+
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_framework::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(domain::selection::rows_topology(doc.snapshot))
+    }
+
+    /// 📋️ The viewer copies the same `(objectId, count)` packet the editor pastes.
+    fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
+        Some(domain::clipboard::media_type())
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        domain::clipboard::copy_fragment(doc.snapshot, &interaction.selection(SOURCING_ROWS_DOMAIN).ids, SOURCING_VIEWER_CONTROLLER_ID)
     }
 }
 //#endregion 🔖️Viewer
@@ -119,6 +155,14 @@ pub fn create_sourcing_viewer() -> semio_plugin::AppDefinition {
         .mode_def(view::definition())
         .default_mode_id(view::SOURCING_VIEW_MODE_VIEW)
         .window_kind_def(pool::definition())
+        .interaction(InteractionDefinition {
+            id: SOURCING_ROWS_DOMAIN.into(),
+            label: LocalizedLabel::native("Rows", "Zeilen"),
+            granularities: vec![GranularityDefinition { id: SOURCING_OBJECT_GRANULARITY.into(), label: LocalizedLabel::native("Object", "Objekt"), icon_id: "box".into() }],
+            hierarchy: HierarchyProvider::Topology,
+            hover: HoverSpec::default(),
+            selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace, MergeMode::Additive, MergeMode::Subtractive, MergeMode::Invertive, MergeMode::Range], transitive: false, broadcast: true },
+        })
         .default_layout(view::layout())
         .build_definition()
 }

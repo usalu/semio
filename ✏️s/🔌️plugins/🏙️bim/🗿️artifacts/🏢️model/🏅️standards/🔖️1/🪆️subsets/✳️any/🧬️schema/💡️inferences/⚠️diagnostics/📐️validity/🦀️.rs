@@ -12,12 +12,18 @@ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema:
 use semio_s_artifact_bim_model_spaces::standards::v1::subsets::any::schema::inferences::spaces::SpaceStatus;
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::stair_runs::{BLONDEL_MAX, BLONDEL_MIN};
 use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::inferences::storey_levels::{target_of, vertical_of};
-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, CurtainGrid, CurtainPanel, Point2, SpaceBoundary, Vertex};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, CurtainGrid, CurtainPanel, Point2, Profile, SpaceBoundary, Vertex};
 use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
 use semio_framework_geometry::loops;
 
 /// 📏️ Lengths below this (metres) are no length.
 pub const LENGTH_EPS: f64 = 1e-6;
+
+/// ▭️ Whether a profile has no size of its own: a family profile takes its size from the solids of its family, so only the other profiles can be degenerate.
+fn without_size(profile: &Profile) -> bool {
+    let (width, depth) = extents_of(profile);
+    !matches!(profile, Profile::Family { .. }) && !(width > LENGTH_EPS && depth > LENGTH_EPS)
+}
 
 fn finite_point(point: &Point2) -> bool {
     point.x.is_finite() && point.y.is_finite()
@@ -96,7 +102,7 @@ fn degenerate(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_>, found
         if rules.iter().flatten().any(|rule| matches!(rule, CurtainGrid::Spacing { spacing } if !(*spacing > LENGTH_EPS))) {
             found.push(Diagnostic::new(DiagnosticCode::DegenerateSpacing, &[id]).on(storey));
         }
-        if kind.is_some_and(|kind| [&kind.interior_mullion, &kind.border_mullion].into_iter().any(|profile| { let (width, depth) = extents_of(profile); !(width > LENGTH_EPS && depth > LENGTH_EPS) })) {
+        if kind.is_some_and(|kind| [&kind.interior_mullion, &kind.border_mullion].into_iter().any(without_size)) {
             found.push(Diagnostic::new(DiagnosticCode::DegenerateProfile, &[id]).on(storey));
         }
     }
@@ -109,8 +115,7 @@ fn degenerate(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_>, found
             found.push(Diagnostic::new(DiagnosticCode::ColumnTiltInvalid, &[id]).on(storey).with("angle", tilt.angle));
         }
         if let Some(kind) = snapshot.column_types.get(&column.column_type) {
-            let (width, depth) = extents_of(&kind.profile);
-            if !(width > LENGTH_EPS && depth > LENGTH_EPS) {
+            if without_size(&kind.profile) {
                 found.push(Diagnostic::new(DiagnosticCode::DegenerateProfile, &[id]).on(storey));
             }
         }
@@ -124,8 +129,7 @@ fn degenerate(snapshot: &ModelSnapshot, storey: &str, inputs: &Inputs<'_>, found
         }
         axis(found, storey, id, &beam.axis);
         if let Some(kind) = snapshot.beam_types.get(&beam.beam_type) {
-            let (width, depth) = extents_of(&kind.profile);
-            if !(width > LENGTH_EPS && depth > LENGTH_EPS) {
+            if without_size(&kind.profile) {
                 found.push(Diagnostic::new(DiagnosticCode::DegenerateProfile, &[id]).on(storey));
             }
         }

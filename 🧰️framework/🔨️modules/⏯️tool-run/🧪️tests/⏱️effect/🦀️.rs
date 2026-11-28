@@ -24,14 +24,16 @@ pub fn grant(d:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_
 /// 🧾️ The observed result of one paid original action.
 pub struct Observed{pub progress:RetainedCloneProgress,pub work:u128,pub heap:(usize,usize),pub complete:bool}
 /// 🪜️ Runs one reply-shaped action to its recorded reply under grant `g`, pending turns included, and settles the reply transfer.
-pub fn paid(bank:&mut EffectBank,g:RetainedCloneGrant,mut call:impl for<'r,'e,'a> FnMut(&'e mut RetainedAllocationEffect<'a>,Reply<'r>,bool)->Result<Done<'r>,ValueError>)->Observed{
+pub fn paid(bank:&mut EffectBank,g:RetainedCloneGrant,call:impl for<'r,'e,'a> FnMut(&'e mut RetainedAllocationEffect<'a>,Reply<'r>,bool)->Result<Done<'r>,ValueError>)->Observed{paid_bounded(bank,g,UNITS,call)}
+/// 🪜️ Runs one reply-shaped action like `paid` under an explicit original Work bound for owners whose quoted Work exceeds `UNITS`.
+pub fn paid_bounded(bank:&mut EffectBank,g:RetainedCloneGrant,units:u64,mut call:impl for<'r,'e,'a> FnMut(&'e mut RetainedAllocationEffect<'a>,Reply<'r>,bool)->Result<Done<'r>,ValueError>)->Observed{
  let call:&mut CallFn<'_>=&mut call;
  let turn=bank.source_witness().identity();
  let mut authority=ManuallyDrop::new(OriginalEffectAuthority::new(Action{turn}));
  let mut context=Call(call);
  let before=*bank.wallet().original_work();let(mut action,mut output)=(None,None);let mut heap=(0usize,0usize);
  for _ in 0..256{
-  let((poll,actual),observed)=measured(||bank.run(g,UNITS,|effect|{let boundary=effect.performed_boundary();let ready=authority.drive(&mut context,effect,&mut action).unwrap();let work=effect.performed_since(boundary).unwrap();if ready{RetainedWorkPoll::Complete(RetainedWorkOutcome::<(),ValueError>{result:Ok(()),work})}else{RetainedWorkPoll::Pending{work}}}));
+  let((poll,actual),observed)=measured(||bank.run(g,units,|effect|{let boundary=effect.performed_boundary();let ready=authority.drive(&mut context,effect,&mut action).unwrap();let work=effect.performed_since(boundary).unwrap();if ready{RetainedWorkPoll::Complete(RetainedWorkOutcome::<(),ValueError>{result:Ok(()),work})}else{RetainedWorkPoll::Pending{work}}}));
   heap.0+=observed.0;heap.1+=observed.1;if let Some(actual)=actual{assert_eq!(actual,heap.0)}if matches!(poll,RetainedWorkPoll::Pending{..}){continue}
   let step=action.as_ref().unwrap().recorded_reply().unwrap();
   let(progress,complete)=match &step{Ok(step)=>(step.progress(),matches!(step,RetainedCloneStep::Complete(_))),Err(error)=>(error.retained_progress(),false)};

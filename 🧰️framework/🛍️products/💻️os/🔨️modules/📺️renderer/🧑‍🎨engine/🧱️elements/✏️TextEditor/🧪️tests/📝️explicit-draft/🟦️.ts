@@ -191,7 +191,7 @@ describe("text editor explicit drafts", () => {
   test("preserves a typed syntax refusal and formats its exact location through localized labels", () => {
     const settings = parseTextEditorExplicitDraftSettings(JSON.stringify(fixture.cases[0]!.settings))!;
     const state = beginTextEditorExplicitDraft(dirtyDraft());
-    const outcome = { kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: true, diagnostic: { code: "snapshot-edit.invalid-source", message: "unexpected byte", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name" } } } as const;
+    const outcome = { kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: true, diagnostic: { code: "stdio.snapshot-edit.invalid-source", message: "unexpected byte", span: { line: 3, column: 3, length: 1 }, params: { path: "/rows/2/name" } } } as const;
     const settled = settleTextEditorExplicitDraft(state, state.pending!, outcome, lifecycle.source, lifecycle.base, lifecycle.baseRevision);
     expect(settled.diagnostic).toEqual(outcome.diagnostic);
     expect(textEditorExplicitDraftFailureV1(settings, settled.diagnostic)).toBe("The source contains invalid syntax. Line 3, Column 3, Path /rows/2/name");

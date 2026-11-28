@@ -25,9 +25,16 @@ pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition { label: LocalizedLabel::native("Workbook", "Arbeitsmappe"), icon_id: "table-2".into(), ..semio_s_artifact_stdio_contract::stable_addressed_table_window_kind() }
 }
 
-/// 📐️ The whole worksheet is addressable: rows and columns beyond the used range stay reachable as vacancies through the row and column windows.
-const fn grid_extent() -> (usize, usize) {
-    (XLSX_MAX_ROW as usize, XLSX_MAX_COLUMN as usize + 1)
+/// 📐️ Vacant rows and columns stay reachable past the used range by a bounded margin, so the grid grows as edits land further out while every turn renders within its budgets.
+const GRID_ROW_MARGIN: u32 = 50;
+const GRID_COLUMN_MARGIN: u32 = 10;
+
+fn grid_extent(sheet: &XlsxSheet) -> (usize, usize) {
+    let max_row = sheet.cells.iter().map(|cell| cell.row).max().unwrap_or(0);
+    let max_column = sheet.cells.iter().map(|cell| cell.col).max().unwrap_or(0);
+    let rows = max_row.saturating_add(GRID_ROW_MARGIN).min(XLSX_MAX_ROW);
+    let columns = max_column.saturating_add(GRID_COLUMN_MARGIN).min(XLSX_MAX_COLUMN) as usize + 1;
+    (rows as usize, columns)
 }
 
 fn cell_arguments(sheet_name: &str, row: u32, column: u32, revision: &str, locale: Locale) -> semio_plugin::UiAssemblyResult<UiValue> {
@@ -58,7 +65,7 @@ fn render_sheet_grid(
 ) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let cells: BTreeMap<(u32, u32), &XlsxCell> = sheet.cells.iter().map(|cell| ((cell.row, cell.col), cell)).collect();
     let worksheet = xlsx_worksheet_address(document, &sheet.name).map_err(|error| PluginAssemblyError::new("xlsx.worksheet-address", error))?;
-    let (row_total, column_total) = grid_extent();
+    let (row_total, column_total) = grid_extent(sheet);
     let table_id = format!("xlsx-sheet-{sheet_ordinal}-grid");
     let labels = xlsx_editor_labels(locale);
     TableWindowKit::render_indexed_matrix_with_id(

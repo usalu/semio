@@ -51,7 +51,8 @@ import { acquireCargoBuildLeaseV1 } from "../🔒️lease/🟦️.ts";
 import {announcedCargoSourceChecksumsV1,CargoSourceAttemptV1,CargoSourceWitnessV1} from "../🧾️receipt/📎️source-witness/🟦️.ts";
 import { CargoProvenanceSessionV1, cargoConfigurationArgumentsV1, cargoProvenancePhysicalControlV1, cargoProvenanceProgressSinkV1, sharedProvenanceCustodyV1, type CargoProvenanceStagedV1 } from "../🟦️.ts";
 import { cargoBuildRunLeafV1, cargoProvenanceMerkleRootV1, cargoProvenanceRowsDigestV1, cargoProvenanceSourceV1, cargoUnitIdentityV1, cargoUnitLeafV1, type CargoDepInfoChecksumV1, type CargoProvenanceRootsV1, type CargoUnitObservationV1 } from "../🧾️receipt/🟦️.ts";
-import { ADMISSION_POLICY_V1, admissionMemoryBytesV1, appendUnitHistoryV1, admissionMemoryShareV1, admissionReserveBytesV1, buildSchedulerV1,schedulerCargoSelectionV1, compilerWrapperEnvironmentV1, capacityFloorMegabytesV1, parentCompilerGrantExactV1, parentCompilerMemoryAllowanceBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, startAdmissionBrokerV1, unitHistoryPathV1, unitKeyV1, unitObservationV1, unitCeilingAlarmV1, unitObservationsV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🎟️admission/🟦️.ts";
+import { ADMISSION_POLICY_V1, admissionMemoryBytesV1, appendUnitHistoryV1, admissionMemoryShareV1, admissionReserveBytesV1, buildSchedulerV1,schedulerCargoSelectionV1, compilerWrapperEnvironmentV1, capacityFloorMegabytesV1, parentCompilerGrantExactV1, parentCompilerMemoryAllowanceBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, startAdmissionBrokerV1, unitHistoryPathV1, unitHistoryProfileV1, unitKeyV1, unitObservationV1, unitCeilingAlarmV1, unitObservationsV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🎟️admission/🟦️.ts";
+import { planCargoProfilePolicyV1 } from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import { admitPassStorageV1, batchAdditionsV1, creditPresentBytesV1, describeStorageGateV1, learnedBatchBytesV1, measurePresentDepsBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1 } from "./💾️storage-gate/🟦️.ts";
 import { declareHostCapacityNeedV1 } from "../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import { componentFleetChargeV1, componentJobsLimitV1, componentPassPeakMegabytesV1, describeFleetComponentJobsV1, describeLocalComponentJobsV1, FleetPlacementFailedErrorV1, nativeBuildPassOffloadableV1, ParentComponentMemoryV1, planComponentJobSlotsV1, planLocalComponentJobsV1, runPassesInJobSlotsV1, type ComponentJobsDecisionV1, type FleetJobEventV1, type LocalJobSampleV1, type PassJobSlotV1 } from "./🧵️job-slots/🟦️.ts";
@@ -90,8 +91,8 @@ export function nativeBuildJobWorkerBudgetV1(protocol: NativeBuildJobV1["workerP
 
 
 
-/** 🌳️ One linked component's provenance: the Merkle root over the leaves of exactly the units its unit graph closure holds, and the digest of the repository sources those units read. */
-export type ComponentProvenanceV1 = Readonly<{ root: string; leaves: readonly string[]; sourceTreeDigest: string; units: number }>;
+/** 🌳️ One linked component's provenance: the Merkle root over the leaves of exactly the units its unit graph closure holds, and the repository source rows those units read with their digest (published beside the receipt so activation can re-hash them). */
+export type ComponentProvenanceV1 = Readonly<{ root: string; leaves: readonly string[]; sourceTreeDigest: string; sources: readonly (readonly [string, string])[]; units: number }>;
 
 /** 🔗️ A component Cargo linked, as its post-link stages see it. */
 export type LinkedComponentV1 = Readonly<{ pass: NativeBuildPassV1; package: NativeBuildPackageV1; wasm: string; staged: string }>;
@@ -240,16 +241,23 @@ export function unitFootprintKindV1(crate: string, crateTypes: readonly string[]
  * @see ../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT/📓️2026-10-13-scalable-build-architecture.md */
 export type UnitFootprintPolicyV1 = Readonly<{ quantile: number; bounds: Readonly<Record<UnitFootprintKindV1, number>> }>;
 
+/** 🏷️ The profile segment of the admission history keys of a pass (`unitHistoryProfileV1`): its Cargo profile with the link-time optimization its packages compile with, resolved by the profile policy for the pass's target and package composition (the lean prototype compositions link without LTO). One pass, one answer: the broker, the learned forecast and the planner of the pass read the same key, so a lean final never inherits the peak a thin-LTO link of the same crate recorded.
+ * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts */
+export function passHistoryProfileV1(root: string, pass: Pick<NativeBuildPassV1, "manifest" | "packages" | "target" | "profile">): string {
+  const plan = planCargoProfilePolicyV1({ version: 1, mode: profileBuildModeV1(pass.profile), target: pass.target, producer: "artifact", operation: "build", compositions: pass.packages.map((row) => row.name) }, { owner: relative(root, pass.manifest).replaceAll("\\", "/"), kind: "repository" });
+  return unitHistoryProfileV1(pass.profile, String(plan.target.lto));
+}
+
 /** 🎞️ Splits one pass's components into batches whose joint unit closure is predicted to fit `budgetBytes`, in planned order: a unit's footprint is the
  * `quantile` of its own recorded `outputBytes`, else that of every recorded unit of its kind, else its kind's upper bound; shared units count once per batch.
  * A component whose own closure exceeds the budget is a batch of its own; a pass that fits whole keeps its identity, batches are `<pass>-b<n>`.
  * @see ../🎟️admission/🟦️.ts (`unitOutputBytesV1`, the store `units.jsonl`) */
-export function componentBatchesV1(pass: NativeBuildPassV1, graph: CargoUnitGraphV1, history: ReadonlyMap<string, readonly UnitObservationV1[]>, budgetBytes: number, footprints: UnitFootprintPolicyV1, present?: Set<string>): readonly ComponentBatchV1[] {
+export function componentBatchesV1(pass: NativeBuildPassV1, graph: CargoUnitGraphV1, history: ReadonlyMap<string, readonly UnitObservationV1[]>, budgetBytes: number, footprints: UnitFootprintPolicyV1, present?: Set<string>, historyProfile: string = pass.profile): readonly ComponentBatchV1[] {
   const closures = unitGraphClosuresV1(graph, pass), units = new Map(graph.units.map((unit) => [unitGraphIdentityV1(unit), unit])), pools = new Map<UnitFootprintKindV1, number[]>();
   for (const [key, rows] of history) { const [head = "", , , types = ""] = key.split("|"), kind = unitFootprintKindV1(head.slice(head.indexOf("@") + 1), types.split(",")); pools.set(kind, [...pools.get(kind) ?? [], ...rows.map((row) => row.outputBytes)]); }
   const estimate = new Map([...pools].map(([kind, values]) => [kind, Math.ceil(quantileR7V1(values, footprints.quantile))]));
   const footprint = (identity: string): Readonly<{ bytes: number; measured: boolean }> => {
-    const unit = units.get(identity)!, key = unitGraphHistoryKeyV1(unit, pass.profile), rows = key === null ? [] : history.get(key) ?? [];
+    const unit = units.get(identity)!, key = unitGraphHistoryKeyV1(unit, historyProfile), rows = key === null ? [] : history.get(key) ?? [];
     if (rows.length) return { bytes: Math.ceil(quantileR7V1(rows.map((row) => row.outputBytes), footprints.quantile)), measured: true };
     const kind = unit.mode === "run-custom-build" || unit.target.kind.includes("custom-build") ? "buildScript" : unitFootprintKindV1(unit.target.name.replaceAll("-", "_"), unit.target.crate_types);
     return { bytes: estimate.get(kind) ?? footprints.bounds[kind], measured: false };
@@ -320,7 +328,7 @@ export function componentProvenanceFromClosureV1(closure: ReadonlySet<string>, l
   const rows = new Map<string, string>();
   for (const identity of selected) for (const [path, sha256] of sources.get(identity) ?? []) rows.set(path, sha256);
   if (!rows.size) throw Error("Component closure names no in-repository source");
-  return Object.freeze({ root: cargoProvenanceMerkleRootV1(selected.map((identity) => leaves.get(identity)!)), leaves: Object.freeze(selected.map((identity) => leaves.get(identity)!).sort()), sourceTreeDigest: cargoProvenanceRowsDigestV1([...rows]), units: selected.length });
+  return Object.freeze({ root: cargoProvenanceMerkleRootV1(selected.map((identity) => leaves.get(identity)!)), leaves: Object.freeze(selected.map((identity) => leaves.get(identity)!).sort()), sourceTreeDigest: cargoProvenanceRowsDigestV1([...rows]), sources: Object.freeze([...rows].map((row) => Object.freeze(row))), units: selected.length });
 }
 
 /** 🚦️ Driver outcome. */
@@ -986,7 +994,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const slot = held === "local" ? await jobserver.acquire(signal) : undefined;
     try {
       checkPass();
-      broker.registerPass({id:pass.id,profile:pass.profile,target:pass.target,...strictFleet?{placement:"fleet-only"}:{}});
+      broker.registerPass({id:pass.id,profile:passHistoryProfileV1(options.cwd,pass),target:pass.target,...strictFleet?{placement:"fleet-only"}:{}});
       const port = options.cargo ?? {command:"cargo",args:[]};
       await ensureCargoLockCurrentV1({workspaceRoot:options.cwd,cwd:options.cwd,program:port.command,prefix:port.args,args,environment:inputs.environment,control:effectControl,force:false});
       const compile = (suffix:string,mayRetry?: (drift:CargoSourceDriftV1)=>boolean) => (fleetServer ?? jobserver).withClient(async inherited => {
@@ -1172,7 +1180,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
             if (!held||pass.packages.some(row=>!closures.get(row.name)?.size)) return false;
             const available=availableBytes(pass.id);
             const admissible=Math.min(held.bytes,available-reserveBytes);
-            const [replacement]=componentBatchesV1(pass,graph,history,Infinity,{quantile:ADMISSION_POLICY_V1.quantile,bounds:policy.unitFootprintBoundsBytes});
+            const [replacement]=componentBatchesV1(pass,graph,history,Infinity,{quantile:ADMISSION_POLICY_V1.quantile,bounds:policy.unitFootprintBoundsBytes},undefined,passHistoryProfileV1(options.cwd,pass));
             if (replacement!.bytes<=admissible) return true;
             return {refusal:"held "+held.bytes+" bytes, replacement "+replacement!.bytes+" bytes, admissible "+admissible+" bytes, available "+available+" bytes, floor "+reserveBytes+" bytes"};
           },
@@ -1281,7 +1289,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     for (const pass of plan.passes) {
       const lane = `${pass.profile}|${pass.target}`;
       if (!present.has(lane)) present.set(lane, new Set());
-      for (const row of componentBatchesV1(pass, await unitGraphs.get(pass.id)!, history, budget - reserveBytes, { quantile: ADMISSION_POLICY_V1.quantile, bounds: policy.unitFootprintBoundsBytes }, present.get(lane))) planned.push({ ...row, ...learnedBatchBytesV1(row, growth.get(storageGrowthKeyV1(row.pass))) });
+      for (const row of componentBatchesV1(pass, await unitGraphs.get(pass.id)!, history, budget - reserveBytes, { quantile: ADMISSION_POLICY_V1.quantile, bounds: policy.unitFootprintBoundsBytes }, present.get(lane), passHistoryProfileV1(options.cwd, pass))) planned.push({ ...row, ...learnedBatchBytesV1(row, growth.get(storageGrowthKeyV1(row.pass))) });
     }
     const credited = creditPresentBytesV1(planned, (row) => row.pass.profile, (lane) => measurePresentDepsBytesV1([generation.build], lane));
     batches = credited;
@@ -1292,7 +1300,7 @@ export function runNativeBuildDriverV1(options: NativeBuildDriverOptionsV1): Pro
     const lanes = [...new Set(passes.map(pass => pass.profile))].map(profile => passes.filter(pass => pass.profile === profile));
     const sampleLocalMemory = options.localJobs?.sample ?? (async (memorySignal: AbortSignal): Promise<LocalJobSampleV1> => { const host = await readCompileUnitsHostV1({ environment: options.environment, signal: memorySignal }); return { availableMegabytes: host.availableMegabytes, ownedMegabytes: Math.floor(broker.stats().actualRunningBytes / 1048576), pressure: host.pressure }; });
     const capacityFloorMegabytes = capacityFloorMegabytesV1(Math.floor(admissionMemoryBytesV1() / 1048576)), localFloorMegabytes = options.localJobs?.floorMegabytes ?? (parentMemoryAllowanceBytes === undefined ? Math.ceil(admissionReserveBytesV1(admissionMemoryBytesV1()) / 1048576) : capacityFloorMegabytes);
-    const localPeakMegabytes = async (pass: NativeBuildPassV1): Promise<number> => options.localJobs?.peakMegabytes?.(pass) ?? componentPassPeakMegabytesV1(await (historyWrites.then(() => readUnitHistoryV1(historyPath))), pass, tokens);
+    const localPeakMegabytes = async (pass: NativeBuildPassV1): Promise<number> => options.localJobs?.peakMegabytes?.(pass) ?? componentPassPeakMegabytesV1(await (historyWrites.then(() => readUnitHistoryV1(historyPath))), { ...pass, profile: passHistoryProfileV1(options.cwd, pass) }, tokens);
     const local = { maximum: localJobsAllowed, floorMegabytes: localFloorMegabytes, peak: localPeakMegabytes, sample: () => sampleLocalMemory(signal), report: (pass: NativeBuildPassV1, event: Readonly<{ kind: "waiting" | "started"; running: number; peakMegabytes: number; freeMegabytes: number; floorMegabytes: number; reason: string }>) => log(describeLocalComponentJobsV1(event.kind, { pass: pass.id, running: event.running, peak: event.peakMegabytes, free: event.freeMegabytes, floor: event.floorMegabytes, reason: event.reason })) };
     if (localJobsAllowed > 1) {
       const offloadable = passes.filter(row => nativeBuildPassOffloadableV1(row)).slice(0, 8), sample = await sampleLocalMemory(signal).catch(() => ({ availableMegabytes: null, ownedMegabytes: 0, pressure: null }) as LocalJobSampleV1);

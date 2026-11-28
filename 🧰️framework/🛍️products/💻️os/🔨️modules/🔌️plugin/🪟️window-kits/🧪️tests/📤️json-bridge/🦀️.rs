@@ -9,6 +9,7 @@ fn fixture_text(value: &str) -> UiText { UiText::try_from_str(value).expect("bou
 
 #[test]
     fn retained_ui_value_bridge_cancel_and_deadline_preserve_the_original_owner() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let original = UiValue::List(ui_list([UiValue::Text(fixture_text("kept"))]));
         let mut producer = UiCommandJsonProducer::try_new(&original).expect("credited alias");
         assert_eq!(producer.drive_one(false, true), UiCommandJsonStep::MoreWork);
@@ -20,6 +21,7 @@ fn fixture_text(value: &str) -> UiText { UiText::try_from_str(value).expect("bou
 
     #[test]
     fn retained_ui_value_bridge_rejects_depth_plus_one_without_consuming_the_original() {
+        let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
         let mut original = UiValue::Null;
         for _ in 0..=UI_COMMAND_VALUE_DEPTH {
             original = UiValue::List(ui_list([original]));

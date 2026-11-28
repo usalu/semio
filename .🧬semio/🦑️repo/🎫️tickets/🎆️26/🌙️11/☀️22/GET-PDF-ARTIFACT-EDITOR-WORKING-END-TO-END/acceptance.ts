@@ -1,79 +1,194 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { python } from "./command-python.ts";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { assessCoverage, auditInventory, type Feature } from "./acceptance-coverage.mjs";
+import { resolveManifestActionSets, type ManifestWithActionSets } from "../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🧺️action-sets/🟦️.ts";
 
-/** ✅️ Acceptance command of the PDF 1.7 artifact editor: gates (repo check/build/test of `@semio-tech/stdio-pdf`, the editor's Rust suites), every browser suite against the real app on port 6260, the third-party oracle over every saved or exported PDF, and the feature coverage check of `acceptance-features.json` (every inventoried feature needs at least one verdict and every verdict of it must pass).
- * Usage from the repo root: `repo <ticket>/acceptance.ts [gates] [e2e]` (both by default); exits 0 only when every stage ran and passed. Report: `🗑️generated/acceptance/report.json`.
+/** ✅️ Runs the PDF 1.7 editor acceptance gates and browser sweeps with isolated fixtures, host data and reports.
+ * Usage: repo tools exec --light bun -- <ticket>/acceptance.ts [gates] [e2e]
+ * Run both stages by default. The inventory stage validates the manifest by itself.
  * @see ./🗺️feature-inventory.md */
 
 const here = import.meta.dir;
 const root = process.cwd();
-const bun = process.execPath;
-const generated = join(here, "🗑️generated", "acceptance");
-const stages = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ["gates", "e2e"];
-const suites = [["journey", "pdf-pane-journey.ts"], ["content", "sweep-content.ts"], ["document", "sweep-document.ts"], ["annotations", "sweep-annotations.ts"], ["views", "sweep-views-history.ts"]] as const;
-const rust = ["semio-s-artifact-stdio-pdf-page-editor-tests", "semio-s-artifact-stdio-pdf-page-editor-authoring-tests", "semio-s-artifact-stdio-pdf-editor-kit", "semio-s-artifact-stdio-pdf-editor-document", "semio-s-artifact-stdio-pdf-image-route", "semio-s-artifact-stdio-pdf-save-cause", "semio-s-artifact-stdio-pdf-native-save"];
-type Check = { stage: string; name: string; command: string; exit: number; seconds: number; log: string };
+const args = process.argv.slice(2);
+const stages = args.length > 0 ? args : ["gates", "e2e"];
+if (stages.some(stage => !["gates", "e2e", "inventory"].includes(stage))) throw new Error(`Unknown stages: ${stages.join(", ")}`);
+const outputRoot = join(here, "🗑️generated");
+await mkdir(outputRoot, { recursive: true });
+const generated = await mkdtemp(join(outputRoot, "a-"));
+const fixtures = join(generated, "f");
+const hostState = join(root, ".cache/b/p/m", `pdf-${basename(generated)}`);
+const osDevScript = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/📜️script.ts");
+const browserModules = join(root, ".cache/b/p/m/browser/prototype/modules/📘️stdio-pdf");
+const committed = join(root, "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/🔣️.json");
+const locales = ["en", "de"];
+const localized = (...steps: string[]) => locales.flatMap(locale => steps.map(step => `${step}-${locale}`));
+const suites = [
+  { id: "journey", source: "pdf-pane-journey.ts", steps: [] },
+  { id: "content", source: "sweep-content.ts", steps: [] },
+  { id: "document", source: "sweep-document.ts", steps: localized("docA", "invalid", "inline", "transfer", "fixtures", "encrypt", "large") },
+  { id: "protected", source: "protected-open.ts", steps: [] },
+  { id: "annotations", source: "sweep-annotations.ts", steps: [] },
+  { id: "views", source: "sweep-views-history.ts", steps: [...localized("view", "undo-rail", "undo-keys", "fail", "obj", "det", "deti", "pal", "rev", "tedit-new", "tedit-overwrite", "tedit-back", "history-filter", "history-withdraw"), "history-opened", "ckpt", "ckpt-de", "shell", "webgpu", "cancel", "cancel-de"] },
+];
+const rust = ["inferences", "io-export", "page-editor-tests", "page-editor-authoring-tests", "editor-kit", "editor-document", "image-route", "save-cause", "native-save"];
+type Check = { stage: string; name: string; command: string[]; exit: number; seconds: number; log: string };
+type Verdict = { step: string; pass: boolean; suite: string; evidence?: unknown };
+type App = ManifestWithActionSets["apps"][number] & { windowKinds: { actions?: { id: string }[] }[] };
+type PdfManifest = Omit<ManifestWithActionSets, "apps"> & { apps: App[] };
 const checks: Check[] = [];
-await mkdir(generated, { recursive: true });
+const verdicts: Verdict[] = [];
+const children = new Set<ReturnType<typeof Bun.spawn>>();
+const servers = new Map<string, ReturnType<typeof Bun.spawn>>();
+let cancelled = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    cancelled = true;
+    for (const child of [...children, ...servers.values()]) child.kill(signal);
+  });
+}
 
-/** 🏃️ Runs one command to completion with its output in a log and records its exit status. */
-const run = (stage: string, name: string, command: string[], env: Record<string, string> = {}) => {
+console.log(`Acceptance report: ${join(generated, "report.json")}`);
+const manifest = JSON.parse(await readFile(join(here, "acceptance-features.json"), "utf8")) as { features: Feature[] };
+
+async function inventoryAt(path: string) {
+  const { manifest } = JSON.parse(await readFile(path, "utf8")) as { manifest: PdfManifest };
+  const { apps } = resolveManifestActionSets(manifest);
+  const app = apps.find(candidate => candidate.id === "s.stdio.pdf@1.7/*#editor");
+  if (!app) throw new Error(`PDF 1.7 editor descriptor is missing from ${path}`);
+  return [...new Set([...(app.actions ?? []), ...app.windowKinds.flatMap(window => window.actions ?? [])].map(action => action.id))].sort();
+}
+
+const inventory = auditInventory(await inventoryAt(committed), manifest.features);
+
+/** 🏃 Runs a command with separate file-backed logs, leaving partial evidence available on failure. */
+async function run(stage: string, name: string, command: string[], env: Record<string, string> = {}) {
+  if (cancelled) throw new Error("Acceptance cancelled");
   const log = join(generated, `${name.replace(/[^\w.-]+/gu, "_")}.log`);
   const started = Date.now();
-  const child = Bun.spawnSync(command, { cwd: root, env: { ...process.env, ...env }, stdout: Bun.file(log), stderr: "pipe" });
-  const exit = child.exitCode ?? 1;
-  if (child.stderr.length > 0) Bun.write(`${log}.err`, child.stderr);
-  checks.push({ stage, name, command: command.join(" "), exit, seconds: Math.round((Date.now() - started) / 1000), log });
+  console.log(`RUN  ${stage} ${name}`);
+  const childEnv: NodeJS.ProcessEnv = { ...process.env, SEMIO_LANGUAGE: "en", ...env };
+  if (stage === "e2e") for (const key of ["ONLY", "HISTORY_WIRE", "ACT_WAIT_MS", "INSERT_WAIT_MS", "CLICK_MODE", "PDF_OPEN_BOUND_MS", "PDF_SAVE_BOUND_MS", "PDF_PROTECTED_FIXTURE", "PDF_PROTECTED_PASSWORD", "PDF_PROTECTED_VERIFY_SAVE"]) delete childEnv[key];
+  const active = Bun.spawn(command, { cwd: root, env: childEnv, stdout: Bun.file(log), stderr: Bun.file(`${log}.err`) });
+  children.add(active);
+  const exit = await active.exited.finally(() => children.delete(active));
+  checks.push({ stage, name, command, exit, seconds: Math.round((Date.now() - started) / 1000), log });
   console.log(`${exit === 0 ? "PASS" : "FAIL"} ${stage} ${name} (exit ${exit})`);
   return exit;
-};
-
-/** 🌐️ Ensures the editor host answers on 6260, starting `serve-pdf-native.sh` when it does not; returns the started process. */
-async function host() {
-  const up = async () => fetch("http://127.0.0.1:6260/").then(response => response.ok, () => false);
-  if (await up()) return undefined;
-  Bun.spawnSync(["sh", join(here, "mount-products.sh")]);
-  const started = Bun.spawn(["sh", join(here, "serve-pdf-native.sh")], { stdout: Bun.file(join(generated, "host.log")), stderr: "inherit" });
-  for (const deadline = Date.now() + 300_000; !(await up()); await Bun.sleep(2000)) if (Date.now() > deadline) throw new Error("the PDF editor host did not answer on 6260 within 300 s");
-  return started;
 }
 
-if (stages.includes("gates")) {
-  for (const target of ["check", "build", "test"]) run("gates", `repo stdio-pdf:${target}`, ["repo", "run", `@semio-tech/stdio-pdf:${target}`, "--lang=en"], { SEMIO_LANGUAGE: "en" });
-  run("gates", "typecheck harness", ["repo", "typecheck", ...readdirSync(here).filter(file => file.endsWith(".ts")).map(file => join(here, file))], { SEMIO_LANGUAGE: "en" });
-  for (const crate of rust) run("gates", `cargo ${crate}`, ["sh", join(here, "native-cargo.sh"), "test", "-p", crate, ...(crate.endsWith("native-save") ? ["--lib"] : [])]);
-}
-
-type Verdict = { step: string; pass: boolean };
-const verdicts: (Verdict & { suite: string })[] = [];
-if (stages.includes("e2e")) {
-  const started = await host();
-  try {
-    for (const [suite, script] of suites) {
-      const out = `acceptance-${suite}`;
-      const folder = join(here, "🗑️generated", out);
-      Bun.spawnSync(["rm", "-rf", folder]);
-      run("e2e", `suite ${suite}`, [bun, join(here, script)], { PDF_JOURNEY_OUT: out });
-      const file = join(folder, "journey.json");
-      if (existsSync(file)) for (const verdict of JSON.parse(readFileSync(file, "utf8")) as Verdict[]) verdicts.push({ suite, step: verdict.step, pass: verdict.pass });
-      else verdicts.push({ suite, step: `${suite}: journey.json written`, pass: false });
-      if (existsSync(folder) && readdirSync(folder).some(name => name.endsWith(".pdf"))) run("e2e", `oracle ${suite}`, ["uv", "run", "--offline", "--with", "pymupdf==1.26.7", "--with", "pypdf", "python", "-I", join(here, "journey-oracle.py"), "all", folder]);
-    }
-  } finally {
-    started?.kill();
+async function loadHost(slot: number) {
+  const ready = join(generated, `ready-${slot}`);
+  const state = `${hostState}-${slot}`;
+  const server = Bun.spawn([process.execPath, join(here, "serve-pdf-native.ts")], {
+    cwd: root,
+    env: { ...process.env, S_OS_PORT: "0", S_DATA_DIR: join(state, "data"), SEMIO_VITE_CACHE_DIRECTORY: join(state, "vite"), PDF_HOST_READY: ready },
+    stdout: Bun.file(join(generated, `host-${slot}.log`)), stderr: Bun.file(join(generated, `host-${slot}.log.err`)),
+  });
+  servers.set(state, server);
+  const deadline = Date.now() + 300_000;
+  for (; !cancelled && Date.now() < deadline; await Bun.sleep(500)) {
+    if (server.exitCode !== null) throw new Error(`PDF host exited with ${server.exitCode}`);
+    const address = await readFile(ready, "utf8").catch(() => "");
+    if (/^http:\/\/127\.0\.0\.1:\d+\/$/u.test(address) && await fetch(address, { signal: AbortSignal.timeout(5000) }).then(response => response.ok, () => false)) return address;
   }
+  throw new Error(cancelled ? "Acceptance cancelled while starting the PDF host" : "The PDF editor host did not answer within 300 s");
 }
 
-const manifest = JSON.parse(readFileSync(join(here, "acceptance-features.json"), "utf8")) as { features: { id: string; feature: string; steps: string[] }[] };
-const coverage = stages.includes("e2e") ? manifest.features.map(entry => {
-  const matched = verdicts.filter(verdict => entry.steps.some(pattern => new RegExp(pattern, "u").test(`${verdict.suite}: ${verdict.step}`)));
-  return { id: entry.id, feature: entry.feature, verdicts: matched.length, failing: matched.filter(verdict => !verdict.pass).map(verdict => `${verdict.suite}: ${verdict.step}`), pass: matched.length > 0 && matched.every(verdict => verdict.pass) };
-}) : [];
+async function productFingerprint() {
+  const artifacts = (await readdir(browserModules)).filter(name => name.endsWith(".wasm") || name.endsWith(".js") || name === "🔣️.json").sort();
+  return Object.fromEntries(await Promise.all(artifacts.map(async name => {
+    const hash = createHash("sha256");
+    for await (const chunk of createReadStream(join(browserModules, name))) hash.update(chunk);
+    return [name, hash.digest("hex")];
+  })));
+}
+
+let error: string | undefined;
+let product: Awaited<ReturnType<typeof productFingerprint>> | undefined;
+let stagedInventory: typeof inventory | undefined;
+let componentReceipt: unknown;
+try {
+  if (stages.includes("gates")) {
+    await run("gates", "acceptance-matrix-contract", ["repo", "tools", "exec", "--light", "node", "--", "--test", join(here, "acceptance-coverage.test.mjs")]);
+    for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "run", `@semio-tech/stdio-pdf:${target}`, "--lang=en"]);
+    await run("gates", "typecheck-harness", ["repo", "typecheck", "--no-importers", ...["acceptance.ts", "journey-kit.ts", ...suites.map(suite => suite.source), "serve-pdf-native.ts"].map(file => join(here, file))]);
+    for (const [gate, test, step] of [
+      ["registered-page-draft", "registered_pdf_draft_publishes_once_refuses_stale_and_undoes_redoes", "revision-guarded page draft applies, undoes, redoes and refuses stale input"],
+      ["registered-png-import", "registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_edit", "PNG import publishes the RGB samples and soft mask atomically and rejects stale or reused picker input"],
+    ] as const) {
+      const exit = await run("gates", gate, ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-s-artifact-stdio-pdf-pdf-snapshot-value-tests", "--lib", test]);
+      const output = await readFile(join(generated, `${gate}.log`), "utf8");
+      verdicts.push({ suite: "native", step, pass: exit === 0 && output.split("\n").some(line => line.includes(test) && /\.\.\. ok\s*$/u.test(line)) });
+    }
+    for (const crate of rust) await run("gates", `cargo-${crate}`, ["repo", "cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", `semio-s-artifact-stdio-pdf-${crate}`, ...(crate === "native-save" ? ["--lib"] : [])]);
+  }
+
+  if (stages.includes("e2e")) {
+    const wasm = process.env.PDF_ACCEPTANCE_WASM_DIR;
+    const described = process.env.PDF_ACCEPTANCE_DESCRIPTOR_DIR;
+    if (Boolean(wasm) !== Boolean(described)) throw new Error("Native component staging requires both the Wasm directory and the native descriptor directory");
+    const build = wasm && described
+      ? [process.execPath, join(here, "stage-pdf-component.ts"), wasm, join(generated, "transpile"), described]
+      : ["repo", osDevScript, "plugin", "stdio-pdf-1-7"];
+    if (await run("setup", "build-browser-plugin", build, { SEMIO_BUILD_MODE: "prototype", SEMIO_PLUGIN: "stdio-pdf-1-7", SEMIO_RENDERER: "react" }) !== 0) throw new Error("PDF browser plugin build or descriptor verification failed");
+    await mkdir(fixtures);
+    for (const fixture of ["document", "content", "annotations", "resources", "png"]) {
+      if (await run("setup", `fixture-${fixture}`, [...python, join(here, `${fixture}-fixture.py`), fixtures]) !== 0) throw new Error(`Failed to generate ${fixture} fixtures`);
+    }
+    stagedInventory = auditInventory(await inventoryAt(join(browserModules, "🔣️.json")), manifest.features);
+    product = await productFingerprint();
+    componentReceipt = await readFile(join(browserModules, "🧾️receipt.json"), "utf8").then(value => JSON.parse(value), () => undefined);
+    const pending = [...suites];
+    const worker = async (slot: number) => {
+      const address = await loadHost(slot);
+      for (let suite = pending.shift(); suite; suite = pending.shift()) {
+        const { id, source, steps } = suite;
+        const folder = join(generated, id);
+        await run("e2e", `suite-${id}`, [process.execPath, join(here, source), ...steps], {
+          PDF_PANE_URL: address, PDF_JOURNEY_OUT: join(basename(generated), id), PDF_JOURNEY_FIXTURES: fixtures, REBUILT: "1",
+        });
+        try {
+          const entries = JSON.parse(await readFile(join(folder, "journey.json"), "utf8")) as Omit<Verdict, "suite">[];
+          if (!entries.length || entries.some(entry => typeof entry.step !== "string" || typeof entry.pass !== "boolean")) throw new Error("empty or invalid journey verdicts");
+          verdicts.push(...entries.map(verdict => ({ ...verdict, suite: id })));
+        } catch (caught) {
+          verdicts.push({ suite: id, step: "suite emits verdicts", pass: false, evidence: String(caught) });
+        }
+        const oracle = id === "protected"
+          ? [join(here, "persistence-oracle.py"), "--password", "user", "--require-encryption", "--required-text", "Plain Page", folder]
+          : [join(here, "journey-oracle.py"), "all", folder];
+        await run("e2e", `oracle-${id}`, [...python, ...oracle]);
+      }
+    };
+    const jobs = Number(process.env.PDF_ACCEPTANCE_JOBS ?? 2);
+    if (!Number.isInteger(jobs) || jobs < 1 || jobs > suites.length) throw new Error(`PDF_ACCEPTANCE_JOBS must be between 1 and ${suites.length}`);
+    const workers = await Promise.allSettled(Array.from({ length: jobs }, (_, slot) => worker(slot)));
+    for (const result of workers) if (result.status === "rejected") throw result.reason;
+    if (JSON.stringify(await productFingerprint()) !== JSON.stringify(product)) throw new Error("Staged PDF browser artifacts changed during the acceptance run");
+  }
+} catch (caught) {
+  error = String(caught);
+  console.error(error);
+} finally {
+  for (const server of servers.values()) server.kill();
+  await Promise.all([...servers].map(async ([state, server]) => {
+    await server.exited;
+    await rm(state, { recursive: true, force: true });
+  }));
+}
+
+const coverage = assessCoverage(manifest.features, verdicts);
 const failedVerdicts = verdicts.filter(verdict => !verdict.pass);
 const complete = ["gates", "e2e"].every(stage => stages.includes(stage));
-const pass = complete && checks.every(check => check.exit === 0) && failedVerdicts.length === 0 && coverage.every(entry => entry.pass);
-await writeFile(join(generated, "report.json"), `${JSON.stringify({ at: new Date().toISOString(), stages, complete, pass, checks, verdicts: { total: verdicts.length, failed: failedVerdicts }, coverage }, null, 1)}\n`);
-for (const entry of coverage.filter(item => !item.pass)) console.log(`UNCOVERED ${entry.id} ${entry.feature}: ${entry.verdicts === 0 ? "no verdict" : entry.failing.join("; ")}`);
-console.log(`${pass ? "ACCEPTED" : "REJECTED"}: ${checks.filter(check => check.exit === 0).length}/${checks.length} checks, ${verdicts.length - failedVerdicts.length}/${verdicts.length} verdicts, ${coverage.filter(entry => entry.pass).length}/${coverage.length} features${complete ? "" : ", incomplete stages"}`);
+const inventoryOnly = stages.length === 1 && stages[0] === "inventory";
+const pass = !cancelled && error === undefined && inventory.complete && (inventoryOnly || complete && stagedInventory?.complete === true && checks.every(check => check.exit === 0) && failedVerdicts.length === 0 && coverage.every(entry => entry.pass));
+await writeFile(join(generated, "report.json"), `${JSON.stringify({ at: new Date().toISOString(), stages, complete, inventory, stagedInventory, product, componentReceipt, pass, error, cancelled, checks, verdicts, coverage }, null, 1)}\n`);
+for (const entry of (stages.includes("e2e") ? coverage : []).filter(item => !item.pass)) console.log(`${entry.status.toUpperCase()} ${entry.id} ${entry.feature}: ${[entry.gap, ...entry.missing.map(pattern => `missing ${pattern}`), ...entry.failing].filter(Boolean).join("; ")}`);
+if (!inventory.complete) console.log(`Inventory drift: ${JSON.stringify(inventory)}`);
+if (stagedInventory && !stagedInventory.complete) console.log(`Staged inventory drift: ${JSON.stringify(stagedInventory)}`);
+console.log(`${pass ? "PASS" : "FAIL"} ${inventoryOnly ? "inventory" : "acceptance"}: ${checks.filter(check => check.exit === 0).length}/${checks.length} checks, ${verdicts.length - failedVerdicts.length}/${verdicts.length} verdicts, ${coverage.filter(entry => entry.status === "passed").length} verified features${complete || inventoryOnly ? "" : ", incomplete stages"}`);
 process.exitCode = pass ? 0 : 1;

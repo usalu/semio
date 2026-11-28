@@ -112,6 +112,28 @@ async fn the_codec_table_mirrors_a_genesis_pair_and_refuses_borrowed_reductions_
     assert!(refused.message.contains("original retained reduction operation"), "{}", refused.message);
 }
 
+/// 📋️ A viewer serves its reserved `copy` itself — one clipboard write, no document mutation — and a refused viewer turn (`cut`, `viewer.read-only`) leaves the next reserved turn servable instead of wedging the instance.
+#[semio_framework_async_macros::async_test]
+async fn viewer_copy_settles_and_a_refused_turn_does_not_wedge_the_next() {
+    let mut original_caller=crate::app_testing::artifact_app_laws::OriginalFixtureCaller::admit().expect("original caller policy admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+    let mut app = new_viewer::<SurfaceViewerFixture>(protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), crate::app_testing::artifact_app_laws::fixture_mounted_policy(), &mut crate::app_testing::artifact_app_laws::fixture_identity()).await;
+    app.bind_instance_id(meta("local").instance_id).await;
+    for round in 0..2 {
+        let refused = Box::pin(crate::app_testing::artifact_app_laws::dispatch_fixture_action(&mut app, "cut", None, &meta("local"), &mut crate::app_testing::artifact_app_laws::fixture_identity(), cx, crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance)).await;
+        assert!(refused.is_err(), "round {round}: a viewer refuses cut");
+        let admitted = Box::pin(crate::app_testing::artifact_app_laws::dispatch_fixture_action(&mut app, "copy", None, &meta("local"), &mut crate::app_testing::artifact_app_laws::fixture_identity(), cx, crate::app_testing::artifact_app_laws::fixture_mounted_policy().maintenance)).await.expect("viewer copy is admitted");
+        let mut settled = crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut app, admitted, cx).await.expect("viewer copy is produced by the framework, not refused for a missing viewer producer");
+        let receipt = crate::app_testing::artifact_app_laws::settle_registered_typed_operation(&mut app, meta("local").instance_id, crate::app_testing::artifact_app_laws::fixture_mounted_policy(), &mut crate::app_testing::artifact_app_laws::fixture_identity(), cx).await.expect("viewer copy settles");
+        settled.requested_effects.extend(receipt.effects);
+        assert!(settled.mutations.is_empty(), "round {round}: copy never mutates a viewer document");
+        let writes = settled.requested_effects.iter().filter(|effect| matches!(effect, semio_framework::kernel::Effect::ClipboardWrite { .. })).count();
+        assert_eq!(writes, 1, "round {round}: exactly one clipboard write");
+    }
+    close_registered_fixture_app(&mut app, crate::app_testing::artifact_app_laws::fixture_mounted_policy(),cx).expect("original fixture terminal close");
+
+    }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
+}
+
 /// 👁️🔒 Contract §2.3 clause 1/2 — WITH TEETH: dispatches the eight frozen mutating verbs
 /// through the full `VcsArtifactApp<ViewerApp<V>>` runtime path (`handle_action` for the
 /// seven string actions, `import_media` for the eighth) and asserts every one comes back

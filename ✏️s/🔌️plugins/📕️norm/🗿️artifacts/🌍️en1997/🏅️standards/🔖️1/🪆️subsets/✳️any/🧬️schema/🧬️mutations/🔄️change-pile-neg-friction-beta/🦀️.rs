@@ -32,7 +32,10 @@ impl<Op> protocol::ColdMutationKind<En1997Snapshot, Op> for ChangePileNegFrictio
         crate::change_pile_neg_friction_beta::diff::diff(self, base)
     }
     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_pile_neg_friction_beta::inverse::inverse(self, base)
+        Ok(match crate::change_pile_neg_friction_beta::inverse::inverse(self, base) {
+            Some(inverse) => vec![Op::from(inverse)],
+            None => Vec::new(),
+        })
     }
 }
 

@@ -21,6 +21,13 @@
       { "env": "SEMIO_BUILD_BUDGET_MS" }
     ]
   },
+  "metadata": {
+    "semio": {
+      "vitestConfigs": [
+        "{projectRoot}/🧪️tests/🎚️config/🟦️.ts"
+      ]
+    }
+  },
   "targets": {
     "test-semantic-source-pairs": {
       "executor": "repo:script",

@@ -117,6 +117,14 @@ macro_rules! bim_label_rows_review {
     diag_cat_space: "Spaces", "Räume";
     diag_cat_stair: "Stairs", "Treppen";
     diag_cat_storey: "Storeys", "Geschosse";
+    diag_cat_classification: "Classifications", "Klassifizierungen";
+    diag_cat_column: "Columns", "Stützen";
+    diag_cat_component: "Components", "Komponenten";
+    diag_cat_energy: "Energy", "Energie";
+    diag_cat_family: "Families", "Familien";
+    diag_cat_inference: "Analysis", "Analyse";
+    diag_cat_mep: "MEP elements", "TGA-Elemente";
+    diag_cat_property: "Properties", "Eigenschaften";
     status_errors: "Errors: {count}", "Fehler: {count}";
     status_warnings: "Warnings: {count}", "Warnungen: {count}";
     status_notes: "Notes: {count}", "Hinweise: {count}";
@@ -308,6 +316,8 @@ macro_rules! bim_label_rows_review {
     fault_issue_viewpoint_missing: "The issue has no viewpoint.", "Der Hinweis hat keinen Blickpunkt.";
     fault_create_issue_missing: "Create an issue first.", "Legen Sie zuerst einen Hinweis an.";
     fault_create_component_family_missing: "A component needs a family to place first.", "Eine Komponente braucht zuerst eine Familie zum Platzieren.";
+    fault_create_member_missing: "Place a wall, column, beam or slab first.", "Platzieren Sie zuerst eine Wand, Stütze, einen Träger oder eine Decke.";
+    fault_create_load_case_missing: "Create a load case first.", "Legen Sie zuerst einen Lastfall an.";
     fault_place_family_unavailable: "That family does not exist or is a profile, which cannot be placed.", "Diese Familie gibt es nicht oder sie ist ein Profil, das sich nicht platzieren lässt.";
     fault_override_component_missing: "That component does not exist.", "Diese Komponente gibt es nicht.";
     fault_override_parameter_missing: "The family of the component has no such parameter.", "Die Familie der Komponente hat keinen solchen Parameter.";

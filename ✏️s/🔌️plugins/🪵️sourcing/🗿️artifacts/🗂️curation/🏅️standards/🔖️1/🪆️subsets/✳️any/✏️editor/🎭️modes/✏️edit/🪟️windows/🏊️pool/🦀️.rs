@@ -1,10 +1,10 @@
 //! 🏊️ Sourcing curation app — the pool window: the full stock catalogue with filter chrome + drag source.
 
-use crate::schema::{available_modules, catalog_kind_name, catalog_module_label, catalog_typology_label, catalog_typology_path, curated_count, filtered_stock, typology_flatten};
+use crate::schema::{available_modules, catalog_kind_name, catalog_module_label, catalog_typology_label, catalog_typology_path, curated_count, filtered_stock, filtered_stock_in, typology_flatten};
 use crate::{CurationSnapshot, ObjectKind, SortDirection};
 use crate::editor::sourcing::config::SourcingCurationConfig;
 use crate::editor::sourcing::terminology::SourcingLabels;
-use crate::editor::sourcing::editor_vocabulary::{sourcing_action, sourcing_row_menu, sourcing_table, sourcing_table_action, sourcing_table_row, ui_value_bool, ui_value_map, ui_value_text};
+use crate::editor::sourcing::editor_vocabulary::{sourcing_action, STOCK_FROM_CATALOGUE_DESCRIPTION, sourcing_row_menu, sourcing_table, sourcing_table_action, sourcing_table_row, ui_value_bool, ui_value_map, ui_value_text};
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::plugin_app_close_prelude::InputKind;
 use semio_plugin::Buildable;
@@ -57,7 +57,15 @@ const SOURCING_CURATION_SURFACE_POOL: &str = "sourcing.pool.table";
 pub const SOURCING_CURATION_POOL_SORT_COLUMNS: [&str; 3] = ["name", "module", "availability"];
 
 pub fn pool_kinds(document: &CurationSnapshot, cfg: &SourcingCurationConfig) -> Vec<ObjectKind> {
-    let mut filtered = filtered_stock(document, &cfg.filters);
+    sorted_pool_kinds(filtered_stock(document, &cfg.filters), cfg)
+}
+
+/// 🗣️ [`pool_kinds`] whose query also matches the display names of `locale`.
+pub fn pool_kinds_in(document: &CurationSnapshot, cfg: &SourcingCurationConfig, locale: semio_plugin::Locale) -> Vec<ObjectKind> {
+    sorted_pool_kinds(filtered_stock_in(document, &cfg.filters, locale), cfg)
+}
+
+fn sorted_pool_kinds(mut filtered: Vec<ObjectKind>, cfg: &SourcingCurationConfig) -> Vec<ObjectKind> {
     let Some(sort) = cfg.filters.sort.as_ref().filter(|sort| SOURCING_CURATION_POOL_SORT_COLUMNS.contains(&sort.column_id.as_str())) else { return filtered };
     filtered.sort_by(|a, b| {
         let ordering = match sort.column_id.as_str() {
@@ -131,6 +139,7 @@ pub fn filter_bar(cfg: &SourcingCurationConfig, labels: &SourcingLabels, locale:
     children.try_push(availability.try_label(labels.minimum_availability.as_str()).map_err(|_| filter_error("availability-label"))?.try_id("sourcing-filter-min-availability").map_err(|_| filter_error("availability-id"))?.try_on(Trigger::Change, availability_action).map_err(|_| filter_error("availability-binding"))?.try_build().map_err(|_| filter_error("availability-build"))?).map_err(|_| filter_error("children"))?;
     let (restock_action, _) = sourcing_action("stockFromCatalogue", None)?;
     let restock = ui::button(ui_label(labels.restock.as_str())?).icon(ui_text("refresh-cw")?);
+    let restock = restock.try_describe(semio_plugin::surface_name(locale, STOCK_FROM_CATALOGUE_DESCRIPTION.0, STOCK_FROM_CATALOGUE_DESCRIPTION.1)).map_err(|_| filter_error("restock-description"))?;
     children.try_push(restock.try_id("sourcing-pool-restock").map_err(|_| filter_error("restock-id"))?.try_on(Trigger::Activate, restock_action).map_err(|_| filter_error("restock-binding"))?.try_build().map_err(|_| filter_error("restock-build"))?).map_err(|_| filter_error("children"))?;
     ui::row().try_id("sourcing-pool-filters").map_err(|_| filter_error("row-id"))?.try_children(children).map_err(|_| filter_error("row-children"))?.try_build().map_err(|_| filter_error("row-build"))
 }
@@ -143,7 +152,7 @@ pub fn render(document: &CurationSnapshot, cfg: &SourcingCurationConfig, labels:
         ("availability", labels.col_availability.as_str(), true),
         ("curated", labels.col_curated.as_str(), false),
     ];
-    let mut kinds = pool_kinds(document, cfg);
+    let mut kinds = pool_kinds_in(document, cfg, locale);
     if let Some(sort) = cfg.filters.sort.as_ref().filter(|sort| matches!(sort.column_id.as_str(), "name" | "module")) {
         let key = |kind: &ObjectKind| if sort.column_id == "module" { catalog_module_label(&kind.module_id, &kind.module_id, locale) } else { catalog_kind_name(kind, locale) };
         kinds.sort_by(|a, b| { let ordering = key(a).cmp(&key(b)); if sort.direction == SortDirection::Desc { ordering.reverse() } else { ordering } });

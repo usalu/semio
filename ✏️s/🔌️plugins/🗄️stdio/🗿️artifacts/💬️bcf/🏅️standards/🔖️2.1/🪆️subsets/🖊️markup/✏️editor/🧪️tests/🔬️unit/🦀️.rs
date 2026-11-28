@@ -105,7 +105,7 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_field() {
     assert_eq!(state.topics[0].comments[0].text, "bye");
     let dropped = emit(editing::SnapshotEditEvent::RemoveValue { path: "/topics/0/comments/0".into() }).expect("a comment removal resolves");
     assert!(matches!(dropped.artifact_mutations.as_slice(), [BcfMutation::RemoveComment(_)]));
-    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "snapshot-edit.unsupported-path");
+    assert_eq!(emit(editing::SnapshotEditEvent::SetValue { path: "/schema".into(), value: semio_framework_value::DslValue::String("other".into()) }).err().expect("no kind").code.0, "stdio.snapshot-edit.unsupported-path");
 }
 
 const NATURAL_MINIMAL: &[u8] = include_bytes!("../../../🧪️tests/🧫️fixtures/📂️natural-open/minimal.bcf");

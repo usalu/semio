@@ -183,6 +183,12 @@ impl ShardLoop {
                 for effect in std::mem::take(&mut result.effects) {
                     match effect {
                         Effect::SpawnJob { job, kind, input, placement } => {
+                            let owned = self.running_jobs.contains(&(actor_id, job)) || self.replay_seeds.iter().flatten().any(|seed| seed.actor == actor_id && seed.job == job) || self.replay_seed_refusals.iter().flatten().any(|refusal| refusal.actor == actor_id && refusal.job == job);
+                            let free_seed_slots = self.replay_seeds.iter().filter(|slot| slot.is_none()).count();
+                            let admission = replay_seed_admission(free_seed_slots, kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND, owned);
+                            if admission == ReplaySeedAdmission::AlreadyOwned {
+                                continue;
+                            }
                             if self.next_job_operation == u64::MAX {
                                 defer_completion(
                                     &mut self.pending_interactive,
@@ -201,7 +207,8 @@ impl ShardLoop {
                             let authority =
                                 JobTurn { job, operation: JobOperation { operation, base_revision, generation: u64::from(ActorId(actor_id).generation()) + 1, preview_sequence: 0, seed: operation.rotate_left(17) ^ actor_id ^ job }, step_sequence: 0 };
                             let request = JobReplayRequest::from_spawn(&kind, &input);
-                            let mounted = if self.replay_seeds.iter().any(Option::is_none) { MountedReplaySeed::new(actor_id, job, authority, request, placement, kind, input) } else { Err((kind, input)) };
+                            let seed_room = admission == ReplaySeedAdmission::Admit;
+                            let mounted = if seed_room { MountedReplaySeed::new(actor_id, job, authority, request, placement, kind, input) } else { Err((kind, input)) };
                             match mounted {
                                 Ok(seed) => {
                                     let slot = self.replay_seeds.iter_mut().find(|slot| slot.is_none()).expect("preflighted fixed replay seed slot");
@@ -209,7 +216,7 @@ impl ShardLoop {
                                     admitted_jobs.push(authority);
                                 }
                                 Err((kind, input)) => {
-                                    let reason: &'static [u8] = if self.replay_seeds.iter().any(Option::is_none) { b"fixed replay seed exceeds admitted page capacity" } else { b"fixed replay seed registry refused the exact spawn owner" };
+                                    let reason: &'static [u8] = if let ReplaySeedAdmission::Refuse(reserved) = admission { reserved } else if self.replay_seeds.iter().any(Option::is_none) { b"fixed replay seed exceeds admitted page capacity" } else { b"fixed replay seed registry refused the exact spawn owner" };
                                     let refusal = ReplaySpawnRefusal::new(actor_id, job, reason, kind, input);
                                     let slot = self.replay_seed_refusals.iter_mut().find(|slot| slot.is_none()).expect("one empty refusal slot per granted maximum effect");
                                     *slot = Some(refusal);

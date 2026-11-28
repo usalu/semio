@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePackValue, encodePackValue, packValueToExactJson, type PackValue } from "../../../../📦️packages/🟦️typescript/🟦️.ts";
+import { CATALOG_DESCRIPTOR_MAX_BYTES } from "../../📇️registry/✅️catalog-verification/🟦️.ts";
 import { PLUGIN_HOST_IMPORT } from "../🏗️materialization/🧾️contract/🟦️.ts";
 import type { LocalizedLabel } from "@semio-tech/framework-manifest/generated/ui-axes";
 
@@ -87,5 +88,9 @@ export function finalizePluginDescriptor(bytes: Uint8Array, pluginId: string): {
   if ("hashes" in descriptor) throw new Error("Plugin descriptor carries a byte binding; a semantic descriptor names no bytes");
   const pack = encodePackValue(descriptor as unknown as PackValue);
   if (!Buffer.from(pack).equals(Buffer.from(bytes))) throw new Error("Plugin descriptor is not its canonical pack");
-  return { pack, json: JSON.stringify(packValueToExactJson(descriptor as unknown as PackValue), null, 2) + "\n" };
+  const value = packValueToExactJson(descriptor as unknown as PackValue);
+  let json = JSON.stringify(value, null, 2) + "\n";
+  if (Buffer.byteLength(json) > CATALOG_DESCRIPTOR_MAX_BYTES) json = JSON.stringify(value) + "\n";
+  if (pack.byteLength > CATALOG_DESCRIPTOR_MAX_BYTES || Buffer.byteLength(json) > CATALOG_DESCRIPTOR_MAX_BYTES) throw new Error("Plugin descriptor exceeds the catalog bound");
+  return { pack, json };
 }

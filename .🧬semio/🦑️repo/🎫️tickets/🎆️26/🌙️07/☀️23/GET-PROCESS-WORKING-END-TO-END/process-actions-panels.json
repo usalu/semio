@@ -14,7 +14,7 @@
  },
  {
   "name": "P1 Workshop lists the demo's installed machines and the uninstalled metal, concrete and robotic sections",
-  "js": "(async()=>{const h=window.__h;h.click('Workshop');await h.until(()=>h.find('Table Saw'),30000,'workshop rows');const inst=window.__installed();for(const m of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(m),'installed '+m+' in '+h.json(inst));for(const m of [\"Chop Saw\", \"Angle Grinder\", \"Pillar Drill\", \"Mag Drill\", \"Plasma Cutter\", \"MIG Welder\", \"Stud Welder\", \"Diamond Saw\", \"Wall Saw\", \"Wire Saw\", \"Core Drill\", \"Rotary Hammer\", \"Anchor Setter\", \"Surface Grinder\", \"6-Axis Robotic Mill\", \"5-Axis Gantry CNC\", \"Waterjet\", \"Laser Cutter\", \"Robotic Assembler\"])h.ok(!inst.includes(m),'not yet installed '+m+' in '+h.json(inst));const l=h.labels();for(const g of ['METAL','CONCRETE','ROBOTIC'])h.ok(l.includes(g),'section '+g+' in '+h.json(l));return h.json(l)})()",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Table Saw'),30000,'workshop rows');const inst=window.__installed();for(const m of [\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"])h.ok(inst.includes(m),'installed '+m+' in '+h.json(inst));for(const m of [\"Chop Saw\", \"Angle Grinder\", \"Pillar Drill\", \"Mag Drill\", \"Plasma Cutter\", \"MIG Welder\", \"Stud Welder\", \"Diamond Saw\", \"Wall Saw\", \"Wire Saw\", \"Core Drill\", \"Rotary Hammer\", \"Anchor Setter\", \"Surface Grinder\", \"6-Axis Robotic Mill\", \"5-Axis Gantry CNC\", \"Waterjet\", \"Laser Cutter\", \"Robotic Assembler\"])h.ok(!inst.includes(m),'not yet installed '+m+' in '+h.json(inst));const l=h.labels();for(const g of ['METAL','CONCRETE','ROBOTIC'])h.ok(l.includes(g),'section '+g+' in '+h.json(l));return h.json(l)})()",
   "settleMs": 300
  },
  {
@@ -31,12 +31,12 @@
  },
  {
   "name": "P4 Catalogue lists the capabilities of the newly installed machines",
-  "js": "(async()=>{const h=window.__h;h.click('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue rows');const want=['Chop Saw — Chop','Waterjet — Jet Cut','Diamond Saw — Crosscut','Generic Saw — Cut','Table Saw — Rip'];await h.until(()=>{const t=document.body.innerText;return want.every(w=>t.includes(w))},30000,'catalogue rows '+h.json(want));return h.json(h.labels().filter(x=>x.includes(' — ')).slice(0,60))})()",
+  "js": "(async()=>{const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue rows');const want=['Chop Saw — Chop','Waterjet — Jet Cut','Diamond Saw — Crosscut','Generic Saw — Cut','Table Saw — Rip'];const expand=async()=>{for(const g of ['METAL','CONCRETE','ROBOTIC']){const b=h.find(g);if(b&&b.closest('[data-slot=tree-section-row]')&&b.closest('[data-slot=tree-section-row]').getAttribute('aria-expanded')!=='true'){b.closest('[data-slot=tree-section-row]').click();await h.wait(900)}}};await expand();await h.until(()=>{const t=document.body.innerText;return want.every(w=>t.includes(w))},30000,'catalogue rows '+h.json(want));return h.json(h.labels().filter(x=>x.includes(' — ')).slice(0,60))})()",
   "settleMs": 300
  },
  {
   "name": "P5 open Workshop for removal",
-  "js": "(async()=>{const h=window.__h;h.click('Workshop');await h.until(()=>window.__installed().includes('Waterjet'),30000,'waterjet installed row');return h.json(window.__installed())})()",
+  "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>window.__installed().includes('Waterjet'),30000,'waterjet installed row');return h.json(window.__installed())})()",
   "settleMs": 300
  },
  {
@@ -48,14 +48,14 @@
  },
  {
   "name": "P7 the context menu offers Remove",
-  "js": "(async()=>{const h=window.__h;const items=[...document.querySelectorAll('[role=menuitem]')].map(e=>e.innerText.trim());h.ok(items.some(i=>i.startsWith('Remove')),'menu items '+h.json(items));return h.json(items)})()",
+  "js": "(async()=>{const h=window.__h;const items=[...document.querySelectorAll('[role=menuitem]')].map(e=>e.innerText.trim());h.ok(items.some(i=>/Remove/.test(i)),'menu items '+h.json(items));return h.json(items)})()",
   "settleMs": 300
  },
  {
   "name": "P8 click Remove in the context menu",
   "js": "(async()=>{const h=window.__h;return 'm'})()",
   "settleMs": 1500,
-  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>e.innerText.trim().startsWith(\"Remove\")),8000,'menu item Remove');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=menuitem]')].find(e=>e.innerText.replace(/^\\s*\\d+\\s*/,'').trim().startsWith(\"Remove\")),8000,'menu item Remove');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
  },
  {
   "name": "P9 Waterjet is uninstalled while Chop Saw, Diamond Saw and the demo machines remain",
@@ -66,7 +66,7 @@
  },
  {
   "name": "P10 Catalogue drops the Waterjet capability and keeps the other installed machines",
-  "js": "(async()=>{const h=window.__h;h.click('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await h.until(()=>!document.body.innerText.includes('Waterjet — '),30000,'waterjet capability gone');const t=document.body.innerText;for(const w of ['Chop Saw — Chop','Diamond Saw — Crosscut','Generic Saw — Cut','Table Saw — Rip'])h.ok(t.includes(w),'catalogue keeps '+w);return 'ok'})()",
+  "js": "(async()=>{const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');const expand=async()=>{for(const g of ['METAL','CONCRETE','ROBOTIC']){const b=h.find(g);if(b&&b.closest('[data-slot=tree-section-row]')&&b.closest('[data-slot=tree-section-row]').getAttribute('aria-expanded')!=='true'){b.closest('[data-slot=tree-section-row]').click();await h.wait(900)}}};await expand();await h.until(()=>!document.body.innerText.includes('Waterjet — '),30000,'waterjet capability gone');const t=document.body.innerText;for(const w of ['Chop Saw — Chop','Diamond Saw — Crosscut','Generic Saw — Cut','Table Saw — Rip'])h.ok(t.includes(w),'catalogue keeps '+w);return 'ok'})()",
   "settleMs": 300
  },
  {

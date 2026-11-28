@@ -70,6 +70,21 @@ pub fn file_open_import_actions(controller_id: &str, import_action: &str, opened
     actions
 }
 
+/// 🗣️ One document-transfer outcome a person is told about — React's `DOCUMENT_TRANSFER_NOTICE_LABELS_V1`, by its code
+/// `shell.documentTransfer.<notice>`; `{file}` names the file.
+pub fn import_transfer_notice(notice: &str, file: &str, locale: Locale) -> String {
+    let (en, de) = match notice {
+        "import-cancelled" => ("Import of “{file}” cancelled.", "Import von „{file}“ abgebrochen."),
+        "import-size-limit" => ("“{file}” exceeds the size limit for this import.", "„{file}“ überschreitet die Größenbegrenzung für diesen Import."),
+        _ => ("“{file}” could not be opened as a document.", "„{file}“ konnte nicht als Dokument geöffnet werden."),
+    };
+    match locale {
+        Locale::En => en,
+        Locale::De => de,
+    }
+    .replace("{file}", file)
+}
+
 /// 🛑️ The shell verb a Task Manager row's Cancel sends (`{transfer}` on the `framework` controller).
 pub const IMPORT_TRANSFER_CANCEL_ACTION: &str = "cancelImportTransfer";
 
@@ -109,9 +124,14 @@ pub struct ImportTransfer {
 
 impl OpeningState {
     /// 📥️ Starts a picked-file import as an [`ImportTransfer`] the drain steps; an empty pick starts nothing. `true` when one
-    /// started.
-    pub fn begin_import_transfer(&mut self, picked: PickedImport, docs: &DocumentState) -> bool {
-        let PickedImport { controller_id, import_action, opened, args, multiple } = picked;
+    /// started or a refusal was told to the person.
+    pub fn begin_import_transfer(&mut self, picked: PickedImport, docs: &DocumentState, chrome: &mut ChromeState, locale: Locale) -> bool {
+        let PickedImport { controller_id, import_action, opened, args, multiple, refusal } = picked;
+        if let Some(FileOpenRefusal { notice, file }) = refusal {
+            debug_log(&format!("[TRACE] wgpu-shell file open refused: {notice} file={file}"));
+            chrome.show_transient_notice(import_transfer_notice(notice, &file, locale), semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{notice}")));
+            return true;
+        }
         let Some(first_file) = opened.first().map(|file| file.name.clone()) else { return false };
         let file = opened.iter().map(|file| file.name.as_str()).collect::<Vec<_>>().join(", ");
         let chunks: VecDeque<ActionDescriptor> = file_open_import_actions(&controller_id, &import_action, opened, multiple, args.as_ref()).into();
@@ -202,68 +222,99 @@ impl OpeningState {
     }
 }
 
-/// 📤️ Opens the native file picker; one entry per selected file, in selection order.
-#[cfg(not(target_arch = "wasm32"))]
+/// 📤️ Opens a picker for a file nothing bounds (a theme, an icon); one entry per selected file, in selection order, empty on cancel or refusal.
 pub async fn request_file_open(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> Vec<OpenedFile> {
-    use std::fs as system_fs;
-    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
-    let paths = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions.clone(), multiple)).await;
-    paths
-        .into_iter()
-        .filter_map(|path| {
-            let name = path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
-            let bytes = match max_file_bytes {
-                None => system_fs::read(&path).ok()?,
-                Some(limit) => {
-                    use std::io::Read;
-                    let file = system_fs::File::open(&path).ok()?;
-                    let limit = u64::from(limit);
-                    if file.metadata().ok()?.len() > limit {
-                        return None;
-                    }
-                    let mut bytes = Vec::new();
-                    file.take(limit + 1).read_to_end(&mut bytes).ok()?;
-                    if bytes.len() as u64 > limit {
-                        return None;
-                    }
-                    bytes
-                }
-            };
-            if read_as == Some("dataUrl") {
-                let mime = if max_file_bytes.is_some() {
-                    "application/octet-stream".into()
-                } else {
-                    extensions.first().map(|ext| format!("application/{ext}")).unwrap_or_else(|| "application/octet-stream".into())
-                };
-                return Some(OpenedFile { name, contents: format!("data:{mime};base64,{}", semio_framework_io_base64::base64_standard_encode(&bytes)) });
-            }
-            String::from_utf8(bytes).ok().map(|contents| OpenedFile { name, contents })
-        })
-        .collect()
+    request_file_open_answer(accept, read_as, multiple, max_file_bytes).await.opened
 }
 
-/// 📤️ Opens the browser file picker through the page-owned door; one entry per selected file, in
-/// selection order, EMPTY on cancel or on a refusal (which is logged, never swallowed).
+/// 📤️ Reads one picked file whole, refusing with `import-size-limit` before allocating when it is above `max_file_bytes` and with `import-failed` when it cannot be read.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_picked_file(path: &std::path::Path, max_file_bytes: Option<u32>) -> Result<Vec<u8>, &'static str> {
+    use std::io::Read;
+    let Some(limit) = max_file_bytes else { return std::fs::read(path).map_err(|_| "import-failed") };
+    let file = std::fs::File::open(path).map_err(|_| "import-failed")?;
+    let limit = u64::from(limit);
+    if file.metadata().map_err(|_| "import-failed")?.len() > limit {
+        return Err("import-size-limit");
+    }
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes).map_err(|_| "import-failed")?;
+    if bytes.len() as u64 > limit { Err("import-size-limit") } else { Ok(bytes) }
+}
+
+/// 📤️ Opens the native file picker; one entry per selected file in selection order, or the refusal (`import-size-limit` for a file above `max_file_bytes`, `import-failed` for an unreadable one) that a person is told about.
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn request_file_open_answer(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> FileOpenAnswer {
+    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
+    let paths = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions.clone(), multiple)).await;
+    let mut answer = FileOpenAnswer::default();
+    for path in paths {
+        let name = path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
+        let refuse = |notice: &'static str| FileOpenRefusal { notice, file: name.clone() };
+        let bytes = match read_picked_file(&path, max_file_bytes) {
+            Ok(bytes) => bytes,
+            Err(notice) => {
+                answer.opened.clear();
+                answer.refusal = Some(refuse(notice));
+                break;
+            }
+        };
+        if read_as == Some("dataUrl") {
+            let mime = if max_file_bytes.is_some() {
+                "application/octet-stream".into()
+            } else {
+                extensions.first().map(|ext| format!("application/{ext}")).unwrap_or_else(|| "application/octet-stream".into())
+            };
+            answer.opened.push(OpenedFile { name, contents: format!("data:{mime};base64,{}", semio_framework_io_base64::base64_standard_encode(&bytes)) });
+        } else if let Ok(contents) = String::from_utf8(bytes) {
+            answer.opened.push(OpenedFile { name, contents });
+        } else {
+            answer.opened.clear();
+            answer.refusal = Some(refuse("import-failed"));
+            break;
+        }
+    }
+    answer
+}
+
+/// 📤️ Opens the browser file picker through the page-owned door; one entry per selected file in selection order, EMPTY on cancel, or the refusal the page names (`{"refusal":{"notice","file"}}`) for a file above `max_file_bytes`; any other failure is an `import-failed` refusal, never a silent cancel.
 #[cfg(target_arch = "wasm32")]
-pub async fn request_file_open(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> Vec<OpenedFile> {
+pub async fn request_file_open_answer(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> FileOpenAnswer {
     let request = serde_json::json!({ "op": "request-file-open", "accept": accept, "readAs": read_as, "multiple": multiple, "maxFileBytes": max_file_bytes }).to_string();
+    let failed = |reason: String| {
+        debug_log(&format!("[TRACE] wgpu-shell file picker refused: {reason}"));
+        FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice: "import-failed", file: accept.to_string() }) }
+    };
     let answer = match host_io_call(&request, None).await {
         Ok(answer) => answer,
-        Err(error) => {
-            debug_log(&format!("[TRACE] wgpu-shell file picker refused: {error}"));
-            return Vec::new();
-        }
+        Err(error) => return failed(error.to_string()),
     };
+    parse_file_open_answer(&answer).unwrap_or_else(|error| failed(error))
+}
+
+/// 📤️ Reads the page door's answer: a list of picked files, or one refusal naming its notice code and file.
+pub fn parse_file_open_answer(answer: &str) -> Result<FileOpenAnswer, String> {
     #[derive(serde::Deserialize)]
     struct PickedFile {
         name: String,
         contents: String,
     }
-    match serde_json::from_str::<Vec<PickedFile>>(&answer) {
-        Ok(files) => files.into_iter().map(|file| OpenedFile { name: file.name, contents: file.contents }).collect(),
-        Err(error) => {
-            debug_log(&format!("[TRACE] wgpu-shell file picker answer unreadable: {error}"));
-            Vec::new()
+    #[derive(serde::Deserialize)]
+    struct Refusal {
+        notice: String,
+        file: String,
+    }
+    #[derive(serde::Deserialize)]
+    #[serde(untagged)]
+    enum Answer {
+        Picked(Vec<PickedFile>),
+        Refused { refusal: Refusal },
+    }
+    match serde_json::from_str::<Answer>(answer).map_err(|error| error.to_string())? {
+        Answer::Picked(files) => Ok(FileOpenAnswer { opened: files.into_iter().map(|file| OpenedFile { name: file.name, contents: file.contents }).collect(), refusal: None }),
+        Answer::Refused { refusal } => {
+            let notice = if refusal.notice == "import-size-limit" { "import-size-limit" } else { "import-failed" };
+            Ok(FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice, file: refusal.file }) })
         }
     }
 }

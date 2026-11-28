@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cargo request identity / Identität einer Cargo-Anfrage",
+  "description": "Which words of a cargo command line decide what is built and which only decide what is run afterwards, so two requests that differ only in the second part share one build. / Welche Wörter einer Cargo-Befehlszeile bestimmen, was gebaut wird, und welche nur, was danach läuft, sodass zwei Anfragen, die sich nur im zweiten Teil unterscheiden, einen Build teilen.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "valued": ["-p", "--package", "--exclude", "--bin", "--example", "--test", "--bench", "--features", "-F", "--profile", "--target", "--manifest-path", "--target-dir", "--config", "-Z", "-j", "--jobs", "--color", "--message-format", "--build-dir"],
+        "joined": ["--features", "-F", "--package", "-p", "--exclude"],
+        "outputOnly": ["--color", "--message-format", "-v", "-vv", "--verbose", "-q", "--quiet", "--timings", "-j", "--jobs"],
+        "runOnly": ["--no-run", "--no-fail-fast", "--doc"],
+        "runner": ["test", "bench", "run"]
+      }
+    }
+  }
+}

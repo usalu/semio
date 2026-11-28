@@ -48,18 +48,20 @@ export function ownerSourceFailureV1(error,{workspaceRoot,fallback,implementatio
  if(bytes===undefined)return undefined;
  if(importer!==undefined&&specifier!==undefined&&!isAbsolute(specifier))try{observedRequireResolve(importer,specifier);}catch{}
  for(const path of[importer,target,...failure.watched??[]])if(path!==undefined)try{observedFs.statSync(path);}catch{}
- const text=String(failure.error.message).split("\n")[0].slice(0,512);
- return Object.assign(Error(text+" (imported by "+relative(workspaceRoot,source)+")",{cause:error}),{code:"BUILD_SOURCE_UNPARSEABLE",unresolvedImport:MISSING.test(String(failure.error.message))||failure.error.unresolved===true||/^E?R?R?_?MODULE_NOT_FOUND$/u.test(String(failure.error.code)),watched:failure.watched,source,sha256:createHash("sha256").update(bytes).digest("hex")});
+ const text=String(failure.error.message).split("\n")[0].slice(0,512),gone=failure.error.code==="ENOENT"||failure.error.code==="ENOTDIR"?absolute(failure.error.path):undefined,vanishedPath=gone!==undefined&&under(workspaceRoot,gone)?gone:undefined;
+ return Object.assign(Error(text+" (imported by "+relative(workspaceRoot,source)+")",{cause:error}),{...vanishedPath===undefined?{}:{vanishedPath},code:"BUILD_SOURCE_UNPARSEABLE",unresolvedImport:MISSING.test(String(failure.error.message))||failure.error.unresolved===true||/^E?R?R?_?MODULE_NOT_FOUND$/u.test(String(failure.error.code)),watched:failure.watched,source,sha256:createHash("sha256").update(bytes).digest("hex")});
 }
 
-/** ⏳️ Marks the failure of an owner's source as the footprint of a replica that has not settled when the source was written within the window of its kind (a module it imports that is not there: `unsettledImportMilliseconds`, any other failure: the observation racy rule) and answers it, so that every process that meets it waits for the replica and runs again; a source written before the window answers `undefined` and withholds its owner. @see ../../../../🧷️format-stamps/🟨️.mjs
+/** ⏳️ A path that vanished under the read (`vanishedPath`) counts through the write time of the nearest directory that still exists: removing an entry writes its parent, so a dependency that a peer deleted a moment ago is a replica that has not settled, never a standing fault.
+ * Marks the failure of an owner's source as the footprint of a replica that has not settled when the source was written within the window of its kind (a module it imports that is not there: `unsettledImportMilliseconds`, any other failure: the observation racy rule) and answers it, so that every process that meets it waits for the replica and runs again; a source written before the window answers `undefined` and withholds its owner. @see ../../../../🧷️format-stamps/🟨️.mjs
  * @param {{source?:string,unresolvedImport?:boolean}} error
  * @param {{now?:number,modified?:(path:string)=>number}} [scope] */
 export function replicaUnsettledV1(error,{now=Date.now(),modified=path=>statSync(path).mtimeMs}={}){
  let written=Infinity;
  try{written=modified(String(error.source));}catch{}
  for(const path of error.watched??[])try{written=Math.max(written===Infinity?-Infinity:written,modified(String(path)));}catch{}
- const window=error.unresolvedImport===true?INFERENCE_LIMITS_V1.unsettledImportMilliseconds:OBSERVATION_LIMITS_V1.racyMilliseconds;
+ if(typeof error.vanishedPath==="string")for(let directory=dirname(error.vanishedPath);directory!==dirname(directory);directory=dirname(directory))try{written=Math.max(written===Infinity?-Infinity:written,modified(directory));break;}catch{}
+ const window=error.unresolvedImport===true||typeof error.vanishedPath==="string"?INFERENCE_LIMITS_V1.unsettledImportMilliseconds:OBSERVATION_LIMITS_V1.racyMilliseconds;
  return written>=now-window?Object.assign(error,{replicaUnsettled:true}):undefined;
 }
 

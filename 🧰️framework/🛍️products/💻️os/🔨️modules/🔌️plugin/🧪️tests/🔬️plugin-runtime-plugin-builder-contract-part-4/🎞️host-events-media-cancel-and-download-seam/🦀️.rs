@@ -27,6 +27,8 @@ fn take_test_host_events() -> Vec<HostEvent> {
             Some(1)
         }
 
+        fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
+
         fn step(&mut self, input: &semio_plugin_retained_command::ArtifactCommandInputs<'_, TestApp>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin_retained_command::ArtifactCommandWorkStep<TestApp>, semio_framework_job::OriginalTurnFailure> {
             let owner = input.snapshot_owner.expect("retained runtime supplies its immutable snapshot capability");
             assert!(std::ptr::eq(owner.as_ref(), input.snapshot));
@@ -203,7 +205,7 @@ fn take_test_host_events() -> Vec<HostEvent> {
             let grant=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:retirement.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:retirement.next_release_byte_demand().unwrap(),maximum_depth:retirement.next_depth_demand().unwrap().max(1)};
             let denied=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:0,..grant};assert_eq!(try_retirement_effect(denied,|effect|store::os_store::snapshot_read::settle_close_poll(retirement.close_step(denied.maximum_copy_bytes,effect))).map_or(Default::default(),|step|step.unwrap().progress()),Default::default());
             let progress=run_retirement_effect(grant,|effect|store::os_store::snapshot_read::settle_close_poll(retirement.close_step(grant.maximum_copy_bytes,effect))).unwrap().progress();assert!(progress.fits(grant));born+=progress.retained_capacity_bytes;released+=progress.released_bytes;}
-        assert!(retirement.terminal_is_empty());assert_eq!(released,payload_bytes+backing_bytes+born,"original queue backing allocation remains owned until its exact byte credits drain");
+        assert!(retirement.terminal_is_empty());let header=retirement.native_header_release().expect("the terminal controlled header declares its actual native release");released+=header.demand(&*retirement).expect("the terminal header matches its actual boxed owner").release_bytes;assert_eq!(released,payload_bytes+backing_bytes+born,"original queue backing allocation remains owned until its exact byte credits drain");
 
     }
 
@@ -250,9 +252,11 @@ fn take_test_host_events() -> Vec<HostEvent> {
 
             let mut receiver = contract_app(mounted_policy, &mut identity).await;
 
-            let under = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(host_event_view("main-1", Some("select")), semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..meta() };
+            for window in ["main-1", "main-2"] {
+            let under = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(host_event_view(window, Some("select")), semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..meta() };
 
             receiver.dispatch_typed(TestCommand::ViewNoScope, &under, &mut identity,cx).await.expect("admitted window context");
+            }
 
             take_test_host_events();
 
@@ -272,9 +276,22 @@ fn take_test_host_events() -> Vec<HostEvent> {
 
             assert_eq!(receiver.stores.test_snapshot().await.count, row["count"].as_i64().unwrap() as i32, "{}", row["name"]);
 
-            let events = take_test_host_events();
-
             let expected = row["notifications"].as_u64().unwrap() as usize;
+            let mut events = take_test_host_events();
+            {
+                let (fresh_fuel, fresh_grant) = (semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), cx.original_turn_ceiling().0);
+                for _ in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns() {
+                    if events.iter().filter(|event| matches!(event, HostEvent::BaseMoved { .. })).count() >= expected * 2 { break; }
+                    artifact_app_laws::fixture_renew_turn(cx, fresh_fuel, fresh_grant).expect("renewed host event turn");
+                    semio_framework_job::testkit::renew_payload_page_grant(cx);
+                    receiver.0.advance_typed_operation_publication(&mut identity, cx).await.expect("host event delivery turn");
+                    let grant = cx.retained_grant();
+                    receiver.0.maintenance_step(cx, grant).expect("host event maintenance turn");
+                    events.extend(take_test_host_events());
+                }
+            }
+
+
 
             let base_moved: Vec<_> = events.into_iter().filter(|event| matches!(event, HostEvent::BaseMoved { .. })).collect();
 

@@ -15,8 +15,8 @@
         let mut app = contract_app(mounted_policy, &mut identity).await;
         let result = app.dispatch_typed(TestCommand::Increment, &meta(), &mut identity,cx).await.expect("increment");
         assert_eq!(result.mutations.len(), 1);
-        assert_eq!(result.mutations[0].diff.payload, ::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 1 })).unwrap());
-        assert_eq!(result.mutations[0].inverse.inverse_diff.payload, protocol::encode_ops_vec(&[::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 0 })).unwrap()]));
+        assert_eq!(result.mutations[0].diff.payload.to_vec_owner(), ::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 1 })).unwrap());
+        assert_eq!(result.mutations[0].inverse.inverse_diff.payload.to_vec_owner(), protocol::encode_ops_vec(&[::protocol::OpBinary::encode_op(&TestMutation::SetCount(SetCount { value: 0 })).unwrap()]));
         assert_eq!(result.inverse_group.mutations.len(), 1);
         assert_eq!(app.stores.test_snapshot().await.count, 1);
 
@@ -127,7 +127,8 @@
         let mut app = contract_app_raw(mounted_policy, &mut identity).await;
         let alice = sample_presence_peer("user:alice#s1", Some(3), true);
         let bob = sample_presence_peer("user:bob#s1", Some(5), false);
-        assert!(publish_presence_roster(&mut app, 1, Some(9), &[alice.clone(), bob], 1000,cx).await.fault.is_none());
+        let first_roster = publish_presence_roster(&mut app, 1, Some(9), &[alice.clone(), bob], 1000,cx).await;
+        assert!(first_roster.fault.is_none(), "the first roster publishes: {:?}", first_roster.fault);
         for _ in 0..semio_plugin_testing_laws::artifact_app_laws::OriginalFixtureCaller::maximum_turns(){
             if app.roster.peer_presence_retirements.is_empty(){break}
             app.maintenance.maintenance_stage=5;app_maintenance_turn(&mut app,cx).expect("original empty root physically retires before held-root law");
@@ -136,9 +137,10 @@
         let (captured, typed_captured) = app.dispatch_ctx().test_capture_presence_roots(&TestCommand::Increment, &meta()).await.expect("actual shared typed capture helper");
         assert!(std::sync::Arc::ptr_eq(&captured, app.roster.peer_presence.as_ref().expect("live peer capture root")), "operation capture clones one peer root Arc");
 
-        assert!(publish_presence_roster(&mut app, 2, Some(9), &[alice], 2000,cx).await.fault.is_none());
-        assert_eq!(captured.len(), 2, "captured roster remains revision-stable");
-        assert_eq!(app.roster.peer_presence_root().len(), 1, "live roster advances independently");
+        let second_roster = publish_presence_roster(&mut app, 2, Some(9), &[alice], 2000,cx).await;
+        assert!(second_roster.fault.is_none(), "the second roster publishes: {:?}", second_roster.fault);
+        assert_eq!(captured.len, 2, "captured roster remains revision-stable");
+        assert_eq!(app.roster.peer_presence_root().len, 1, "live roster advances independently");
         assert_maintenance_reports_block(&mut app, 5, "the shared old peer root",cx);
         app.maintenance.maintenance_stage = 6;
         let _ = app_maintenance_turn(&mut app,cx).expect("app-typed retirement selects its displaced entry");
@@ -198,13 +200,13 @@
         };
         assert_eq!(saturation.code.0, "interactive-job.peer-roster-saturated");
         for _ in 0..ARTIFACT_LIVE_OUTPUT_SLOTS * 16 {
-            saturated.maintenance_stage = 7;
+            saturated.maintenance.maintenance_stage = 7;
             let _ = app_maintenance_turn(&mut saturated,cx).expect("one bounded saturation cleanup turn");
-            if saturated.peer_roster_publications.is_empty() {
+            if saturated.roster.peer_roster_publications.is_empty() {
                 break;
             }
         }
-        assert!(saturated.peer_roster_publications.is_empty(), "every admitted publication reaches its exact outcome slot");
+        assert!(saturated.roster.peer_roster_publications.is_empty(), "every admitted publication reaches its exact outcome slot");
         for _ in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
             assert!(saturated.take_presence_outcome().is_some(), "every admitted roster has one ordered outcome");
         }
@@ -219,24 +221,24 @@
         let generation = admission.generation();
         cancelled.admit_presence_ingress(admission, cursor, 0);
         cancel.cancel_now();
-        cancelled.maintenance_stage = 7;
+        cancelled.maintenance.maintenance_stage = 7;
         let quote = cancelled.maintenance_retirement_demands(16,cx.fuel_remaining()).expect("quoted cancelled roster demand");
         let exact = fixture_close_grant(quote);
         let short = store::RetainedCloneGrant { maximum_copy_bytes: quote.copy_bytes.saturating_sub(1), maximum_capacity_bytes: quote.capacity_bytes.saturating_sub(1), maximum_release_bytes: quote.release_bytes.saturating_sub(1), ..exact };
         let interrupted = semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,short,quote,|same,grant|Ok((cancelled.maintenance_step(same,grant)?,cancelled.maintenance_terminal_is_empty()))).expect("original sub-page close grant");
         assert!(matches!(interrupted, semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress) if progress.released_bytes == 0), "interrupted close released bytes under a grant one short of its retained page: {interrupted:?}");
-        assert!(cancelled.peer_roster_publications.get(generation).is_some(), "cancelled publication stays mounted until its retained page closes");
+        assert!(cancelled.roster.peer_roster_publications.get(generation).is_some(), "cancelled publication stays mounted until its retained page closes");
         for _ in 0..64 {
-            cancelled.maintenance_stage = 7;
+            cancelled.maintenance.maintenance_stage = 7;
             let _ = app_maintenance_turn(&mut cancelled,cx).expect("bounded cancelled roster close");
-            if cancelled.peer_roster_publications.is_empty() {
+            if cancelled.roster.peer_roster_publications.is_empty() {
                 break;
             }
         }
         let outcome = cancelled.take_presence_outcome().expect("cancelled roster outcome");
         assert_eq!(outcome.fault.expect("cancel is observable").code.0, "interactive-job.peer-roster-cancelled");
         assert!(cancelled.roster.peer_presence_root().is_empty(), "cancelled roster never publishes metadata");
-        assert_eq!(cancelled.presence_store.peers_root().len(), 0, "cancelled roster never publishes app-typed presence");
+        assert_eq!(cancelled.stores.presence_store.peers_root().len(), 0, "cancelled roster never publishes app-typed presence");
 
         drain_and_close_fixture(&mut cancelled, mounted_policy,cx);
 
@@ -244,18 +246,18 @@
         let admission = stale.reserve_presence_ingress(9).expect("stale roster admission");
         let cursor = protocol::PresenceCommandCursor::admit_page(9, None, 0, FixedCommandPage::try_copy_from(&[]).expect("empty fixed page")).map_err(|(error, _)| error).expect("stale empty roster cursor");
         stale.admit_presence_ingress(admission, cursor, 0);
-        stale.peer_roster_processed_generation = 1;
+        stale.roster.peer_roster_processed_generation = 1;
         for _ in 0..64 {
-            stale.maintenance_stage = 7;
+            stale.maintenance.maintenance_stage = 7;
             let _ = app_maintenance_turn(&mut stale,cx).expect("bounded stale roster close");
-            if stale.peer_roster_publications.is_empty() {
+            if stale.roster.peer_roster_publications.is_empty() {
                 break;
             }
         }
         let outcome = stale.take_presence_outcome().expect("stale roster outcome");
         assert_eq!(outcome.fault.expect("stale generation is observable").code.0, "interactive-job.peer-roster-publication-authority");
         assert!(stale.roster.peer_presence_root().is_empty(), "stale roster never changes the live peer root");
-        assert_eq!(stale.presence_store.peers_root().len(), 0, "stale roster never changes the typed peer root");
+        assert_eq!(stale.stores.presence_store.peers_root().len(), 0, "stale roster never changes the typed peer root");
         drain_and_close_fixture(&mut stale, mounted_policy,cx);
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result

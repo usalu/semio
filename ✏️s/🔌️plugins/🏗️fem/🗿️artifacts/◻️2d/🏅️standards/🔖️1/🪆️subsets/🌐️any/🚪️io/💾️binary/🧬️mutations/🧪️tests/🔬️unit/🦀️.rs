@@ -1,5 +1,4 @@
 use crate::standards::v1::subsets::any::io::binary::mutations::*;
-use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema;
 use semio_s_artifact_fem_2d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemAnalysisSettings;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof;
@@ -40,7 +39,7 @@ fn op_binary_round_trips_and_agrees_with_text() {
 fn material_field_intent_binary_round_trips_and_agrees_with_text() {
     let operation = Fem2dMutation::ChangeMaterial(semio_s_artifact_fem_2d_material::standards::v1::subsets::any::schema::mutations::change_material::ChangeMaterial {
         id: "steel".into(),
-        patch: schema::diff::Fem2dMaterialPatch { e: Some(190e9), ..Default::default() }
+        patch: semio_s_artifact_fem_2d_diff::standards::v1::subsets::any::schema::diff::Fem2dMaterialPatch { e: Some(190e9), ..Default::default() }
     });
     semio_os_store_test_support::assert_op_text_binary_equivalence(&operation);
     let bytes = encode_op(&operation).expect("encode sparse material field intent");

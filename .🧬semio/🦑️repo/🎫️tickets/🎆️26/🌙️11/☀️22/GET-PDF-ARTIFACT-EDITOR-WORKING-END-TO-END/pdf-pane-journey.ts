@@ -116,7 +116,7 @@ async function details(browser: Browser, language: "en" | "de") {
     let shown = "";
     for (const deadline = Date.now() + 20_000; !shown.includes(title) && Date.now() < deadline; await pane.page.waitForTimeout(500)) shown = await pane.titleValue(language);
     await pane.shot(`${language}-details-1-title`);
-    const layer = (await pane.text()).includes(title);
+    const layer = await pane.page.getByText(`${language === "en" ? "Title" : "Titel"}: ${title}`, { exact: true }).isVisible();
     const saved = await pane.save(`${language}-details.pdf`).catch(error => ({ pressed: "failed", path: "", suggested: String(error).slice(0, 120), bytes: new Uint8Array() }));
     const inFile = titleInFile(pdfText(saved.bytes), title);
     verdicts.push({ step: `${language}: the Details pane sets the title of an untitled document`, pass: before === "" && shown.includes(title) && layer && inFile, evidence: { before, shown, layer, inFile, bytes: saved.bytes.byteLength, alerts: await pane.alerts(), faults: pane.faults.slice(0, 8) } });
@@ -127,7 +127,7 @@ async function details(browser: Browser, language: "en" | "de") {
     const refused = await pane.noticeWithCode("stdio.pdf.unknown-field", labels[language].unknownField);
     await pane.shot(`${language}-details-2-refused`);
     verdicts.push({ step: `${language}: a refused Details-pane value shows the localized unknown-field notice as an announced alert`, pass: refused !== null && refused.role === "alert" && refused.live === "assertive", evidence: { refused, alerts: await pane.alerts(), notices: await pane.notices() } });
-    consoleVerdict(`${language} details`, pane);
+    consoleVerdict(`${language} details`, pane, /^warning: input #\d+ setSnapshotValue refused: dispatch-failed \(user window=s\.stdio\.window\.snapshot-details\) — stdio\.pdf\.unknown-field$/u);
   } finally {
     await pane.context.close();
   }

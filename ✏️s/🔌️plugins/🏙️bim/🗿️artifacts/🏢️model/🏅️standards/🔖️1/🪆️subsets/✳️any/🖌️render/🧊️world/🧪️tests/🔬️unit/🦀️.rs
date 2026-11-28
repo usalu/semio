@@ -149,6 +149,20 @@ fn rounded(value: f64) -> f64 {
     (value * 1e6).round() / 1e6
 }
 
+/// 📐️ Whether two JSON values agree structurally and every number within a unit in the last places of a double: the sine and cosine of the platform libm differ there.
+fn near(left: &serde_json::Value, right: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match (left, right) {
+        (Value::Number(a), Value::Number(b)) => match (a.as_f64(), b.as_f64()) {
+            (Some(a), Some(b)) => (a - b).abs() <= 1e-12 * a.abs().max(b.abs()).max(1.0),
+            _ => a == b,
+        },
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| near(a, b)),
+        (Value::Object(a), Value::Object(b)) => a.len() == b.len() && a.iter().all(|(key, a)| b.get(key).is_some_and(|b| near(a, b))),
+        _ => left == right,
+    }
+}
+
 fn case_projection(name: &str) -> serde_json::Value {
     let model = case_model(name);
     let solids = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &model, |inference| inference.element_solids.clone());
@@ -176,7 +190,8 @@ fn the_committed_fixture_is_the_scene_vector_the_three_oracle_measures() {
     let committed = fixture["cases"].as_array().expect("cases");
     assert_eq!(committed.len(), CASES.len(), "run the bless test (BIM_BLESS=1) after changing the scene");
     for (row, name) in committed.iter().zip(CASES) {
-        assert_eq!(*row, case_projection(name), "case {name}");
+        let computed = case_projection(name);
+        assert!(near(row, &computed), "case {name}\n  committed: {row}\n   computed: {computed}");
     }
 }
 
@@ -186,7 +201,7 @@ fn bless_the_world_fixture() {
     if std::env::var_os("BIM_BLESS").is_none() {
         return;
     }
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../../🖌️render/🧊️world/🧫️fixtures/🔣️.json");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../../🖌️render/🧊️world/🧪️tests/🧫️fixtures/🔣️.json");
     let cases: Vec<serde_json::Value> = CASES.iter().map(|name| case_projection(name)).collect();
     std::fs::write(path, serde_json::to_string_pretty(&serde_json::json!({ "cases": cases })).expect("fixture serialises") + "\n").expect("fixture is written");
 }

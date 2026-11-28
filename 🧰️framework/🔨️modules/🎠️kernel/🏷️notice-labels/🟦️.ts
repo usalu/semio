@@ -128,6 +128,9 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "artifact-store.replacement-stale-handle", en: "The document changed while it was being replaced. Try again.", de: "Das Dokument hat sich während des Ersetzens geändert. Versuche es erneut." },
   { code: "window-config.owner", en: "This window's settings belong to another window and were not loaded.", de: "Die Einstellungen dieses Fensters gehören zu einem anderen Fenster und wurden nicht geladen." },
   { code: "window-config.load-retirement", en: "This window's settings could not be replaced. The previous settings are unchanged.", de: "Die Einstellungen dieses Fensters ließen sich nicht ersetzen. Die bisherigen Einstellungen sind unverändert." },
+  { code: "interaction.domain-undeclared", en: "This window does not offer the selection domain \"{domain}\".", de: "Dieses Fenster bietet die Auswahldomäne \"{domain}\" nicht an." },
+  { code: "interaction.granularity-undeclared", en: "The selection domain does not offer the granularity \"{granularity}\".", de: "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an." },
+  { code: "interaction.mode-undeclared", en: "The selection domain does not offer the selection mode \"{mode}\".", de: "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an." },
 ] as const;
 
 /** 🪧️ The `{en, de}` notice of a framework-namespace refusal `code`; `undefined` for any other code. */

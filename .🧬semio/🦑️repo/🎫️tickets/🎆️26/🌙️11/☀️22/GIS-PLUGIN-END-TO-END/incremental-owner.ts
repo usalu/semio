@@ -1,0 +1,18 @@
+import {readBuildOwnerRegistryV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts";
+import {readAdmissionMemoV1,ownersOfAdmissionMemoV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧠️admission-memo/🟦️.ts";
+import * as producer from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs";
+import {captureObservedSourceInputsV1,withObservationRoundV1,observationsHold,seedObservationRoundV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🟨️.mjs";
+import {createHash} from "node:crypto";
+const [memoPath,scope,rank,mode]=process.argv.slice(2);
+const root=process.cwd(),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(root))),byName=new Map(registry.owners.map(o=>[o.name,o]));
+const memo=await readAdmissionMemoV1(memoPath!,scope!,()=>true);const entries:any[]=[];for await(const e of ownersOfAdmissionMemoV1(memo!))entries.push(e);entries.sort((a,b)=>b.rows.length-a.rows.length);
+const entry=entries[Number(rank)],[name,rest]=entry.suffix.split("\0"),[targets,inputs]=JSON.parse(rest!);
+await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();
+const stale:any[]=[];const t0=performance.now();
+await observationsHold(entry.rows,64,new Set(),new Set(),undefined,(row:any)=>{stale.push(row);},undefined,true);
+const staleSet=new Set(stale),verified=entry.rows.filter((row:any)=>!staleSet.has(row)),verifyMs=Math.round(performance.now()-t0);
+const t=performance.now();let seeded=0;
+const result=await withObservationRoundV1(async()=>{if(mode==="seeded")seeded=seedObservationRoundV1(verified);return captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(byName.get(name!),targets,registry,{workspaceRoot:root,selection:{kind:"all"},nativeCache:new Map(),nativeClosures:new Map(),preparationControl:{advance:async()=>{}}},inputs),undefined,false);});
+const ms=Math.round(performance.now()-t);
+console.log(JSON.stringify({mode,owner:name,memoRows:entry.rows.length,stale:stale.length,verifyMs,seeded,discoveryMs:ms,rows:result.observations.length,factsSha:createHash("sha256").update(JSON.stringify(result.value)).digest("hex").slice(0,16),rss:Math.round(process.memoryUsage().rss/1048576)}));
+process.exit(0);

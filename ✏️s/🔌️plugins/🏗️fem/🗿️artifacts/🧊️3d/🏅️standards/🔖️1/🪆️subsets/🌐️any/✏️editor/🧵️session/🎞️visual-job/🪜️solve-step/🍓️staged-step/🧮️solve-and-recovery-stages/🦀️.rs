@@ -36,7 +36,7 @@ impl Fem3dNumericalChild {
         let Some((matrix, progress)) = build.take_complete(context.retained_grant()) else { return Ok(false); };
         context.consume_retained(progress).map_err(|_| b"fem3d.numerical-csr-transfer-grant".to_vec())?;
         match PcgJobConstruction::new_with_mounted_rhs(operation, matrix, std::mem::take(&mut self.equation_values)) {
-            Ok(construction) => self.pcg_build = Some(construction),
+            Ok(construction) => self.pcg_build = Some(construction.with_preconditioner(semio_s_fem_sparse_pcg::PcgPreconditioner::SymmetricGaussSeidel)),
             Err((matrix, rhs)) => {
                 self.rejected_pcg_matrix = Some(matrix);
                 self.rejected_pcg_rhs = Some(rhs);

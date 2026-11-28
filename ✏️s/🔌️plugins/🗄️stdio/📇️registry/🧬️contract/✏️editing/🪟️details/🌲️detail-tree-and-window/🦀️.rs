@@ -3,6 +3,9 @@
 use semio_plugin::{WindowLayoutNode, Axis};
 use super::*;
 
+#[path = "../🧱️xml-tree/🦀️.rs"]
+mod xml_tree;
+
 /// 📝️ Renders an artifact's natural file source beside its structured canvas, with an explicit
 /// localized Apply/Discard draft routed through the artifact-owned whole-document action.
 pub fn render_file_source_editor(
@@ -178,9 +181,11 @@ fn collection_controls<P: SnapshotDetailsProvider + ?Sized>(
     }
     if provider.allows_collection_insert(path) && provider.allows_untyped_creation(path) && insert_path.as_deref().is_some_and(path_is_bindable) {
         let insert_path = insert_path.as_deref().expect("checked bindable insertion path");
-        for (index, (title, value)) in candidates.into_iter().enumerate() {
-            controls.push(button(&format!("{id}-add-{index}"), title, "plus", controller_id, INSERT_SNAPSHOT_VALUE_ACTION_ID, static_value_args(insert_path, value)?)?);
-        }
+        let untyped = tree_window_indexed_section(windows, &format!("{id}-add-untyped"), label(labels.add)?, false, candidates.len(), |index| {
+            let (title, value) = candidates[index];
+            button(&format!("{id}-add-{index}"), title, "plus", controller_id, INSERT_SNAPSHOT_VALUE_ACTION_ID, static_value_args(insert_path, value)?)
+        })?;
+        builder = builder.try_child(untyped).map_err(|_| error("ui.snapshot-details.untyped-add-controls"))?;
     }
     if !controls.is_empty() {
         builder = builder.try_child(control_group(&format!("{id}-add"), controls.into_iter().map(Ok))?).map_err(|_| error("ui.snapshot-details.add-controls"))?;
@@ -245,14 +250,14 @@ fn item_controls(
 }
 
 /// 🧾️ Pays the node records of a row's own fixed controls out of the window ledger; a row the ledger cannot pay for is refused with `ui.fixed-capacity`, which ends its window with a shorter run (see `semio_plugin::tree_window_indexed_item`).
-fn charge_fixed_nodes(windows: &TreeWindows<'_>, node: &BuiltNode) -> UiAssemblyResult<()> {
+fn charge_fixed_nodes(windows: &TreeWindows<'_>, row_id: &str, node: &BuiltNode) -> UiAssemblyResult<()> {
     let mut records = 0usize;
     let mut frontier = vec![node];
     while let Some(next) = frontier.pop() {
         records += 1;
         frontier.extend(next.children.iter());
     }
-    if windows.try_debit_unreserved(records) { Ok(()) } else { Err(PluginAssemblyError::new("ui.fixed-capacity", "snapshot details row controls exceed the body node ledger")) }
+    if windows.try_debit_row_chrome(row_id, records) { Ok(()) } else { Err(PluginAssemblyError::new("ui.fixed-capacity", "snapshot details row controls exceed the body node ledger")) }
 }
 
 fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
@@ -266,6 +271,13 @@ fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     windows: &TreeWindows<'_>,
     publication_revision: Option<ui_contract::UiPublicationRevision>,
 ) -> UiAssemblyResult<BuiltNode> {
+    if path_is_bindable(&pointer(path)) {
+        match xml_tree::xml_node_kind(provider, path) {
+            Some(xml_tree::XmlNodeKind::Element) => return xml_tree::element_node(provider, path, labels, controller_id, windows, publication_revision),
+            Some(xml_tree::XmlNodeKind::Leaf) => return xml_tree::leaf_row(provider, path, labels, controller_id, windows, publication_revision),
+            None => {}
+        }
+    }
     let value = provider.value(path).ok_or_else(|| error("ui.snapshot-details.value-missing"))?;
     let id = if path.is_empty() { ROOT_PATH_ID.to_string() } else { path_id(path) };
     let path_pointer = pointer(path);
@@ -283,7 +295,8 @@ fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
     } else {
         text_draft(&format!("{id}-source-fallback"), provider.source().ok_or_else(|| error("ui.snapshot-details.unbindable-path-without-source"))?, None, labels, publication_revision)?
     };
-    charge_fixed_nodes(windows, &controls)?;
+    charge_fixed_nodes(windows, &id, &controls)?;
+    let controls_items = if is_collection { TreeWindows::chrome_items(&controls)? } else { 0 };
     let presentation = provider.presentation(path, labels.locale);
     let title = presentation.as_ref().map_or(title, |presentation| presentation.label.as_str());
     let mut builder = ui_contract::tree_item(label(title)?).default_open(is_collection && provider.default_open(path)).try_id(&id).map_err(|_| error("ui.snapshot-details.item-id"))?.try_child(controls).map_err(|_| error("ui.snapshot-details.item-controls"))?;
@@ -291,12 +304,14 @@ fn detail_node<P: SnapshotDetailsProvider + ?Sized>(
         builder = builder.description(UiText::clipped(&description));
     }
     if is_collection {
+        let mut reserve = controls_items;
         if capabilities.edit && path_is_bindable(&path_pointer) {
-            builder = builder.try_child(collection_controls(provider, path, &value, &id, labels, controller_id, windows, publication_revision)?).map_err(|_| error("ui.snapshot-details.collection-controls"))?;
+            let collection = windows.within(&id, || collection_controls(provider, path, &value, &id, labels, controller_id, windows, publication_revision))?;
+            reserve += TreeWindows::chrome_items(&collection)?;
+            builder = builder.try_child(collection).map_err(|_| error("ui.snapshot-details.collection-controls"))?;
         }
         let count = provider.child_count(path);
-        let children_id = format!("{id}-children");
-        return tree_window_indexed_item(windows, builder, &children_id, provider.default_open(path), count, |index| detail_child(provider, path, &value, index, count, labels, controller_id, windows, publication_revision));
+        return windows.with_row_reserve(reserve, || tree_window_indexed_item(windows, builder, &id, provider.default_open(path), count, |index| detail_child(provider, path, &value, index, count, labels, controller_id, windows, publication_revision)));
     }
     builder.try_build().map_err(|_| error("ui.snapshot-details.item"))
 }

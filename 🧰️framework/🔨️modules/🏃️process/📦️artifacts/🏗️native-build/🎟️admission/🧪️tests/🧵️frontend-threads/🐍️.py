@@ -2,6 +2,9 @@
 import json, re, sys
 
 
+SERIAL = ("semio_plugin_actor_input_decoder", "semio_plugin_actor_input_wire", "semio_s_artifact_energy_model_snapshot", "semio_s_artifact_energy_model_mutations", "semio_s_artifact_energy_model_initialization")
+
+
 def bounded(args, tokens):
     granted = bool(tokens and tokens > 0)
     tokens = tokens if granted else 1
@@ -12,7 +15,7 @@ def bounded(args, tokens):
             if arg == name and i + 1 < len(args):
                 return args[i + 1]
         return ""
-    bounded_decoder = option("--crate-name") in ("semio_plugin_actor_input_decoder", "semio_plugin_actor_input_wire")
+    bounded_decoder = option("--crate-name") in SERIAL
     final = "cdylib" in option("--crate-type").split(",")
     single = final or bounded_decoder
     serial = granted and tokens == 1 or single and (granted or any(value.startswith("-Z") for value in args))

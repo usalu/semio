@@ -26,7 +26,59 @@ pub mod interpreted_streams;
 
 #[path = "🔁️controlled/🦀️.rs"]
 mod controlled;
+mod protected_open {
+    //! 🔑️ Reads the shell's protected-file retry envelope at the PDF media boundary.
+    use semio_framework_value::ByteReadSource;
+    use crate::standards::v1_7::subsets::base::io::error::PdfEngineError;
+
+    const MAGIC: &[u8] = b"%SEMIO-OPEN-SECRET-1\0";
+    const MAXIMUM_SECRET_BYTES: usize = 1024;
+    pub(super) const SECRET_REJECTED: &str = "natural-file.secret-rejected";
+
+    pub(super) fn secret_refusal(error: &PdfEngineError) -> bool {
+        matches!(error, PdfEngineError::Unsupported(reason) if reason == "encrypted document: the password does not open it")
+    }
+
+    pub(super) struct PdfOpenSecret {
+        bytes: [u8; MAXIMUM_SECRET_BYTES],
+        length: usize,
+        pub offset: usize,
+    }
+
+    impl PdfOpenSecret {
+        pub fn read(source: &(impl ByteReadSource + ?Sized)) -> Result<Self, &'static str> {
+            let mut result = Self { bytes: [0; MAXIMUM_SECRET_BYTES], length: 0, offset: 0 };
+            let mut prefix = [0; MAGIC.len()];
+            if source.read_bytes(0, &mut prefix) != prefix.len() || prefix.as_slice() != MAGIC { return Ok(result); }
+            let mut size = [0; 2];
+            if source.read_bytes(MAGIC.len(), &mut size) != size.len() { return Err("incomplete protected PDF envelope"); }
+            let length = usize::from(u16::from_be_bytes(size));
+            let offset = MAGIC.len() + size.len() + length;
+            if length > MAXIMUM_SECRET_BYTES || offset >= source.byte_len() { return Err("invalid protected PDF envelope length"); }
+            if source.read_bytes(MAGIC.len() + size.len(), &mut result.bytes[..length]) != length
+                || std::str::from_utf8(&result.bytes[..length]).is_err() { return Err("invalid protected PDF envelope secret"); }
+            result.length = length;
+            result.offset = offset;
+            Ok(result)
+        }
+
+        pub fn password(&self) -> &str { std::str::from_utf8(&self.bytes[..self.length]).expect("validated PDF secret") }
+    }
+
+}
 pub use controlled::{admit_pdf_natural_decode, admit_pdf_paged_natural_decode, build_pdf_natural_decode, PDF_PAGED_NATURAL_SOURCE_MAXIMUM_BYTES};
+
+/// 🔑️ Opens a natural-file submission and retains only the original PDF bytes.
+pub fn decode_natural_pdf(data: &[u8]) -> Result<PdfSnapshot, semio_plugin::MediaError> {
+    let failure = |message: String| semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), message);
+    let secret = protected_open::PdfOpenSecret::read(data).map_err(|message| failure(message.into()))?;
+    let pdf = &data[secret.offset..];
+    let snapshot = decode_pdf_with_password(pdf, secret.password()).map_err(|error| {
+        failure(if protected_open::secret_refusal(&error) { protected_open::SECRET_REJECTED.into() } else { error.to_string() })
+    })?;
+    original_custody::retain_file(pdf, &snapshot.objects);
+    Ok(snapshot)
+}
 
 
 //#region 🔖️Sniff
@@ -70,6 +122,11 @@ pub fn decode_pdf_with_password(data: &[u8], password: &str) -> PResult<PdfSnaps
     };
     if catalog.value.dict_get("Type").and_then(PdfObject::as_name) != Some("Catalog") {
         return Err(PdfEngineError::Malformed("PDF /Root does not identify a catalog".into()));
+    }
+    let page_tree = catalog.value.dict_get("Pages").and_then(PdfObject::as_ref)
+        .and_then(position).and_then(|index| objects.get(index));
+    if page_tree.and_then(|object| object.value.dict_get("Type")).and_then(PdfObject::as_name) != Some("Pages") {
+        return Err(PdfEngineError::Malformed("PDF catalog /Pages does not identify a live page tree".into()));
     }
     crate::standards::v1_7::subsets::base::io::text::snapshot::retained_text::admit_retained_text(&mut objects, &mut trailer, &position).map_err(|reason| PdfEngineError::Malformed(reason.into()))?;
     interpreted_streams::admit_interpreted_streams(&mut objects, &trailer, &position).map_err(|reason| PdfEngineError::Malformed(reason.into()))?;
@@ -166,6 +223,12 @@ pub fn page_text(snapshot: &PdfSnapshot, index: usize) -> PResult<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repaired_catalog_with_a_dangling_page_tree_is_refused() {
+        let bytes = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 17 0 R >>\nendobj\nstartxref\n99999999\n%%EOF\n";
+        assert!(decode_pdf(bytes).is_err());
+    }
 
     #[test]
     fn document_root_must_identify_a_catalog_after_retained_resolution() {

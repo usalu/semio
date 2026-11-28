@@ -1,0 +1,18 @@
+{
+  "schema": "semio.framework.renderer.table-row-hover.v1",
+  "surfaceId": "sourcing.pool.table",
+  "controllerId": "s.sourcing.curation@1/*#editor",
+  "domainId": "rows",
+  "granularityId": "object",
+  "windowId": "sourcingPool",
+  "columns": [{ "id": "name", "label": "Name" }],
+  "rows": [
+    { "id": "beam-kvh-c24", "name": { "kind": "text", "value": "KVH" } },
+    { "id": "beam-steel-ipe200", "name": { "kind": "text", "value": "IPE" } }
+  ],
+  "expected": {
+    "enterFirst": { "domainId": "rows", "channel": "pointer", "targets": [{ "granularity": "object", "id": "beam-kvh-c24" }] },
+    "enterSecond": { "domainId": "rows", "channel": "pointer", "targets": [{ "granularity": "object", "id": "beam-steel-ipe200" }] },
+    "leave": { "domainId": "rows", "channel": "pointer", "targets": [] }
+  }
+}

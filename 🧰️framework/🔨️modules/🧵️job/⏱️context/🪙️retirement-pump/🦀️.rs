@@ -45,7 +45,7 @@ impl OriginalRetirementTurn{
     }
     /// 🛬️ Lends this turn's remaining fuel as the original work loan of a native decoder and charges the performed work back to the turn.
     pub fn with_native_decoder_work<T,E:From<ValueError>>(&mut self,native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<T,E>)->Result<T,E>{
-        let fuel=self.fuel;let deadline=self.deadline_us;let now=self.now_us;let mut ready=move||now().is_some_and(|value|value<deadline);let before=native.actual_work();
+        let fuel=self.fuel;let deadline=self.deadline_us;let now=self.now_us;let mut stride=ClockStride::new();let mut ready=move||stride.before_deadline(now,deadline);let before=native.actual_work();
         let mut authority=semio_framework_value_control_contract::OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let(mut spent,mut receiving)=(RetainedCloneProgress::default(),RetainedCloneProgress::default());let mut physical=semio_framework_job_receiving::OriginalJobConstructionRecipient::new(self.grant,Default::default(),&mut spent,&mut receiving);
         let mut construction=semio_framework_value_control_contract::OriginalConstructionAuthority::new(semio_framework_job_receiving::OriginalJobConstructionDriver);
@@ -54,7 +54,7 @@ impl OriginalRetirementTurn{
     }
     /// 🛫️ Lends this turn's remaining fuel as the original work loan of a native encoder and charges the performed work back to the turn.
     pub fn with_native_encoder_work<T,E:From<ValueError>>(&mut self,native:&mut semio_framework_value::NativeEncodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>)->Result<T,E>)->Result<T,E>{
-        let fuel=self.fuel;let deadline=self.deadline_us;let now=self.now_us;let mut ready=move||now().is_some_and(|value|value<deadline);let before=native.actual_work();
+        let fuel=self.fuel;let deadline=self.deadline_us;let now=self.now_us;let mut stride=ClockStride::new();let mut ready=move||stride.before_deadline(now,deadline);let before=native.actual_work();
         let mut authority=semio_framework_value_control_contract::OriginalWorkAuthority::new(semio_framework_job_receiving::OriginalJobWorkDriver);
         let(mut spent,mut receiving)=(RetainedCloneProgress::default(),RetainedCloneProgress::default());let mut physical=semio_framework_job_receiving::OriginalJobConstructionRecipient::new(self.grant,Default::default(),&mut spent,&mut receiving);
         let mut construction=semio_framework_value_control_contract::OriginalConstructionAuthority::new(semio_framework_job_receiving::OriginalJobConstructionDriver);

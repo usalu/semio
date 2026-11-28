@@ -284,37 +284,80 @@ async fn process_contribution_envelope_accepts_exact_limits_and_rejects_plus_one
 //#endregion 🔖️BehaviorTests
 
 //#region 🔖️ArmedPlacementCommit
-/// 🧲️ Browser path: Catalogue "Place capability" arms the saw cut, then ONE viewport press (no preceding hover)
-/// commits exactly one enabled Cut step from machine saw / capability cut, through the registry-backed action bridge.
-#[semio_framework_async_macros::async_test]
-async fn armed_generic_saw_cut_commits_one_enabled_cut_step_on_a_bare_viewport_press() {
+/// 🌐️ The view exactly as the browser shell sends it: the utility rides `activeUtilityByWindowId` for the window instance.
+fn browser_view(utility: &str) -> semio_plugin::ViewModel {
+    let window = workpiece::PROCESS_3D_PLAY_WINDOW_MAIN;
+    serde_json::from_value(serde_json::json!({
+        "activeModeId": "edit",
+        "activeUtilityByWindowId": { window: utility },
+        "activeUtilityId": utility,
+        "locale": "en",
+        "terminology": "native",
+        "windowId": window,
+        "focusedWindowId": window,
+        "windowInstances": [{ "id": window, "windowKindId": window }],
+    })).expect("browser view")
+}
+
+/// 🧲️ Browser path: Catalogue "Place capability" arms the saw cut, then ONE viewport press commits exactly one enabled Cut
+/// step from machine saw / capability cut, through the registry-backed action bridge, with the viewer's replay cursor at `cursor`.
+fn armed_generic_saw_cut_commits_one_enabled_cut_step(cursor: Option<Option<u64>>, hover_first: bool, overlap: bool) {
     use semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure;
     let mut app = app_with_registry();
     let before = app.snapshot().expect("published snapshot").step_payloads.len();
-    let mut view = main_window_view();
-    let window_id = view.window_id.clone().unwrap();
-    let mut act = |app: &mut context::Process3dApp, view: &semio_plugin::ViewModel, verb: &str, values: serde_json::Value| {
+    let window_id = workpiece::PROCESS_3D_PLAY_WINDOW_MAIN.to_string();
+    let act_with = |app: &mut context::Process3dApp, utility: &str, verb: &str, values: serde_json::Value, settle: bool| {
         let args = semio_framework_pack_json::from_json_str::<DslValue>(&values.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta("local") };
+        let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view(utility))), ..artifact_app_laws::meta("local") };
         let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
         let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
-        let receipt = context::settle(app);
-        result.requested_effects.extend(receipt.effects.iter().cloned());
+        let receipt = settle.then(|| context::settle(app));
+        if let Some(receipt) = &receipt { result.requested_effects.extend(receipt.effects.iter().cloned()); }
         (result, receipt)
     };
-    let (receipt, result) = { let (result, receipt) = act(&mut app, &view, "placeCapability", serde_json::json!({"machineId": "saw", "capabilityId": "cut"})); (receipt, result) };
+    let act = |app: &mut context::Process3dApp, utility: &str, verb: &str, values: serde_json::Value| { let (result, receipt) = act_with(app, utility, verb, values, true); (result, receipt.expect("settled")) };
+    if let Some(value) = cursor {
+        act(&mut app, "select", "setCursor", serde_json::json!({"value": value.map(|value| value.min(before as u64))}));
+    }
+    let (result, receipt) = act(&mut app, "select", "placeCapability", serde_json::json!({"machineId": "saw", "capabilityId": "cut"}));
     assert!(!published_a_document_mutation(&receipt), "arming writes no document mutation");
     assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id: id, utility_id } if *id == window_id && utility_id == workpiece::placement::PLACE_CAPABILITY_UTILITY)), "arming hands the host SetActiveUtility(placeCapability)");
-    view.active_utility_id = Some(workpiece::placement::PLACE_CAPABILITY_UTILITY.into());
-    let (result, receipt) = act(&mut app, &view, "worldPointerDown", serde_json::json!({"position": [0.0, 0.0, 0.5]}));
+    let armed = workpiece::placement::PLACE_CAPABILITY_UTILITY;
+    if hover_first {
+        assert!(act_with(&mut app, armed, "worldPointerMove", serde_json::json!({"pane": "", "position": [0.0, 0.0, 0.5]}), !overlap).1.is_none_or(|receipt| !published_a_document_mutation(&receipt)), "hover is local");
+    }
+    let (mut result, receipt) = act(&mut app, armed, "worldPointerDown", serde_json::json!({"pane": "", "position": [0.0, 0.0, 0.5], "shiftKey": false, "ctrlKey": false, "metaKey": false}));
+    result.requested_effects.extend(receipt.effects.iter().cloned());
     assert!(published_a_document_mutation(&receipt), "the armed press commits a document mutation");
     assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { utility_id, .. } if utility_id == "select")), "the commit disarms back to select");
     let snapshot = app.snapshot().expect("published snapshot");
     assert_eq!(snapshot.step_payloads.len(), before + 1, "exactly one step is added");
-    let step = snapshot.step_payloads.last().unwrap();
+    let added = snapshot.step_payloads.iter().filter(|step| step.origin.as_ref().is_some_and(|origin| (origin.machine_id.as_str(), origin.capability_id.as_str()) == ("saw", "cut"))).count();
+    assert!(added >= 1);
+    let step = &snapshot.step_payloads[cursor.flatten().map_or(before, |value| value.min(before as u64) as usize)];
     let origin = step.origin.as_ref().expect("origin");
     assert_eq!((origin.machine_id.as_str(), origin.capability_id.as_str()), ("saw", "cut"));
     assert!(step.enabled);
     assert!(matches!(step.measure, ProcessMeasure::Cut { .. }));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn armed_generic_saw_cut_commits_one_enabled_cut_step_on_a_bare_viewport_press() {
+    armed_generic_saw_cut_commits_one_enabled_cut_step(None, false, false);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn armed_generic_saw_cut_commits_after_hover_and_with_the_cursor_at_the_end() {
+    armed_generic_saw_cut_commits_one_enabled_cut_step(Some(Some(u64::MAX)), true, false);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn armed_generic_saw_cut_commits_with_the_cursor_mid_timeline() {
+    armed_generic_saw_cut_commits_one_enabled_cut_step(Some(Some(1)), true, false);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn armed_generic_saw_cut_commits_while_the_hover_move_is_still_in_flight() {
+    armed_generic_saw_cut_commits_one_enabled_cut_step(None, true, true);
 }
 //#endregion 🔖️ArmedPlacementCommit

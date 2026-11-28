@@ -15,6 +15,15 @@ import pypdf
 def xref_offsets(path):
     data = pathlib.Path(path).read_bytes()
     assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF"), path
+    terminal = re.search(rb"startxref\s+(\d+)\s+%%EOF\s*\Z", data)
+    assert terminal is not None, f"{path}: missing terminal startxref"
+    offset = int(terminal.group(1))
+    head = data[offset:offset + 64]
+    if not re.match(rb"xref\s", head):
+        indirect = re.match(rb"(\d+)\s+\d+\s+obj\b", head)
+        assert indirect is not None, (path, "invalid startxref", offset)
+        with pymupdf.open(path) as doc:
+            assert doc.xref_get_key(int(indirect.group(1)), "Type") == ("name", "/XRef"), (path, offset)
     sections = 0
     for table in re.finditer(rb"xref\r?\n((?:\d+ \d+\r?\n(?:\d{10} \d{5} [nf][ \r\n]{2})+)+)trailer", data):
         sections += 1
@@ -22,13 +31,16 @@ def xref_offsets(path):
             for index, entry in enumerate(re.findall(rb"(\d{10}) \d{5} ([nf])", sub.group(3))):
                 if entry[1] == b"n":
                     number = int(sub.group(1)) + index
-                    assert re.match(rb"%d \d+ obj" % number, data[int(entry[0]):]), (path, number, int(entry[0]))
+                    position = int(entry[0])
+                    assert re.match(rb"%d\s+\d+\s+obj\b" % number, data[position:position + 64]), (path, number, position)
     return sections
 
 
-def read(path):
+def read(path, password=""):
     mu = pymupdf.open(path)
-    py = pypdf.PdfReader(path)
+    py = pypdf.PdfReader(path, strict=True)
+    if mu.needs_pass or py.is_encrypted:
+        assert password and mu.authenticate(password) > 0 and py.decrypt(password) > 0, path
     assert mu.page_count == len(py.pages) > 0, (mu.page_count, len(py.pages))
     for index, page in enumerate(py.pages):
         page.extract_text()
@@ -54,7 +66,11 @@ def every(folder):
     files = sorted(pathlib.Path(folder).glob("*.pdf"))
     assert files, f"no saved PDFs in {folder}"
     for file in files:
-        mu, py = read(str(file))
+        password = "user" if re.fullmatch(r"(?:en|de)-encrypt-(?:aes128|aes256|rc4-128|rc4-40)\.pdf", file.name) else ""
+        mu, py = read(str(file), password)
+        for page in mu:
+            pixmap = page.get_pixmap(dpi=36)
+            assert pixmap.width > 0 and pixmap.height > 0, (file.name, page.number)
         print(f"ok {file.name}: {xref_offsets(str(file))} xref sections with exact offsets, {mu.page_count} pages, pdf {py.pdf_header}, title {mu.metadata.get('title')!r}, text {mu[0].get_text().strip()[:60]!r}")
 
 

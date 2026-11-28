@@ -29,6 +29,9 @@ pub mod actor_bindings {
             "semio:framework/reactor.stage-cold-pair-page": async | store,
             "semio:framework/jobs.stage-job-budget": async | store,
         },
+        imports: {
+            "semio:framework/pure.report-fault": trappable,
+        },
     });
 }
 

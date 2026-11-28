@@ -64,7 +64,7 @@
         "id": "dia-1",
         "patch": {
           "buildingId": null,
-          "storeyId": "x",
+          "storeyId": "s2",
           "material": null,
           "thicknessM": null,
           "spanM": null,

@@ -10,17 +10,26 @@ thread_local!{static FIXTURE_DEADLINE_AFTER_READS:std::cell::Cell<Option<(u64,u6
 fn fixture_now_us()->Option<u64>{FIXTURE_DEADLINE_AFTER_READS.with(|armed|match armed.get(){Some((0,deadline))=>Some(deadline),Some((reads,deadline))=>{armed.set(Some((reads-1,deadline)));Some(1000)},None=>Some(1000)})}
 
 /// 🪙️ One original ledger, cancellation root, cursor and cumulative recipient own the fixture's whole financed body; its roots are born and closed through the production effect-threaded admissions of the framework fixture caller. Its Source return table and publisher are born up front, as the production host births them before a turn that requested them: a lent long-lived context has no host to serve them between turns, so a body that needs them would otherwise wait on its own request forever.
-pub struct OriginalFixtureCaller{policy:CallerPolicy,caller:OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,lent:bool}
+pub struct OriginalFixtureCaller{policy:CallerPolicy,caller:OriginalJobFixtureCaller,decoder:semio_framework_job::OriginalJobDecodeOwner,lent:bool,hosted:bool}
 impl OriginalFixtureCaller{
  /// 🚪️ Creates original authority from closed test input before semantic work begins.
  pub fn admit()->Result<Self,ValueError>{
   let policy:CallerPolicy=serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🎟️caller.json")).expect("closed original fixture caller policy");assert_eq!(policy.source_kind,"original-parent");assert_eq!(policy.clock_us,fixture_now_us().unwrap());
   let mut caller=OriginalJobFixtureCaller::admit(OperationId(policy.operation),Generation(policy.generation),policy.grant,fixture_now_us,policy.deadline_us,policy.fuel);caller.birth_returns(policy.grant);
   let decoder=caller.receipted_decoder(policy.grant);
-  Ok(Self{policy,caller,decoder,lent:false})
+  Ok(Self{policy,caller,decoder,lent:false,hosted:false})
  }
  /// 🪢️ Lends one original context; another call cannot recreate its original fuel or ceiling.
  pub fn context(&mut self)->StepContext<'_>{assert!(!self.lent,"original fixture context can only be issued once");self.lent=true;self.caller.lend_refreshed_context().with_original_decoder(&mut self.decoder)}
+ /// 🏠️ One host turn of this persistent caller: every native poll of a long-running law is its own turn over the same Source parent, actor epoch and Source dispatch, issued a fresh Interactive turn of fuel and the caller's remaining stock, with the receiving scope the previous turn left settled at its end, exactly as the host births one turn per native event. Use it in place of [`Self::context`] (which lends ONE context for a whole body) whenever the law drives the reactor through `poll_kernel` across many polls; the two are mutually exclusive on one caller.
+ pub fn host_turn<R>(&mut self,advance:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{
+  assert!(!self.lent,"a caller hosting native turns lends no long-lived context");
+  if !self.hosted{self.caller.renew_each_turn(self.policy.turn_fuel,self.policy.fuel);self.caller.bind_source_epoch(1);self.caller.retain_dispatch()?;self.hosted=true}
+  let grant=self.caller.within_stock(self.policy.grant);
+  self.caller.turn_with_decoder(grant,&mut self.decoder,advance)
+ }
+ /// 🧹️ Pays the terminal retirement of a caller that only hosted turns, from the fuel its last turn left.
+ pub fn retire_host(&mut self)->Result<RetainedCloneProgress,OriginalTurnFailure>{let fuel=self.caller.fuel_remaining();self.retire(fuel)}
  /// ⛽️ The fuel one host Interactive turn is granted: every fixture turn starts from it, never from what an earlier call left on the long-lived context.
  pub fn turn_fuel()->u64{serde_json::from_str::<CallerPolicy>(include_str!("🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap().turn_fuel}
  /// 🎫️ The stock one initiating native event is issued: the host births one per event, so every fixture dispatch is issued this same authored grant afresh instead of drawing on one fixture-lifetime stock.

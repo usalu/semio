@@ -1257,7 +1257,7 @@
     "reason": "waiting"
    },
    {
-    "children": 4,
+    "children": 5,
     "reason": "yielding"
    },
    {
@@ -1685,8 +1685,8 @@
    {
     "limit": "cores",
     "needMegabytes": 800,
-    "freeMegabytes": 7532,
-    "heldMegabytes": 0,
+    "freeMegabytes": 1118,
+    "heldMegabytes": 6414,
     "floorMegabytes": 1981
    },
    {

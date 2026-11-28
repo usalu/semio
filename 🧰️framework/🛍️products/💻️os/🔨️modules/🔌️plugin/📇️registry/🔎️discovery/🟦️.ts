@@ -263,7 +263,7 @@ export function readDescriptorJson(repoRoot: string, cratePath: string, view: Re
     const prefix = parts.slice(0, count).join("/");
     if (view.kind(prefix) !== (count === parts.length ? "file" : "directory")) throw new Error(`Registry descriptor requires present no-follow ancestry: ${prefix}`);
   }
-  return decodeRegistryDescriptorV1(view.readBytes(inputPath));
+  return decodeRegistryDescriptorV1(view.readBytes(inputPath), inputPath);
 }
 
 

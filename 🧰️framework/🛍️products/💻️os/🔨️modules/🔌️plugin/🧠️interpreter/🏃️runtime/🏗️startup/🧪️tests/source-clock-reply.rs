@@ -2,7 +2,8 @@
 use semio_framework_actor::{OriginalGuestExecutionBudget,RetainedTurnInput};
 use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
-use semio_plugin_interpreter::{CoreInstanceOpening,CoreModule,ExportKind,OwnedSemioExport};
+use semio_plugin_interpreter::{CoreModule,ExportKind,OwnedSemioExport};
+use semio_plugin_interpreter_instance::{CoreInstanceOpening};
 use semio_plugin_interpreter_imports::{OriginalHostState,advance};
 use std::cell::Cell;
 use std::sync::Arc;

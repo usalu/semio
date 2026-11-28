@@ -1,0 +1,324 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/filesystem/watch-policy/v1",
+ "title": "Watch and replication policy: the one declaration every file watcher, the replica and the divergence verdict derive their ignore lists from",
+ "definitions": {
+  "Replicate": {
+   "description": "never: the replica neither publishes, applies nor deletes it; protocol: only the replica's own register events carry it; allow-list: only what the git allow-list of the boundary names; gitignore: the root .gitignore decides; inputs: replicated; always: replicated.",
+   "enum": [
+    "never",
+    "protocol",
+    "allow-list",
+    "gitignore",
+    "inputs",
+    "always"
+   ]
+  },
+  "Consumer": {
+   "description": "Who derives a list: nx is the Nx daemon workspace watcher (with .nxignore), vite the dev server source watch, replica the shared-worktree boundary.",
+   "enum": [
+    "nx",
+    "vite",
+    "replica"
+   ]
+  },
+  "Class": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "replicate",
+    "unwatched",
+    "divergence"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z][a-z-]*$"
+    },
+    "names": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "A path component equals one of these after NFC and without U+FE0F."
+    },
+    "rooted": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "The path is or lies below one of these worktree-relative paths."
+    },
+    "ticket": {
+     "enum": [
+      "proof",
+      "script",
+      "input"
+     ],
+     "description": "Matches below the ticket root: proof is <scripts>/<lane>/proof*, script is every other path below <scripts>, input is every other ticket path."
+    },
+    "replicate": {
+     "$ref": "#/definitions/Replicate"
+    },
+    "unwatched": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/Consumer"
+     },
+     "uniqueItems": true
+    },
+    "divergence": {
+     "enum": [
+      "counted",
+      "excluded"
+     ],
+     "description": "excluded: the path never makes a tree diverged."
+    }
+   }
+  },
+  "Policy": {
+   "const": {
+    "version": 1,
+    "ticketRoot": ".🧬semio/🦑️repo/🎫️tickets",
+    "ticketScripts": "🧰️scripts",
+    "ticketProofPrefix": "proof",
+    "nestedRepository": {
+     "marker": ".git",
+     "walk": "never"
+    },
+    "classes": [
+     {
+      "id": "stage-register",
+      "rooted": [
+       ".cache/f/index",
+       ".cache/f/index-base"
+      ],
+      "replicate": "protocol",
+      "unwatched": [],
+      "divergence": "excluded"
+     },
+     {
+      "id": "replica-state",
+      "rooted": [
+       ".cache/f"
+      ],
+      "replicate": "never",
+      "unwatched": [],
+      "divergence": "excluded"
+     },
+     {
+      "id": "ticket-generated",
+      "names": [
+       "🗑️generated"
+      ],
+      "replicate": "never",
+      "unwatched": [
+       "nx",
+       "vite"
+      ],
+      "divergence": "excluded"
+     },
+     {
+      "id": "ticket-proof-overlay",
+      "ticket": "proof",
+      "replicate": "always",
+      "unwatched": [],
+      "divergence": "excluded"
+     },
+     {
+      "id": "ticket-script",
+      "ticket": "script",
+      "replicate": "inputs",
+      "unwatched": [],
+      "divergence": "counted"
+     },
+     {
+      "id": "ticket-input",
+      "ticket": "input",
+      "replicate": "inputs",
+      "unwatched": [],
+      "divergence": "counted"
+     },
+     {
+      "id": "vcs",
+      "names": [
+       ".git"
+      ],
+      "replicate": "allow-list",
+      "unwatched": [
+       "nx",
+       "vite"
+      ],
+      "divergence": "counted"
+     },
+     {
+      "id": "build-cache",
+      "names": [
+       "node_modules",
+       ".nx",
+       ".cache",
+       "target",
+       "dist"
+      ],
+      "replicate": "never",
+      "unwatched": [
+       "nx",
+       "vite"
+      ],
+      "divergence": "excluded"
+     },
+     {
+      "id": "build-output",
+      "names": [
+       "📤️dist",
+       "build",
+       "out",
+       "coverage",
+       "test-results",
+       ".venv",
+       "__pycache__",
+       "bin",
+       "obj",
+       "pkg",
+       "storybook-static"
+      ],
+      "replicate": "never",
+      "unwatched": [
+       "nx"
+      ],
+      "divergence": "excluded"
+     },
+     {
+      "id": "unignored-output",
+      "names": [
+       ".r",
+       "⚡️cache",
+       ".lake",
+       "sealed",
+       "playwright-report"
+      ],
+      "replicate": "gitignore",
+      "unwatched": [
+       "nx"
+      ],
+      "divergence": "counted"
+     },
+     {
+      "id": "editor-and-registry",
+      "names": [
+       ".vscode",
+       "🤖️generated"
+      ],
+      "replicate": "gitignore",
+      "unwatched": [
+       "vite"
+      ],
+      "divergence": "counted"
+     },
+     {
+      "id": "workspace-state",
+      "rooted": [
+       ".🧬semio"
+      ],
+      "replicate": "gitignore",
+      "unwatched": [
+       "nx",
+       "vite"
+      ],
+      "divergence": "counted"
+     }
+    ],
+    "backlog": {
+     "maximumBehindEvents": 2000,
+     "topSources": 3,
+     "tailEvents": 50000
+    },
+    "texts": {
+     "backlog": {
+      "en": "{origin} is {events} events behind (bound {bound}); the busiest source is {source} with {share} percent of the last hour's events.",
+      "de": "{origin} liegt {events} Ereignisse zurück (Grenze {bound}); die aktivste Quelle ist {source} mit {share} Prozent der Ereignisse der letzten Stunde."
+     },
+     "toolOutput": {
+      "en": "{path} looks like tool output ({megabytes} MB, rewritten {rewrites} times in {hours} h); move it to a folder named {folder}, which is never replicated.",
+      "de": "{path} sieht nach Werkzeugausgabe aus ({megabytes} MB, {rewrites} Mal in {hours} h neu geschrieben); verschiebe es in einen Ordner namens {folder}, der nie repliziert wird."
+     }
+    },
+    "toolOutput": {
+     "extensions": [
+      "txt",
+      "log",
+      "jsonl"
+     ],
+     "minimumBytes": 262144,
+     "minimumRewrites": 3,
+     "lookbackHours": 24,
+     "listed": 5
+    },
+    "coalesce": {
+     "windowMilliseconds": 60000,
+     "freeChanges": 4,
+     "quietMilliseconds": 10000,
+     "firstHoldMilliseconds": 30000,
+     "maximumHoldMilliseconds": 600000,
+     "retainedPaths": 20000,
+     "exemptClasses": [
+      "vcs",
+      "stage-register",
+      "replica-state"
+     ]
+    }
+   }
+  },
+  "ClassCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "class",
+    "note"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "class": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    }
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "classes",
+    "backlog",
+    "churn",
+    "toolOutput"
+   ],
+   "properties": {
+    "classes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/ClassCase"
+     }
+    },
+    "backlog": {
+     "type": "array"
+    },
+    "churn": {
+     "type": "object"
+    },
+    "toolOutput": {
+     "type": "array"
+    }
+   }
+  }
+ }
+}

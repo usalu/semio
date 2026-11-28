@@ -316,7 +316,7 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
         let Some(job) = session.checked_out_job_mut() else { return Ok(runtime_close_fault(state, RuntimeCleanupFault::CheckedOutJob)) };
         pump.complete = matches!(job.progress,Some(PluginLifecycleStep::Complete(_)));
         pump.blocked = matches!(job.progress, Some(PluginLifecycleStep::Blocked { .. }));
-        let (status, credit_us) = runtime_close_stall_verdict(job.contended, job.progress, &state.stalled_steps, &state.stall_since_us, semio_framework_job::default_now_us());
+        let (status, credit_us) = runtime_close_stall_verdict(job.contended || cx.should_yield(), job.progress, &state.stalled_steps, &state.stall_since_us, semio_framework_job::default_now_us());
         pump.pending_status = status;
         if let Some(cause) = pump.pending_status.cause() {
             state.stall_credit_spent_us.store(credit_us, Ordering::SeqCst);

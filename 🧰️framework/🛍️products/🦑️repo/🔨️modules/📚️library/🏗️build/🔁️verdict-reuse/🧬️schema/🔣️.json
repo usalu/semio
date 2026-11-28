@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/verdict-reuse/schema.json",
+  "title": "Test Verdict Reuse",
+  "description": "♻️ A passed verdict of one test file keyed by the digest of everything it can depend on (the test file, its import closure, the files of its own member, declared fixtures, the toolchain and the envelope), stored in the fleet cache so an unchanged test is never run twice; failed verdicts are never stored and never reused. / Ein bestandenes Urteil einer Testdatei, geschlüsselt über den Digest von allem, wovon sie abhängen kann (Testdatei, Import-Hülle, Dateien des eigenen Members, deklarierte Fixtures, Werkzeugkette und Umgebung), im Flotten-Cache abgelegt, damit eine unveränderte Testdatei nie zweimal läuft; fehlgeschlagene Urteile werden weder gespeichert noch wiederverwendet.",
+  "definitions": {
+    "Language": {"type": "string", "enum": ["en", "de"]},
+    "Digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "Policy": {
+      "const": {
+        "keyPrefix": "test-verdict/v1/",
+        "maximumAgeMs": 86400000,
+        "storeTimeoutMs": 2000,
+        "maximumClosureFiles": 512,
+        "maximumMemberFiles": 512,
+        "maximumHashBytes": 33554432,
+        "testsFolder": "🧪️tests",
+        "skipFolders": ["node_modules", ".cache", "🗑️generated", ".git", "target"],
+        "extensions": ["", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".js", ".cjs", ".json"],
+        "indexNames": ["🟦️.ts", "🟨️.mjs", "index.ts", "index.js"],
+        "optOutVariable": "SEMIO_TEST_REUSE",
+        "optOutValues": ["0", "off", "false", "never"],
+        "optOutFlag": "--no-reuse",
+        "envelopeKeys": ["platform", "arch", "runtime", "runtimeVersion", "python", "lockfile", "runner"]
+      }
+    },
+    "Inputs": {
+      "type": "object",
+      "required": ["version", "file", "fileDigest", "closure", "unresolved", "externals", "member", "fixtures", "toolchain", "envelope"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "file": {"type": "string", "minLength": 1},
+        "fileDigest": {"$ref": "#/definitions/Digest"},
+        "closure": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
+        "unresolved": {"type": "array", "items": {"type": "string"}},
+        "externals": {"type": "array", "items": {"type": "string"}},
+        "member": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
+        "fixtures": {"type": "array", "items": {"$ref": "#/definitions/Entry"}},
+        "toolchain": {"type": "object", "additionalProperties": {"type": "string"}},
+        "envelope": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "Entry": {
+      "type": "object",
+      "required": ["path", "digest"],
+      "additionalProperties": false,
+      "properties": {"path": {"type": "string", "minLength": 1}, "digest": {"$ref": "#/definitions/Digest"}}
+    },
+    "Result": {
+      "type": "object",
+      "required": ["pass", "fail", "skipped", "seconds"],
+      "additionalProperties": false,
+      "properties": {"pass": {"type": "integer", "minimum": 1}, "fail": {"type": "integer", "const": 0}, "skipped": {"type": "integer", "minimum": 0}, "seconds": {"type": "number", "minimum": 0}}
+    },
+    "Record": {
+      "type": "object",
+      "required": ["version", "key", "file", "at", "origin", "result", "sum"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": "integer", "const": 1},
+        "key": {"$ref": "#/definitions/Digest"},
+        "file": {"type": "string", "minLength": 1},
+        "at": {"type": "integer", "minimum": 0},
+        "origin": {"type": "string", "minLength": 1, "maxLength": 64},
+        "result": {"$ref": "#/definitions/Result"},
+        "sum": {"$ref": "#/definitions/Digest"}
+      }
+    },
+    "MissReason": {"type": "string", "enum": ["opted-out", "absent", "expired", "not-passed", "empty", "corrupt", "key-mismatch", "store-down", "too-large", "too-many-files"]},
+    "Texts": {
+      "const": {
+        "reused": {"en": "reused passed verdict of {file} from {origin}, {age} old (key {key})", "de": "bestandenes Urteil von {file} wiederverwendet von {origin}, {age} alt (Schlüssel {key})"},
+        "miss.opted-out": {"en": "{file}: reuse switched off, running", "de": "{file}: Wiederverwendung ausgeschaltet, Lauf"},
+        "miss.absent": {"en": "{file}: no stored verdict for these inputs, running", "de": "{file}: kein gespeichertes Urteil für diese Eingaben, Lauf"},
+        "miss.expired": {"en": "{file}: stored verdict is older than {age}, running", "de": "{file}: gespeichertes Urteil ist älter als {age}, Lauf"},
+        "miss.not-passed": {"en": "{file}: stored verdict did not pass, running", "de": "{file}: gespeichertes Urteil war nicht bestanden, Lauf"},
+        "miss.empty": {"en": "{file}: stored verdict ran no test, running", "de": "{file}: gespeichertes Urteil führte keinen Test aus, Lauf"},
+        "miss.corrupt": {"en": "{file}: stored verdict is damaged, running", "de": "{file}: gespeichertes Urteil ist beschädigt, Lauf"},
+        "miss.key-mismatch": {"en": "{file}: stored verdict belongs to other inputs, running", "de": "{file}: gespeichertes Urteil gehört zu anderen Eingaben, Lauf"},
+        "miss.store-down": {"en": "{file}: verdict store not reachable, running", "de": "{file}: Urteilsspeicher nicht erreichbar, Lauf"},
+        "miss.too-large": {"en": "{file}: inputs too large to digest, running", "de": "{file}: Eingaben zu groß für den Digest, Lauf"},
+        "miss.too-many-files": {"en": "{file}: too many input files to digest, running", "de": "{file}: zu viele Eingabedateien für den Digest, Lauf"}
+      }
+    }
+  }
+}

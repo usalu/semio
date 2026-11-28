@@ -90,6 +90,7 @@ pub(crate) struct NaturalFileImportJob<E: ArtifactEditor> {
 impl<E: ArtifactEditor> NaturalFileImportJob<E> {
     pub fn new(request: ArtifactReservedToolJobRequest<EditorApp<E>>) -> Result<Self, Fault> {
         let ArtifactReservedToolJobRequest { retained: _, contract, input, completion, .. } = request;
+        let contract = semio_plugin_decl_app::tool_contract::natural_decode_contract(contract);
         let Some(ArtifactReservedToolInput::Media { port, mut media }) = input else { unreachable!("natural-file import builder admits only media") };
         let codec = E::natural_file_codec().ok_or_else(|| plugin_sdk_fault("natural-file import lost its codec declaration"))?;
         let byte_length = natural_file_input_bytes(&port, codec, &media).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("media.natural-import"), error.to_string()))?.len();
@@ -382,8 +383,9 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                         self.stage = NaturalFileImportStage::Encode;
                     }
                     Err(error) => {
-                        self.emit = Some(Err(Fault::new(FaultOrigin::App, FaultCode::new("media.natural-import"), error.to_string())));
-                        self.stage = NaturalFileImportStage::Publish;
+                        cx.consume_fuel(units as u64);
+                        self.fail(&error.to_string());
+                        return Ok(None);
                     }
                 }
                 cx.consume_fuel(units as u64);
@@ -527,7 +529,7 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
                 port, media, decoder: None, completion: Some(request.completion.clone()), emit: None,
                 pending_completion_rejection: None, retirement: None, pending_snapshot: None, pack_export: None,
                 verified_pack: None, pending_genesis: None, publication_work: 0, pending_bytes, pending_paged,
-                pending_media_value: None, pending_media_text: None, pending_port: None, contract: request.contract,
+                pending_media_value: None, pending_media_text: None, pending_port: None, contract: semio_plugin_decl_app::tool_contract::natural_decode_contract(request.contract),
                 byte_cursor: 0, byte_length, decode_progress: Default::default(), stage: NaturalFileImportStage::Decode,
                 completed: false, state: [0;17], fault: semio_plugin_decl_app::tool_contract::BoundedFaultText::new(),
                 pending: None, outcomes: semio_plugin_decl_app::tool_contract::ReservedJobOutcomes::new(), closing: false,

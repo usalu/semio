@@ -197,7 +197,6 @@ impl<A: ArtifactApp> ToolOperations<A> {
         let Some(mounted) = self.tool_operations.get(operation_id) else { return Ok(()) };
         let waited = semio_plugin_retained_command_operation::typed_operation::last_publication_wait(operation_id).map_or_else(String::new, |wait| format!(": waiting on {wait}"));
         let message = format!("typed operation '{}' advanced {streak} publication units without moving its ladder{waited}", mounted.verb);
-        eprintln!("[DEBUG] stalled: stage={:?} tool_stage={} pending={} publication={} published_artifact={} ui_pending={} plan={} result_page={} diag={}",mounted.stage,mounted.tool_stage as u8,mounted.pending_artifact_publication.is_some(),mounted.publication.is_some(),mounted.published_artifact,mounted.ui_pending,mounted.page_publication.plan.is_some(),mounted.result_page.is_some(),mounted.verb);
         self.fault_typed_operation_publication(operation_id, message)
     }
 
@@ -324,7 +323,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "artifact-app-testing"))]
     pub fn typed_operation_result_state_for_test(&self, operation_id: u64) -> Option<(TypedOperationResultToken, TypedOperationResultLane, bool, bool)> {
         let operation = self.tool_operations.get(operation_id)?;
         let page = operation.result_page.as_ref()?;

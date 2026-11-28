@@ -534,6 +534,10 @@ pub mod job_kinds;
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 #[path = "../🧬️schema/🦀️.rs"]
 pub mod wasip2;
+#[path = "../🧬️schema/🎛️pure/🦀️.rs"]
+pub mod pure;
+#[path = "../🧬️schema/🩹️guest-fault/🦀️.rs"]
+pub mod guest_fault;
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 #[doc(hidden)]
 pub mod component {

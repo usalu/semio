@@ -237,6 +237,30 @@
       "importanceClass": 2.0,
       "verticalPeriodS": 0.0,
       "pierCrackedInertiaRatio": 1.0
+    },
+    {
+      "id": "br-1-2",
+      "periodRatio": 2.0,
+      "fundamentalPeriodS": 1.2,
+      "vRdN": 2000000.0,
+      "bearingDRdM": 0.4,
+      "permanentGkN": 8000000.0,
+      "correlatedOccupancy": true,
+      "variables": [
+        {
+          "id": "br-q1",
+          "category": "f",
+          "qkN": 1500000.0
+        }
+      ],
+      "pierHeightM": 0.0,
+      "pierMomentRdNm": 0.0,
+      "pierShearRdN": 0.0,
+      "deckLengthM": 0.0,
+      "deckEiNm2": 0.0,
+      "importanceClass": 2.0,
+      "verticalPeriodS": 0.0,
+      "pierCrackedInertiaRatio": 1.0
     }
   ],
   "assessments": [
@@ -378,7 +402,7 @@
   "piers": [
     {
       "id": "pier-1",
-      "bridgeId": "x",
+      "bridgeId": "br-1-2",
       "xM": 8.0,
       "heightM": 8.0,
       "sectionBM": 1.2,

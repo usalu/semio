@@ -434,17 +434,23 @@ function createDocumentPortBinder(scope: PluginHandleScope, instances: ReturnTyp
       activation.assertActive();
       return settlePluginTurn(actorId, await submitTurn(actorId, events, { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call);
     }), false);
+    const controlOutbound: Uint8Array[] = [];
     const binding = new ActorDocumentBindingV1({ ...identity, actorId, activationGeneration: activation.activationGeneration, instanceId }, bindingGeneration, {
       current,
       assertActive: () => activation.assertActive(),
       limits: { messageBytes: BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, pendingBytes: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes, pendingMessages: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages },
       send,
+      takeControlOutbound: () => controlOutbound.splice(0),
       exchange: async command => {
+        controlOutbound.length = 0;
         const result = await settle([{ kind: "message", payload: { source: { tag: "shell", val: instanceId }, payload: Array.from(encodeDocumentBackboneControlV1(command)) } }]);
         const { receipts, unsolicited } = splitDocumentBackboneControlTurnV1(result.effects.flatMap(effect => {
           const bytes = shellFrameBytes(effect, instanceId);
           if (bytes) return [bytes];
-          if (effect.tag === "send-message" && (effect.val as { target?: WireVariant } | undefined)?.target?.tag === "backbone") throw new Error("actor-document-control.data-before-receipt");
+          const message = effect.tag === "send-message" ? effect.val as { target?: WireVariant; payload?: unknown } | undefined : undefined;
+          if (message?.target?.tag !== "backbone") return [];
+          if (message.target.val !== binding.port.uri) throw new Error("actor-document-port.foreign-uri");
+          controlOutbound.push(documentPortHotBytes(message.payload));
           return [];
         }));
         if (unsolicited.length > 0) turnOutcomes.push({ instanceId, frames: [...unsolicited] });

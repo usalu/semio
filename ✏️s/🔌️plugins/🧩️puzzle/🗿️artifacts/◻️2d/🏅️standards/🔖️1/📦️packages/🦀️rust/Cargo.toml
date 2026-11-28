@@ -90,6 +90,7 @@ serde_json = { workspace = true }
 semio-plugin-retained-command = { path = "../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust"}
 
 [dev-dependencies]
+semio-ui-contract-values = { path = "../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }
 geo = { version = "0.31.0", default-features = false }
 semio-framework-async-macros = { workspace = true }
 semio-framework-canvas = { path = "../../../../../../../../../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🦀️rust", features = ["testkit"] }

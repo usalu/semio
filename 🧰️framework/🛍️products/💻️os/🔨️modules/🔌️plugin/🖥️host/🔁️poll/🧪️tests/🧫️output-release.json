@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "description": "After a Poll output is decoded the host closes a resident output through the guest's own close-actor-output retirement and never hands the same buffer to the deallocator.",
+  "cases": [
+    { "name": "resident", "resident": true, "next": "closeOutput" },
+    { "name": "non-resident", "resident": false, "next": "releaseOutput" }
+  ]
+}

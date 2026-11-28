@@ -161,3 +161,15 @@ async fn results_panel_play_control_is_a_pressed_toggle_that_follows_the_transpo
     assert!(control(&running).contains("\"on\":true"), "{}", control(&running));
     assert!(control(&running).contains("\"field\":\"playing\""), "the change dispatches the playing field: {}", control(&running));
 }
+
+/// 🔏️ LAW: a number row commits on blur or Enter, and the host dispatches such a field as `commit` (never `change`), so its binding must be a commit binding: a change binding would never fire and the typed Mode Index, Modal Count, Buckling Count or Deformation Scale would be silently dropped.
+#[semio_framework_async_macros::async_test]
+async fn results_panel_number_rows_bind_the_commit_trigger_3d() {
+    let json = panel_json(&Fem3dResultsWindowConfig::default());
+    for row in ["mode-index", "modal-count", "buckling-count", "deformation-scale"] {
+        let at = json.find(&format!("fem3d-play-results.{row}.control")).unwrap_or_else(|| panic!("missing {row}: {json}"));
+        let node = &json[at..json.len().min(at + 1500)];
+        let node = &node[..node.find("\"trigger\":\"").map_or(node.len(), |i| node.len().min(i + 40))];
+        assert!(node.contains("\"trigger\":\"commit\""), "{row} is not bound on commit: {node}");
+    }
+}

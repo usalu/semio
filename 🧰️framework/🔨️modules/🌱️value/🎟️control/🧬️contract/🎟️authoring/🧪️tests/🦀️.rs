@@ -96,3 +96,15 @@ fn an_exact_reborrow_of_an_invoked_effect_sees_exactly_its_callers_extent(){
   assert!(outer.maximum_copy_bytes>wanted.maximum_copy_bytes,"{}",case["name"]);
  }
 }
+
+#[test]
+fn a_nested_receiver_ceiling_is_fundable_twice_inside_its_widened_scope_and_bounded_per_turn(){
+ for fuel in [0u64,1,2,3,4,5,6,7,4_096,8_191,8_192,999_999,1_999_893,1_999_894,1_999_998,u64::MAX]{
+  for turn in [0u64,1,4_096,262_144,u64::MAX]{
+   let ceiling=nested_work_ceiling(fuel,turn);
+   assert!(ceiling<=turn,"fuel {fuel} turn {turn}");
+   assert!(ceiling==0||u128::from(ceiling)*2+u128::from(ORIGINAL_INVOCATION_WORK)<=u128::from(fuel),"the scope reserve and the nested quote must fit the fuel together: fuel {fuel} turn {turn} ceiling {ceiling}");
+   if fuel>=3&&turn>0{assert!(ceiling>0,"a funded turn must still be offered work: fuel {fuel} turn {turn}")}
+  }
+ }
+}

@@ -78,12 +78,11 @@ export function landCacheDirectoryV1(root:string,environment:NodeJS.ProcessEnv=p
  return join(parent,"semio",limits.overlay.cacheDirectory,hash);
 }
 
-/** 🗂️ The short parent of the scratch overlays of one checkout (`~/.cache/semio/l/<6 hex>`): a Unix socket path must stay below `SUN_LEN` (104 on macOS), so an overlay may not sit deep in a platform cache directory; the variable of the policy, when set, still wins. */
-export function landOverlayBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:LandPolicyV1=rules,platform:string=process.platform,home:string=homedir()):string{
- const chosen=environment[limits.overlay.variable],hash=createHash("sha256").update(root).digest("hex").slice(0,6);
+/** 🗂️ The short parent of the scratch overlays of one checkout (`~/.l/<4 hex>`, always shorter than a checkout below `~/Documents`): the repository limits every path to 256 characters and a Unix socket path must stay below `SUN_LEN` (104 on macOS), so an overlay may not sit deep in a platform cache directory; the variable of the policy, when set, still wins. */
+export function landOverlayBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:LandPolicyV1=rules,home:string=homedir()):string{
+ const chosen=environment[limits.overlay.variable],hash=createHash("sha256").update(root).digest("hex").slice(0,4);
  if(chosen)return resolve(chosen,"o",hash);
- const parent=platform==="win32"?environment.LOCALAPPDATA??join(home,"AppData","Local"):join(home,".cache");
- return join(parent,"semio","l",hash);
+ return join(home,".l",hash);
 }
 
 /** 📍️ Resolves one path to a checkout-relative POSIX path of a regular-file candidate; protected folders, paths outside the checkout and overlong paths are refused. */
@@ -210,6 +209,20 @@ export function landChangesetV1(directory:string,limits:LandPolicyV1=rules):Land
  if(entries.length>limits.limits.maximumEntries)throw refuseLandV1("invalid","entries.too-many",{maximum:limits.limits.maximumEntries,count:entries.length});
  if(total>limits.limits.maximumBytes)throw refuseLandV1("invalid","bytes.too-many",{maximum:limits.limits.maximumBytes});
  return Object.freeze({stage,entries:Object.freeze(entries),bytes});
+}
+
+/** 🔎️ The changeset of `repo land verify`: every given live file as a write of its own content (base equal to after), so the gates run on files that are already live; nothing is ever applied from it. */
+export function landVerifyChangesetV1(root:string,directory:string,paths:readonly string[],meta:Readonly<{lane:string;title:string}>,limits:LandPolicyV1=rules):LandChangesetV1{
+ if(!paths.length)throw refuseLandV1("usage","usage");
+ const entries:LandEntryV1[]=[],bytes=new Map<string,Uint8Array>(),bases:Record<string,string|null>={};
+ for(const input of [...new Set(paths.map(path=>landPathV1(root,directory,path,limits)))].sort()){
+  const live=resolve(root,input);
+  if(!existsSync(live)||!statSync(live).isFile())throw refuseLandV1("missing","base.gone",{path:input});
+  const content=readFileSync(live),sha=landHashV1(content);
+  bases[input]=sha;bytes.set(input,content);entries.push({path:input,op:"write",base:sha,after:sha,area:landAreaOfV1(input,limits).area});
+ }
+ if(entries.length>limits.limits.maximumEntries)throw refuseLandV1("invalid","entries.too-many",{maximum:limits.limits.maximumEntries,count:entries.length});
+ return Object.freeze({stage:{version:1,id:"verify",lane:meta.lane,title:meta.title,bases,deletes:[]},entries:Object.freeze(entries),bytes});
 }
 
 /** 🔬️ Compares every staged base with the live tree and names each path that moved. */

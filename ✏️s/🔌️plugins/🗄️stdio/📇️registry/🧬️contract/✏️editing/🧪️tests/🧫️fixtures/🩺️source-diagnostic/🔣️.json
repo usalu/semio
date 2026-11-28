@@ -4,12 +4,12 @@
     {
       "id": "unexpected-token-on-third-line",
       "source": "{\n  \"title\": \"ok\",\n  @\n}",
-      "expected": { "code": "snapshot-edit.invalid-source", "line": 3, "column": 3, "length": 1 }
+      "expected": { "code": "stdio.snapshot-edit.invalid-source", "line": 3, "column": 3, "length": 1 }
     },
     {
       "id": "trailing-token-on-second-line",
       "source": "{\"title\":\"ok\"}\n@",
-      "expected": { "code": "snapshot-edit.invalid-source", "line": 2, "column": 1, "length": 1 }
+      "expected": { "code": "stdio.snapshot-edit.invalid-source", "line": 2, "column": 1, "length": 1 }
     }
   ]
 }

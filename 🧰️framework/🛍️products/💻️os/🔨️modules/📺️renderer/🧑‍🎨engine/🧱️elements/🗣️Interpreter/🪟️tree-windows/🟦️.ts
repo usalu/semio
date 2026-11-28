@@ -181,7 +181,9 @@ function treeWindowStickyInsetPx(viewport: HTMLElement): number {
   return Number.isFinite(inset) && inset > 0 ? inset : 0;
 }
 
-/** 🪟️ Every windowed container under `root`, measured RELATIVE TO the viewport's content origin — i.e.
+/** 🪟️ A container that scrolls inside a nested table viewport belongs to that table's own observer, never to an outer viewport: reporting it from both merges to the union window and pins the offset to the outer, unscrolled geometry.
+ *
+ * Every windowed container under `root`, measured RELATIVE TO the viewport's content origin — i.e.
  * `top: 0` is the first visible pixel of the scroll container — in the shape
  * `treeWindowRequestsForViewport` consumes with `viewportTop: 0`.
  *
@@ -196,6 +198,8 @@ export function treeWindowContainersUnder(root: HTMLElement, viewport: HTMLEleme
   for (const element of Array.from(root.querySelectorAll("[data-tree-window-key]"))) {
     if (!(element instanceof HTMLElement)) continue;
     if (element.getAttribute("data-tree-window-axis") === "column") continue;
+    const nested = element.parentElement?.closest<HTMLElement>("[data-slot='table-window-scroll']") ?? null;
+    if (nested !== null && nested !== viewport && root.contains(nested)) continue;
     const key = element.getAttribute("data-tree-window-path") || element.getAttribute("data-tree-window-key");
     if (!key) continue;
     const total = treeWindowAttributeNumber(element, "data-tree-window-total");

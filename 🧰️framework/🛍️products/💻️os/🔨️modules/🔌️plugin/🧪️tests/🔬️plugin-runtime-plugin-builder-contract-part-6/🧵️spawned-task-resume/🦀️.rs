@@ -113,6 +113,7 @@
         let row = history.upserts.iter().find(|entry| entry.action_id == "applyCountFromTask").unwrap_or_else(|| panic!("the follow-up dispatch is recorded under its own verb: {:?}", history.upserts.iter().map(|entry| entry.action_id.clone()).collect::<Vec<_>>()));
         assert!(row.applied, "the follow-up is an APPLIED edit, not a staged preview");
         assert!(row.op_lines.iter().any(|line| line.contains("42")), "the applied edit carries the value the injected completion delivered: {:?}", row.op_lines);
+        artifact_app_laws::close_registered_fixture_app(&mut active.app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), cx).expect("original contract fixture paid terminal close");
 
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
 }
@@ -147,7 +148,7 @@
         let mut units = 0;
         let outcome = loop {
             assert!(units < semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(), "the follow-up never settled");
-            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("one funded publication unit");
+            { artifact_app_laws::fixture_next_host_turn(cx).expect("the next funded host turn"); semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx) }.await.expect("one funded publication unit");
             units += 1;
             if let Some(outcome) = semio_plugin_reactor_app::PluginApp::take_task_resume_outcome(&mut app) { break outcome; }
         };
@@ -178,7 +179,7 @@
         let mut faults = Vec::new();
         for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
             if !semio_plugin_reactor_app::PluginApp::has_pending_typed_operations(&app) { break; }
-            semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("a refused delivery is an answer, not a failed turn");
+            { artifact_app_laws::fixture_next_host_turn(cx).expect("the next funded host turn"); semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx) }.await.expect("a refused delivery is an answer, not a failed turn");
             if let Some(outcome) = semio_plugin_reactor_app::PluginApp::take_task_resume_outcome(&mut app) { faults.push(outcome.expect_err("the registry-less app refuses every follow-up")); }
         }
         assert_eq!(faults.len(), 2, "every queued follow-up is answered, in order");
@@ -203,16 +204,17 @@
                 semio_plugin_reactor_app::PluginApp::queue_task_resume_command(&mut app, resume_bytes(value), &resume_meta(instance)).expect("the follow-up queues");
             }
             for _ in 0..cut {
-                semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("one funded publication unit");
+                { artifact_app_laws::fixture_next_host_turn(cx).expect("the next funded host turn"); semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx) }.await.expect("one funded publication unit");
                 drop(semio_plugin_reactor_app::PluginApp::take_task_resume_outcome(&mut app));
             }
             cx.original_cancel_token().cancel_now();
             for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
                 if app.host_events.resumes.is_empty() && !app.original_typed_command.pending() { break; }
-                semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx).await.expect("a cancelled unit retires, it does not fail");
+                { artifact_app_laws::fixture_next_host_turn(cx).expect("the next funded host turn"); semio_plugin_reactor_app::PluginApp::advance_typed_operation_publication(&mut app, &mut identity, cx) }.await.expect("a cancelled unit retires, it does not fail");
             }
             assert!(app.host_events.resumes.is_empty() && !app.original_typed_command.pending(), "cancel after {cut} units left the queue or the typed source owned");
             assert!(semio_plugin_reactor_app::PluginApp::take_task_resume_outcome(&mut app).is_none(), "cancel after {cut} units answered a cancelled follow-up");
+            artifact_app_laws::close_registered_fixture_app(&mut app, mounted_policy, cx).expect("original contract fixture paid terminal close");
             }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
         }
     }

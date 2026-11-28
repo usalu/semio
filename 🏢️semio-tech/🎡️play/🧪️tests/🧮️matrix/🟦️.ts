@@ -5,7 +5,8 @@ import {test} from "bun:test";
 import {bindCatalogV1,textV1} from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {FLEET_SERVICE_ENVIRONMENT_V1} from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🛰️fleet-service/🟦️.ts";
 import {assertMountedV1,MountRefusalV1,mountProgressLineV1,type MountStepV1} from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏔️mount/🟦️.ts";
-import {localizeTargetV1,mountMatrixV1,openMatrixPageV1,parseMatrixV1,runMatrixRowV1,type MatrixLanguageV1,type MatrixPageV1,type MatrixTargetV1,type MatrixV1} from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
+import type {LabelCataloguesV1} from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏷️labels/🟦️.ts";
+import {admitMatrixLabelsV1,localizeTargetV1,mountMatrixV1,openMatrixPageV1,parseMatrixV1,runMatrixRowV1,type MatrixPageV1,type MatrixRunV1,type MatrixTargetV1,type MatrixV1} from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
 
 const TEXTS=bindCatalogV1("play-matrix",texts);
@@ -16,7 +17,7 @@ const sleep=(ms:number,signal:AbortSignal)=>new Promise<void>((resolve,reject)=>
 export type PlayPaneMountV1=Readonly<{pane:string;settleMs:number;introduction:MatrixTargetV1}>;
 
 /** 🏔️ The Play phases: `navigate` deep-links `/#<pane>` (the overview boots exactly that pane and nothing else), `shell` waits for the pane's own shell beacon and refuses its error text, `settle` requires a quiet window without page faults, `introduction` closes the first-use tour by role and name when it is shown. */
-export function playMountStepsV1(mount:PlayPaneMountV1,language:MatrixLanguageV1):Readonly<Record<string,MountStepV1<MatrixPageV1>>>{
+export function playMountStepsV1(mount:PlayPaneMountV1,run:MatrixRunV1):Readonly<Record<string,MountStepV1<MatrixPageV1>>>{
  const beacon=`(()=>{const shell=document.querySelector(${JSON.stringify(`[data-shell-id="${mount.pane}"]`)});if(!shell)return null;const data=shell.dataset;return data.shellReady!==undefined?"ready":data.shellError!==undefined?"error:"+(data.shellError||shell.textContent||"").slice(0,200):data.shellNotFound!==undefined?"not-found":null;})()`;
  return{
   navigate:(page,signal)=>page.goto(`/#${mount.pane}`,signal),
@@ -37,7 +38,7 @@ export function playMountStepsV1(mount:PlayPaneMountV1,language:MatrixLanguageV1
    if(faults.length>0)throw both("shell.faults",{pane:mount.pane,faults:faults.slice(0,3).join(" | ").slice(0,300)});
   },
   async introduction(page,signal){
-   const target=localizeTargetV1(mount.introduction,language);
+   const target=localizeTargetV1(mount.introduction,run);
    if(await page.count(target)===0)return;
    await page.act(target,{kind:"click"},signal);
    while(await page.count(target)>0)await sleep(100,signal);
@@ -52,9 +53,10 @@ export function playServiceOriginV1(environment:Readonly<Record<string,string|un
  return origin;
 }
 
-/** 🧪️ Declares the bun tests of one matrix file: the `mount` file mounts the pane in English and in German; a row file mounts it and runs that row, per language in its own browser. Every test is fail-fast and throws the first failure in English and German; progress lines go to standard error. */
-export function playMatrixTestsV1(document:unknown,mount:PlayPaneMountV1,selection:Readonly<{row:string}>|"mount"):void{
+/** 🧪️ Declares the bun tests of one matrix file (every label reference is resolved in both languages from `labels`, the product's own catalogues, before any browser starts): the `mount` file mounts the pane in English and in German; a row file mounts it and runs that row, per language in its own browser. Every test is fail-fast and throws the first failure in English and German; progress lines go to standard error. */
+export function playMatrixTestsV1(document:unknown,mount:PlayPaneMountV1,labels:LabelCataloguesV1,selection:Readonly<{row:string}>|"mount"):void{
  const matrix:MatrixV1=parseMatrixV1(document);
+ admitMatrixLabelsV1(matrix,labels);
  const row=selection==="mount"?undefined:matrix.rows.find(candidate=>candidate.id===selection.row);
  if(selection!=="mount"&&row===undefined)throw Error(`${matrix.app} has no row ${selection.row}`);
  const budget=matrix.mount.phases.reduce((sum,phase)=>sum+phase.budgetMs,0)+(row===undefined?0:row.steps.length*row.budgetMs)+15_000;
@@ -64,8 +66,9 @@ export function playMatrixTestsV1(document:unknown,mount:PlayPaneMountV1,selecti
    const report=(row:Parameters<typeof mountProgressLineV1>[2],index:number,count:number)=>process.stderr.write(mountProgressLineV1(language,matrix.app,row,index,count)+"\n");
    const page=await openMatrixPageV1({origin:playServiceOriginV1(),language});
    try{
-    assertMountedV1(await mountMatrixV1(matrix,language,page,playMountStepsV1(mount,language),{onPhase:report}));
-    if(row!==undefined)assertMountedV1(await runMatrixRowV1(matrix,row.id,language,page,{onPhase:report}));
+    const run={language,labels};
+    assertMountedV1(await mountMatrixV1(matrix,run,page,playMountStepsV1(mount,run),{onPhase:report}));
+    if(row!==undefined)assertMountedV1(await runMatrixRowV1(matrix,row.id,run,page,{onPhase:report}));
    }finally{await page.close();}
   },budget);
  }

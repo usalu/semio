@@ -34,6 +34,7 @@ export type BenchPortsV1=Readonly<{
  cache(tool:BenchToolV1,target:string):Promise<BenchCacheRunV1>;
  concurrency(tool:BenchToolV1,workload:string,sessions:number):Promise<BenchConcurrencyRunV1>;
  fleet?(scenario:string):Promise<Readonly<Partial<Record<BenchMetricV1,number>>>>;
+ open?(scenario:string,progress:(stage:string)=>void):Promise<Readonly<Partial<Record<BenchMetricV1,number>>>>;
  service:BenchServicePortV1;
  resources?():Readonly<{end():Record<string,number>}>;
  host():BenchHostV1;
@@ -160,6 +161,14 @@ export async function benchRunProbeV1(set:BenchSloSetV1,probe:BenchProbeV1,tool:
   });
   return series();
  }
+ if(probe.kind==="open"){
+  for(let at=0;at<total;at++)await step(at,async()=>{
+   const done=await attempt(ports,()=>ports.open?ports.open(probe.scenario!,stage=>{ports.progress(`${probe.id}:${stage}`).catch(()=>{});}):Promise.reject(Error(both("The first-open scenarios are not available","Die Szenarien der ersten Öffnung sind nicht verfügbar"))));
+   if(done instanceof Error)throw done;
+   if(at>=warmup)samples.push(Object.freeze({index:samples.length,ok:true,exit:null,values:done,startKind:null,loadPerCore:load()}));
+  });
+  return series();
+ }
  if(probe.kind==="concurrency"){
   for(let at=0;at<runs;at++)await step(at,async()=>{
    const done=await attempt(ports,()=>ports.concurrency(tool as BenchToolV1,probe.workload!,probe.sessions!));
@@ -231,6 +240,7 @@ export type BenchHostPortsV1=IncrementalHostV1&Readonly<{
  concurrency?:BenchPortsV1["concurrency"];
  concurrencyCommand?:typeof runConcurrencyCommandV1;
  fleet?:BenchPortsV1["fleet"];
+ open?:BenchPortsV1["open"];
  service?:BenchServicePortV1;
  sample?:()=>BenchHostV1;
  clock?:()=>string;
@@ -267,6 +277,10 @@ export function benchCliPortsV1(host:BenchHostPortsV1,signal:AbortSignal):BenchP
    return benchConcurrencyFromReportV1(JSON.parse(out.join("\n")) as ConcurrentReportV1);
   }),
   fleet:host.fleet??(async scenario=>(await (await import("../🛰️fleet/🏃️runner/🟦️.ts")).runFleetScenarioChildV1(scenario,signal,host.environment,host.live)).values),
+  open:host.open??(async(scenario,progress)=>{
+   const {runFirstOpenScenarioV1,openSpawnV1}=await import("../🔓️open/🏃️runner/🟦️.ts");
+   return (await runFirstOpenScenarioV1(scenario,signal,(spec,stop)=>openSpawnV1(host.executable,[join(host.live,host.script),"repo",...spec.args],host.live,{...incrementalChildEnvironmentV1(host.environment,{}),...spec.env},spec.line,stop),progress)).values;
+  }),
   service,
   resources:()=>planningResourcesV1(host.root),
   host:host.sample??(()=>benchHostV1({platform:platform(),arch:arch(),cpus:Math.max(1,cpus().length),memoryBytes:totalmem(),load1:platform()==="win32"?null:loadavg()[0]!})),

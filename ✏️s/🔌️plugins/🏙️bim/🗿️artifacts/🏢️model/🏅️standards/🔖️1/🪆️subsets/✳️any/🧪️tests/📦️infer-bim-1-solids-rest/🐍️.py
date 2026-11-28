@@ -56,7 +56,7 @@ ARC_SAMPLES = 4096
 
 CASES = {
     "columns-profiles": "columns",
-    "beams-profiles": "beams",
+    "beams-profiles": "frame",
     "frame-tilt-joins": "frame",
     "slabs-holes-slope": "slabs",
     "ceilings-holes-slope": "ceilings",

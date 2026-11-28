@@ -46,19 +46,40 @@ function bindingKey(joints: readonly number[], weights: readonly number[], start
   return `/${[...active].sort(([a], [b]) => a - b).map(([joint, weight]) => `${joint}:${weight}`).join(",")}`;
 }
 
+/** 🧲️ The first vertex of every vertex's weld class (same quantized position and skin binding), by sorting the vertices instead of keying a string per vertex: eight bytes per vertex of live memory instead of a string and a map entry. */
+function weldGroups(primitive: Primitive, pace: Pace): Int32Array {
+  const p = primitive.positions, count = p.length / 3;
+  const quantized = new Float64Array(count * 3);
+  const bindings = new Int32Array(count);
+  const known = new Map<string, number>();
+  for (let i = 0; i < count; i++) {
+    pace.tick();
+    for (let k = 0; k < 3; k++) quantized[i * 3 + k] = Math.round(p[i * 3 + k]! * QUANTUM);
+    if (primitive.joints && primitive.weights) {
+      const key = bindingKey(primitive.joints, primitive.weights, i * 4);
+      bindings[i] = known.get(key) ?? known.set(key, known.size).size - 1;
+    }
+  }
+  const same = (i: number, j: number): boolean => bindings[i] === bindings[j] && quantized[i * 3] === quantized[j * 3] && quantized[i * 3 + 1] === quantized[j * 3 + 1] && quantized[i * 3 + 2] === quantized[j * 3 + 2];
+  const order = Int32Array.from({ length: count }, (_, i) => i).sort((i, j) => quantized[i * 3]! - quantized[j * 3]! || quantized[i * 3 + 1]! - quantized[j * 3 + 1]! || quantized[i * 3 + 2]! - quantized[j * 3 + 2]! || bindings[i]! - bindings[j]! || i - j);
+  const group = new Int32Array(count);
+  let first = 0;
+  for (let k = 0; k < count; k++) {
+    pace.tick();
+    const i = order[k]!;
+    if (k === 0 || !same(order[k - 1]!, i)) first = i;
+    group[i] = first;
+  }
+  return group;
+}
+
 function linesOf(primitive: Primitive, angleRad: number, material: Slug | ((source: Primitive) => Slug) | undefined, shareVertices: boolean, pace: Pace): Primitive | null {
   const p = primitive.positions;
-  const welded = new Map<string, number>();
-  const group: number[] = [];
-  for (let i = 0; i < p.length / 3; i++) {
-    pace.tick();
-    const binding = primitive.joints && primitive.weights ? bindingKey(primitive.joints, primitive.weights, i * 4) : "";
-    const key = `${Math.round(p[i * 3]! * QUANTUM)},${Math.round(p[i * 3 + 1]! * QUANTUM)},${Math.round(p[i * 3 + 2]! * QUANTUM)}${binding}`;
-    if (!welded.has(key)) welded.set(key, i);
-    group.push(welded.get(key)!);
-  }
+  const group = weldGroups(primitive, pace);
+  const count = p.length / 3;
   const at = (i: number): V3 => [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!];
-  const edges = new Map<string, { a: number; b: number; normals: V3[]; owner: number }>();
+  const slotOf = new Map<number, number>();
+  const ea: number[] = [], eb: number[] = [], owner: number[] = [], uses: number[] = [], first: number[] = [], second: number[] = [];
   const ranges = primitive.solids ?? [];
   let range = 0;
   for (let t = 0; t < primitive.indices.length; t += 3) {
@@ -71,17 +92,33 @@ function linesOf(primitive: Primitive, angleRad: number, material: Slug | ((sour
     for (const [u, v] of [[a, b], [b, c], [c, a]] as const) {
       const gu = group[u]!, gv = group[v]!;
       if (gu === gv) continue;
-      const key = gu < gv ? `${gu}:${gv}` : `${gv}:${gu}`;
-      const edge = edges.get(key) ?? { a: gu, b: gv, normals: [], owner: range };
-      edges.set(key, edge);
-      edge.normals.push(unit);
+      const key = gu < gv ? gu * count + gv : gv * count + gu;
+      let slot = slotOf.get(key);
+      if (slot === undefined) {
+        slot = ea.length;
+        slotOf.set(key, slot);
+        ea.push(gu);
+        eb.push(gv);
+        owner.push(range);
+        uses.push(0);
+        first.push(0, 0, 0);
+        second.push(0, 0, 0);
+      }
+      if (uses[slot]! < 2) {
+        const into = uses[slot] === 0 ? first : second;
+        into[slot * 3] = unit[0];
+        into[slot * 3 + 1] = unit[1];
+        into[slot * 3 + 2] = unit[2];
+      }
+      uses[slot]!++;
     }
   }
   const positions: number[] = [], indices: number[] = [], joints: number[] = [], weights: number[] = [], solids: PrimitiveSolid[] = [];
   const cos = portable.cos(angleRad);
-  for (const e of edges.values()) {
+  for (let slot = 0; slot < ea.length; slot++) {
     pace.tick();
-    const sharp = e.normals.length !== 2 || dot(e.normals[0]!, e.normals[1]!) < cos - 1e-12;
+    const e = { a: ea[slot]!, b: eb[slot]!, owner: owner[slot]! };
+    const sharp = uses[slot] !== 2 || dot([first[slot * 3]!, first[slot * 3 + 1]!, first[slot * 3 + 2]!], [second[slot * 3]!, second[slot * 3 + 1]!, second[slot * 3 + 2]!]) < cos - 1e-12;
     if (!sharp) continue;
     if (ranges.length > 0) {
       const id = ranges[e.owner]!.id, last = solids[solids.length - 1];

@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {brokenFormatV1,type BrokenSectionV1} from "../💥️broken/🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
 import {leaseMedianV1} from "../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/⏱️eta/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -14,7 +15,7 @@ export type FleetHolderFactV1=Readonly<{pid:number;resource:string;mode:FleetMod
 export type FleetWaiterFactV1=Readonly<{pid:number;resource:string;mode:FleetModeV1;class:string;waitedSeconds:number;blockers:readonly string[];position?:number;command?:string;session?:string;agent?:string;priority?:FleetPriorityV1;historyKey?:string}>;
 export type FleetGrantFactV1=Readonly<{id:string;operation:string;pid:number;jobs:number;reservedMegabytes:number;observedMegabytes:number|null;heldSeconds:number;phase?:string;lent?:boolean;session?:string;agent?:string}>;
 export type FleetCapacityWaiterFactV1=Readonly<{id:string;operation:string;pid:number;needMegabytes:number;waitedSeconds:number;reason:string;reasonText:string;position:number;session?:string;agent?:string}>;
-export type FleetSourceV1=Readonly<{id:"leases"|"capacity"|"bazel"|"storage"|"sealed"|"generation"|"scheduler"|"fleet"|"workers"|"memory"|"cas"|"offload"|"rates";ok:boolean;milliseconds:number;error?:string}>;
+export type FleetSourceV1=Readonly<{id:"leases"|"capacity"|"bazel"|"storage"|"sealed"|"generation"|"scheduler"|"fleet"|"workers"|"memory"|"cas"|"offload"|"rates"|"broken";ok:boolean;milliseconds:number;error?:string}>;
 export type FleetImageFactV1=Readonly<{id:string;kind:"partition"|"control";state:"mounted"|"detached"|"directory"|"absent";usedBytes:number|null;capacityBytes:number|null;budgetBytes:number|null;source:"statfs"|"recorded"|"walked"|"unknown"}>;
 export type FleetMachineV1=Readonly<{totalBytes:number;effectiveTotalBytes:number;usedBytes:number;footprintBytes:number;overBytes:number;evictBytes:number;blockedBytes:number;source:"argument"|"environment"|"file"|"default"}>;
 export type FleetSealedEntryFactV1=Readonly<{entry:string;digest:string;files:number;bytes:number;promotedAtMs:number;fresh:boolean|null;changed:number;blocked?:Readonly<{atMs:number;rows:number;first?:string}>;last?:Readonly<{atMs:number;added:number;removed:number;changed:number}>}>;
@@ -36,6 +37,7 @@ export type FleetFactsV1=Readonly<{
  workers?:FleetWorkersFactV1;
  memory?:FleetMemoryFactV1;
  cas?:FleetCasFactV1;
+ broken?:BrokenSectionV1;
  offload?:FleetOffloadFactV1;
  rates?:FleetRatesFactV1;
  sources:readonly FleetSourceV1[];
@@ -68,7 +70,7 @@ export type FleetWorkerMemoryV1=Readonly<{origin:string;ageSeconds:number;absent
 /** 🗂️ The memory records by worker origin (null: nothing readable) and the record of the warden of this machine. */
 export type FleetMemoryFactV1=Readonly<{local:FleetWorkerMemoryV1|null;origins:Readonly<Record<string,FleetWorkerMemoryV1|null>>}>;
 export type FleetFindingV1=Readonly<{id:string;severity:"alert"|"warn"|"info";subject:string;values:Readonly<Record<string,string|number>>;text:string}>;
-export type FleetReportV1=Readonly<{version:1;atMs:number;workspace:string;summary:Row;memory:Row;runs:readonly Row[];queues:Row;bazel:Row;storage:Row;sealed:Row;generation:Row|null;scheduler?:Row;fleet?:Row;workers?:Row;cas?:Row;retention?:Row|null;offload?:Row;rates?:Row;findings:readonly FleetFindingV1[];sources:readonly FleetSourceV1[]}>;
+export type FleetReportV1=Readonly<{version:1;atMs:number;workspace:string;summary:Row;memory:Row;runs:readonly Row[];queues:Row;bazel:Row;storage:Row;sealed:Row;generation:Row|null;scheduler?:Row;fleet?:Row;workers?:Row;cas?:Row;broken?:Row;retention?:Row|null;offload?:Row;rates?:Row;findings:readonly FleetFindingV1[];sources:readonly FleetSourceV1[]}>;
 type Row=Record<string,any>;
 const metricLabelV1=(id:string,language:FleetLanguageV1):string=>(METRICS_CATALOGUE_V1.find(row=>row.id===id)?.label?.[language])??id;
 
@@ -289,7 +291,7 @@ export function summarizeFleetV1(facts:FleetFactsV1,language:FleetLanguageV1):Fl
   bazel:{slots:servers.length,live:servers.filter(row=>row.live).length,held:servers.filter(row=>row.held).length,rssMegabytes:servers.reduce((sum,row)=>sum+(row.treeMegabytes??0),0),servers},
   storage:{hostFreeBytes:storage?.hostFreeBytes??null,hostFreeFloorBytes:storage?.hostFreeFloorBytes??0,machine:storage?.machine??{totalBytes:0,effectiveTotalBytes:0,usedBytes:0,footprintBytes:0,overBytes:0,evictBytes:0,blockedBytes:0,source:"default"},overAreas:[...storage?.overAreas??[]].sort(compare),images},
   sealed:{mode:facts.sealed?.mode??"live",drifted:sealedEntries.filter(row=>row.fresh===false).length,blocked:sealedEntries.filter(row=>row.blocked!==undefined).length,entries:sealedEntries},
-  generation,...facts.scheduler===undefined?{}:{scheduler:schedulerSection(facts.scheduler)},...facts.fleet===undefined?{}:{fleet:fleetSection(facts.fleet)},...facts.workers===undefined?{}:{workers:workersSection(facts.workers,facts.memory)},...facts.cas===undefined?{}:{cas:casSection(facts.cas,atMs)},...facts.fleet===undefined?{}:{retention:facts.fleet.retention===undefined?null:retentionSection(facts.fleet.retention,atMs)},...facts.offload===undefined?{}:{offload:offloadSection(facts.offload)},...facts.rates===undefined?{}:{rates:ratesSection(facts.rates)},findings:kept,sources:facts.sources,
+  generation,...facts.scheduler===undefined?{}:{scheduler:schedulerSection(facts.scheduler)},...facts.fleet===undefined?{}:{fleet:fleetSection(facts.fleet)},...facts.workers===undefined?{}:{workers:workersSection(facts.workers,facts.memory)},...facts.cas===undefined?{}:{cas:casSection(facts.cas,atMs)},...facts.broken===undefined?{}:{broken:facts.broken as unknown as Row},...facts.fleet===undefined?{}:{retention:facts.fleet.retention===undefined?null:retentionSection(facts.fleet.retention,atMs)},...facts.offload===undefined?{}:{offload:offloadSection(facts.offload)},...facts.rates===undefined?{}:{rates:ratesSection(facts.rates)},findings:kept,sources:facts.sources,
  }) as FleetReportV1;
 }
 
@@ -340,6 +342,7 @@ export function summarizeFleetReportV1(report:FleetReportV1,limit:number=20):Fle
   result.workers={counts:report.workers.counts,rows:rows.filter(needs).map(row=>({origin:row.origin,liveness:row.liveness,stage:row.stage,stageIndex:row.stageIndex,stageCount:row.stageCount,attempts:row.attempts,recordAgeSeconds:row.recordAgeSeconds,refusal:row.refusal===null?null:row.refusal.code,tree:row.tree===undefined||row.tree===null?null:row.tree.verdict,level:row.memory===null||row.memory.absent?null:row.memory.level,availableMegabytes:row.memory===null||row.memory.absent?null:row.memory.availableMegabytes,swapUsedMegabytes:row.memory===null||row.memory.absent?null:row.memory.swapUsedMegabytes,failed:row.recent===undefined||row.recent===null?null:row.recent.failed})),healthy:rows.filter(row=>!needs(row)).map(row=>row.origin)};
  }
  if(report.cas!==undefined)result.cas=report.cas;
+ if(report.broken!==undefined){const broken=report.broken as Row;result.broken={...broken,rows:(broken.rows as Row[]).filter(row=>row.status==="broken").slice(0,10)};}
  if(report.retention!==undefined)result.retention=report.retention;
  if(report.offload!==undefined){const offload=report.offload as Row;result.offload={local:offload.local,fleet:offload.fleet,out:offload.out,refused:offload.refused,fellBack:offload.fellBack,deadline:offload.deadline,lost:offload.lost,silent:offload.silent,reasons:Object.fromEntries(Object.entries(offload.reasons as Record<string,number>).filter(([,count])=>count>0).sort((left,right)=>right[1]-left[1]||compare(left[0],right[0]))),...offload.spool===undefined?{}:{spool:offload.spool}};}
  if(report.rates!==undefined){
@@ -528,6 +531,7 @@ export function formatFleetReportV1(language:FleetLanguageV1,report:FleetReportV
   if(cas.reserve!==undefined)lines.push(say(cas.reserve.distanceBytes<0?"cas.reserveBreached":"cas.reserve",{reserve:gib(cas.reserve.reserveBytes),free:gib(cas.reserve.freeBytes),distance:gib(Math.abs(cas.reserve.distanceBytes))}));
   lines.push(say("cas.leases",{leased:cas.leases.leased,leasedGib:cas.leases.leasedBytes===null?"?":gib(cas.leases.leasedBytes),expired:cas.leases.expired,expiredGib:cas.leases.expiredBytes===null?"?":gib(cas.leases.expiredBytes),collection:cas.lastCollection===null?say("cas.neverCollected"):say("cas.collected",{age:duration(cas.lastCollection.ageSeconds),gib:gib(cas.lastCollection.bytes)})}));
  }
+ if(want("broken")&&report.broken!==undefined)for(const row of brokenFormatV1(report.broken as never,language,limit))lines.push(row);
  const retention=report.retention;
  if(!want("retention")){}
  else if(retention===null)lines.push(say("retention.none"));

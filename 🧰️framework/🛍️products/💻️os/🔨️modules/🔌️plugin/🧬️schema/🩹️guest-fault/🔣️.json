@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/guest-fault.json",
+  "title": "Semio OS Plugin Guest Panic Fault",
+  "description": "The typed fault a guest sends through pure.report-fault when it panics: an ordinary framework Fault whose code is plugin.guest-panic and whose params name the export, the event and the source location. Every host ends the call with it at once.",
+  "$ref": "#/$defs/GuestPanicFaultV1",
+  "$defs": {
+    "GuestPanicFaultV1": {
+      "allOf": [
+        { "$ref": "https://semio.tech/schema/diagnostic/controlled#/$defs/Fault" },
+        {
+          "type": "object",
+          "required": ["origin", "code", "message", "params"],
+          "properties": {
+            "origin": { "const": "plugin" },
+            "code": { "const": "plugin.guest-panic" },
+            "retryable": { "const": false },
+            "params": { "$ref": "#/$defs/GuestPanicParamsV1" }
+          }
+        }
+      ]
+    },
+    "GuestPanicParamsV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["export"],
+      "properties": {
+        "export": { "description": "The export the panic interrupted, `<interface>.<function>` in WIT names, or `none` outside any export.", "type": "string", "pattern": "^(none|[a-z]+\\.[a-z0-9-]+)$" },
+        "event": { "description": "The event the interrupted poll handled.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+        "column": { "type": "string", "pattern": "^[1-9][0-9]*$" }
+      },
+      "dependencies": { "file": ["line", "column"], "line": ["file"], "column": ["file"] }
+    }
+  }
+}

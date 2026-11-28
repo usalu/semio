@@ -1,0 +1,36 @@
+{
+  "simulations": [
+    {"name": "backfill uses the gap before a big job", "backfill": true, "budget": 1000,
+     "history": {"keys": {"r1": [60000], "q1": [30000], "q2": [100000]}, "classes": {}},
+     "running": [{"key": "r1", "class": "cargo", "reserve": 600, "runMs": 20000, "tickets": 1}],
+     "queued": [{"key": "q1", "class": "cargo", "reserve": 600, "tickets": 1}, {"key": "q2", "class": "cargo", "reserve": 300, "tickets": 1}],
+     "expected": {"running": [[0, 40000]], "queued": [[40000, 70000], [0, 100000]], "drain": 100000}},
+    {"name": "without backfill no job starts before the one ahead", "backfill": false, "budget": 1000,
+     "history": {"keys": {"r1": [60000], "q1": [30000], "q2": [100000]}, "classes": {}},
+     "running": [{"key": "r1", "class": "cargo", "reserve": 600, "runMs": 20000, "tickets": 1}],
+     "queued": [{"key": "q1", "class": "cargo", "reserve": 600, "tickets": 1}, {"key": "q2", "class": "cargo", "reserve": 300, "tickets": 1}],
+     "expected": {"running": [[0, 40000]], "queued": [[40000, 70000], [40000, 140000]], "drain": 140000}},
+    {"name": "measured progress beats history, a stalled job has no end and no drain", "backfill": true, "budget": 2000,
+     "history": {"keys": {"p": [999000]}, "classes": {}},
+     "running": [
+       {"key": "p", "class": "run", "reserve": 500, "runMs": 5000, "tickets": 1, "estimate": {"done": 5, "total": 10, "elapsedMs": 5000, "rate": 1, "etaMs": 15000, "source": "plan", "stalled": false, "stalledForMs": 0}},
+       {"key": "s", "class": "run", "reserve": 500, "runMs": 100000, "tickets": 2, "estimate": {"done": 5, "total": 10, "elapsedMs": 100000, "rate": 0, "etaMs": null, "source": "none", "stalled": true, "stalledForMs": 60000}}],
+     "queued": [],
+     "expected": {"running": [[0, 15000], [0, null]], "queued": [], "drain": null}},
+    {"name": "class history then fallback, oversize reservation waits for an empty host", "backfill": true, "budget": 1000,
+     "history": {"keys": {}, "classes": {"cargo": [30000, 10000, 20000]}},
+     "running": [{"key": "r", "class": "cargo", "reserve": 900, "runMs": 5000, "tickets": 1}],
+     "queued": [{"key": "a", "class": "cargo", "reserve": 200, "tickets": 3}, {"key": "b", "class": "unknown", "reserve": 5000, "tickets": 1}],
+     "expected": {"running": [[0, 15000]], "queued": [[15000, 35000], [35000, 95000]], "drain": 95000}},
+    {"name": "empty queue", "backfill": true, "budget": 1000, "history": {"keys": {}, "classes": {}}, "running": [], "queued": [], "expected": {"running": [], "queued": [], "drain": 0}}
+  ],
+  "requests": {
+    "same": [
+      [["run", ["a:b"]], ["run", ["a:b", "--json"]], ["run", ["--lang=de", "a:b", "--agent", "H96"]], ["run", ["a:b", "--lang", "en", "--progress"]]],
+      [["test-file", ["x.test.ts", "--", "--filter", "q"]], ["test-file", ["x.test.ts", "--no-color", "--", "--filter", "q"]]]
+    ],
+    "different": [
+      ["run", ["a:b"]], ["run", ["a:c"]], ["cargo", ["a:b"]], ["run", ["a:b", "--tool=bazel"]], ["run", ["a:b", "--", "--json"]], ["run", ["--tool=nx", "--x", "a:b"]], ["run", ["--x", "--tool=nx", "a:b"]]
+    ]
+  }
+}

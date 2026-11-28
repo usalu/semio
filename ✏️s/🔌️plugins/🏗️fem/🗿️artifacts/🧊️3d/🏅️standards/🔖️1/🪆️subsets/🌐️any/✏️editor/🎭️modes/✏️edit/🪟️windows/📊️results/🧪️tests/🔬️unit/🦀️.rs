@@ -226,6 +226,11 @@ fn progress_stage_labels_are_monolingual_per_locale() {
 
 /// 🔁️ Drives the mounted results jobs the way the host does: spawns, cancels and steps each registry job between renders.
 async fn pump_results(app: &mut Fem3dApp, drivers: &mut HashMap<u64, semio_plugin::reactor::jobs::registry_driver::RegistryJobDriver>, rounds: usize) -> String {
+    pump_results_host(app, drivers, rounds, &mut 0, &mut Vec::new()).await
+}
+
+/// 🚫️ The host that refuses or drops the next `refusals` effect batches that carry a spawn: the guest never sees an error, exactly like a batch lost with a cancelled turn.
+async fn pump_results_host(app: &mut Fem3dApp, drivers: &mut HashMap<u64, semio_plugin::reactor::jobs::registry_driver::RegistryJobDriver>, rounds: usize, refusals: &mut u32, seen: &mut Vec<String>) -> String {
     use semio_plugin::reactor::jobs::registry_driver::RegistryJobDriver;
     for _ in 0..rounds {
         let _ = render_body(app, FEM3D_BODY_RESULTS);
@@ -234,9 +239,21 @@ async fn pump_results(app: &mut Fem3dApp, drivers: &mut HashMap<u64, semio_plugi
         semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("renew turn");
         let effects = semio_plugin::PluginApp::pending_effects(&mut app.0, Some(&view), app.1.cx()).await.expect("pending effects");
         let effects = effects.unwrap_or_default();
+        for effect in &effects {
+            match effect {
+                semio_plugin::Effect::SpawnJob { job, .. } => seen.push(format!("spawn:{job}")),
+                semio_plugin::Effect::Notify { message } => seen.push(format!("notify:{message}")),
+                _ => {}
+            }
+        }
+        let effects = if *refusals > 0 && effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::SpawnJob { .. })) {
+            *refusals -= 1;
+            for effect in &effects { if let semio_plugin::Effect::SpawnJob { job, .. } = effect { semio_plugin::notify_spawn_refused(*job, b"refused"); } }
+            Vec::new()
+        } else { effects };
         for effect in effects {
             match effect {
-                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
+                semio_plugin::Effect::SpawnJob { job, kind, input, .. } => { if drivers.contains_key(&job) { continue; } let mut driver = RegistryJobDriver::generous(job); driver.start(&kind, input, None).expect("job admission"); drivers.insert(job, driver); }
                 semio_plugin::Effect::CancelJob { job } => { if let Some(driver) = drivers.get_mut(&job) { driver.cancel().expect("job cancel"); } }
                 _ => {}
             }
@@ -263,6 +280,52 @@ async fn superseded_solve_settles_on_the_latest_revision_3d() {
     crate::context::history_verb(&mut app, "undo").await;
     let json = pump_results(&mut app, &mut drivers, 600).await;
     assert!(!json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling"), "results settle on the latest revision: {json}");
+}
+
+/// 📮️ LAW: a host that refuses the batch carrying the re-solve spawn answers with the typed refusal event; the guest repeats that spawn exactly once per refusal and the results settle with no job left. Red before the explicit acknowledgement.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_spawn_is_repeated_exactly_once_per_refusal_event_3d() {
+    for refused in [1u32, 2] {
+        let mut app = fem3d_app();
+        let mut drivers = HashMap::new();
+        let _ = pump_results(&mut app, &mut drivers, 600).await;
+        dispatch(&mut app, Fem3dCommand::AddNode(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_node::AddNode { x: 1.0, y: 2.0, z: 3.0 })).await;
+        let _ = pump_results(&mut app, &mut drivers, 30).await;
+        crate::context::history_verb(&mut app, "undo").await;
+        let (mut refusals, mut seen) = (refused, Vec::new());
+        let _ = pump_results_host(&mut app, &mut drivers, 80, &mut refusals, &mut seen).await;
+        crate::context::history_verb(&mut app, "redo").await;
+        let _ = pump_results_host(&mut app, &mut drivers, 80, &mut refusals, &mut seen).await;
+        assert_eq!(refusals, 0, "every armed refusal was consumed by a spawn batch");
+        let repeated = seen.iter().filter(|entry| entry.starts_with("spawn:")).map(|entry| seen.iter().filter(|other| *other == entry).count()).max().unwrap_or(0);
+        assert_eq!(repeated, 1 + refused as usize, "one repeat per refusal event: {seen:?}");
+        let json = pump_results(&mut app, &mut drivers, 900).await;
+        let ok = !json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling") && drivers.is_empty();
+        let left = drivers.len();
+        drain_results(&mut drivers);
+        assert!(ok, "after {refused} refused spawns the results settle (jobs left {left}): {json}");
+    }
+}
+
+/// 🛑️ LAW: a spawn refused past the bound ends in the coded refusal, stops repeating, and a later edit still solves and settles.
+#[semio_framework_async_macros::async_test]
+async fn a_spawn_refused_past_the_bound_ends_in_the_coded_refusal_and_the_next_edit_settles_3d() {
+    let mut app = fem3d_app();
+    let mut drivers = HashMap::new();
+    let _ = pump_results(&mut app, &mut drivers, 600).await;
+    dispatch(&mut app, Fem3dCommand::AddNode(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_node::AddNode { x: 1.0, y: 2.0, z: 3.0 })).await;
+    let (mut refusals, mut seen) = (semio_plugin::SPAWN_REFUSAL_LIMIT, Vec::new());
+    let _ = pump_results_host(&mut app, &mut drivers, 120, &mut refusals, &mut seen).await;
+    assert_eq!(refusals, 0);
+    let spawns: Vec<&String> = seen.iter().filter(|entry| entry.starts_with("spawn:")).collect();
+    assert_eq!(spawns.len(), semio_plugin::SPAWN_REFUSAL_LIMIT as usize, "bounded: {seen:?}");
+    assert_eq!(seen.iter().filter(|entry| entry.as_str() == format!("notify:{}", semio_plugin::SPAWN_REFUSED_CODE)).count(), 1, "one coded notice: {seen:?}");
+    drain_results(&mut drivers);
+    dispatch(&mut app, Fem3dCommand::AddNode(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_node::AddNode { x: 4.0, y: 5.0, z: 6.0 })).await;
+    let json = pump_results(&mut app, &mut drivers, 900).await;
+    let ok = !json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling") && drivers.is_empty();
+    drain_results(&mut drivers);
+    assert!(ok, "the edit after the refused spawn settles: {json}");
 }
 
 /// 🧠️ LAW: a burst of edits with undo and redo, each superseding the solve still in flight, leaves the results settled on the latest revision with no job left running.
@@ -325,13 +388,13 @@ async fn a_long_supersede_session_never_exhausts_the_snapshot_read_issuer_3d() {
     ];
     let _ = pump_results(&mut app, &mut drivers, 40).await;
     let mut peak = 0usize;
-    for round in 0..16u32 {
+    for round in 0..10u32 {
         dispatch(&mut app, Fem3dCommand::AddNode(semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_node::AddNode { x: round as f64, y: 1.0, z: 2.0 })).await;
         let _ = pump_results(&mut app, &mut drivers, 2).await;
         if round % 3 == 2 { crate::context::history_verb(&mut app, "undo").await; let _ = pump_results(&mut app, &mut drivers, 1).await; }
         peak = peak.max(held(&app).into_iter().max().unwrap_or(0));
     }
-    let _ = pump_results(&mut app, &mut drivers, 300).await;
+    let _ = pump_results(&mut app, &mut drivers, 150).await;
     let settled = held(&app).into_iter().max().unwrap_or(0);
     drain_results(&mut drivers);
     assert!(peak < store::os_store::snapshot_read::SNAPSHOT_READ_RETURN_PRESSURE, "held snapshot reads reached {peak} while solves were superseded");

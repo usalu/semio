@@ -229,7 +229,7 @@ pub fn encode_drawing_pdf(drawing: &SemioDrawingSnapshot, version: &str) -> Resu
     pdf.declared_version = version.into();
     let document = lower_document(&pdf, 1, LowerOptions::default()).map_err(|error| error.to_string())?;
     let trailer = DocumentTrailer { root: document.root, info: document.info, id: pdf.document_id, extra: Vec::new() };
-    Ok(serialize_document(version, &document.objects, &trailer, &WriteOptions::default()))
+    serialize_document(version, &document.objects, &trailer, &WriteOptions::default()).map_err(|error| error.to_string())
 }
 //#endregion 📄️Encoding
 

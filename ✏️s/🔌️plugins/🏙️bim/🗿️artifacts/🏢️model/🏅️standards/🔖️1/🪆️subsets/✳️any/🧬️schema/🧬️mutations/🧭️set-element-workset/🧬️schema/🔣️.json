@@ -14,13 +14,39 @@
       "const": "setElementWorkset"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Element",
+          "de": "Element"
+        },
+        "ref": {
+          "kind": "element"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "workset": {
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "value",
+        "label": {
+          "en": "Workset",
+          "de": "Bearbeitungsbereich"
+        },
+        "ref": {
+          "kind": "workset"
+        },
+        "group": "value",
+        "order": 20
+      }
     }
   }
 }

@@ -59,7 +59,7 @@ pub use retained_utf8::{RetainedUtf8Cursor,RetainedUtf8CursorStep,RetainedUtf8Bu
 
 pub use semio_framework_value_sort as sort;
 
-pub use semio_framework_value_control_contract::{AuthoringWallet,AuthoredEffect,RetainedWorkPoll,ORIGINAL_INVOCATION_WORK,invocation_extent};
+pub use semio_framework_value_control_contract::{AuthoringWallet,AuthoredEffect,RetainedWorkPoll,ORIGINAL_INVOCATION_WORK,invocation_extent,nested_work_ceiling};
 pub use semio_framework_value_retirement_contract::{OriginalRetirementCloseLoan,OriginalFailureStorage,OriginalFailureStoragePool,run_with_failure_storage};
 
 #[cfg(test)]

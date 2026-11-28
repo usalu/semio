@@ -69,6 +69,8 @@ impl<T:RetireOwned,E:RetireOwned> RetireOwned for Result<T,E>{
  fn retirement_ready(&self)->bool{match self{Ok(value)=>value.retirement_ready(),Err(error)=>error.retirement_ready()}}
  type RetirementCursor=OriginalResult<T,E>;fn retirement_seed(self)->Self::RetirementCursor{OriginalResult{original:ManuallyDrop::new(Some(self)),active:ManuallyDrop::new(None),child_reply:ManuallyDrop::new(None),invocation:None,grant:None,selected:None,original_mode:None,body:None,loan:None}}
  fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<OriginalResult<T,E>>())}
+ fn retirement_cold_bytes(&self)->Option<usize>{match self{Ok(value)=>value.retirement_cold_bytes(),Err(error)=>error.retirement_cold_bytes()}}
+ fn retirement_cold_release(self)->Result<usize,Self>{if self.retirement_cold_bytes().is_none(){return Err(self)}match self{Ok(value)=>value.retirement_cold_release().map_err(Ok),Err(error)=>error.retirement_cold_release().map_err(Err)}}
  fn controlled_retirement_supported()->bool{crate::retirement::support::controlled_retirement_supported::<Self>()}fn controlled_retirement_supported_in(path:&crate::retirement::RetirementSupport<'_>)->bool{path.supports::<T>()&&path.supports::<E>()}
 }
 impl<T:RetireOwned,E:RetireOwned> RetirementCursor for OriginalResult<T,E>{

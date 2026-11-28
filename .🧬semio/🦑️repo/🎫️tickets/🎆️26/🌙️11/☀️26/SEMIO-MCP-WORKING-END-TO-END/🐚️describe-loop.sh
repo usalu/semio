@@ -2,15 +2,16 @@
 # 🔁️ Retries `describe --all`, keeps one log per attempt and kills an attempt whose log stays silent for STALL seconds.
 cd /Users/ueli/Documents/semio || exit 1
 T=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🗑️generated"
+mkdir -p "$T"
 STALL=${STALL:-1200}
 tree() { local p=$1; for c in $(pgrep -P "$p"); do tree "$c"; done; echo "$p"; }
 for i in $(seq 1 "${ATTEMPTS:-6}"); do
-  log="$T/describe-all-v$i.txt"
+  mkdir -p "$T"; log="$T/describe-all-v$i.txt"; : > "$log"
   repo run workspace:components -- describe --all > "$log" 2>&1 &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     sleep 60
-    age=$(( $(date +%s) - $(stat -f %m "$log") ))
+    m=$(stat -f %m "$log" 2>/dev/null || date +%s); age=$(( $(date +%s) - m ))
     if [ "$age" -gt "$STALL" ]; then echo "attempt $i stalled ${age}s, killing"; kill -TERM $(tree "$pid") 2>/dev/null; sleep 15; kill -KILL $(tree "$pid") 2>/dev/null; fi
   done
   wait "$pid"; c=$?

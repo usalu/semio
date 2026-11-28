@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.dev.serve-instance.v1",
+  "description": "🪪️ A private development serve instance: one agent's own serve of one playground variant and profile, with its own port, activation receipt, module root, and extension root, leased by exactly one live process. A rebuild stages one component into one instance; no other instance observes it.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "directory": "instances",
+        "lease": "🔣️lease.json",
+        "modules": "modules",
+        "activation": "activation",
+        "extensions": "extensions",
+        "ownerKeyLength": 16,
+        "maximumRootLength": 180,
+        "environment": "SEMIO_DEV_SERVE_INSTANCE_ROOT",
+        "sharedDirectories": ["🪞️vendor", "🧵️shard"]
+      }
+    },
+    "Lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "owner", "variant", "profile", "pid", "port", "origin", "state", "startedAtMs"],
+      "properties": {
+        "version": { "const": 1 },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+        "variant": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "profile": { "enum": ["prototype", "release"] },
+        "pid": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+        "port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+        "origin": { "type": "string", "pattern": "^http://(127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]):[0-9]{4,5}$" },
+        "state": { "enum": ["starting", "serving"] },
+        "startedAtMs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$ref": "#/definitions/Lease"
+}

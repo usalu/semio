@@ -148,6 +148,26 @@ pub enum JobStep {
     Failed { error: Vec<u8> },
 }
 
+/// 🩹️ The typed fault a guest reported through `pure.report-fault`, carried as the trap that ends its call.
+/// @see ../🧬️schema/🩹️guest-fault/🦀️.rs — the guest side that encodes it
+#[derive(Debug)]
+pub struct GuestFaultTrap(pub semio_framework::Fault);
+
+impl GuestFaultTrap {
+    /// 📥️ Decodes the fault bytes a guest reported.
+    pub fn decode(fault: &[u8]) -> Self {
+        Self(semio_framework_diagnostic::decode_fault_bytes(fault))
+    }
+}
+
+impl std::fmt::Display for GuestFaultTrap {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}: {}", self.0.code.0, self.0.message)
+    }
+}
+
+impl std::error::Error for GuestFaultTrap {}
+
 /// 🧯️ Why a turn or job step didn't produce a result — distinct from [`PluginHostError`] (host-side
 /// plumbing faults): every `GuestRuntime::execute_turn`/`step_job` failure is one of these.
 #[derive(Debug)]

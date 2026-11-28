@@ -48,13 +48,13 @@ pub struct Process3dInteractionSnapshot {
 }
 /// 🕹️ `app_commands!`'s `ctx` payload — every command handler now takes this fourth parameter (most
 /// ignore it via `_ctx`), see `🔖️KeyedAndContextualForms` in the SDK's `app_commands!` doc comment.
-pub struct Process3dDispatchCtx {
+pub struct Process3dDispatchCtx<'view> {
     pub interaction: Process3dInteractionSnapshot,
-    pub view_state: Option<semio_plugin::ViewModel>,
+    pub view_state: Option<&'view semio_plugin::ViewModel>,
 }
-impl Process3dDispatchCtx {
+impl Process3dDispatchCtx<'_> {
     pub fn view_state(&self) -> Result<&semio_plugin::ViewModel, Fault> {
-        self.view_state.as_ref().ok_or_else(|| Fault::from("process3d command requires host view context"))
+        self.view_state.ok_or_else(|| Fault::from("process3d command requires host view context"))
     }
 
     pub fn active_utility(&self) -> Result<&str, Fault> {
@@ -75,7 +75,7 @@ pub fn process3d_interaction_definition() -> InteractionDefinition {
         ],
         hierarchy: HierarchyProvider::Flat,
         hover: HoverSpec::default(),
-        selection: SelectionSpec { modes: vec![SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
+        selection: SelectionSpec { modes: vec![SelectionMode::Single, SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true },
     }
 }
 /// 🎬️ Shares its id with `crate::examples::ID`, the registered demo example (the timber beam joinery

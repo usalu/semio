@@ -1,0 +1,68 @@
+import {createHash} from "node:crypto";
+import {recordHostPhasesV1,updateHostEstimateStoreV1,hostCapacityDirectoryV1,readHostEstimateStoreV1,hostClassBoundV1} from "../../../../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
+import {jobEstimateV1} from "../../../../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🟦️.ts";
+import {schedulerLearnedPeaksV1,SCHEDULER_POLICY_V1} from "../g163/🟦️.ts";
+import {createFileSchedulerStoreV1,schedulerDirectoryV1,type SchedulerStoreV1} from "../g156/🟦️.ts";
+
+/** 📈️ Opens the host-wide scheduler store whose finished jobs teach the learned memory estimates of their class (`schedulerLearnedPeaksV1`), so the next reservation and hard limit of that class follow what the jobs of all agents really peaked at. */
+export function openHostSchedulerStoreV1(environment:NodeJS.ProcessEnv=process.env,now:()=>number=Date.now):SchedulerStoreV1{
+ const directory=hostCapacityDirectoryV1(environment);
+ return createFileSchedulerStoreV1(schedulerDirectoryV1(environment),SCHEDULER_POLICY_V1,{now,onEvents:(events,state)=>{
+  const peaks=schedulerLearnedPeaksV1(events,state);if(peaks.length===0)return;
+  void updateHostEstimateStoreV1(directory,BUILD_HOST_CAPACITY_POLICY_V1,store=>peaks.reduce((next,peak)=>recordHostPhasesV1(BUILD_HOST_CAPACITY_POLICY_V1,next,[peak.class],"scheduler",peak.peakMegabytes,{jobs:1,peakMegabytes:peak.peakMegabytes,activeMilliseconds:1000,peakAtMilliseconds:0,endedAtMs:now(),keepPeak:true}),store),{now}).catch(()=>undefined);
+ }});
+}
+
+/** 📏️ The estimate of a job class: the learned peak of the host when the class has measured one, else the floor. */
+export async function scheduledEstimateV1(className:string,floorMegabytes:number,environment:NodeJS.ProcessEnv,now:()=>number=Date.now){
+ let learned:number|undefined;
+ try{const bound=hostClassBoundV1(BUILD_HOST_CAPACITY_POLICY_V1,readHostEstimateStoreV1(hostCapacityDirectoryV1(environment)),[className],now());if(bound.source==="measured")learned=bound.megabytes;}catch{}
+ return jobEstimateV1(className,floorMegabytes,learned);
+}
+
+/** 🏷️ The capacity class of the host graph service itself: it holds the fact index, so it learns its own peak and never shares a class with the clients that only execute. */
+export const HOST_SERVICE_CLASS_V1="service:graph";
+
+/** 🌐️ Records the peak resident size of the host service, bounded by the resident limit it enforces on itself, so one leak or spike cannot teach a reservation above what the service is allowed to hold. */
+export async function recordHostServicePeakV1(environment:NodeJS.ProcessEnv,peakMegabytes:number,boundMegabytes:number,now:()=>number=Date.now):Promise<void>{
+ const bounded=Math.max(1,Math.min(Math.round(peakMegabytes),Math.round(boundMegabytes)));
+ await updateHostEstimateStoreV1(hostCapacityDirectoryV1(environment),BUILD_HOST_CAPACITY_POLICY_V1,store=>recordHostPhasesV1(BUILD_HOST_CAPACITY_POLICY_V1,store,[HOST_SERVICE_CLASS_V1],"service",bounded,{jobs:1,peakMegabytes:bounded,activeMilliseconds:1000,peakAtMilliseconds:0,endedAtMs:now(),keepPeak:true}),{now});
+}
+
+/** 🏷️ The capacity class of one slice load of the host graph service: the only place the peak of a slice is learned (the host estimate store, with its decay, quantile and outlier rules), so no second file can disagree with the gate. */
+export const HOST_SLICE_CLASS_V1="slice:graph";
+
+/** 🧭️ The capacity classes of one slice load, general to specific: all slice loads, then the loads of one scope (its root), so a scope books what it itself was measured to need and a scope never measured falls back to the host-wide class. */
+export function hostSliceLineageV1(scope?:string):readonly string[]{
+ return scope===undefined?[HOST_SLICE_CLASS_V1]:[HOST_SLICE_CLASS_V1,`${HOST_SLICE_CLASS_V1}/${createHash("sha256").update(scope).digest("hex").slice(0,12)}`];
+}
+
+/** 🎯️ The quantile of its recorded peaks a scope books (p95, linear between ranks): the measured peak without being pinned by the single largest run, to which the pool adds its booking margin. */
+export const HOST_SLICE_QUANTILE_BASIS_POINTS_V1=9500;
+
+/** 📐️ The linear-interpolated quantile of `values` (any order, at least one). */
+export function percentileV1(values:readonly number[],basisPoints:number):number{
+ const sorted=[...values].sort((left,right)=>left-right),rank=(sorted.length-1)*basisPoints/10000,low=Math.floor(rank);
+ return sorted[low]!+(sorted[Math.min(low+1,sorted.length-1)]!-sorted[low]!)*(rank-low);
+}
+
+/** 🍰 The peak, in megabytes, a slice load of this host was measured to need, never above `ceilingMegabytes` (what the gate can ever grant a slice on this machine) and 0 while nothing is measured or the store cannot be read: a stored history never makes the host unable to start. For a `scope` that has at least `estimates.minimumSamples` runs it is the {@link HOST_SLICE_QUANTILE_BASIS_POINTS_V1} quantile of its newest `estimates.maximumSamples` recorded peaks; a scope with fewer runs reads the host-wide class (decayed quantile of the store). */
+export function learnedHostSlicePeakV1(environment:NodeJS.ProcessEnv,ceilingMegabytes:number,now:()=>number=Date.now,scope?:string):number{
+ try{
+  const store=readHostEstimateStoreV1(hostCapacityDirectoryV1(environment));
+  if(scope!==undefined){
+   const lineage=hostSliceLineageV1(scope),recent=(store.classes[lineage[lineage.length-1]!]?.samples??[]).filter(sample=>sample.peakMegabytes!==undefined).sort((left,right)=>right.atMs-left.atMs).slice(0,BUILD_HOST_CAPACITY_POLICY_V1.estimates.maximumSamples);
+   if(recent.length>=BUILD_HOST_CAPACITY_POLICY_V1.estimates.minimumSamples)return Math.max(0,Math.min(Math.ceil(percentileV1(recent.map(sample=>sample.peakMegabytes!),HOST_SLICE_QUANTILE_BASIS_POINTS_V1)),ceilingMegabytes));
+   return learnedHostSlicePeakV1(environment,ceilingMegabytes,now);
+  }
+  const bound=hostClassBoundV1(BUILD_HOST_CAPACITY_POLICY_V1,store,hostSliceLineageV1(),now());
+  return bound.source==="measured"?Math.max(0,Math.min(bound.megabytes,ceilingMegabytes)):0;
+ }catch{return 0;}
+}
+
+/** 🍰 Records the peak one slice load reached, bounded by `ceilingMegabytes`, so one spike or a killed load cannot teach a booking above what the machine can give. */
+export async function recordHostSlicePeakV1(environment:NodeJS.ProcessEnv,peakMegabytes:number,ceilingMegabytes:number,now:()=>number=Date.now,scope?:string):Promise<void>{
+ const bounded=Math.max(1,Math.min(Math.round(peakMegabytes),Math.round(ceilingMegabytes)));
+ await updateHostEstimateStoreV1(hostCapacityDirectoryV1(environment),BUILD_HOST_CAPACITY_POLICY_V1,store=>recordHostPhasesV1(BUILD_HOST_CAPACITY_POLICY_V1,store,hostSliceLineageV1(scope),"slice",bounded,{jobs:1,peakMegabytes:bounded,activeMilliseconds:1000,peakAtMilliseconds:0,endedAtMs:now(),keepPeak:true}),{now});
+}

@@ -35,7 +35,7 @@ static BODY_CALLS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize:
 static BODY_RECOVERIES:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
 struct BodyOwner;
 struct BodyCursor{phase:u8}
-impl RetireOwned for BodyOwner{type RetirementCursor=BodyCursor;fn retirement_seed(self)->BodyCursor{BodyCursor{phase:0}}fn controlled_retirement_supported()->bool{true}}
+impl RetireOwned for BodyOwner{type RetirementCursor=BodyCursor;fn retirement_cold_bytes(&self)->Option<usize>{None}fn retirement_seed(self)->BodyCursor{BodyCursor{phase:0}}fn controlled_retirement_supported()->bool{true}}
 impl RetirementCursor for BodyCursor{
  fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{Ok(if self.phase==2{Default::default()}else{RetirementDemand{copy_bytes:8+body.min(4),depth:1,..Default::default()}})}
  fn next_computational_work(&self,_:usize)->Result<u64,ValueError>{Ok(if self.phase==2{0}else{2})}

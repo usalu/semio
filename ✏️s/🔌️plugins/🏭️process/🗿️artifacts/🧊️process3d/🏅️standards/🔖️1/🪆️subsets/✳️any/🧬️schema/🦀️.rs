@@ -737,16 +737,20 @@ pub fn concrete_catalog() -> ConcreteCatalog {
 /// The salt walk is bounded by the roster length: `n + 1` distinct candidates cannot all collide
 /// with `n` existing ids.
 pub fn next_step_id(snapshot: &crate::snapshot::Process3dSnapshot) -> String {
-    let roster = snapshot.step_payloads.iter().map(|step| step.id.as_str()).collect::<Vec<_>>().join("\u{1f}");
-    (0..=snapshot.step_payloads.len())
+    next_step_id_among(&snapshot.step_payloads.iter().map(|step| step.id.as_str()).collect::<Vec<_>>())
+}
+
+/// 🆔️ The id [`next_step_id`] derives for a roster of `existing` ids, shared so a batch of steps inserted in one history entry each take a distinct, deterministic id.
+pub fn next_step_id_among(existing: &[&str]) -> String {
+    let roster = existing.join("\u{1f}");
+    (0..=existing.len())
         .map(|salt| format!("step-{}", &framework_hash::hash_bytes(format!("{roster}\u{1e}{salt}").as_bytes())[..12]))
-        .find(|candidate| !snapshot.step_payloads.iter().any(|step| &step.id == candidate))
+        .find(|candidate| !existing.contains(&candidate.as_str()))
         .expect("one of n+1 distinct step-id candidates is free of n existing ids")
 }
 
-
-
-
+/// 📋️ The wire schema of a copied process-step fragment: the JSON array of the copied `ProcessStep`s in document order.
+pub const PROCESS3D_CLIPBOARD_SCHEMA: &str = "process.3d.clipboard.v1";
 
 /// ⏩️ The viewer's cursor after a step was inserted at it on `snapshot`: one past the inserted step, so the new step
 /// is shown; an unset cursor (show everything) stays unset.

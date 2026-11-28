@@ -5,6 +5,8 @@ use super::*;
 // #region 🔖️Pcg
 /// 🏃️ Most scalar units one PCG run step advances before it re-reads the clock, fuel and cancellation.
 const PCG_UNITS_PER_CHUNK: usize = 1024;
+/// 🧹️ Most single-owner close rungs one PCG close turn runs back to back: every rung stays one scalar or one page under the same grant, the turn reports the largest item count and the summed released bytes, so closing a matrix of a few hundred thousand scalars takes a hundred turns, not hundreds of thousands.
+const PCG_CLOSE_RUNGS_PER_TURN: usize = 4096;
 
 impl PcgJob {
     fn run(&mut self, context: &mut StepContext<'_>) -> Result<NumericalRun, OriginalTurnFailure> {
@@ -80,7 +82,17 @@ impl PcgJob {
                 None => self.publication = None,
             }
         }
-        Ok(numerical_ladder_turn(self.close_retained_step(grant.maximum_release_bytes)))
+        let maximum_bytes = grant.maximum_release_bytes;
+        let (mut complete, mut items, mut bytes) = self.close_retained_step(maximum_bytes);
+        for _ in 1..PCG_CLOSE_RUNGS_PER_TURN {
+            if complete || (items == 0 && bytes == 0) || bytes >= maximum_bytes { break; }
+            let (next_complete, next_items, next_bytes) = self.close_retained_step(maximum_bytes - bytes);
+            if next_items == 0 && next_bytes == 0 { break; }
+            complete = next_complete;
+            items = items.max(next_items);
+            bytes += next_bytes;
+        }
+        Ok(numerical_ladder_turn((complete, items, bytes)))
     }
 
     /// 🎟️ One close turn under an explicit grant; the parents that own a job (construction, restore) and the

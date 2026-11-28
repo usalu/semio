@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | rollback <id> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
-      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | rollback <Kennung> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
+      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | rollback <id> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | rollback <Kennung> | status  [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
     },
     "option.unknown": {
       "en": "Unknown option for land: {option}",
@@ -142,6 +142,10 @@
       "en": "no script touched",
       "de": "keine Skriptdatei berührt"
     },
+    "skip.limits": {
+      "en": "no source file written",
+      "de": "keine Quelldatei geschrieben"
+    },
     "skip.rust": {
       "en": "no Rust source or manifest touched",
       "de": "keine Rust-Quelle und kein Manifest berührt"
@@ -165,6 +169,14 @@
     "tests.truncated": {
       "en": "{count} declared tests found, running the first {maximum}",
       "de": "{count} deklarierte Tests gefunden, es laufen die ersten {maximum}"
+    },
+    "tests.failed": {
+      "en": "{file}: {count} failing test(s): {names}",
+      "de": "{file}: {count} fehlschlagende(r) Test(s): {names}"
+    },
+    "tests.crashed": {
+      "en": "{file}: failed without a named test: {detail}",
+      "de": "{file}: fehlgeschlagen ohne benannten Test: {detail}"
     },
     "tests.deferred": {
       "en": "{file}: bound to the live workspace (storage, cache partitions, Cargo), cannot run in an overlay; it runs on the live tree right after the apply and rolls the landing back when red",

@@ -28,7 +28,18 @@ pub fn edit_from_action(action: &str, args: Option<&semio_framework_value::DslVa
         "set-stroke" => (page_number()?, object_id()?, String::new(), String::new(), 0.0, 0.0, req_num(args, "width")?, 0.0, req_num(args, "red")?, req_num(args, "green")?, req_num(args, "blue")?),
         "insert-text" => (page_number()?, String::new(), text_value()?, String::new(), req_num(args, "x")?, req_num(args, "y")?, 0.0, req_num(args, "height")?, opt_num(args, "red", 0.0), opt_num(args, "green", 0.0), opt_num(args, "blue", 0.0)),
         "insert-image" | "insert-page" | "set-page-size" => (page_number()?, String::new(), String::new(), String::new(), opt_num(args, "x", 0.0), opt_num(args, "y", 0.0), req_num(args, "width")?, req_num(args, "height")?, 0.0, 0.0, 0.0),
-        "set-info" => (None, text_arg(args, "object"), text_arg(args, "text"), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        "set-info" => {
+            let mut fields = serde_json::Map::new();
+            if let Some(semio_framework_value::DslValue::Object(entries)) = args {
+                let directed = text_arg(args, "field");
+                for key in ["text", "extra", "object"] {
+                    if directed == key || entries.iter().any(|(name, _)| name == key) {
+                        fields.insert(key.into(), Value::String(req_text(args, key)?));
+                    }
+                }
+            }
+            return Ok(PdfPageEdit { action: action.into(), payload: Value::Object(fields).to_string() });
+        }
         "set-annotation" => (page_number()?, object_id()?, text_value()?, String::new(), req_num(args, "x")?, req_num(args, "y")?, req_num(args, "width")?, req_num(args, "height")?, 0.0, 0.0, 0.0),
         "set-image" => (page_number()?, object_id()?, text_value()?, String::new(), 0.0, 0.0, req_num(args, "width")?, req_num(args, "height")?, 0.0, 0.0, 0.0),
         "set-font" => (page_number()?, object_id()?, text_value()?, String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
@@ -122,14 +133,10 @@ pub fn apply_payload(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Res
     match action {
         "set-info" => {
             let mut info = snapshot.info.clone();
-            if !text.is_empty() {
-                info.title = Some(text);
-            }
-            if !extra.is_empty() {
-                info.author = Some(extra);
-            }
-            if !object.is_empty() {
-                info.subject = Some(object);
+            for (key, field) in [("text", &mut info.title), ("extra", &mut info.author), ("object", &mut info.subject)] {
+                if let Some(input) = value.get(key).and_then(Value::as_str) {
+                    *field = none_if_empty(input);
+                }
             }
             Ok(vec![PdfMutation::SetInfo(SetInfo { info })])
         }
@@ -248,7 +255,7 @@ pub fn install_object_interaction(definition: &mut semio_plugin::AppDefinition) 
         id: OBJECT_DOMAIN.into(),
         label: LocalizedLabel::native("Objects", "Objekte"),
         granularities: vec![semio_plugin::GranularityDefinition { id: "object".into(), label: LocalizedLabel::native("Object", "Objekt"), icon_id: "square".into() }],
-        hierarchy: semio_plugin::HierarchyProvider::Flat,
+        hierarchy: semio_plugin::HierarchyProvider::Topology,
         hover: semio_plugin::HoverSpec::default(),
         selection: semio_plugin::SelectionSpec {
             modes: vec![semio_plugin::SelectionMode::Multiple, semio_plugin::SelectionMode::Single],
@@ -268,6 +275,22 @@ pub fn install_object_interaction(definition: &mut semio_plugin::AppDefinition) 
             definition.actions.push(action);
         }
     }
+}
+
+/// 🗺️ The selectable nodes of the object domain: every page's paper with its objects as children, in reading order, so `selectAll` and range picks have something to enumerate (a `Flat` domain has no topology) and a pick of a paper id is still a member.
+pub fn object_topology(snapshot: &PdfSnapshot) -> semio_plugin::InteractionTopology {
+    let node = |id: String, parent: Option<String>| semio_plugin::TopologyNode { id, granularity: "object".into(), parent };
+    let mut ordered = Vec::new();
+    let mut all = objects(snapshot).into_iter().peekable();
+    for page in 0..snapshot.pages.len() {
+        let paper = format!("p{page}:paper");
+        ordered.push(node(paper.clone(), None));
+        while all.peek().is_some_and(|object| object.page == page) {
+            let Some(object) = all.next() else { break };
+            ordered.push(node(object.id, Some(paper.clone())));
+        }
+    }
+    semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(OBJECT_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })]) }
 }
 
 fn pointer_down_effect(snapshot: &PdfSnapshot, payload: &str) -> Result<semio_plugin::Effect, Fault> {

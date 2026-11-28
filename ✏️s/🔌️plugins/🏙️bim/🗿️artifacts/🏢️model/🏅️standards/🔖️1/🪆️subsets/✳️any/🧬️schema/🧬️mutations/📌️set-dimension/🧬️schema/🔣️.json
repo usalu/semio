@@ -34,7 +34,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/AnnotationAnchor"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Anchors",
@@ -51,7 +51,7 @@
     "angle": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Direction (rad)",
@@ -71,7 +71,7 @@
     "offset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Offset (m)",
@@ -119,11 +119,21 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "stepper",
+            "unit": "m",
+            "step": 0.01,
+            "precision": 3,
+            "role": "value",
+            "label": {
+              "en": "Lock (m)",
+              "de": "Sperre (m)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "number",
         "role": "value",
         "label": {
           "en": "Lock (m)",
@@ -131,9 +141,6 @@
         },
         "group": "value",
         "order": 60,
-        "unit": "m",
-        "step": 0.01,
-        "precision": 3,
         "description": {
           "en": "Leave empty to keep the current value.",
           "de": "Leer lassen, um den aktuellen Wert zu behalten."

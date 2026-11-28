@@ -7,6 +7,8 @@ import { COMMAND_INGRESS_KINDS } from "../../../../../../../📦️packages/🟦
 import { actorCodecRuntimeSourceV1 } from "../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/🧬️codec/🟦️.ts";
 import { APP_CHANNEL_VERSION, admitGuestChannelVersion } from "../../../../../../../📦️packages/🟦️typescript/🧾️app-channel/🟦️.ts";
 import { PLUGIN_HOST_IMPORT, PLUGIN_HOST_SHIM_FILE } from "../🧾️contract/🟦️.ts";
+import { GUEST_TRACE_MAXIMUM_CALLS, guestTraceRecorder, guestTraceValue } from "../../../🧬️schema/🎞️guest-trace/🟦️.ts";
+import { COMPONENT_RECEIPT_FILE } from "../../../🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 
 /** 🧱️ The component table of a deployment that stages every component a descriptor declares in the one factory `componentBase`: each
  * declared id maps to it, so an activation that names its component reaches the module that carries all of them. Empty for a descriptor
@@ -67,6 +69,9 @@ const commandIngressKinds = new Map([${COMMAND_INGRESS_KINDS.map((tag, kind) => 
 ${actorCodecRuntimeSourceV1()}
 const HOST_CHANNEL = ${APP_CHANNEL_VERSION};
 const admitGuestChannelVersion = ${admitGuestChannelVersion.toString()};
+const guestTraceValue = ${guestTraceValue.toString()};
+const guestTraceRecorder = ${guestTraceRecorder.toString()};
+const GUEST_TRACE_MAXIMUM_CALLS = ${GUEST_TRACE_MAXIMUM_CALLS};
 
 
 function lifecycleBody(value) {
@@ -140,6 +145,11 @@ function componentBaseFor(component) {
   return base;
 }
 
+async function componentWasmSha256() {
+  try { const response = await fetch(versionedUrl(${JSON.stringify("./" + COMPONENT_RECEIPT_FILE)})); return response.ok ? (await response.json()).wasmSha256 ?? null : null; }
+  catch { return null; }
+}
+
 function versionedUrl(path) {
   const url = new URL(path, import.meta.url);
   const rebuildVersion = new URL(import.meta.url).searchParams.get("v");
@@ -147,15 +157,16 @@ function versionedUrl(path) {
   return url.href;
 }
 
-export async function createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, originalReturn, coreModule, component = null) {
+export async function createActorApi(actorId, activationGeneration, originalAdmission, operationClockUs, originalReturn, coreModule, component = null, guestTrace = false) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= 0n || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
   if (typeof coreModule !== "function") throw new Error("actor-core-module.loader-required");
   const base = componentBaseFor(component);
   const [hostModule, factory] = await Promise.all([import(versionedUrl("./${PLUGIN_HOST_SHIM_FILE}")), import(versionedUrl("./" + base + ".js"))]);
   if (typeof factory.instantiate !== "function" || typeof hostModule.createActorHost !== "function") throw new Error("actor-component.not-a-factory: the staged component must be a jco instantiation factory (--instantiation async) with a host factory");
   const hostShim = hostModule.createActorHost(actorId, activationGeneration);
-  const instance = await factory.instantiate((name) => coreModule(versionedUrl("./" + name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: hostShim });
-  const { reactor, jobs, checkpoint, describe, codec } = pluginStagedGuest(instance);
+  const recorder = guestTrace === true ? guestTraceRecorder({ actorId, activationGeneration, component, wasmSha256: await componentWasmSha256() }, GUEST_TRACE_MAXIMUM_CALLS) : undefined;
+  const instance = await factory.instantiate((name) => coreModule(versionedUrl("./" + name)), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: recorder ? recorder.host(hostShim) : hostShim });
+  const { reactor, jobs, checkpoint, describe, codec } = pluginStagedGuest(recorder ? recorder.exports(instance) : instance);
   hostShim.__bindOriginalClock(operationClockUs);
   const originalSource = new OriginalOperationSource(originalAdmission, () => hostShim.operationClockUs());
   let refusalDetail;
@@ -170,6 +181,8 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   let sourceTail = Promise.resolve();
   const exclusive = (run, cleanup = false) => {
     const work = sourceTail.then(async () => {
+      const guestFault = hostShim.__guestFault();
+      if (guestFault !== undefined) throw guestFault;
       const refusal = nativeRefusalError(originalSource.nativeRefusal, refusalDetail);
       if (refusal !== undefined) throw refusal;
       if (contextReady) await succession.advance();
@@ -259,8 +272,8 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
           const accounted = !!(receipt && receipt.input && receipt.spent && typeof receipt.workUnitsSpent === "bigint");
           if (accounted) receiveOriginal(receipt, receipt.workUnitsSpent);
           const refusal = receipt?.failure;
-          const overrun = accounted && refusal?.tag === "authority" && refusal.val === "work-limit";
-          if (!overrun && originalSource.nativeRefusal === undefined) { originalSource.holdNativeRefusal(failure); originalReturn.hold(failure); }
+          const typed = accounted && ((refusal?.tag === "authority" && refusal.val === "work-limit") || refusal?.tag === "semantic");
+          if (!typed && originalSource.nativeRefusal === undefined) { originalSource.holdNativeRefusal(failure); originalReturn.hold(failure); }
         } finally {
           const raw = hostShim.__returnOriginal(turn);
           if (raw !== undefined) { originalSource.holdProducerRefusal(raw); originalReturn.hold(raw); }
@@ -286,6 +299,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
     codec: (request) => codecAnswer(codecExports, request),
     resolveEffect: (requestId, value) => hostShim.__resolveEffect(requestId, value),
     rejectEffect: (requestId, message) => hostShim.__rejectEffect(requestId, message),
+    guestTrace: () => recorder?.take() ?? null,
   };
 }
 `;

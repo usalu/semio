@@ -16,6 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1991-diff-rows-gravity = { workspace = true }
+semio-s-artifact-norm-en1991-diff-rows-atmospheric = { workspace = true }
+semio-s-artifact-norm-en1991-diff-rows-accidental = { workspace = true }
+semio-s-artifact-norm-en1991-diff-rows-traffic = { workspace = true }
+semio-s-artifact-norm-en1991-diff-rows-execution = { workspace = true }
 semio-s-artifact-norm-en1991-diff-proto = { workspace = true }
 semio-s-artifact-norm-en1991-diff-json-schema = { workspace = true }
 semio-s-artifact-norm-en1991-diff-graphql = { workspace = true }
@@ -35,9 +40,14 @@ semio-s-artifact-norm-en1991-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-en1991-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-en1991-diff-rows-gravity/test-support", "semio-s-artifact-norm-en1991-diff-rows-atmospheric/test-support", "semio-s-artifact-norm-en1991-diff-rows-accidental/test-support", "semio-s-artifact-norm-en1991-diff-rows-traffic/test-support", "semio-s-artifact-norm-en1991-diff-rows-execution/test-support", "semio-s-artifact-norm-en1991-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 
 [dev-dependencies]
+semio-s-artifact-norm-en1991-diff-rows-gravity = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1991-diff-rows-atmospheric = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1991-diff-rows-accidental = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1991-diff-rows-traffic = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1991-diff-rows-execution = { workspace = true, features = ["test-support"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["compliance-testing"] }
 serde = { workspace = true }

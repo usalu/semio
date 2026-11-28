@@ -1,6 +1,8 @@
 //! 🖐️ Drawing gesture budgets and per-instance registry.
 
 use super::*;
+use semio_framework_job::{InteractiveJobCloseStep, StepContext};
+use semio_framework_job_registry::FixedOperationKey;
 
 //#region 🧵️GestureOperationJobs
 pub const DRAWING_GESTURE_TOOL_IDS: &[&str] = &["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasEscape"];
@@ -50,19 +52,19 @@ impl FixedOperationOwner for DrawingGestureOperationOwner {
         self.closing = true;
     }
 
-    fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-        semio_framework_job::close_original_granted_step(cx,|grant|semio_framework_value::RetainedWorkOutcome{result:(||->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_value::ValueError>{
+    fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
+        semio_framework_job::close_original_granted_step(cx,|grant|semio_framework_value::RetainedWorkOutcome{result:(||->Result<InteractiveJobCloseStep,semio_framework_value::ValueError>{
             let maximum_items=grant.maximum_items;let maximum_bytes=grant.maximum_release_bytes;
             if !self.closing || maximum_items == 0 || maximum_bytes == 0 {
-                return Ok(semio_framework_job::InteractiveJobCloseStep::Blocked);
+                return Ok(InteractiveJobCloseStep::Blocked);
             }
             let released_items = usize::from(self.session.take().is_some());
             let released_bytes = self.unreleased_bytes.min(maximum_bytes);
             self.unreleased_bytes -= released_bytes;
             if released_items == 0 && released_bytes == 0 {
-                return Ok(semio_framework_job::InteractiveJobCloseStep::Complete {progress:Default::default()});
+                return Ok(InteractiveJobCloseStep::Complete {progress:Default::default()});
             }
-            Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress:semio_framework_value::retained_clone::RetainedCloneProgress {copied_items:released_items,released_bytes,..Default::default()} })
+            Ok(InteractiveJobCloseStep::Pending { progress:semio_framework_value::retained_clone::RetainedCloneProgress {copied_items:released_items,released_bytes,..Default::default()} })
         })(),work:0})
     }
 
@@ -75,7 +77,7 @@ pub(super) const DRAWING_GESTURE_OPERATION_SLOTS: usize = 64;
 
 pub struct DrawingInstanceOperationOwner {
     pub operations: semio_framework_job_registry::FixedOperationRegistry<DrawingGestureOperationOwner, DRAWING_GESTURE_OPERATION_SLOTS>,
-    pub active: Option<(semio_framework_job_registry::FixedOperationKey, SceneIdentity)>,
+    pub active: Option<(FixedOperationKey, SceneIdentity)>,
     pub(super) closing: bool,
     /// 🚪️ Sweep the slots before advancing the shared retirement cursor.
     close_begun: bool,
@@ -86,9 +88,38 @@ impl DrawingInstanceOperationOwner {
         Self { operations: semio_framework_job_registry::FixedOperationRegistry::new(DRAWING_GESTURE_OPERATION_SLOTS * DRAWING_GESTURE_RETAINED_BYTES), active: None, closing: false, close_begun: false }
     }
 
-    pub(super) fn dispatch(&mut self, payload: &DrawingGestureOperationPayload, context:&mut semio_framework_job::StepContext<'_>) -> Result<Option<(Emit<DrawingMutation, NoConfigMutation, NoDraftMutation>, DrawingCanvasWindowTransient)>, Fault> {
+    /// 🗑️ Cancels the owner under `key` and forgets the active gesture.
+    fn abandon(&mut self, key: FixedOperationKey) {
+        self.operations.cancel(key);
+        self.active = None;
+    }
+
+    /// 🚪️ Admits the live owner after retiring its slot's cancelled predecessor; `false` yields the turn while that retires.
+    pub fn admit_live(&mut self, live_key: FixedOperationKey, utility: &str, seed: &str, context: &mut StepContext<'_>) -> Result<bool, Fault> {
+        for _ in 0..DRAWING_GESTURE_OPERATION_SLOTS * 2 {
+            if self.operations.can_admit(live_key, DRAWING_GESTURE_RETAINED_BYTES) {
+                break;
+            }
+            if context.fuel_remaining() == 0 {
+                return Ok(false);
+            }
+            let _ = context.with_retained_loan(drawing_gesture_release_grant(), |same| self.operations.close_step(same));
+        }
+        if !self.operations.can_admit(live_key, DRAWING_GESTURE_RETAINED_BYTES) && !self.operations.is_empty() {
+            return Ok(false);
+        }
+        self.operations.admit(live_key, DrawingGestureOperationOwner::new(utility, seed)).map_err(|mut rejected| {
+            rejected.owner.cancel();
+            rejected.owner.begin_close();
+            let _ = context.with_retained_loan(drawing_gesture_release_grant(), |same| rejected.owner.close_step(same));
+            Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.saturated"), "the fixed Drawing gesture operation authority is saturated")
+        })?;
+        Ok(true)
+    }
+
+    pub(super) fn dispatch(&mut self, payload: &DrawingGestureOperationPayload, context:&mut StepContext<'_>) -> Result<Option<(Emit<DrawingMutation, NoConfigMutation, NoDraftMutation>, DrawingCanvasWindowTransient)>, Fault> {
         let original = payload.original.as_ref().ok_or_else(|| Fault::from("drawing.gesture-payload-missing"))?;
-        let key = semio_framework_job_registry::FixedOperationKey::new(original.operation.operation, original.operation.generation);
+        let key = FixedOperationKey::new(original.operation.operation, original.operation.generation);
         let source_identity = payload.source_identity;
         let command = original.command.as_ref();
         let snapshot = original.snapshot.as_ref();
@@ -111,29 +142,14 @@ impl DrawingInstanceOperationOwner {
         if let Some((active, observed_revision)) = self.active {
             let same_utility = self.operations.get(active).and_then(|owner| owner.session.as_ref()).is_some_and(|session| session.active_utility_id == active_utility_id);
             if !observed_revision.matches(source_identity) || !same_utility {
-                self.operations.cancel(active);
-                self.active = None;
+                self.abandon(active);
             }
         }
         let live_key = self.active.map_or(key, |(active, _)| active);
         if self.operations.get(live_key).is_none() {
-            if !self.operations.can_admit(live_key, DRAWING_GESTURE_RETAINED_BYTES) {
-                for _ in 0..DRAWING_GESTURE_OPERATION_SLOTS * 2 {
-                    if self.operations.can_admit(live_key, DRAWING_GESTURE_RETAINED_BYTES) {
-                        break;
-                    }
-                    if context.fuel_remaining() == 0 {
-                        return Ok(None);
-                    }
-                    let _ = context.with_retained_loan(drawing_gesture_release_grant(), |same| self.operations.close_step(same));
-                }
+            if !self.admit_live(live_key, active_utility_id, &operation.authoring_seed, context)? {
+                return Ok(None);
             }
-            self.operations.admit(live_key, DrawingGestureOperationOwner::new(active_utility_id, &operation.authoring_seed)).map_err(|mut rejected| {
-                rejected.owner.cancel();
-                rejected.owner.begin_close();
-                let _ = context.with_retained_loan(drawing_gesture_release_grant(), |same| rejected.owner.close_step(same));
-                Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.saturated"), "the fixed Drawing gesture operation authority is saturated")
-            })?;
             self.active = Some((live_key, source_identity));
         }
         let retained = self.operations.get_mut(live_key).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.owner"), "the exact Drawing gesture owner changed before its bounded reducer step"))?;
@@ -144,8 +160,7 @@ impl DrawingInstanceOperationOwner {
         session.window_transient = canvas_window::transient::from_snapshot(original.context.window_transient.as_ref());
         session.base = Some(canvas_pointer_down::DrawingToolBase { document: original.snapshot.clone(), operation: Some(operation.clone()) });
         if session.tool.context().points_overflowed {
-            self.operations.cancel(live_key);
-            self.active = None;
+            self.abandon(live_key);
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.point-capacity"), "the fixed Drawing gesture point capacity was exceeded"));
         }
         if let Some(query) = session.point_query.as_mut() {
@@ -162,7 +177,7 @@ impl DrawingInstanceOperationOwner {
                 },
                 _=>Err(Fault::from("Drawing pointer geometry is unavailable or changed")),
             });
-            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{self.operations.cancel(live_key);self.active=None;return Err(fault)}};
+            let admitted=match admitted{Ok(admitted)=>admitted,Err(fault)=>{self.abandon(live_key);return Err(fault)}};
             let Some(complete)=admitted else{return Ok(None)};
             if !query.traversal_complete {
                 if !complete {
@@ -171,8 +186,7 @@ impl DrawingInstanceOperationOwner {
                 if query.cursor.overflowed {
                     let error=query.cursor.failure.clone().unwrap_or_else(||"Drawing query exceeds result capacity".into());
                     session.point_query = None;
-                    self.operations.cancel(live_key);
-                    self.active = None;
+                    self.abandon(live_key);
                     return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.query"), error));
                 }
                 query.traversal_complete = true;
@@ -182,7 +196,7 @@ impl DrawingInstanceOperationOwner {
             let point_ids=original.interaction_state.selection.get(DRAWING_POINT_DOMAIN).map(|selection|selection.ids.as_slice()).unwrap_or(&[]);
             match session.prepare_grab(snapshot,ids,point_ids) {
                 Ok(false)=>return Ok(None),
-                Err(fault)=>{ self.operations.cancel(live_key); self.active=None; return Err(fault); },
+                Err(fault)=>{ self.abandon(live_key); return Err(fault); },
                 Ok(true)=>{},
             }
             if session.point_query.as_ref().is_some_and(|query|query.constrained) && session.tool.matches("pressing") && session.node_marquee.is_none() {
@@ -194,8 +208,7 @@ impl DrawingInstanceOperationOwner {
                 canvas_pointer_down::DrawingQueryPublication::Complete(targets) => targets,
                 canvas_pointer_down::DrawingQueryPublication::Fault => {
                     session.point_query = None;
-                    self.operations.cancel(live_key);
-                    self.active = None;
+                    self.abandon(live_key);
                     return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.query-output-capacity"), "the fixed Drawing interaction output capacity was exceeded"));
                 }
             };
@@ -207,8 +220,7 @@ impl DrawingInstanceOperationOwner {
             }
             let window_transient = session.window_transient.clone();
             if session.tool.at_rest() && session.trace_pointer.is_none() {
-                self.operations.cancel(live_key);
-                self.active = None;
+                self.abandon(live_key);
             }
             return Ok(Some((emit, window_transient)));
         }
@@ -269,8 +281,7 @@ impl DrawingInstanceOperationOwner {
             let Some(emit) = retained_emit else { return Ok(None) };
             let window_transient = session.window_transient.clone();
             if session.tool.at_rest() && session.trace_pointer.is_none() && session.point_query.is_none() {
-                self.operations.cancel(live_key);
-                self.active = None;
+                self.abandon(live_key);
             }
             return Ok(Some((emit, window_transient)));
         }
@@ -284,14 +295,12 @@ impl DrawingInstanceOperationOwner {
             _ => Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.command"), "the retained Drawing gesture owner rejects non-gesture commands")),
         }?;
         if session.tool.context().points_overflowed {
-            self.operations.cancel(live_key);
-            self.active = None;
+            self.abandon(live_key);
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("drawing.gesture.point-capacity"), "the fixed Drawing gesture point capacity was exceeded"));
         }
         let window_transient = session.window_transient.clone();
         if session.tool.at_rest() && session.trace_pointer.is_none() {
-            self.operations.cancel(live_key);
-            self.active = None;
+            self.abandon(live_key);
         }
         Ok(Some((emit, window_transient)))
     }
@@ -299,19 +308,16 @@ impl DrawingInstanceOperationOwner {
     pub fn preview_projection(&mut self, source_identity: SceneIdentity, active_utility: &str) -> Option<DrawingGesturePreview> {
         let (key, observed_revision) = self.active?;
         if !observed_revision.matches(source_identity) {
-            self.operations.cancel(key);
-            self.active = None;
+            self.abandon(key);
             return None;
         }
         let session = self.operations.get_mut(key).and_then(|owner| owner.session.as_mut())?;
         if session.active_utility_id != active_utility {
-            self.operations.cancel(key);
-            self.active = None;
+            self.abandon(key);
             return None;
         }
         if session.tool.at_rest() && session.trace_pointer.is_none() && session.point_query.is_none() {
-            self.operations.cancel(key);
-            self.active = None;
+            self.abandon(key);
             return None;
         }
         Some(session.preview())
@@ -331,19 +337,19 @@ impl semio_plugin::ArtifactInstanceOperationOwner for DrawingInstanceOperationOw
         Ok(if self.operations.is_empty() { Default::default() } else { RetirementDemand { release_bytes: DRAWING_GESTURE_RAW_BYTES, depth: 4, ..Default::default() } })
     }
 
-    fn maintenance_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,_grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+    fn maintenance_step(&mut self,cx:&mut StepContext<'_>,_grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
         for _ in 0..DRAWING_GESTURE_OPERATION_SLOTS {
             match self.operations.close_step(cx)? {
-                semio_framework_job::InteractiveJobCloseStep::Pending { progress } if progress == Default::default() && !self.operations.is_empty() => continue,
-                semio_framework_job::InteractiveJobCloseStep::Blocked => return Ok(semio_plugin::PluginLifecycleStep::Blocked { reason: "Drawing gesture close owner awaits a non-empty grant" }),
-                semio_framework_job::InteractiveJobCloseStep::Pending { progress } => return Ok(semio_plugin::PluginLifecycleStep::Progress(progress)),
-                semio_framework_job::InteractiveJobCloseStep::Complete { progress } => return Ok(semio_plugin::PluginLifecycleStep::Complete(progress)),
+                InteractiveJobCloseStep::Pending { progress } if progress == Default::default() && !self.operations.is_empty() => continue,
+                InteractiveJobCloseStep::Blocked => return Ok(semio_plugin::PluginLifecycleStep::Blocked { reason: "Drawing gesture close owner awaits a non-empty grant" }),
+                InteractiveJobCloseStep::Pending { progress } => return Ok(semio_plugin::PluginLifecycleStep::Progress(progress)),
+                InteractiveJobCloseStep::Complete { progress } => return Ok(semio_plugin::PluginLifecycleStep::Complete(progress)),
             }
         }
         Ok(semio_plugin::PluginLifecycleStep::Progress(Default::default()))
     }
 
-    fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
+    fn close_step(&mut self,cx:&mut StepContext<'_>,grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep, semio_plugin::PluginLifecycleFailure> {
         if !self.closing {
             let grant = semio_plugin::app::original_lifecycle_grant(cx, grant);
             let demand = self.retirement_demands(grant.maximum_copy_bytes)?;

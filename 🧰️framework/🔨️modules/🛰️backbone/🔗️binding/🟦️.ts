@@ -172,6 +172,9 @@ export interface ActorDocumentMessagePortsV1 {
 
 export interface ActorDocumentBindingPortsV1 extends Omit<ActorDocumentMessagePortsV1, "retire"> {
   exchange(command: DocumentBackboneControlV1): Promise<readonly Uint8Array[]>;
+  /** 📮️ Takes the document messages the program's control turn drained from the port it was binding, in order. The binding
+   * delivers them through the port once Bound; a port retired while its bind was in flight drops them with its admission. */
+  takeControlOutbound?(): readonly Uint8Array[];
 }
 
 /** 🎟️ Keeps guest binding receipt authority separate from document-message admission. */
@@ -217,13 +220,16 @@ export class ActorDocumentBindingV1 {
     await this.#binding.catch(() => {});
     if (this.#remote === "unsent" || this.#remote === "refused" || this.#remote === "retired") return;
     this.#bound = false;
-    const receipt = await this.#exchange({ ...this.#command, operation: "retire" });
+    const receipt = (await this.#exchange({ ...this.#command, operation: "retire" })).receipt;
     if (receipt.operation === "refused" && receipt.code !== DOCUMENT_BACKBONE_STALE_GENERATION_CODE) throw new Error(receipt.code);
     this.#remote = "retired";
   }
 
-  async #exchange(command: DocumentBackboneControlV1): Promise<DocumentBackboneControlV1> {
-    return readDocumentBackboneReceiptV1(soleDocumentBackboneReceiptV1(await this.#ports.exchange(command)), command);
+  async #exchange(command: DocumentBackboneControlV1): Promise<Readonly<{ receipt: DocumentBackboneControlV1; outbound: readonly Uint8Array[] }>> {
+    const receipt = readDocumentBackboneReceiptV1(soleDocumentBackboneReceiptV1(await this.#ports.exchange(command)), command);
+    const outbound = this.#ports.takeControlOutbound?.() ?? [];
+    if (outbound.length !== 0 && (command.operation !== "bind" || receipt.operation === "refused")) throw new Error("actor-document-control.data-without-binding");
+    return { receipt, outbound };
   }
 
   bind(): Promise<void> {
@@ -233,12 +239,13 @@ export class ActorDocumentBindingV1 {
       if (!this.#ports.current()) throw new Error("actor-document-control.stale");
       this.#ports.assertActive();
       this.#remote = "possibly-bound";
-      const receipt = await this.#exchange(this.#command);
+      const { receipt, outbound } = await this.#exchange(this.#command);
       this.#remote = receipt.operation === "refused" ? "refused" : "bound";
       if (receipt.operation === "refused") throw new Error(receipt.code);
       if (!this.#ports.current()) throw new Error("actor-document-control.stale");
       this.#ports.assertActive();
       this.#bound = true;
+      if (!this.port.closing) for (const payload of outbound) if (!this.port.send(this.port.uri, payload)) throw new Error("actor-document-control.outbound-refused");
     });
     return this.#binding;
   }

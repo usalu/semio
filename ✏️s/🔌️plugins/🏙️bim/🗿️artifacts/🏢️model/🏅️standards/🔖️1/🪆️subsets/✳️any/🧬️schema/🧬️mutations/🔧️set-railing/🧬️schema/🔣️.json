@@ -34,7 +34,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2"
       },
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Path",
@@ -47,33 +47,39 @@
     "height": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Height (m)",
           "de": "Höhe (m)"
         },
         "group": "value",
-        "order": 30
+        "order": 30,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "post_spacing": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Post spacing (m)",
           "de": "Pfostenabstand (m)"
         },
         "group": "value",
-        "order": 40
+        "order": 40,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "profile": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Profile",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Top rail section",
@@ -86,7 +92,7 @@
     "post_profile": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Profile",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Post section",
@@ -111,11 +117,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Baluster row (null removes it)",
+              "de": "Stabreihe (null entfernt sie)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Baluster row (null removes it)",
@@ -128,7 +141,7 @@
     "infill": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Infill",
       "x-semio-ui": {
-        "widget": "record",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Infill",
@@ -153,11 +166,18 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Host (null releases it)",
+              "de": "Träger (null löst ihn)"
+            }
+          }
         }
       },
       "x-semio-ui": {
-        "widget": "record",
         "role": "value",
         "label": {
           "en": "Host (null releases it)",
@@ -186,14 +206,17 @@
     "base_offset": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "role": "value",
         "label": {
           "en": "Base offset (m)",
           "de": "Fußversatz (m)"
         },
         "group": "value",
-        "order": 60
+        "order": 60,
+        "unit": "m",
+        "step": 0.01,
+        "precision": 3
       }
     },
     "name": {

@@ -16,7 +16,7 @@
         "progressStallMilliseconds": 600000,
         "minimumIntervalMilliseconds": 300000,
         "pool": {"watchMilliseconds": 5000, "quietMilliseconds": 90000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 600000, "minimumIntervalMilliseconds": 600000},
-        "ready": {"quietMilliseconds": 90000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 0, "minimumIntervalMilliseconds": 0},
+        "ready": {"quietMilliseconds": 90000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 0, "minimumIntervalMilliseconds": 0, "drainMaximumMilliseconds": 300000, "drainPollMilliseconds": 2000},
         "cache": {"quietMilliseconds": 300000, "maximumDeferralMilliseconds": 600000, "serveDeferralMilliseconds": 0, "minimumIntervalMilliseconds": 900000},
         "agent": {"drainMaximumMilliseconds": 360000, "drainPollMilliseconds": 5000}
       }
@@ -33,6 +33,7 @@
           "reasonServed": "serve in flight is done",
           "reasonServeMaximum": "maximum deferral of the serve reached",
           "drainingServed": "{role}: {running} remote action(s) served for other agents are still running after the grace; they are never aborted, waiting for them to end by their own deadline (at most {minutes} min) before the restart",
+          "drainingSteps": "{role}: {running} step(s) that cannot be picked up again (storage recovery, cleanup sweep) are finishing, at most {minutes} min, before the restart; the stage in flight is handed to the successor", "drainStepsBounded": "{role}: {running} step(s) still run after {minutes} min, the bound of the drain; they are handed back and the restart goes on now",
           "drainBounded": "{role}: {running} remote action(s) still run after {minutes} min, the bound of the drain; the restart goes on now"
         },
         "de": {
@@ -45,6 +46,7 @@
           "reasonServed": "laufender Serve fertig",
           "reasonServeMaximum": "maximale Verzögerung des Serves erreicht",
           "drainingServed": "{role}: {running} für andere Agenten bediente Remote-Aktion(en) laufen nach der Frist noch; sie werden nie abgebrochen, Neustart erst nach ihrem Ende durch ihre eigene Frist (höchstens {minutes} min)",
+          "drainingSteps": "{role}: {running} Schritt(e), die nicht wieder aufgenommen werden können (Speicherbergung, Aufräum-Sweep), laufen aus, höchstens {minutes} min, vor dem Neustart; die laufende Stufe geht an den Nachfolger", "drainStepsBounded": "{role}: {running} Schritt(e) laufen nach {minutes} min, der Grenze des Auslaufens, noch; sie werden zurückgegeben und der Neustart geht jetzt weiter",
           "drainBounded": "{role}: {running} Remote-Aktion(en) laufen nach {minutes} min, der Grenze des Auslaufens, noch; der Neustart geht jetzt weiter"
         }
       }

@@ -7,7 +7,7 @@ use semio_s_artifact_energy_model_mutations::EnergyModelMutation;
 use std::mem::size_of;
 
 /// 🔋️ Publication and replay share the genuine retained Energy mutation producer.
-pub type EnergyModelStorePreparationFactory=store::PagedOneItemPreparationFactory<EnergyModelSnapshot,EnergyModelMutation,store::MutationApplyEdit<EnergyModelSnapshot,EnergyModelMutation>>;
+pub type EnergyModelStorePreparationFactory=semio_s_artifact_energy_model_mutations::EnergyModelMutationPreparationFactory;
 
 #[path="🌱️state/🦀️.rs"]
 mod initial_source;

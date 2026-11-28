@@ -40,7 +40,7 @@ export type HostWardenStateV1=Readonly<{version:1;atMs:number;pid:number;mode:"o
 /** 🪞️ The memory record a worker mirrors to the group store (schema `Mirror`): the state of its warden as written, or the absent record. */
 export type HostWardenMirrorV1=HostWardenStateV1|Readonly<{version:1;atMs:number;absent:true}>;
 /** 🏷️ Names of the closed definitions a value can be required to match. */
-export type HostWardenDefinitionV1="Host"|"ProcessRow"|"Subject"|"Previous"|"Action"|"Decision"|"Alarm"|"Ceiling"|"Claim"|"Cancel"|"Lock"|"Protect"|"State"|"Mode"|"Absent"|"Mirror";
+export type HostWardenDefinitionV1="Host"|"ProcessRow"|"Subject"|"Previous"|"Action"|"Decision"|"Alarm"|"Ceiling"|"Claim"|"Cancel"|"Lock"|"Journal"|"Protect"|"State"|"Mode"|"Absent"|"Mirror";
 
 /** 🎚️ The authored policy of the warden, frozen. */
 export const HOST_WARDEN_POLICY_V1:HostWardenPolicyV1=Object.freeze({...schema.definitions.Policy.const});
@@ -212,7 +212,7 @@ export function swapDepthHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenH
  const growth = Math.max(0, (host.swapVolumeFreeMegabytes ?? 0) - policy.swapDiskReserveMegabytes);
  const swapCapacity = used === null || free === null ? 0 : used + free + growth, allocated = used === null || free === null ? 0 : used + free, file = host.swapFileMegabytes ?? policy.swapFileDefaultMegabytes;
  const depthOf=(value:number|null,whole:number,guard:number,danger:number):0|1|2=>value===null?0:value*10000>=whole*danger?2:value*10000>=whole*guard?1:0;
- const freeDepth:0|1|2=free===null||used===null||allocated===0||used*10000<allocated*policy.swapFreeMinimumUsedBasisPoints?0:free*10000<file*policy.swapFreeDangerBasisPointsOfFile?2:free*10000<file*policy.swapFreeGuardBasisPointsOfFile?1:0;
+ const freeDepth:0|1|2=free===null||used===null||allocated===0||used*10000<allocated*policy.swapFreeMinimumUsedBasisPoints||used*10000<file*policy.swapFreeMinimumUsedBasisPointsOfFile?0:free*10000<file*policy.swapFreeDangerBasisPointsOfFile?2:free*10000<file*policy.swapFreeGuardBasisPointsOfFile?1:0;
  const guardLine=clamp(Math.floor(total*policy.guardBasisPoints/10000),policy.guardMinimumMegabytes,policy.guardMaximumMegabytes);
  const live=host.pressure!=="normal"||(host.swapOutMegabytesPerSecond!==null&&host.swapOutMegabytesPerSecond>=policy.swapActiveMegabytesPerSecond)||freeDepth>0||host.availableMegabytes<guardLine;
  const lines=[
@@ -282,6 +282,7 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
  const actions:HostWardenActionV1[]=[],acted=new Set<string>();
  let cancels=0,suspends=0,capped=0;
  const cancel=(subject:HostWardenSubjectV1,reason:"danger"|"overdue"|"limit"):void=>{actions.push({action:"cancel",id:subject.id,reason});acted.add(subject.id);cancels++;};
+ const mayCancel=available<guard||swapBusy;
  const resumeRoom=quiet&&available>=resume?available-guard:0;
  let remainingResumeRoom=resumeRoom,woken=0;
  const recovered=quietReady||(level==="calm"&&calmTicks>=policy.calmTicks&&available>=resume),settled=previous.resumedSeconds===undefined||previous.resumedSeconds>=policy.resumeSettleSeconds;
@@ -299,7 +300,7 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
  };
  for(const subject of [...subjects].sort(order)){
   if(!over(subject))continue;
-  if(level!=="danger"){actions.push({action:"report",id:subject.id,reason:"ceiling"});continue;}
+  if(level!=="danger"||!mayCancel){actions.push({action:"report",id:subject.id,reason:"ceiling"});continue;}
   actions.push({action:"cancel",id:subject.id,reason:"ceiling"});acted.add(subject.id);capped+=subject.megabytes;
  }
  for(const subject of [...subjects].sort(order)){
@@ -339,7 +340,6 @@ export function decideHostWardenV1(policy:HostWardenPolicyV1,host:HostWardenHost
   const waiting=subjects.filter(subject=>subject.suspended&&!acted.has(subject.id)&&!crossedIds.has(subject.id)&&pageIn(subject)<=remainingResumeRoom).sort(resumeOrder).at(0);
   if(waiting!==undefined)wake(waiting,"calm");
  }
- const mayCancel=available<guard||swapBusy;
  if(!mayCancel)for(let at=actions.length-1;at>=0;at--){const action=actions[at]!;if(action.action==="cancel"&&(action.reason==="danger"||action.reason==="overdue"||action.reason==="limit"))actions.splice(at,1);}
  return Object.freeze({level,calmTicks,swapMilliseconds,hold:level!=="calm",trigger,guardMegabytes:guard,dangerMegabytes:danger,resumeMegabytes:resume,...room,actions:Object.freeze(actions)});
 }

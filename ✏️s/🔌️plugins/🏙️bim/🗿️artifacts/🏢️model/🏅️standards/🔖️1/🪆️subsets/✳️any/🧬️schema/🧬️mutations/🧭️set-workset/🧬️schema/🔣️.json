@@ -13,13 +13,46 @@
       "const": "setWorkset"
     },
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Workset",
+          "de": "Bearbeitungsbereich"
+        },
+        "ref": {
+          "kind": "workset"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "name": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Name",
+          "de": "Name"
+        },
+        "group": "identity",
+        "order": 20
+      }
     },
     "default_visible": {
-      "type": "boolean"
+      "type": "boolean",
+      "x-semio-ui": {
+        "widget": "toggle",
+        "role": "value",
+        "label": {
+          "en": "Visible by default",
+          "de": "Standardmäßig sichtbar"
+        },
+        "group": "value",
+        "order": 30
+      }
     }
   }
 }

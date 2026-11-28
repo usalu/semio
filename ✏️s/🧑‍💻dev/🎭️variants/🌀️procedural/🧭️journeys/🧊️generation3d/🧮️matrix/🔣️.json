@@ -1,0 +1,121 @@
+{
+  "$schema": "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🧬️schema/🔣️.json",
+  "version": 1,
+  "app": "generation3d",
+  "mount": {
+    "phases": [
+      {
+        "id": "navigate",
+        "budgetMs": 10000
+      },
+      {
+        "id": "ready",
+        "budgetMs": 40000
+      },
+      {
+        "id": "settle",
+        "budgetMs": 1500
+      },
+      {
+        "id": "introduction",
+        "budgetMs": 5000
+      },
+      {
+        "id": "landmarks",
+        "budgetMs": 3000
+      }
+    ],
+    "landmarks": [
+      {
+        "role": "combobox",
+        "id": "playground.navbar.fixture"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "examples",
+      "description": {
+        "en": "The example picker lists the curated examples by their catalogue labels",
+        "de": "Die Beispielauswahl zeigt die kuratierten Beispiele mit ihren Katalog-Labels"
+      },
+      "budgetMs": 5000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "combobox",
+            "id": "playground.navbar.fixture"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[sphere-cut-with-torus].label"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[box-fillet-preview].label"
+          },
+          "state": {
+            "visible": true
+          }
+        },
+        {
+          "do": "press",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[sphere-cut-with-torus].label"
+          },
+          "key": "Escape"
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "option",
+            "name": "g3d-examples:examples[sphere-cut-with-torus].label"
+          },
+          "state": {
+            "visible": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspection",
+      "description": {
+        "en": "The inspection panel tab opens by its stable id and shows its catalogue label",
+        "de": "Der Reiter des Inspektionspanels öffnet über seine stabile ID und zeigt sein Katalog-Label"
+      },
+      "budgetMs": 5000,
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "tab",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          }
+        },
+        {
+          "do": "expect",
+          "target": {
+            "role": "tab",
+            "id": "framework.panel.inspection",
+            "name": "ui:ui.panel.inspection"
+          },
+          "state": {
+            "selected": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -90,7 +90,7 @@
       "targetPath": "🧪️tests/🎬️sequence-runtime/🦀️.rs"
     },
     {
-      "target": "generation3d-app-laws-viewer",
+      "target": "generation3d-app-laws-viewer-preview-eval",
       "path": "🧪️tests/🧊️generation3d/🧪️tests/🔒️serial-lock-discipline/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🧪️tests/🔒️serial-lock-discipline/🦀️.rs",
       "sha256": "50d78fc67f5b4543ce03dc31e8d6b50915df16255a126b0e07288e7c6bea1077",
@@ -101,10 +101,10 @@
         "serial_lock_discipline::a_failing_law_does_not_abort_the_binary_through_the_registry_guard",
         "serial_lock_discipline::every_surfaces_door_opens_the_same_lock"
       ],
-      "targetPath": "🧪️tests/🧊️generation3d/🔭️viewer-laws/🦀️.rs"
+      "targetPath": "🧪️tests/🧊️generation3d/🧵️viewer-preview-eval-laws/🦀️.rs"
     },
     {
-      "target": "generation3d-app-laws-viewer",
+      "target": "generation3d-app-laws-viewer-preview-eval",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
       "sha256": "d158c3134b8fc52387f602b2f6bb6915219c47df0735d905ce1fa10b21985c3e",
@@ -121,10 +121,10 @@
         "preview_eval_tests_laws::laws::a_live_evaluation_publishes_non_idle_frames_with_a_monotone_ratio_and_an_offered_abort",
         "preview_eval_tests_laws::laws::an_abort_while_the_chain_is_live_settles_on_cancelled"
       ],
-      "targetPath": "🧪️tests/🧊️generation3d/🔭️viewer-laws/🦀️.rs"
+      "targetPath": "🧪️tests/🧊️generation3d/🧵️viewer-preview-eval-laws/🦀️.rs"
     },
     {
-      "target": "generation3d-app-laws-viewer",
+      "target": "generation3d-app-laws-viewer-eval-chain",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
       "sha256": "0daf5e97e671e2c386fbccb1655104417640a618e8be373f24a2b8d9b7de6c67",
@@ -135,13 +135,13 @@
         "viewer_generation3d_eval_chain_tests_laws::laws::a_viewer_tick_emits_extension_work_or_re_arms_but_never_settles_silently",
         "viewer_generation3d_eval_chain_tests_laws::laws::a_late_contributions_install_re_arms_the_viewer_evaluation_the_empty_registry_faulted"
       ],
-      "targetPath": "🧪️tests/🧊️generation3d/🔭️viewer-laws/🦀️.rs"
+      "targetPath": "🧪️tests/🧊️generation3d/⛓️viewer-eval-chain-laws/🦀️.rs"
     },
     {
       "target": "generation3d-app-laws-viewer",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "d5506bb0d9bb06efbd7ff82cd6b494c8491bf1a641934a8fac7b529a5dcd3480",
+      "sha256": "bc566548f39ac0239ff0167c725cac57ca39563f2d476934a0b23500ea1bbdea",
       "laws": [
         "viewer_domain::viewer_laws::create_generation3d_viewer_builds_a_definition_for_the_viewer_role",
         "viewer_domain::viewer_laws::viewer_dialect_matches_the_artifact_coordinate",
@@ -155,7 +155,7 @@
       "targetPath": "🧪️tests/🧊️generation3d/🔭️viewer-laws/🦀️.rs"
     },
     {
-      "target": "generation3d-app-laws-viewer",
+      "target": "generation3d-app-laws-viewer-eval-chain",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️status-contract/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️status-contract/🦀️.rs",
       "sha256": "84236efc222d8676115bf09d01e1ad0f837f196cfe28bbca7e03d4c6dc6edf34",
@@ -168,13 +168,13 @@
         "viewer_generation3d_status_contract_tests_laws::laws::the_viewer_preview_window_offers_the_cancel_verb_the_fixture_names",
         "viewer_generation3d_status_contract_tests_laws::laws::a_settled_chain_publishes_no_spinner_and_no_abort_however_stale_the_run_view_is"
       ],
-      "targetPath": "🧪️tests/🧊️generation3d/🔭️viewer-laws/🦀️.rs"
+      "targetPath": "🧪️tests/🧊️generation3d/⛓️viewer-eval-chain-laws/🦀️.rs"
     },
     {
       "target": "generation3d-app-laws-viewer",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "789bc404f373ebf919e6bbd0dc48a2f0f13e3c29f109774ae1dd90cd31074533",
+      "sha256": "29f8a2259dd61ec9597ccc8ae5451ef1209e103b26d699854888dc73c23b80fe",
       "laws": [
         "viewer_generation3d_modes_view_windows_preview_tests_laws::laws::definition_declares_a_world3d_surface_so_picking_can_resolve",
         "viewer_generation3d_modes_view_windows_preview_tests_laws::laws::render_emits_real_tessellated_geometry_for_the_default_fixture",
@@ -459,7 +459,7 @@
       "target": "generation3d-app-laws-editor-unit",
       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs",
       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
-      "sha256": "41618a52c7d9a1d4d917ddc4cf7867a85e9081160ce6ca5c049078d11694e08a",
+      "sha256": "d537f0706c3b0f4bc7df2fb16153be76707f1193a8eafa49a07bb9be15ce2216",
       "laws": [
         "editor_domain::editor_laws::hex_column_evaluates_end_to_end_through_the_extension_round_trip",
         "editor_domain::editor_laws::host_pushed_contribution_pages_install_the_registry_the_served_chain_needs",
@@ -468,7 +468,8 @@
         "editor_domain::editor_laws::the_settled_evaluation_tick_cycle_retains_nothing_that_would_exhaust_the_guest",
         "editor_domain::editor_laws::extension_invocations_address_the_contributing_plugin_and_a_missing_contribution_faults_the_preview",
         "editor_domain::editor_laws::a_late_contributions_install_re_arms_the_evaluation_the_empty_registry_faulted",
-        "editor_domain::editor_laws::re_pushing_an_unchanged_closure_owes_the_settled_run_nothing"
+        "editor_domain::editor_laws::re_pushing_an_unchanged_closure_owes_the_settled_run_nothing",
+        "editor_domain::editor_laws::a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_reads"
       ],
       "targetPath": "🧪️tests/🧊️generation3d/🧮️editor-unit-laws/🦀️.rs"
     },

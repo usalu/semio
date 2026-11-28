@@ -232,7 +232,7 @@ pub fn emit_semantic_descriptor_pair(directory: &std::path::Path, bytes: &[u8]) 
     let value = store::pack_rt::decode_wire_value(bytes).map_err(|error| format!("decoding the descriptor: {error}"))?;
     let descriptor: PackageDescriptor = semio_framework_value::FromValue::from_value(value).map_err(|error| format!("decoding the descriptor: {error}"))?;
     let value = semio_framework_value::ToValue::to_value(&descriptor);
-    let json = format!("{}\n", semio_framework_pack_json::to_string_pretty(&semio_framework_pack_json::from_dsl_value(&value)));
+    let json = semio_framework::CanonicalDescriptorValue::catalog_json(&value);
     let pack = store::pack_rt::encode_wire_value(semio_framework::CanonicalDescriptorValue::new(value).value());
     std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
     std::fs::write(directory.join("🔣️.json"), json).map_err(|error| error.to_string())?;

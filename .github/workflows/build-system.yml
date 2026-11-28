@@ -47,6 +47,11 @@
 #              compares with the baseline of the last default-branch run on the same runner class and uploads the JSON and
 #              markdown report; only default-branch pushes store a new baseline. Objectives marked blocking in the table
 #              fail the step but never the workflow until the job loses continue-on-error.
+#   first-open-floor - one runner (linux), after smoke, BLOCKING: `repo bench run --slo=first-open-dag-editor-fuel-rate-min` opens the
+#              shipped dag editor actor on the repository's own WebAssembly interpreter and judges the guest fuel per second of that
+#              first open against the speed floor declared in the objective table (the `gate` of the objective, a number in a
+#              schema-validated JSON and nowhere in code). A build whose interpreter runs unoptimised, or a change that makes it
+#              several times slower, fails this job instead of surfacing days later as a feature that looks broken.
 #
 # Caches. The shared remote cache is configured only by the repository variable SEMIO_REMOTE_CACHE_ENDPOINT (or a secret of
 # the same name) and the secrets SEMIO_REMOTE_CACHE_READ_TOKEN / SEMIO_REMOTE_CACHE_WRITE_TOKEN; with no endpoint it is off.
@@ -691,3 +696,51 @@ jobs:
         with:
           path: ${{ env.BENCH_BASELINE }}
           key: ${{ steps.keys.outputs.baseline }}-${{ github.sha }}
+
+  first-open-floor:
+    name: first-open speed floor (linux)
+    needs: [smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the report files (the runner context is not available in a job-level env)
+        run: |
+          {
+            echo "FLOOR_MARKDOWN=$RUNNER_TEMP/first-open-report.md"
+          } >> "$GITHUB_ENV"
+      - uses: ./.github/actions/repo-launcher
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Preflight
+        run: repo preflight
+      - name: Provision every build tool
+        run: repo tools setup all
+      - name: Compute the lockfile cache keys
+        id: keys
+        run: |
+          echo "bun=bun-store-${RUNNER_OS}-${RUNNER_ARCH}-${{ hashFiles('bun.lock', '*/bun.lock', 'package.json') }}" >> "$GITHUB_OUTPUT"
+      - name: Restore the Bun store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/b/d/m/bun-cache
+          key: ${{ steps.keys.outputs.bun }}
+          restore-keys: bun-store-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install the authored dependency scopes
+        run: repo dependencies sync --all
+      - name: Open a shipped plugin actor and judge its guest fuel per second against the declared floor
+        run: repo bench run --slo=first-open-dag-editor-fuel-rate-min --file=first-open-report.json --markdown="$FLOOR_MARKDOWN"
+      - name: Show the report
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f "$FLOOR_MARKDOWN" ]; then cat "$FLOOR_MARKDOWN" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: first-open-floor
+          path: ${{ env.FLOOR_MARKDOWN }}
+          if-no-files-found: ignore
+          retention-days: 30

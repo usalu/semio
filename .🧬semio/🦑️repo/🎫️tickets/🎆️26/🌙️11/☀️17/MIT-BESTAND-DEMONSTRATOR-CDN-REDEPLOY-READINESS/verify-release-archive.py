@@ -15,7 +15,12 @@ def relative_name(name):
     return name
 
 
-def verify(path, accepted=None):
+CDN_LIMIT_BYTES = 1_000_000_000
+
+
+def verify(path, accepted=None, limit=CDN_LIMIT_BYTES):
+    if path.stat().st_size > limit:
+        raise ValueError(f"archive of {path.stat().st_size} bytes exceeds the {limit} byte CDN limit")
     actual = {}
     expected = None
     manifest = hashlib.sha256()
@@ -58,6 +63,8 @@ def verify(path, accepted=None):
     for name in sorted(actual.keys() | expected.keys()):
         if actual.get(name) != expected.get(name):
             raise ValueError(f"archive checksum or membership mismatch for {name}")
+    if total > limit:
+        raise ValueError(f"site of {total} bytes exceeds the {limit} byte CDN limit")
     return len(actual), total
 
 
